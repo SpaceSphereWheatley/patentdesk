@@ -7,6 +7,9 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+### Added
+- **«Legg til sak» og «Rediger sjekkliste-mal» kan gjøres større og mindre.** Dra i venstre, høyre eller nedre kant, eller i et av de nedre hjørnene. Vinduet blir stående midt på skjermen, og kanten du drar i følger musepekeren. Størrelsen huskes for hver av de to dialogene til neste gang, også etter omstart. Dobbeltklikk på en kant gir standardstørrelsen tilbake. Med tastaturet: sett fokus på en kant (Tab) og bruk piltastene, med Shift for større steg. Dialogen er minst 420 × 320 px og høyst 96 % av vinduets bredde og 92 % av høyden; i et mindre vindu krympes den uten at den lagrede størrelsen endres. I vinduer under 600 px brede vises dialogene som før. Størrelsen følger ikke med i eksport og import, siden den hører til skjermen.
+
 ## [4.73.0] - 2026-12-01
 Automatisk planlegging av sakene i Arbeidsplan, med fast eller myk frist per sakstype.
 
