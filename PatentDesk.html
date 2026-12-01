@@ -9044,6 +9044,9 @@ function _docxXmlDecode(s) {
 function docxParseXml(src) {
   var s = String(src || ''), L = s.length, i = 0;
   var root = { n: '#root', a: Object.create(null), c: [] }, stack = [root];
+  // Antall åpne elementer per navn: en sluttagg uten åpent element hoppes
+  // over uten å lete gjennom stakken (ellers kvadratisk tid på fiendtlig XML).
+  var open = Object.create(null);
   function local(n) { return n.replace(/^[^:]*:/, ''); }
   function text(t) {
     var top = stack[stack.length - 1].c, last = top[top.length - 1];
@@ -9069,7 +9072,10 @@ function docxParseXml(src) {
     i = j + 1;
     if (body[0] === '/') {
       var close = local(body.slice(1).trim());
-      for (var k = stack.length - 1; k > 0; k--) if (stack[k].n === close) { stack.length = k; break; }
+      if (!open[close]) continue;
+      // Hvert element tas av stakken bare én gang, så dette er lineært totalt
+      var popped;
+      do { popped = stack.pop(); open[popped.n]--; } while (popped.n !== close);
       continue;
     }
     var self = body[body.length - 1] === '/';
@@ -9083,7 +9089,7 @@ function docxParseXml(src) {
       if (!(key in el.a)) el.a[key] = _docxXmlDecode(am[2] != null ? am[2] : am[3]);
     }
     stack[stack.length - 1].c.push(el);
-    if (!self) stack.push(el);
+    if (!self) { stack.push(el); open[el.n] = (open[el.n] || 0) + 1; }
   }
   for (var r = 0; r < root.c.length; r++) if (root.c[r].n) return root.c[r];
   return null;
@@ -9213,11 +9219,11 @@ function _docxRun(r, ctx, depth) {
   var rPr = _docxKid(r, 'rPr');
   if (_docxOn(_docxKid(rPr, 'vanish'))) return '';
   var out = '';
-  var ph = function(t) { return ctx.fields.indexOf(true) === -1 ? '<span class="dx-ph">[' + t + ']</span>' : ''; };
+  var ph = function(t) { return !ctx.hidden ? '<span class="dx-ph">[' + t + ']</span>' : ''; };
   (function walk(el, d) {
     if (d > DOCX_MAX_DEPTH) return;
     el.c.forEach(function(c) {
-      var shown = ctx.fields.indexOf(true) === -1;
+      var shown = !ctx.hidden;
       switch (c.n) {
         case 't': if (shown) out += esc(c.c.map(function(x) { return x.t || ''; }).join('')); break;
         case 'tab': case 'ptab': if (shown) out += '\t'; break;
@@ -9233,12 +9239,13 @@ function _docxRun(r, ctx, depth) {
         }
         case 'fldChar': {
           var t = _docxAttr(c, 'fldCharType');
-          if (t === 'begin') ctx.fields.push(true);
-          else if (t === 'separate') { if (ctx.fields.length) ctx.fields[ctx.fields.length - 1] = false; }
-          else if (t === 'end') ctx.fields.pop();
+          var top = ctx.fields.length - 1;
+          if (t === 'begin') { ctx.fields.push(true); ctx.hidden++; }
+          else if (t === 'separate') { if (top >= 0 && ctx.fields[top]) { ctx.fields[top] = false; ctx.hidden--; } }
+          else if (t === 'end' && top >= 0) { if (ctx.fields.pop()) ctx.hidden--; }
           break;
         }
-        case 'drawing': case 'pict': out += ph('bilde'); break;
+        case 'drawing': case 'pict': out += ph(_docxHasTextBox(c) ? 'tekstboks' : 'bilde'); break;
         case 'object': out += ph('objekt'); break;
         case 'AlternateContent': {
           var alt = _docxKid(c, 'Choice') || _docxKid(c, 'Fallback');
@@ -9260,6 +9267,17 @@ function _docxRun(r, ctx, depth) {
   return out;
 }
 
+// Inneholder tegningen en tekstboks? (søker uten rekursjon, stopper ved første)
+function _docxHasTextBox(el) {
+  var todo = [el];
+  while (todo.length) {
+    var e = todo.pop();
+    if (e.n === 'txbxContent') return true;
+    if (e.c) for (var i = 0; i < e.c.length; i++) if (e.c[i].n) todo.push(e.c[i]);
+  }
+  return false;
+}
+
 // Innholdet i et avsnitt (eller en beholder inni det) som HTML.
 function _docxInline(el, ctx, depth) {
   if (!el || depth > DOCX_MAX_DEPTH) return '';
@@ -9279,7 +9297,7 @@ function _docxInline(el, ctx, depth) {
       case 'sdt': out += _docxInline(_docxKid(c, 'sdtContent'), ctx, depth + 1); break;
       case 'AlternateContent': out += _docxInline(_docxKid(c, 'Choice') || _docxKid(c, 'Fallback'), ctx, depth + 1); break;
       case 'oMath': case 'oMathPara':
-        if (ctx.fields.indexOf(true) === -1) out += '<span class="dx-ph">[formel]</span>';
+        if (!ctx.hidden) out += '<span class="dx-ph">[formel]</span>';
         break;
       default: break;
     }
@@ -9347,13 +9365,13 @@ function _docxPara(p, ctx, depth) {
 }
 
 // Elementer av navnet name i el, også inni innholdskontroller og egendefinert XML.
-function _docxFlatKids(el, name, depth) {
-  var out = [];
+function _docxFlatKids(el, name, depth, out) {
+  out = out || [];
   if (!el || depth > DOCX_MAX_DEPTH) return out;
   el.c.forEach(function(c) {
     if (c.n === name) out.push(c);
-    else if (c.n === 'sdt') out = out.concat(_docxFlatKids(_docxKid(c, 'sdtContent'), name, depth + 1));
-    else if (c.n === 'customXml') out = out.concat(_docxFlatKids(c, name, depth + 1));
+    else if (c.n === 'sdt') _docxFlatKids(_docxKid(c, 'sdtContent'), name, depth + 1, out);
+    else if (c.n === 'customXml') _docxFlatKids(c, name, depth + 1, out);
   });
   return out;
 }
@@ -9373,7 +9391,9 @@ function _docxTable(tbl, ctx, depth) {
       col += span;
       return cell;
     });
-    return { before: before, cells: cells };
+    var byCol = Object.create(null);
+    cells.forEach(function(c) { byCol[c.col] = c; });
+    return { before: before, cells: cells, byCol: byCol };
   });
   var out = '<div class="dx-table"><table><tbody>';
   rows.forEach(function(row, r) {
@@ -9384,7 +9404,7 @@ function _docxTable(tbl, ctx, depth) {
       var rowspan = 1;
       if (c.vm === 'restart') {
         for (var r2 = r + 1; r2 < rows.length; r2++) {
-          var below = rows[r2].cells.filter(function(x) { return x.col === c.col; })[0];
+          var below = rows[r2].byCol[c.col];
           if (!below || below.vm !== 'continue') break;
           rowspan++;
         }
@@ -9424,7 +9444,9 @@ function docxToHtml(parts) {
     numbering: _docxNumbering(p.numbering ? docxParseXml(p.numbering) : null),
     rels: _docxRels(p.rels ? docxParseXml(p.rels) : null),
     counters: Object.create(null),
-    fields: []
+    // Feltkoder: stakk (true = i koden, før separate) og antall skjulte nivåer
+    fields: [],
+    hidden: 0
   };
   return _docxBlocks(body, ctx, 0);
 }

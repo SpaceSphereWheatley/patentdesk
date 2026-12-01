@@ -5,6 +5,12 @@ const assert = require('node:assert');
 const zlib = require('zlib');
 const { Duplex } = require('stream');
 const { loadFunctions } = require('./extractFunctions');
+// Node 18:s TextDecoder godtar ikke en Uint8Array laget inne i vm-sandkassen
+// (en annen realm); i nettleseren finnes ingen slik grense.
+class SandboxTextDecoder {
+  constructor(enc) { this.d = new TextDecoder(enc); }
+  decode(b) { return this.d.decode(Buffer.from(b.buffer, b.byteOffset, b.length)); }
+}
 
 // Node 18 kan ikke 'deflate-raw' i DecompressionStream (Edge/Chromium kan);
 // da brukes zlib bak det samme grensesnittet, bare i testene.
@@ -17,14 +23,14 @@ function NodeDecompressionStream(format) {
 
 const DOCX_FNS = ['docxToHtml', 'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxOn',
   '_docxStyles', '_docxNumbering', '_docxRels', '_docxFmtNum', '_docxRoman', '_docxLetters',
-  '_docxBlocks', '_docxPara', '_docxTable', '_docxInline', '_docxRun', '_docxNumText', '_docxHeading', '_docxStyleNum', '_docxFlatKids',
+  '_docxBlocks', '_docxPara', '_docxTable', '_docxInline', '_docxRun', '_docxNumText', '_docxHeading', '_docxStyleNum', '_docxFlatKids', '_docxHasTextBox',
   'docxZipEntries', 'docxInflate', 'docxBytesToHtml', '_docxResolve', '_docxRelTarget', '_docxDecodeText',
   'docxReadProblem', 'mdSafeUrl', 'esc'];
 const {
   docxToHtml, docxParseXml, docxZipEntries, docxBytesToHtml, docxReadProblem, DOCX_MAX_BYTES, DOCX_MAX_UNPACKED
 } = loadFunctions(DOCX_FNS, {
   vars: ['DOCX_MAX_BYTES', 'DOCX_MAX_UNPACKED', 'DOCX_MAX_DEPTH', 'DOCX_ERR', 'DOCX_DOC_CSS', 'DOCX_SYMBOL'],
-  globals: { Response, DecompressionStream: NodeDecompressionStream, TextDecoder }
+  globals: { Response, DecompressionStream: NodeDecompressionStream, TextDecoder: SandboxTextDecoder }
 });
 
 // Hele utdataen kan bare inneholde tagger leseren selv lager.
@@ -482,4 +488,58 @@ test('_fileIsDocx / _fileIsFormatted / _fileIsPaneDoc: .docx opens in a pane; .d
   assert.strictEqual(f._fileIsFormatted('a.pdf'), false);
   assert.strictEqual(f._fileIsPaneDoc('a.docx'), true);
   ['a.doc', 'a.odt', 'a.xlsx', 'a.txt'].forEach((n) => assert.strictEqual(f._fileIsPaneDoc(n), false, n));
+});
+
+// ── Kostnad: små, fiendtlige dokumenter må ikke fryse appen (AC 11, 12) ──
+// Inndataene er så store som utpakkingsgrensen tillater i praksis (MB-er);
+// en lineær løsning bruker brøkdeler av et sekund, en kvadratisk minutter.
+function timed(fn) { const t = Date.now(); fn(); return Date.now() - t; }
+const FAST_MS = 4000;
+
+test('docxParseXml: many unmatched closing tags parse in linear time', () => {
+  const n = 300000; // ~2,4 MB
+  const ms = timed(() => docxParseXml('<x>'.repeat(n) + '</y>'.repeat(n)));
+  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+});
+
+test('docxParseXml: a close tag matching a deep ancestor still closes the right elements', () => {
+  const root = docxParseXml('<a><b><c><d></b><e/></a>');
+  assert.deepStrictEqual(Array.from(root.c, (x) => x.n), ['b', 'e']);
+  assert.strictEqual(root.c[0].c[0].n, 'c');
+});
+
+test('docxToHtml: many table rows wrapped in content controls render in linear time', () => {
+  const n = 100000; // ~5 MB
+  const body = '<w:tbl>' + '<w:sdt><w:sdtContent><w:tr><w:tc><w:p/></w:tc></w:tr></w:sdtContent></w:sdt>'.repeat(n) + '</w:tbl>';
+  let h;
+  const ms = timed(() => { h = html(body); });
+  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  assert.strictEqual((h.match(/<tr>/g) || []).length, n);
+});
+
+test('docxToHtml: a large table of vertically merged cells renders in linear time', () => {
+  const cols = 600, rows = 600; // 360 000 celler, ~9 MB
+  const first = '<w:tr>' + '<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p/></w:tc>'.repeat(cols) + '</w:tr>';
+  const rest = ('<w:tr>' + '<w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>'.repeat(cols) + '</w:tr>').repeat(rows - 1);
+  let h;
+  const ms = timed(() => { h = html('<w:tbl>' + first + rest + '</w:tbl>'); });
+  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  assert.match(h, /rowspan="600"/);
+});
+
+test('docxToHtml: many unclosed field codes do not slow text down', () => {
+  const n = 100000;
+  const body = para('<w:r><w:fldChar w:fldCharType="begin"/><w:fldChar w:fldCharType="separate"/></w:r>'.repeat(n) +
+    '<w:r><w:t>a</w:t></w:r>'.repeat(n));
+  let h;
+  const ms = timed(() => { h = html(body); });
+  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  assert.strictEqual((h.match(/a/g) || []).length, n);
+});
+
+test('docxToHtml: a text box is marked [tekstboks], not [bilde]', () => {
+  const h = html(para('<w:r><w:drawing><wp:anchor><a:graphic><a:graphicData><wps:wsp><wps:txbx><w:txbxContent>' +
+    para(run('inne')) + '</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>' +
+    '<w:r><w:pict><v:shape><v:textbox><w:txbxContent>' + para(run('gammel')) + '</w:txbxContent></v:textbox></v:shape></w:pict></w:r>'));
+  assert.strictEqual(h, '<p><span class="dx-ph">[tekstboks]</span><span class="dx-ph">[tekstboks]</span></p>');
 });
