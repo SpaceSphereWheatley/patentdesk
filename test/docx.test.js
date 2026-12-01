@@ -494,7 +494,8 @@ test('_fileIsDocx / _fileIsFormatted / _fileIsPaneDoc: .docx opens in a pane; .d
 // Inndataene er så store som utpakkingsgrensen tillater i praksis (MB-er);
 // en lineær løsning bruker brøkdeler av et sekund, en kvadratisk minutter.
 function timed(fn) { const t = Date.now(); fn(); return Date.now() - t; }
-const FAST_MS = 4000;
+// Hver test er målt mot koden før rettingen: ny ~1 s, gammel 12–60 s eller mer.
+const FAST_MS = 8000;
 
 test('docxParseXml: many unmatched closing tags parse in linear time', () => {
   const n = 300000; // ~2,4 MB
@@ -517,24 +518,28 @@ test('docxToHtml: many table rows wrapped in content controls render in linear t
   assert.strictEqual((h.match(/<tr>/g) || []).length, n);
 });
 
-test('docxToHtml: a large table of vertically merged cells renders in linear time', () => {
-  const cols = 600, rows = 600; // 360 000 celler, ~9 MB
+test('docxToHtml: a wide table of vertically merged cells renders in linear time', () => {
+  // Bred og lav: den gamle kostnaden vokste med kolonner × celler
+  const cols = 20000, rows = 10; // 200 000 celler, ~9 MB
   const first = '<w:tr>' + '<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p/></w:tc>'.repeat(cols) + '</w:tr>';
   const rest = ('<w:tr>' + '<w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>'.repeat(cols) + '</w:tr>').repeat(rows - 1);
   let h;
   const ms = timed(() => { h = html('<w:tbl>' + first + rest + '</w:tbl>'); });
   assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
-  assert.match(h, /rowspan="600"/);
+  assert.match(h, /rowspan="10"/);
+  assert.strictEqual((h.match(/rowspan="10"/g) || []).length, cols);
 });
 
 test('docxToHtml: many unclosed field codes do not slow text down', () => {
-  const n = 100000;
-  const body = para('<w:r><w:fldChar w:fldCharType="begin"/><w:fldChar w:fldCharType="separate"/></w:r>'.repeat(n) +
-    '<w:r><w:t>a</w:t></w:r>'.repeat(n));
+  // Mange åpne felt (forbi separate) og enda flere tekstbiter; prefiksene er
+  // valgfrie for parseren, så filen holder seg under 12 MB
+  const n = 100000, m = 300000;
+  const body = para('<r><fldChar fldCharType="begin"/><fldChar fldCharType="separate"/></r>'.repeat(n) +
+    '<r><t>a</t></r>'.repeat(m));
   let h;
   const ms = timed(() => { h = html(body); });
   assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
-  assert.strictEqual((h.match(/a/g) || []).length, n);
+  assert.strictEqual((h.match(/a/g) || []).length, m);
 });
 
 test('docxToHtml: a text box is marked [tekstboks], not [bilde]', () => {
