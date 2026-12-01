@@ -517,6 +517,7 @@
                     <div class="settings-label">
                       <span class="settings-label-sub"><strong>Varighet:</strong> arbeidsdager saken er arbeid før fristen. Helger, røde dager og ferie telles ikke, så arbeidet legges før dem. Brukes i tidslinjen, belegget og ferievarselet.</span>
                       <span class="settings-label-sub"><strong>Buffer:</strong> fristen vises så mange dager tidligere. Faktisk frist lagres uendret, og hver sak kan overstyre bufferen.</span>
+                      <span class="settings-label-sub"><strong>Frist:</strong> en fast frist kan aldri planlegges etter fristen, verken når du drar i tidslinjen eller med «Planlegg». En myk frist kan legges etter fristen; «Planlegg» gjør det bare når det ikke er plass før.</span>
                     </div>
                   </div>
                   <div class="tdf-table" role="table" aria-label="Standard varighet og buffer per sakstype">
@@ -524,6 +525,7 @@
                       <span role="columnheader">Sakstype</span>
                       <span role="columnheader">Varighet</span>
                       <span role="columnheader">Buffer</span>
+                      <span role="columnheader">Frist</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Ny (førstegangsbehandling)</span>
@@ -533,6 +535,11 @@
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-ny" data-tb-key="ny" type="number" min="0" max="90" step="1" aria-label="Buffer, Ny" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-ny" data-soft-key="ny" aria-label="Frist, Ny">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Viderebehandling</span>
@@ -542,6 +549,11 @@
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-viderebehandling" data-tb-key="viderebehandling" type="number" min="0" max="90" step="1" aria-label="Buffer, Viderebehandling" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-viderebehandling" data-soft-key="viderebehandling" aria-label="Frist, Viderebehandling">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Oppdrag uten egen varighet</span>
@@ -549,6 +561,7 @@
                         <input class="s-inp" id="input-ww-oppdrag" data-ww-key="oppdrag" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, oppdrag" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="Oppdrag bruker alltid faktisk frist"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Oppdrag flyttes aldri"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Formalia</span>
@@ -556,6 +569,7 @@
                         <input class="s-inp" id="input-ww-op_formalia" data-ww-key="op_formalia" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Formalia" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Oppstart</span>
@@ -563,6 +577,7 @@
                         <input class="s-inp" id="input-ww-op_oppstart" data-ww-key="op_oppstart" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Oppstart" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Avgjørelse</span>
@@ -570,15 +585,22 @@
                         <input class="s-inp" id="input-ww-op_avgjorelse" data-ww-key="op_avgjorelse" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Avgjørelse" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Fristarkiv</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Varighet</span>Milepæl</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Frist</span>—</span>
                     </div>
                   </div>
+                  <div class="settings-row tdf-postpone">
+                    <label class="settings-label-sub" for="input-plan-max-postpone">Myk frist kan utsettes inntil
+                      <input class="s-inp" id="input-plan-max-postpone" type="number" min="0" max="90" step="1" />
+                      dager etter fristen.</label>
+                  </div>
                   <div class="settings-row tdf-foot">
-                    <span class="settings-label-sub">Standard: Ny 10 / 0, Viderebehandling 3 / 0, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager). OP-sakens ventefaser er milepæler.</span>
+                    <span class="settings-label-sub">Standard: Ny 10 / 0 / fast, Viderebehandling 3 / 0 / myk, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager), myk frist inntil 14 dager. OP-sakens ventefaser er milepæler.</span>
                     <button class="s-btn" id="btn-ww-reset">Tilbakestill til standard</button>
                   </div>
                 </div>
@@ -2083,6 +2105,7 @@
 <!-- @include js/04a-op-cases.js -->
 <!-- @include js/04b-markdown.js -->
 <!-- @include js/05-storage.js -->
+<!-- @include js/05a-autoplan.js -->
 <!-- @include js/06-appstate.js -->
 <!-- @include js/07-ui-nav-lists.js -->
 <!-- @include js/08-ui-dialogs-status.js -->

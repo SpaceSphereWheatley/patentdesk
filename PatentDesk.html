@@ -864,13 +864,16 @@ a:focus-visible,
 
 /* Innstillinger: standard varighet og buffer per sakstype */
 .tdf-table     { border-bottom: 1px solid var(--border); }
-.tdf-row       { display: grid; grid-template-columns: 1fr 180px 180px; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-7); border-bottom: 1px solid var(--border); }
+.tdf-row       { display: grid; grid-template-columns: 1fr 180px 180px 120px; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-7); border-bottom: 1px solid var(--border); }
 .tdf-row:last-child { border-bottom: none; }
 .tdf-head      { padding-top: var(--space-3); padding-bottom: var(--space-3); font-size: var(--text-xs); color: var(--muted-text); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .tdf-head span:not(:first-child) { text-align: right; padding-right: 46px; }
 .tdf-type      { font-size: var(--text-base); color: var(--text); }
 .tdf-cell      { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 .tdf-cell .s-inp { width: 80px; }
+.tdf-cell .tdf-soft { width: 90px; }
+.tdf-postpone  { padding-top: var(--space-4); }
+.tdf-postpone .s-inp { width: 64px; margin: 0 var(--space-2); }
 .tdf-na        { color: var(--muted-text); font-size: var(--text-sm); padding-right: 46px; }
 .tdf-cell-lbl  { display: none; font-size: var(--text-xs); color: var(--muted-text); margin-right: auto; }
 .tdf-foot      { justify-content: space-between; }
@@ -3409,6 +3412,72 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-legend-today-bar     { width: 2px; height: 10px; background: var(--tl-actual-due); opacity: 0.85; border-radius: 1px; display: inline-block; }
 .tl-legend-today-wrap    { display: inline-flex; align-items: center; gap: 2px; }
 .input-w100       { width: 100px; }
+
+/* ── «⇄ Planlegg»: knapp, meny, stripe og forslaget i tidslinjen ── */
+.home-timeline-wrap { position: relative; }
+.tl-plan-ctl { position: relative; flex-shrink: 0; }
+.tl-plan-split { display: inline-flex; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
+.tl-plan-split button {
+  border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-xs);
+  padding: 2px var(--space-3); cursor: pointer; line-height: var(--line-snug);
+}
+.tl-plan-split button + button { border-left: 1px solid var(--border2); padding: 2px var(--space-2); }
+.tl-plan-split button:hover { background: var(--surface2); }
+.tl-plan-split button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.tl-plan-btn.is-on { background: rgba(37,99,235,0.10); color: var(--primary); }
+.tl-plan-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 270px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.14); padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm); color: var(--text);
+}
+.tl-plan-menu[hidden] { display: none; }
+.tl-plan-menu label { display: flex; align-items: center; gap: var(--space-2); padding: 2px 0; cursor: pointer; }
+.tl-plan-menu-lbl { font-size: var(--text-xs); color: var(--muted-text); font-weight: var(--weight-semibold); margin: var(--space-2) 0 var(--space-1); }
+.tl-plan-menu-lbl:first-child { margin-top: 0; }
+.tl-plan-rule {
+  margin-left: auto; font-size: var(--text-2xs); padding: 0 6px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border2); color: var(--muted-text);
+}
+.tl-plan-rule.is-soft { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
+.tl-plan-menu-foot { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--muted-text); }
+.tl-plan-link { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; }
+.tl-plan-link:hover { text-decoration: underline; }
+.tl-plan-strip {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  background: rgba(37,99,235,0.07); border: 1px solid rgba(37,99,235,0.28); border-radius: var(--radius);
+  padding: var(--space-3) var(--space-5); margin-bottom: var(--space-3); font-size: var(--text-sm);
+}
+.tl-plan-strip[hidden], .tl-plan-list[hidden] { display: none; }
+.tl-plan-strip.is-warn { background: var(--notice-warn-bg); border-color: var(--badge-urgent-border); color: var(--notice-warn-text); }
+.tl-plan-msg { flex: 1; min-width: 200px; }
+.tl-plan-msg b { font-weight: var(--weight-semibold); }
+.tl-plan-apply { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.tl-plan-apply:hover { background: var(--primary-dim); border-color: var(--primary-dim); color: var(--on-primary); }
+.tl-plan-list { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-3); overflow-x: auto; }
+.tl-plan-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tl-plan-table th { text-align: left; font-weight: 500; font-size: var(--text-xs); color: var(--muted-text); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+.tl-plan-table td { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.tl-plan-table tr:last-child td { border-bottom: 0; }
+.tl-plan-cn { color: var(--accent-text); font-weight: var(--weight-semibold); }
+.tl-plan-early { color: var(--s-ny-text); }
+.tl-plan-late { color: var(--badge-urgent-text); font-weight: 500; }
+.tl-plan-muted { color: var(--muted-text); }
+/* I tidslinjen: det som flyttes har blå ring, det som holdes i ro grå, resten dempes */
+.tl-bar.tl-bar-plan-moved { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3.5px var(--primary); z-index: 2; }
+.tl-bar.tl-bar-plan-kept  { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3.5px var(--muted-text); z-index: 2; }
+.tl-bar.tl-bar-plan-still { opacity: 0.4; }
+.tl-plan-ghost {
+  position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
+  border: 1.5px dashed rgba(107,114,128,0.75); background: rgba(107,114,128,0.06);
+}
+.tl-actual-line.tl-plan-arrow { border-top: 1.5px solid var(--primary); opacity: 0.9; }
+.tl-plan-arrow::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; }
+.tl-plan-arrow.is-later::after   { right: -2px; border-left: 6px solid var(--primary); }
+.tl-plan-arrow.is-earlier::after { left: -2px;  border-right: 6px solid var(--primary); }
+.tl-postpone-tag.tl-plan-tag span { background: rgba(37,99,235,0.08); border-color: rgba(37,99,235,0.35); color: var(--primary); }
+.tl-postpone-tag.tl-plan-tag.is-late span { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
+.tl-type-chip:disabled, .tl-horizon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -3913,6 +3982,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                     <div class="settings-label">
                       <span class="settings-label-sub"><strong>Varighet:</strong> arbeidsdager saken er arbeid før fristen. Helger, røde dager og ferie telles ikke, så arbeidet legges før dem. Brukes i tidslinjen, belegget og ferievarselet.</span>
                       <span class="settings-label-sub"><strong>Buffer:</strong> fristen vises så mange dager tidligere. Faktisk frist lagres uendret, og hver sak kan overstyre bufferen.</span>
+                      <span class="settings-label-sub"><strong>Frist:</strong> en fast frist kan aldri planlegges etter fristen, verken når du drar i tidslinjen eller med «Planlegg». En myk frist kan legges etter fristen; «Planlegg» gjør det bare når det ikke er plass før.</span>
                     </div>
                   </div>
                   <div class="tdf-table" role="table" aria-label="Standard varighet og buffer per sakstype">
@@ -3920,6 +3990,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <span role="columnheader">Sakstype</span>
                       <span role="columnheader">Varighet</span>
                       <span role="columnheader">Buffer</span>
+                      <span role="columnheader">Frist</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Ny (førstegangsbehandling)</span>
@@ -3929,6 +4000,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-ny" data-tb-key="ny" type="number" min="0" max="90" step="1" aria-label="Buffer, Ny" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-ny" data-soft-key="ny" aria-label="Frist, Ny">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Viderebehandling</span>
@@ -3938,6 +4014,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-viderebehandling" data-tb-key="viderebehandling" type="number" min="0" max="90" step="1" aria-label="Buffer, Viderebehandling" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-viderebehandling" data-soft-key="viderebehandling" aria-label="Frist, Viderebehandling">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Oppdrag uten egen varighet</span>
@@ -3945,6 +4026,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-oppdrag" data-ww-key="oppdrag" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, oppdrag" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="Oppdrag bruker alltid faktisk frist"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Oppdrag flyttes aldri"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Formalia</span>
@@ -3952,6 +4034,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_formalia" data-ww-key="op_formalia" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Formalia" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Oppstart</span>
@@ -3959,6 +4042,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_oppstart" data-ww-key="op_oppstart" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Oppstart" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Avgjørelse</span>
@@ -3966,15 +4050,22 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_avgjorelse" data-ww-key="op_avgjorelse" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Avgjørelse" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Fristarkiv</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Varighet</span>Milepæl</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Frist</span>—</span>
                     </div>
                   </div>
+                  <div class="settings-row tdf-postpone">
+                    <label class="settings-label-sub" for="input-plan-max-postpone">Myk frist kan utsettes inntil
+                      <input class="s-inp" id="input-plan-max-postpone" type="number" min="0" max="90" step="1" />
+                      dager etter fristen.</label>
+                  </div>
                   <div class="settings-row tdf-foot">
-                    <span class="settings-label-sub">Standard: Ny 10 / 0, Viderebehandling 3 / 0, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager). OP-sakens ventefaser er milepæler.</span>
+                    <span class="settings-label-sub">Standard: Ny 10 / 0 / fast, Viderebehandling 3 / 0 / myk, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager), myk frist inntil 14 dager. OP-sakens ventefaser er milepæler.</span>
                     <button class="s-btn" id="btn-ww-reset">Tilbakestill til standard</button>
                   </div>
                 </div>
@@ -7409,6 +7500,7 @@ function makeExportPayload() {
     workWindowUnit: 'workdays',
     deadlines:  deadlines,
     opPlan:     opPlan,
+    planRules:  planRules,
     homeDeadlineFilter: homeDeadlineFilter,
     docLayout:  docLayout,
     activeCase: activeCase,
@@ -7474,6 +7566,9 @@ function readImportSettings(d) {
   }
   if (d.opPlan && typeof d.opPlan === 'object' && !Array.isArray(d.opPlan)) {
     out.opPlan = normalizeOpPlan(d.opPlan);
+  }
+  if (d.planRules && typeof d.planRules === 'object' && !Array.isArray(d.planRules)) {
+    out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
     out.medlesing = d.medlesing.filter(function(m) {
@@ -7564,6 +7659,13 @@ function undoPatchSnapshot(c, patch, extra) {
 // framme, blir stående. Samme array tilbake når det ikke er noe å angre.
 // Ren funksjon — se test/logicFixes.test.js.
 function casesAfterUndo(current, snap) {
+  // Flere saker endret i én handling (automatisk planlegging): hver får
+  // tilbake feltene som ble overskrevet
+  if (snap.mode === 'multi') {
+    return (snap.items || []).reduce(function(acc, item) {
+      return casesAfterUndo(acc, { mode: 'patch', caseId: item.caseId, before: item.before });
+    }, current);
+  }
   if (snap.mode !== 'patch' && snap.mode !== 'reinsert') return current; // f.eks. krav: ikke i sakslista
   var idx = current.findIndex(function(c) { return c.id === snap.caseId; });
   if (snap.mode === 'reinsert') {
@@ -9725,9 +9827,9 @@ function effDueFor(c) {
   return getEffectiveDueDate(c ? c.dueDate : '', c);
 }
 
-// Utsatt viderebehandling. Fristen for å behandle søkerens svar er mykere enn
+// Utsatt sak (myk frist). Fristen for å behandle søkerens svar er mykere enn
 // for nye søknader og oppdrag, så en viderebehandling kan legges etter fristen
-// i arbeidsplanen — en negativ buffer. Fristen flytter seg ikke: saken er
+// i arbeidsplanen — en negativ buffer. Ny kan også gjøres myk (canPostpone). Fristen flytter seg ikke: saken er
 // forfalt fra den faktiske fristen (deadlineFor). Bjelken og belegget følger
 // planen (effDueFor), som for enhver annen sak, så en utsettelse koster ikke
 // noe ekstra; straffen for forfalt kommer først når planen er passert.
@@ -9736,8 +9838,15 @@ function effDueFor(c) {
 // ingen grense for hvor langt en sak kan utsettes.
 var POSTPONE_WARN_DAYS = 14;
 
+// Hvilke typer som har myk frist, står i planinnstillingene (planRules,
+// Innstillinger → Standard per sakstype). Uten dem gjelder det som var før:
+// bare Viderebehandling. Oppdrag og OP-saker kan aldri utsettes.
 function canPostpone(c) {
-  return !!c && c.type !== 'oppdrag' && c.status === 'viderebehandling';
+  if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  var soft = (typeof planRules !== 'undefined' && planRules && planRules.soft) || {};
+  if (c.status === 'viderebehandling') return soft.viderebehandling !== false;
+  if (c.status === 'ny') return soft.ny === true;
+  return false;
 }
 
 // minBufferFor: den minste bufferen saken kan dras eller settes til.
@@ -9888,13 +9997,13 @@ function statusChangePatch(toStatus, outcome, newDueDate) {
 // modalCaseBuffer: egen buffer fra «Rediger sak»-feltet. Byttes statusen i
 // samme lagring, forkastes den gamle verdien som står igjen i feltet — bare en
 // ny verdi skrevet inn nå beholdes. Fristarkiv har ingen buffer. Et negativt
-// tall utsetter saken, og gjelder bare Viderebehandling (canPostpone).
+// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone).
 // Ren funksjon — se test/typeBuffers.test.js.
 function modalCaseBuffer(orig, newStatus, raw) {
   if (newStatus === 'fristarkiv') return null;
   var t = (raw == null ? '' : String(raw)).trim();
   var v = t === '' ? null : parseInt(t, 10) || 0;
-  if (v !== null && v < 0 && newStatus !== 'viderebehandling') v = 0;
+  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus })) v = 0;
   if (orig && orig.status !== newStatus && v === (orig.caseBuffer != null ? orig.caseBuffer : null)) return null;
   return v;
 }
@@ -10190,7 +10299,8 @@ function holidayLabel(names) {
 function assignTimelineRows(ranges) {
   var indexed = (ranges || []).map(function(r, i) {
     // laneStart: en utsatt sak trenger raden fra fristen, der streken starter
-    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.end, prio: timelineRowPriority(r), i: i };
+    // laneEnd: et forslag fra «Planlegg» trenger raden fra der saken ligger nå
+    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.laneEnd != null ? r.laneEnd : r.end, prio: timelineRowPriority(r), i: i };
   });
   var sorted = indexed.slice().sort(function(a, b) {
     return (a.prio - b.prio) || (a.start - b.start) || (a.end - b.end);
@@ -10649,6 +10759,298 @@ var _tlPageDefaults = {
 var _tlLastCasesPage = null;
 
 // ════════════════════════════════════════════════════════════════════════════
+// AUTOMATISK PLANLEGGING («⇄ Planlegg»)
+// Foreslår en ny buffer per sak, så flest mulig saker samtidig (toppen) blir
+// så lav som reglene tillater. Bare et forslag: ingenting lagres før du
+// trykker «Bruk» i tidslinjen på Hjem. Rene funksjoner — se test/autoplan.test.js.
+// ════════════════════════════════════════════════════════════════════════════
+
+// Hvilke frister som er faste og myke, hvor langt en myk frist kan utsettes,
+// og valgene i ▾-menyen (plasser sent/tidlig, sakstyper som kan flyttes).
+// Mangler innstillingen, gjelder det som var før: Ny fast, Viderebehandling myk.
+var PLAN_RULES_KEY = 'pt_plan_rules';
+var PLAN_RULES_DEFAULTS = {
+  soft:        { ny: false, viderebehandling: true },
+  maxPostpone: 14,
+  mode:        'late',
+  movable:     { ny: true, viderebehandling: true, op_avgjorelse: false }
+};
+var PLAN_POSTPONE_MAX = 90;
+// Hvor langt etter horisonten planen kan legge saker (etterslep, utsettelser)
+var PLAN_EXTRA_DAYS = 365;
+
+function normalizePlanRules(raw) {
+  var src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  function flags(obj, defaults) {
+    var o = obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    var out = {};
+    Object.keys(defaults).forEach(function(k) { out[k] = typeof o[k] === 'boolean' ? o[k] : defaults[k]; });
+    return out;
+  }
+  var mp = src.maxPostpone;
+  return {
+    soft:        flags(src.soft, PLAN_RULES_DEFAULTS.soft),
+    maxPostpone: typeof mp === 'number' && isFinite(mp) && mp >= 0 && mp <= PLAN_POSTPONE_MAX ? Math.floor(mp) : PLAN_RULES_DEFAULTS.maxPostpone,
+    mode:        src.mode === 'early' || src.mode === 'late' ? src.mode : PLAN_RULES_DEFAULTS.mode,
+    movable:     flags(src.movable, PLAN_RULES_DEFAULTS.movable)
+  };
+}
+
+// isSoftDeadline: om fristen kan passeres i planen. Bare søknader i Ny og
+// Viderebehandling kan ha myk frist; oppdrag og OP-saker er alltid faste.
+function isSoftDeadline(c, rules) {
+  if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  var soft = (rules && rules.soft) || PLAN_RULES_DEFAULTS.soft;
+  if (c.status === 'ny') return soft.ny === true;
+  if (c.status === 'viderebehandling') return soft.viderebehandling === true;
+  return false;
+}
+
+// planCounts: om saken tar arbeidstid i planen. Som belegget, men oppdrag
+// teller også: de flyttes aldri, men tiden går med.
+function planCounts(c) {
+  if (!c || !c.dueDate || isUnassigned(c)) return false;
+  if (c.type === 'oppdrag') return c.status !== 'avsluttet';
+  if (isOpCase(c)) return isOpWorkPhase(c);
+  return c.status === 'ny' || c.status === 'viderebehandling';
+}
+
+// planTypeKey: nøkkelen i ▾-menyen saken hører til, eller null når den
+// aldri kan flyttes av planen.
+function planTypeKey(c) {
+  if (!c || c.type === 'oppdrag') return null;
+  if (isOpCase(c)) return c.status === 'op_avgjorelse' ? 'op_avgjorelse' : null;
+  if (c.status === 'ny' || c.status === 'viderebehandling') return c.status;
+  return null;
+}
+
+// planSchedule: forslaget. opts:
+//   cases, today ('YYYY-MM-DD'), horizonDays, typeFilter (tidslinjens
+//   sakstyper), rules (normalizePlanRules), kept ({nøkkel: true} for saker
+//   som holdes i ro), nonWorkday (standard isNonWorkday).
+// Gir { changes, peakBefore, peakAfter, overlapBefore, overlapAfter,
+// backlogEnd, backlogLate } (overlapp: arbeidsdager med mer enn én sak). Hver
+// endring: { id, key, caseNumber, from, to, buffer, delta, late, backlog,
+// provisional, dueDate }. Nøkkelen skiller OP-sakens anslåtte Avgjørelse-blokk
+// (id + ':p') fra fasen saken står i.
+function planSchedule(opts) {
+  var nonWorkday = opts.nonWorkday || isNonWorkday;
+  var rules = normalizePlanRules(opts.rules);
+  var kept = opts.kept || {};
+  var today = opts.today;
+  var horizonDays = opts.horizonDays || 90;
+  var t0 = new Date(today + 'T00:00:00');
+  var horizonEnd = isoLocalDate(addDaysLocal(t0, horizonDays));
+  var shown = {};
+  (opts.typeFilter || []).forEach(function(t) { shown[t] = true; });
+
+  // Arbeidsdagene fra og med i dag. Alle vinduer regnes i indekser her, så
+  // et vindu på n arbeidsdager er n etterfølgende indekser.
+  var W = [];
+  var span = horizonDays + PLAN_EXTRA_DAYS;
+  for (var i = 0; i <= span; i++) {
+    var d = addDaysLocal(t0, i);
+    if (!nonWorkday(d)) W.push(isoLocalDate(d));
+  }
+  function idxOnOrBefore(iso) {
+    var lo = 0, hi = W.length - 1, ans = -1;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (W[m] <= iso) { ans = m; lo = m + 1; } else hi = m - 1; }
+    return ans;
+  }
+  function idxOnOrAfter(iso) {
+    var lo = 0, hi = W.length - 1, ans = W.length;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (W[m] >= iso) { ans = m; hi = m - 1; } else lo = m + 1; }
+    return ans;
+  }
+  function calDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
+
+  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(planCounts);
+  var items = list.map(function(c) {
+    var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
+    return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
+             curIdx: planEnd < today ? -1 : idxOnOrBefore(planEnd) };
+  });
+
+  // Hvor saken ligger nå: vinduet, eller straffen for forfalt (de første
+  // arbeidsdagene fra i dag), som i belegget.
+  function currentDays(it) {
+    var out = [];
+    if (it.planEnd < today) {
+      for (var j = 0; j < Math.min(OVERDUE_PENALTY_WORKDAYS, W.length); j++) out.push(j);
+      return out;
+    }
+    for (var k = Math.max(0, it.curIdx - it.len + 1); k <= it.curIdx; k++) out.push(k);
+    return out;
+  }
+  function windowDays(e, len) {
+    var out = [];
+    for (var k = Math.max(0, e - len + 1); k <= e; k++) out.push(k);
+    return out;
+  }
+  function peakOf(load) { return load.reduce(function(m, v) { return Math.max(m, v); }, 0); }
+  function overlapOf(load) { return load.filter(function(v) { return v > 1; }).length; }
+
+  var fixedLoad = W.map(function() { return 0; });
+  var beforeLoad = W.map(function() { return 0; });
+  var movers = [];
+  items.forEach(function(it) {
+    var c = it.c;
+    currentDays(it).forEach(function(k) { beforeLoad[k]++; });
+    var tk = planTypeKey(c);
+    var visible = isOpCase(c) ? !!shown.op : !!shown[c.status];
+    var soft = isSoftDeadline(c, rules);
+    var backlog = soft && c.dueDate < today;
+    var movable = tk && rules.movable[tk] && visible && !kept[it.key] &&
+                  (backlog || it.planEnd <= horizonEnd);
+    if (movable && !soft && c.dueDate < today) movable = false;   // forfalt fast sak: ligger fast
+    var eMin = Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
+    var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
+    var eMax = backlog ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
+    if (movable && (eMax < 0 || eMax < eMin)) movable = false;
+    if (!movable) { currentDays(it).forEach(function(k) { fixedLoad[k]++; }); return; }
+    // Et vindu kan bare starte før i dag når saken ligger på sin seneste
+    // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
+    var eLo = Math.max(eMin, it.len - 1);
+    movers.push({ it: it, soft: soft, backlog: backlog, eDue: eDue, eMax: eMax, eLo: eLo });
+  });
+
+  // Datoene (indekser) saken prøves på, i den rekkefølgen de foretrekkes.
+  // top er den seneste datoen uten utsettelse: fristen. Ligger den så nær at
+  // hele vinduet ikke rekker fram (eLo > top), prøves den først som den er.
+  function candidates(m) {
+    var out = [], e;
+    if (m.backlog) { for (e = m.eLo; e <= m.eMax; e++) out.push(e); return out; }
+    var top = m.soft ? m.eDue : m.eMax;
+    if (top >= 0 && m.eLo > top) out.push(top);
+    if (rules.mode === 'early') {
+      for (e = m.eLo; e <= top; e++) out.push(e);
+    } else {
+      for (e = top; e >= m.eLo; e--) out.push(e);
+    }
+    // Myk frist: forbi fristen, så lite som mulig
+    if (m.soft) for (e = Math.max(top + 1, m.eLo); e <= m.eMax; e++) out.push(e);
+    return out;
+  }
+  var byDue = function(dir) {
+    return function(a, b) {
+      var x = a.it.c.dueDate, y = b.it.c.dueDate;
+      if (x !== y) return x < y ? -dir : dir;
+      return String(a.it.c.caseNumber || '').localeCompare(String(b.it.c.caseNumber || ''), 'nb', { numeric: true });
+    };
+  };
+  var dir = rules.mode === 'early' ? 1 : -1;
+  var firm = movers.filter(function(m) { return !m.soft; }).sort(byDue(dir));
+  var backlogs = movers.filter(function(m) { return m.backlog; }).sort(byDue(1));
+  var softs = movers.filter(function(m) { return m.soft && !m.backlog; }).sort(byDue(dir));
+  var order = firm.concat(backlogs, softs);
+  order.forEach(function(m) { m.cands = candidates(m); });
+
+  // Toppen P avgjør hva som er lov. Under den jevnes belastningen ut: hver
+  // sak får den første datoen der vinduet har lavest mulig belastning (t),
+  // så overlapp unngås også der toppen ikke kan senkes. En myk sak utsettes
+  // bare i siste runde (t = P) — altså bare når det trengs for å holde toppen.
+  function tryPeak(P) {
+    var load = fixedLoad.slice();
+    var placed = [];
+    function fits(e, len, t) {
+      var days = windowDays(e, len);
+      for (var s = 0; s < days.length; s++) if (load[days[s]] >= t) return false;
+      return true;
+    }
+    for (var q = 0; q < order.length; q++) {
+      var m = order[q], hit = -1;
+      for (var t = 1; t <= P && hit < 0; t++) {
+        for (var r = 0; r < m.cands.length && hit < 0; r++) {
+          var e = m.cands[r];
+          if (t < P && m.soft && !m.backlog && e > m.eDue) continue;
+          if (fits(e, m.it.len, t)) hit = e;
+        }
+      }
+      if (hit < 0) return null;
+      windowDays(hit, m.it.len).forEach(function(k) { load[k]++; });
+      placed.push({ m: m, e: hit });
+    }
+    return { placed: placed, peak: peakOf(load), overlap: overlapOf(load) };
+  }
+
+  var peakBefore = peakOf(beforeLoad);
+  var lb = Math.max(1, peakOf(fixedLoad));
+  var best = null;
+  for (var P = lb; P <= lb + order.length && !best; P++) best = tryPeak(P);
+  var overlapBefore = overlapOf(beforeLoad);
+  var empty = { changes: [], peakBefore: peakBefore, peakAfter: peakBefore, overlapBefore: overlapBefore,
+                overlapAfter: overlapBefore, backlogEnd: null, backlogLate: false };
+  if (!best || !order.length) return empty;
+  // Forslaget skal aldri gjøre toppen høyere enn den er nå
+  if (best.peak > peakBefore) return empty;
+  // … og ved samme topp aldri flere dager med overlapp
+  if (best.peak === peakBefore && best.overlap > overlapBefore) return empty;
+
+  var changes = [], backlogEnd = null;
+  best.placed.forEach(function(p) {
+    var it = p.m.it, c = it.c, to = W[p.e];
+    if (p.m.backlog && (!backlogEnd || to > backlogEnd)) backlogEnd = to;
+    if (p.e === it.curIdx) return;
+    changes.push({
+      id: c.id, key: it.key, caseNumber: c.caseNumber, from: it.planEnd, to: to,
+      buffer: calDays(to, c.dueDate), delta: calDays(it.planEnd, to), late: to > c.dueDate,
+      backlog: p.m.backlog, provisional: !!c.provisional, dueDate: c.dueDate
+    });
+  });
+  return { changes: changes, peakBefore: peakBefore, peakAfter: best.peak,
+           overlapBefore: overlapBefore, overlapAfter: best.overlap, backlogEnd: backlogEnd, backlogLate: !!backlogEnd && backlogEnd > horizonEnd };
+}
+
+// planApplyPatches: feltene som lagres når planen brukes — bare caseBuffer.
+// En buffer lik standarden for typen lagres som ingen egen buffer (null),
+// som når en bjelke dras.
+function planApplyPatches(changes, list) {
+  return (changes || []).map(function(ch) {
+    var c = (list || []).find(function(x) { return x.id === ch.id; });
+    var b = c && ch.buffer === typeBufferFor(c) ? null : ch.buffer;
+    return { id: ch.id, patch: { caseBuffer: b } };
+  });
+}
+
+// planPreviewCases: sakene slik tidslinjen tegner dem mens forslaget vises —
+// de som flyttes, med den foreslåtte bufferen. Lista selv endres ikke.
+function planPreviewCases(list, changes) {
+  if (!changes || !changes.length) return list;
+  var byId = {};
+  changes.forEach(function(ch) { byId[ch.id] = ch; });
+  return list.map(function(c) { return byId[c.id] ? Object.assign({}, c, { caseBuffer: byId[c.id].buffer }) : c; });
+}
+
+// planBarTag: merket ved en bjelke som flyttes. Etter fristen sies det hvor
+// langt forbi fristen; ellers hvor langt fra der saken ligger nå.
+function planBarTag(ch) {
+  if (ch.late) return 'utsatt ' + (-ch.buffer) + ' d';
+  return Math.abs(ch.delta) + ' d ' + (ch.delta < 0 ? 'tidligere' : 'senere');
+}
+
+// planStripText: teksten i stripa over tidslinjen, og om den skal være gul.
+function planStripText(r) {
+  var n = (r && r.changes || []).length;
+  if (!n) return { text: 'Planen er allerede i orden', warn: false };
+  var parts = [n + (n === 1 ? ' sak flyttes' : ' saker flyttes'),
+               'maks samtidige saker ' + r.peakBefore + ' → ' + r.peakAfter];
+  if (r.overlapBefore || r.overlapAfter) parts.push('overlapp ' + r.overlapBefore + ' → ' + r.overlapAfter + ' dager');
+  if (r.backlogEnd) parts.push('etterslep ferdig ca. ' + r.backlogEnd.slice(8, 10) + '.' + r.backlogEnd.slice(5, 7) + '.' + r.backlogEnd.slice(0, 4));
+  if (r.backlogLate) parts.push('Etterslepet blir ikke tatt igjen innen horisonten');
+  return { text: parts.join(' · '), warn: !!r.backlogLate };
+}
+
+function loadPlanRules() {
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) {}
+  return normalizePlanRules(raw);
+}
+function savePlanRules(r) {
+  lsSetSafe(PLAN_RULES_KEY, JSON.stringify(r));
+}
+var planRules = loadPlanRules();
+// ════════════════════════════════════════════════════════════════════════════
 // SEKSJON 4 · APPSTATE
 // Sentralt in-memory state-objekt + dispatch()
 // All levende applikasjonstilstand lever her
@@ -10698,6 +11100,9 @@ var AppState = {
 // arbeidsfilen etter hver handling.
 function dispatch(action, payload) {
   if (undoInvalidatedBy(undoSnapshot, action, payload)) dropUndo();
+  // Et forslag fra «Planlegg» gjelder dataene slik de var; endres noe annet,
+  // forkastes det (valgene i menyen regner det bare ut på nytt)
+  if (_planPreview && action !== 'SETTINGS_PLAN_RULES_CHANGE' && action !== 'CASES_PLAN_APPLY') planEnd();
   _dispatch(action, payload);
   _wfStampSaved();
   scheduleAutoBackup();
@@ -11557,6 +11962,11 @@ function _dispatch(action, payload) {
         next = Object.assign({}, WORK_WINDOW_DEFAULTS);
         typeBuffers = normalizeTypeBuffers(TYPE_BUFFER_DEFAULTS);
         saveTypeBuffers(typeBuffers);
+        // Fast/myk og grensen for utsettelse står i samme tabell; valgene i
+        // «Planlegg»-menyen beholdes
+        planRules = normalizePlanRules(Object.assign({}, planRules,
+          { soft: PLAN_RULES_DEFAULTS.soft, maxPostpone: PLAN_RULES_DEFAULTS.maxPostpone }));
+        savePlanRules(planRules);
       } else if (payload.key in WORK_WINDOW_DEFAULTS) {
         next[payload.key] = payload.value == null ? WORK_WINDOW_DEFAULTS[payload.key] : payload.value;
       }
@@ -11564,6 +11974,33 @@ function _dispatch(action, payload) {
       saveWorkWindows(workWindows);
       showToast(payload.key == null ? '✓ Standardverdier tilbakestilt' : '✓ Standard varighet lagret');
       render();
+      break;
+    }
+
+    case 'SETTINGS_PLAN_RULES_CHANGE': {
+      // Fast/myk frist og grensen (Innstillinger), og valgene i «Planlegg»-menyen
+      planRules = normalizePlanRules(payload.rules);
+      savePlanRules(planRules);
+      if (payload.toast) showToast(payload.toast);
+      if (!payload.quiet) render();
+      break;
+    }
+
+    case 'CASES_PLAN_APPLY': {
+      // Automatisk planlegging: ny buffer på flere saker i én handling, med
+      // én «Angre» for alle
+      var items = [];
+      var byId = {};
+      (payload.patches || []).forEach(function(p) { byId[p.id] = p.patch; });
+      cases.forEach(function(c) {
+        if (byId[c.id]) items.push({ caseId: c.id, before: undoPatchSnapshot(c, byId[c.id], {}).before });
+      });
+      if (!items.length) break;
+      AppState.undoSnapshot = { mode: 'multi', items: items, logIds: [], label: '', activeCase: activeCase, medlLog: medlLog };
+      AppState.cases = cases.map(function(c) { return byId[c.id] ? Object.assign({}, c, byId[c.id]) : c; });
+      saveCases();
+      render();
+      showUndoToast(items.length + (items.length === 1 ? ' sak planlagt på nytt' : ' saker planlagt på nytt'));
       break;
     }
 
@@ -11778,6 +12215,7 @@ function _dispatch(action, payload) {
         if ('workWindows' in s) { workWindows = s.workWindows; saveWorkWindows(workWindows); }
         if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
         if ('opPlan' in s) { opPlan = s.opPlan; saveOpPlan(opPlan); }
+        if ('planRules' in s) { planRules = s.planRules; savePlanRules(planRules); }
         if ('medlesing' in s) { medlesing = s.medlesing; saveMedlesing(medlesing); }
         if ('homeDeadlineFilter' in s) { homeDeadlineFilter = s.homeDeadlineFilter; saveHomeDeadlineFilter(homeDeadlineFilter); }
         if ('docLayout' in s) { docLayout = s.docLayout; saveDocLayout(docLayout); if (typeof renderDocPanes === 'function') renderDocPanes(); }
@@ -11843,6 +12281,7 @@ function _dispatch(action, payload) {
       typeBuffers = normalizeTypeBuffers(null);
       workWindows = normalizeWorkWindows(null);
       deadlines = normalizeDeadlines(null);
+      planRules = normalizePlanRules(null);
       homeDeadlineFilter = defaultHomeDeadlineFilter();
       docLayout = defaultDocLayout();
       if (typeof dpReset === 'function') dpReset();
@@ -12529,6 +12968,8 @@ function renderMedleserStats() {
 }
 
 function render() {
+  // Forslaget fra «Planlegg» hører til Hjem
+  if (_planPreview && activePage !== 'hjem') { _planPreview = null; planMenuClose(); }
   pruneActiveCase();
   pruneMedl();
   updateNav();
@@ -13784,6 +14225,20 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'plan-apply': 'Planlegg: Bruk forslaget',
+  'plan-cancel': 'Planlegg: Avbryt',
+  'plan-close': 'Planlegg: Lukk (ingenting å flytte)',
+  'plan-keep': 'Planlegg: La saken ligge',
+  'plan-list': 'Planlegg: Vis/skjul endringer',
+  'plan-menu': 'Planlegg: Valg (▾)',
+  'plan-mode-early': 'Planlegg: Så tidlig som mulig',
+  'plan-mode-late': 'Planlegg: Så sent som mulig',
+  'plan-movable-ny': 'Planlegg: Ny kan flyttes',
+  'plan-movable-op': 'Planlegg: OP Avgjørelse kan flyttes',
+  'plan-movable-vb': 'Planlegg: Viderebehandling kan flyttes',
+  'plan-settings': 'Planlegg: Til fast/myk i Innstillinger',
+  'plan-start': 'Planlegg: Lag forslag',
+  'plan-unkeep': 'Planlegg: Flytt likevel',
   'log-edit-date': 'Sakslogg: Endre dato',
   'priorart-delete': 'Mothold: Merk ikke lenger relevant (slett)',
   'backup-restore-snapshot': 'Gjenopprett øyeblikksbilde',
@@ -19769,9 +20224,30 @@ function buildTimelineDiv(opts) {
   }
 
   var typeFilter  = opts.typeFilter || [];
-  var activeCases = filterCasesForTimeline(cases, typeFilter);
+  // Forslag fra «Planlegg»: sakene tegnes der forslaget legger dem
+  var plan = opts.planPreview || null;
+  var planBy = {};
+  if (plan) plan.result.changes.forEach(function(ch) { planBy[ch.key] = ch; });
+  var activeCases = filterCasesForTimeline(plan ? planPreviewCases(cases, plan.result.changes) : cases, typeFilter);
 
-  var allRanges = activeCases.map(function(cas) { return timelineRange(cas, now, HORIZON, PAST); });
+  var allRanges = activeCases.map(function(cas) {
+    var r = timelineRange(cas, now, HORIZON, PAST);
+    if (!plan) return r;
+    r.planKey = cas.id + (cas.provisional ? ':p' : '');
+    r.planChange = planBy[r.planKey] || null;
+    r.planKept = !!plan.kept[r.planKey];
+    if (r.planChange) {
+      // Der saken ligger nå: stiplet omriss, og raden holdes fri dit
+      var orig = cases.find(function(c) { return c.id === cas.id; });
+      if (orig && cas.provisional) orig = opProvisionalCase(orig);
+      if (orig) {
+        r.planOld = timelineRange(orig, now, HORIZON, PAST);
+        r.laneStart = Math.min(r.laneStart != null ? r.laneStart : r.start, r.planOld.start);
+        r.laneEnd = Math.max(r.end, r.planOld.end);
+      }
+    }
+    return r;
+  });
 
   var busyRanges = allRanges.filter(function(r) { return r.end >= -PAST && r.start <= HORIZON; });
 
@@ -19846,7 +20322,15 @@ function buildTimelineDiv(opts) {
   busyRanges.forEach(function(r) {
     var bar = document.createElement('div');
     var typeCls = r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
-    bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '');
+    bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '') +
+      (plan ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
+    // Forslaget: en sak som flyttes eller holdes i ro, kan klikkes for å bytte
+    if (plan && (r.planChange || r.planKept)) {
+      bar.dataset.planKey = r.planKey;
+      bar.dataset.planHint = r.planChange
+        ? 'Ferdig ' + formatDate(r.planChange.from) + ' → ' + formatDate(r.planChange.to) + ' (' + planBarTag(r.planChange) + '). Klikk for å la den ligge.'
+        : 'Holdes der den er. Klikk for å flytte den likevel.';
+    }
     var visStart = Math.max(-PAST, r.start);
     var visEnd   = Math.min(HORIZON, r.end);
     bar.style.left   = pct(visStart);
@@ -19864,7 +20348,8 @@ function buildTimelineDiv(opts) {
       bar.tabIndex = 0;
       bar.setAttribute('role', 'button');
       bar.setAttribute('aria-label', r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
-        (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : ''));
+        (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
+        (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
     // Ferie og røde dager inne i arbeidsvinduet skraveres: vinduet er
     // arbeidsdager, og bjelken strekker seg forbi dem. Vanlige helger
@@ -19890,8 +20375,39 @@ function buildTimelineDiv(opts) {
     bar.appendChild(lbl);
     track.appendChild(bar);
 
+    // Forslaget: omriss der saken ligger nå, pil til der den foreslås, og merket
+    if (r.planChange && r.planOld) {
+      var o = r.planOld;
+      var oS = Math.max(-PAST, o.start), oE = Math.min(HORIZON, o.end);
+      if (oE > oS) {
+        var ghost = document.createElement('div');
+        ghost.className = 'tl-plan-ghost';
+        ghost.dataset.row = String(r.row);
+        ghost.style.left  = pct(oS);
+        ghost.style.width = pctW(oE - oS);
+        track.appendChild(ghost);
+      }
+      var later = r.start > o.start;
+      var aFrom = later ? o.end : r.end, aTo = later ? r.start : o.start;
+      if (aTo - aFrom > 0.5) {
+        var arrow = document.createElement('div');
+        arrow.className = 'tl-actual-line tl-plan-arrow ' + (later ? 'is-later' : 'is-earlier');
+        arrow.dataset.row = String(r.row);
+        arrow.style.left  = pct(aFrom);
+        arrow.style.width = pctW(aTo - aFrom);
+        track.appendChild(arrow);
+      }
+      var ptag = document.createElement('div');
+      ptag.className = 'tl-postpone-tag tl-plan-tag' + (r.planChange.late ? ' is-late' : '');
+      ptag.dataset.row = String(r.row);
+      ptag.style.left  = pct(Math.max(visEnd, oE));
+      ptag.innerHTML = '<span>' + esc(planBarTag(r.planChange)) + '</span>';
+      ptag.setAttribute('aria-hidden', 'true');
+      track.appendChild(ptag);
+    }
+
     // Utsatt: merket «+N d» ved enden, og strek fra fristen bort til bjelken
-    if (r.postponed && visEnd > visStart) {
+    if (r.postponed && visEnd > visStart && !r.planChange) {
       var tag = document.createElement('div');
       tag.className = 'tl-postpone-tag' + (r.isOverdue ? ' is-overdue' : '');
       tag.dataset.row = String(r.row);
@@ -20281,7 +20797,10 @@ function buildTimelineWidget(hostEl, opts) {
     horizonWrap.appendChild(btn);
   });
   header.appendChild(horizonWrap);
+  // «⇄ Planlegg»: bare på Hjem (se planBuildControls)
+  if (opts.planner) planBuildControls(wrap, header);
   wrap.appendChild(header);
+  if (opts.planner) planBuildStrip(wrap);
 
   // Scroll wrap + timeline div
   var scrollWrap = document.createElement('div');
@@ -20364,6 +20883,12 @@ function buildTimelineWidget(hostEl, opts) {
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    // Mens forslaget vises, gjelder det tidslinjen slik den står: horisont og
+    // sakstyper kan ikke endres før det er brukt eller avbrutt
+    var locked = !!opts.planner && !!_planPreview;
+    typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) { c.disabled = locked; });
+    horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) { b.disabled = locked; });
+    if (opts.planner) planSyncControls(wrap);
   }
 
   header.addEventListener('click', function(e) {
@@ -20433,12 +20958,15 @@ function renderTimeline(opts) {
     var cfg = Object.assign({}, _tlConfig[id] || _tlConfig['home-timeline'] || {}, opts);
     var wrap = document.getElementById(id);
     if (!wrap) return;
+    var preview = id === PLAN_TL ? _planPreview : null;
     var track = buildTimelineDiv({
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
       draftRows:   cfg.draftRows  || null,
-      draggable:   id !== 'modal-timeline',
+      planPreview: preview,
+      // Mens forslaget vises, dras ingenting
+      draggable:   id !== 'modal-timeline' && !preview,
       // Forhåndsvisningen i sak-dialogen er bare til å se på: klikk der ville
       // lukket dialogen og kastet det som er skrevet inn.
       interactive: id !== 'modal-timeline',
@@ -20450,6 +20978,7 @@ function renderTimeline(opts) {
     else          wrap.appendChild(track);
     var scrollEl = wrap.closest('.tl-scroll-wrap');
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
+    if (id === PLAN_TL) planRenderStrip();
   });
   // Sporet er tegnet på nytt; behold markeringen fra sakslisten
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
@@ -20470,6 +20999,217 @@ function showBufferLegend(list) {
   });
 }
 
+
+// ── Automatisk planlegging: forslaget i tidslinjen på Hjem ──────────────────
+// «⇄ Planlegg» lager et forslag (planSchedule) med valgene fra sist; ▾ åpner
+// valgene. Forslaget tegnes i den samme tidslinjen, og ingenting lagres før
+// «Bruk». Avbryt, Esc, å forlate Hjem eller enhver annen endring av dataene
+// avslutter det uten å endre noe.
+var PLAN_TL = 'home-timeline';
+var _planPreview = null;   // { result, kept: {nøkkel: true}, list: bool }
+
+function planRun(kept) {
+  var cfg = _tlConfig[PLAN_TL];
+  return planSchedule({ cases: cases, today: todayStr(), horizonDays: cfg.horizon,
+    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday });
+}
+function planRefresh() {
+  _syncAllWidgets([PLAN_TL]);
+  renderTimeline({ target: PLAN_TL });
+}
+function planStart() {
+  planMenuClose();
+  _planPreview = { kept: {}, list: false, result: planRun({}) };
+  planRefresh();
+}
+function planEnd() {
+  if (!_planPreview) return;
+  _planPreview = null;
+  planRefresh();
+}
+function planRecalc() {
+  if (!_planPreview) return;
+  _planPreview.result = planRun(_planPreview.kept);
+  planRefresh();
+}
+function planToggleKeep(key) {
+  if (!_planPreview || !key) return;
+  if (_planPreview.kept[key]) delete _planPreview.kept[key];
+  else _planPreview.kept[key] = true;
+  planRecalc();
+}
+function planApply() {
+  var p = _planPreview;
+  if (!p) return;
+  var patches = planApplyPatches(p.result.changes, cases);
+  _planPreview = null;
+  if (patches.length) dispatch('CASES_PLAN_APPLY', { patches: patches });
+  planRefresh();
+}
+
+// Knappen og valgmenyen i tidslinjens topplinje
+function planBuildControls(wrap, header) {
+  var box = document.createElement('div');
+  box.className = 'tl-plan-ctl';
+  box.innerHTML =
+    '<div class="tl-plan-split">' +
+      '<button type="button" class="tl-plan-btn" data-feature="plan-start" title="Foreslå en plan for sakene i tidslinjen">⇄ Planlegg</button>' +
+      '<button type="button" class="tl-plan-caret" data-feature="plan-menu" aria-haspopup="true" aria-expanded="false" aria-label="Valg for Planlegg">▾</button>' +
+    '</div>' +
+    '<div class="tl-plan-menu" role="group" aria-label="Valg for Planlegg" hidden>' +
+      '<div class="tl-plan-menu-lbl">Plasser sakene</div>' +
+      '<label><input type="radio" name="tl-plan-mode" value="late" data-feature="plan-mode-late"> Så sent som mulig</label>' +
+      '<label><input type="radio" name="tl-plan-mode" value="early" data-feature="plan-mode-early"> Så tidlig som mulig</label>' +
+      '<div class="tl-plan-menu-lbl">Kan flyttes</div>' +
+      '<label><input type="checkbox" data-plan-movable="ny" data-feature="plan-movable-ny"> Ny <span class="tl-plan-rule" data-plan-rule="ny"></span></label>' +
+      '<label><input type="checkbox" data-plan-movable="viderebehandling" data-feature="plan-movable-vb"> Viderebehandling <span class="tl-plan-rule" data-plan-rule="viderebehandling"></span></label>' +
+      '<label><input type="checkbox" data-plan-movable="op_avgjorelse" data-feature="plan-movable-op"> OP Avgjørelse <span class="tl-plan-rule">fast</span></label>' +
+      '<p class="tl-plan-menu-foot">Gjelder sakene i tidslinjen. Oppdrag flyttes aldri, men tar plass. ' +
+        '<button type="button" class="tl-plan-link" data-feature="plan-settings">Fast/myk ›</button></p>' +
+    '</div>';
+  header.appendChild(box);
+  var menu = box.querySelector('.tl-plan-menu');
+  var caret = box.querySelector('.tl-plan-caret');
+  box.querySelector('.tl-plan-btn').addEventListener('click', function() {
+    if (_planPreview) planEnd(); else planStart();
+  });
+  caret.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (menu.hidden) planMenuOpen(); else planMenuClose();
+  });
+  menu.addEventListener('change', function(e) {
+    var t = e.target;
+    var next = Object.assign({}, planRules, { movable: Object.assign({}, planRules.movable) });
+    if (t.name === 'tl-plan-mode') next.mode = t.value;
+    else if (t.dataset.planMovable) next.movable[t.dataset.planMovable] = t.checked;
+    else return;
+    dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: next, quiet: true });
+    planRecalc();
+  });
+  menu.querySelector('[data-feature="plan-settings"]').addEventListener('click', function() {
+    planMenuClose();
+    navigateTo('innstillinger');
+  });
+}
+function planMenuOpen() {
+  var host = document.getElementById('home-tl-host');
+  var menu = host && host.querySelector('.tl-plan-menu');
+  if (!menu) return;
+  planSyncControls(host);
+  menu.hidden = false;
+  host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'true');
+  var first = menu.querySelector('input:checked') || menu.querySelector('input');
+  if (first) first.focus();
+}
+function planMenuClose() {
+  var host = document.getElementById('home-tl-host');
+  var menu = host && host.querySelector('.tl-plan-menu');
+  if (!menu || menu.hidden) return false;
+  menu.hidden = true;
+  host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'false');
+  return true;
+}
+// planRuleLabel: «fast» eller «myk · 14 d» i menyen. Ren funksjon — se test/autoplan.test.js.
+function planRuleLabel(rules, key) {
+  return rules.soft[key] ? 'myk · ' + rules.maxPostpone + ' d' : 'fast';
+}
+function planSyncControls(scope) {
+  if (!scope) return;
+  var btn = scope.querySelector('.tl-plan-btn');
+  if (btn) {
+    btn.classList.toggle('is-on', !!_planPreview);
+    btn.setAttribute('aria-pressed', _planPreview ? 'true' : 'false');
+  }
+  scope.querySelectorAll('input[name="tl-plan-mode"]').forEach(function(r) { r.checked = r.value === planRules.mode; });
+  scope.querySelectorAll('[data-plan-movable]').forEach(function(c) { c.checked = !!planRules.movable[c.dataset.planMovable]; });
+  scope.querySelectorAll('[data-plan-rule]').forEach(function(s) {
+    var key = s.dataset.planRule;
+    s.textContent = planRuleLabel(planRules, key);
+    s.classList.toggle('is-soft', !!planRules.soft[key]);
+  });
+}
+
+// Stripa over tidslinjen og lista under den
+function planBuildStrip(wrap) {
+  var strip = document.createElement('div');
+  strip.className = 'tl-plan-strip';
+  strip.setAttribute('role', 'status');
+  strip.hidden = true;
+  var list = document.createElement('div');
+  list.className = 'tl-plan-list';
+  list.hidden = true;
+  wrap.appendChild(strip);
+  wrap.appendChild(list);
+  wrap.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-plan-act], [data-plan-keep]');
+    if (!b || !wrap.contains(b)) return;
+    if (b.dataset.planKeep) { planToggleKeep(b.dataset.planKeep); return; }
+    var act = b.dataset.planAct;
+    if (act === 'apply') planApply();
+    else if (act === 'cancel') planEnd();
+    else if (act === 'list' && _planPreview) { _planPreview.list = !_planPreview.list; planRenderStrip(); }
+  });
+}
+
+function planCaseLabel(c) {
+  if (!c) return '';
+  if (isOpCase(c)) return 'OP Avgjørelse';
+  return c.status === 'viderebehandling' ? 'Viderebehandling' : 'Ny';
+}
+
+function planRenderStrip() {
+  var host = document.getElementById('home-tl-host');
+  var strip = host && host.querySelector('.tl-plan-strip');
+  var list = host && host.querySelector('.tl-plan-list');
+  if (!strip || !list) return;
+  var p = _planPreview;
+  if (!p) { strip.hidden = true; list.hidden = true; strip.innerHTML = ''; list.innerHTML = ''; return; }
+  var s = planStripText(p.result);
+  var n = p.result.changes.length;
+  var keptKeys = Object.keys(p.kept);
+  strip.hidden = false;
+  strip.classList.toggle('is-warn', s.warn);
+  strip.innerHTML =
+    '<span class="tl-plan-msg">' + (n ? '<b>Forslag:</b> ' : '') + esc(s.text) + '</span>' +
+    (n || keptKeys.length ? '<button type="button" class="tl-plan-link" data-plan-act="list" data-feature="plan-list" aria-expanded="' + (p.list ? 'true' : 'false') + '">' + (p.list ? 'Skjul endringer' : 'Vis endringer') + '</button>' : '') +
+    (n ? '<button type="button" class="s-btn" data-plan-act="cancel" data-feature="plan-cancel">Avbryt</button>' +
+         '<button type="button" class="s-btn tl-plan-apply" data-plan-act="apply" data-feature="plan-apply">' + (s.warn ? 'Bruk likevel' : 'Bruk') + '</button>'
+       : '<button type="button" class="s-btn" data-plan-act="cancel" data-feature="plan-close">Lukk</button>');
+  list.hidden = !p.list;
+  if (!p.list) { list.innerHTML = ''; return; }
+  var rows = p.result.changes.map(function(ch) {
+    var c = cases.find(function(x) { return x.id === ch.id; });
+    return '<tr><td class="tl-plan-cn">' + esc(ch.caseNumber) + '</td><td>' + esc(planCaseLabel(ch.provisional ? opProvisionalCase(c) : c)) + '</td>' +
+      '<td>' + esc(formatDate(ch.dueDate)) + '</td><td>' + esc(formatDate(ch.from)) + ' → <b>' + esc(formatDate(ch.to)) + '</b></td>' +
+      '<td class="' + (ch.late ? 'tl-plan-late' : 'tl-plan-early') + '">' + esc(planBarTag(ch)) + (ch.backlog ? ' · etterslep' : '') + '</td>' +
+      '<td><button type="button" class="tl-plan-link" data-plan-keep="' + esc(ch.key) + '" data-feature="plan-keep">La ligge</button></td></tr>';
+  });
+  keptKeys.forEach(function(key) {
+    var id = key.replace(/:p$/, '');
+    var c = cases.find(function(x) { return x.id === id; });
+    if (!c) return;
+    var shown = /:p$/.test(key) ? opProvisionalCase(c) : c;
+    rows.push('<tr><td class="tl-plan-cn">' + esc(c.caseNumber) + '</td><td>' + esc(planCaseLabel(shown)) + '</td>' +
+      '<td>' + esc(formatDate(shown ? shown.dueDate : c.dueDate)) + '</td><td>' + esc(formatDate(shown ? effDueFor(shown) : '')) + '</td>' +
+      '<td class="tl-plan-muted">holdes der den er</td>' +
+      '<td><button type="button" class="tl-plan-link" data-plan-keep="' + esc(key) + '" data-feature="plan-unkeep">Flytt likevel</button></td></tr>');
+  });
+  list.innerHTML = '<table class="tl-plan-table"><thead><tr><th>Sak</th><th>Type</th><th>Frist</th><th>Ferdig</th><th>Endring</th><th></th></tr></thead><tbody>' +
+    rows.join('') + '</tbody></table>';
+}
+
+// Utenfor menyen lukker den; Esc lukker menyen, ellers forslaget
+document.addEventListener('click', function(e) {
+  var host = document.getElementById('home-tl-host');
+  if (!host) return;
+  var box = host.querySelector('.tl-plan-ctl');
+  if (box && !box.contains(e.target)) planMenuClose();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape') return;
+  if (planMenuClose()) { var c = document.querySelector('#home-tl-host .tl-plan-caret'); if (c) c.focus(); e.preventDefault(); return; }
+  if (_planPreview && !document.querySelector('.modal-backdrop.open')) { planEnd(); e.preventDefault(); }
+});
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
@@ -23140,6 +23880,7 @@ function applyTimelineLink(id, force) {
         (postponed && !el.classList.contains('tl-overdue-band') ? '<span class="tl-popup-hint">Utsatt ' + postponed + (postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.</span>' : '') +
         (el.dataset.provisional ? '<span class="tl-popup-hint">Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.</span>'
           : el.dataset.est ? '<span class="tl-popup-hint">Anslag, regnet fra inndatoen.</span>' : '') +
+        (el.dataset.planHint ? '<span class="tl-popup-hint">' + esc(el.dataset.planHint) + '</span>' : '') +
         (el.classList.contains('draggable') ? '<span class="tl-popup-hint">Dra for å endre bufferen' + (canPostpone(caseObj) ? ', også forbi fristen' : '') + ' · <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd></span>' : '');
     }
     popup.style.display = 'block';
@@ -23221,6 +23962,8 @@ function applyTimelineLink(id, force) {
   function handleClick(e) {
     var el = e.target.closest('.tl-bar');
     if (!el || !el.dataset.id || inModal(el)) return;
+    // Forslag fra «Planlegg»: klikk holder saken i ro, eller flytter den likevel
+    if (el.dataset.planKey && _planPreview) { handleLeave(); planToggleKeep(el.dataset.planKey); return; }
     if (el.classList.contains('draggable')) return; // håndteres av drag-IIFE
     openBar(el);
   }
@@ -23273,6 +24016,13 @@ function applyTimelineLink(id, force) {
     if (!el || !el.dataset.id || !inTimeline(el) || inModal(el)) return;
     e.preventDefault();
     handleLeave();
+    if (el.dataset.planKey && _planPreview) {
+      var key = el.dataset.planKey;
+      planToggleKeep(key);
+      var again = document.querySelector('#home-timeline .tl-bar[data-plan-key="' + CSS.escape(key) + '"]');
+      if (again) again.focus();
+      return;
+    }
     openBar(el);
   });
 
@@ -23463,6 +24213,11 @@ function _renderWorkWindowInputs() {
     inp.value = String(typeBuffers[k]);
     inp.placeholder = String(TYPE_BUFFER_DEFAULTS[k]);
   });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.value = planRules.soft[sel.dataset.softKey] ? 'soft' : 'firm';
+  });
+  var mp = document.getElementById('input-plan-max-postpone');
+  if (mp) { mp.value = String(planRules.maxPostpone); mp.placeholder = String(PLAN_RULES_DEFAULTS.maxPostpone); }
   if (fDuration) fDuration.placeholder = 'Standard: ' + workWindows.oppdrag;
 }
 (function() {
@@ -23484,6 +24239,22 @@ function _renderWorkWindowInputs() {
       dispatch('SETTINGS_TYPE_BUFFER_CHANGE', { key: this.dataset.tbKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
     });
+  });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var soft = Object.assign({}, planRules.soft);
+      soft[this.dataset.softKey] = this.value === 'soft';
+      dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
+      _renderWorkWindowInputs();
+    });
+  });
+  var mpInp = document.getElementById('input-plan-max-postpone');
+  if (mpInp) mpInp.addEventListener('change', function() {
+    var raw = this.value.trim();
+    var v = parseInt(raw, 10);
+    if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
+    dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
+    _renderWorkWindowInputs();
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {
@@ -24428,6 +25199,7 @@ function init() {
     configKey:      'home-timeline',
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
+    planner:        true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',

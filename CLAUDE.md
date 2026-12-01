@@ -44,6 +44,9 @@ imports, modules, external dependencies or CDN links; the owner downloads
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
 
+`pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
+(a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
+
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
@@ -104,6 +107,18 @@ These two stores have distinct responsibilities. Do not conflate them.
     (`deadlineFor`). The bar and the belegg follow the plan (`effDueFor`)
     like any other case, so postponing costs nothing extra; the overdue
     penalty applies only once the planned date has passed.
+- **Firm and soft deadlines** are set per type in `planRules`
+  (`pt_plan_rules`, `src/js/05a-autoplan.js`): `soft.ny` (default false) and
+  `soft.viderebehandling` (default true), plus `maxPostpone` (default 14).
+  `canPostpone` follows this, so dragging, «Rediger sak» and «⇄ Planlegg»
+  always agree. Oppdrag and OP cases are always firm.
+- **«⇄ Planlegg»** (`planSchedule`) only proposes new `caseBuffer` values; the
+  owner applies them with «Bruk» (one undo, `CASES_PLAN_APPLY`). It lowers the
+  peak number of simultaneous cases first, then overlap days. Firm: never after
+  `dueDate`. Soft: past `dueDate` only when needed, at most `maxPostpone`;
+  already-late soft cases (backlog) queue from today, oldest first, no limit.
+  Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
+  unassigned cases are not part of the plan.
   - `Avsluttet` — done; excluded from all workload logic.
 - Oppdrag are separate from this: they carry an explicit `duration` (in
   workdays) and always use their actual `dueDate` (never buffered).

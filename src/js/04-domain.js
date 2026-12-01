@@ -252,6 +252,7 @@ function makeExportPayload() {
     workWindowUnit: 'workdays',
     deadlines:  deadlines,
     opPlan:     opPlan,
+    planRules:  planRules,
     homeDeadlineFilter: homeDeadlineFilter,
     docLayout:  docLayout,
     activeCase: activeCase,
@@ -317,6 +318,9 @@ function readImportSettings(d) {
   }
   if (d.opPlan && typeof d.opPlan === 'object' && !Array.isArray(d.opPlan)) {
     out.opPlan = normalizeOpPlan(d.opPlan);
+  }
+  if (d.planRules && typeof d.planRules === 'object' && !Array.isArray(d.planRules)) {
+    out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
     out.medlesing = d.medlesing.filter(function(m) {
@@ -407,6 +411,13 @@ function undoPatchSnapshot(c, patch, extra) {
 // framme, blir stående. Samme array tilbake når det ikke er noe å angre.
 // Ren funksjon — se test/logicFixes.test.js.
 function casesAfterUndo(current, snap) {
+  // Flere saker endret i én handling (automatisk planlegging): hver får
+  // tilbake feltene som ble overskrevet
+  if (snap.mode === 'multi') {
+    return (snap.items || []).reduce(function(acc, item) {
+      return casesAfterUndo(acc, { mode: 'patch', caseId: item.caseId, before: item.before });
+    }, current);
+  }
   if (snap.mode !== 'patch' && snap.mode !== 'reinsert') return current; // f.eks. krav: ikke i sakslista
   var idx = current.findIndex(function(c) { return c.id === snap.caseId; });
   if (snap.mode === 'reinsert') {
