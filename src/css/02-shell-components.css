@@ -360,10 +360,12 @@ a:focus-visible,
 }
 .modal-sm { width: min(360px, 92vw); }
 /* Store dialoger. Med data-modal-size kan størrelsen endres (19a-modal-resize.js);
-   .mr-sized settes når en egen størrelse gjelder, og gir plass opp til 96vw × 92vh. */
+   .mr-sized-w / -h settes når en egen bredde / høyde gjelder, og gir plass opp
+   til 96vw / 92vh. Den andre retningen beholder standarden. */
 .modal-lg      { position: relative; max-width: 600px; width: 92%; max-height: 85vh; display: flex; flex-direction: column; }
 .modal-lg-tall { max-height: 92vh; }
-.modal-lg.mr-sized { max-width: 96vw; max-height: 92vh; }
+.modal-lg.mr-sized-w { max-width: 96vw; }
+.modal-lg.mr-sized-h { max-height: 92vh; }
 .mr-handle     { position: absolute; z-index: 2; touch-action: none; outline: none; }
 .mr-handle::after { content: ''; position: absolute; background: var(--primary); opacity: 0; transition: opacity var(--dur-instant); }
 .mr-handle:hover::after, .mr-handle:focus-visible::after { opacity: 0.6; }

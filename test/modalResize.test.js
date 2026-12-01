@@ -6,9 +6,10 @@ const path = require('path');
 const { loadFunctions } = require('./extractFunctions');
 
 const fns = loadFunctions(
-  ['normalizeModalSizes', 'clampModalSize', 'dragModalSize', 'keyModalSize', 'modalSizeLimits'],
+  ['normalizeModalSizes', 'clampModalSize', 'dragModalSize', 'keyModalSize', 'modalSizeLimits',
+    'mergeModalSize', '_mrValidAxis'],
   { vars: ['MODAL_SIZE_MIN', 'MODAL_SIZE_KEYS', 'MODAL_SIZE_NARROW'] });
-const { normalizeModalSizes, clampModalSize, dragModalSize, keyModalSize, modalSizeLimits } = fns;
+const { normalizeModalSizes, clampModalSize, dragModalSize, keyModalSize, modalSizeLimits, mergeModalSize } = fns;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 const VP = { w: 1600, h: 1000 }; // maks 1536 × 920
@@ -23,17 +24,23 @@ test('normalizeModalSizes falls back to no saved sizes for bad input', () => {
 test('normalizeModalSizes keeps only known modals with valid sizes', () => {
   const out = normalizeModalSizes({
     add: { w: 800.4, h: 600.6 },
-    cle: { w: 'wide', h: 500 },          // feil type
+    cle: { w: 'wide', h: 500 },          // feil type: bare høyden er gyldig
     other: { w: 800, h: 600 },           // ukjent modal
   });
-  assert.deepStrictEqual(plain(out), { add: { w: 800, h: 601 } });
+  assert.deepStrictEqual(plain(out), { add: { w: 800, h: 601 }, cle: { h: 500 } });
+});
+
+test('normalizeModalSizes keeps a single valid axis (the other follows the content)', () => {
+  assert.deepStrictEqual(plain(normalizeModalSizes({ add: { w: 800 } })), { add: { w: 800 } });
+  assert.deepStrictEqual(plain(normalizeModalSizes({ add: { h: 700 } })), { add: { h: 700 } });
 });
 
 test('normalizeModalSizes drops negative, zero, NaN and infinite sizes', () => {
-  [{ w: -5, h: 500 }, { w: 0, h: 500 }, { w: NaN, h: 500 }, { w: Infinity, h: 500 },
-    { w: 800 }, null, [800, 600]].forEach((s) => {
+  [{ w: -5, h: 0 }, { w: 0 }, { w: NaN, h: -1 }, { w: Infinity, h: 'x' },
+    {}, null, [800, 600]].forEach((s) => {
     assert.deepStrictEqual(plain(normalizeModalSizes({ cle: s })), {}, JSON.stringify(s));
   });
+  assert.deepStrictEqual(plain(normalizeModalSizes({ cle: { w: -5, h: 500 } })), { cle: { h: 500 } });
 });
 
 test('normalizeModalSizes raises tiny sizes to the minimum', () => {
@@ -52,6 +59,35 @@ test('modalSizeLimits: on a tiny window the maximum wins over the minimum', () =
   assert.strictEqual(l.minW, 384);
   assert.strictEqual(l.maxH, 276);
   assert.strictEqual(l.minH, 276);
+});
+
+// Funn 1 i review: «Legg til sak» trenger mer enn 320 px til topp, faner og bunnlinje
+test('modalSizeLimits: the content minimum raises the minimum height, never above the maximum', () => {
+  assert.strictEqual(modalSizeLimits(VP, 470).minH, 470);
+  assert.strictEqual(modalSizeLimits(VP, 200).minH, 320);
+  assert.strictEqual(modalSizeLimits({ w: 1600, h: 400 }, 470).minH, 368);
+});
+
+test('clampModalSize respects the content minimum height', () => {
+  assert.deepStrictEqual(plain(clampModalSize({ w: 420, h: 320 }, VP, 470)), { w: 420, h: 470 });
+});
+
+test('clampModalSize clamps only the axes that are present', () => {
+  assert.deepStrictEqual(plain(clampModalSize({ w: 3000 }, VP)), { w: 1536 });
+  assert.deepStrictEqual(plain(clampModalSize({ h: 10 }, VP)), { h: 320 });
+});
+
+// Funn 3 i review: å dra en sidekant skal ikke låse høyden
+test('mergeModalSize stores only the axes the edge changes', () => {
+  assert.deepStrictEqual(plain(mergeModalSize(undefined, { w: 900, h: 400 }, 'e')), { w: 900 });
+  assert.deepStrictEqual(plain(mergeModalSize(undefined, { w: 900, h: 400 }, 'w')), { w: 900 });
+  assert.deepStrictEqual(plain(mergeModalSize(undefined, { w: 900, h: 400 }, 's')), { h: 400 });
+  assert.deepStrictEqual(plain(mergeModalSize(undefined, { w: 900, h: 400 }, 'se')), { w: 900, h: 400 });
+});
+
+test('mergeModalSize keeps the saved axis the edge does not change', () => {
+  assert.deepStrictEqual(plain(mergeModalSize({ h: 700 }, { w: 900, h: 400 }, 'e')), { w: 900, h: 700 });
+  assert.deepStrictEqual(plain(mergeModalSize({ w: 1000, h: 700 }, { w: 900, h: 500 }, 's')), { w: 1000, h: 500 });
 });
 
 test('clampModalSize keeps sizes within the limits', () => {
