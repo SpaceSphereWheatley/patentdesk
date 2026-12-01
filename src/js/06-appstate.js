@@ -48,6 +48,9 @@ var AppState = {
 // arbeidsfilen etter hver handling.
 function dispatch(action, payload) {
   if (undoInvalidatedBy(undoSnapshot, action, payload)) dropUndo();
+  // Et forslag fra «Planlegg» gjelder dataene slik de var; endres noe annet,
+  // forkastes det (valgene i menyen regner det bare ut på nytt)
+  if (_planPreview && action !== 'SETTINGS_PLAN_RULES_CHANGE' && action !== 'CASES_PLAN_APPLY') planEnd();
   _dispatch(action, payload);
   _wfStampSaved();
   scheduleAutoBackup();
@@ -907,6 +910,11 @@ function _dispatch(action, payload) {
         next = Object.assign({}, WORK_WINDOW_DEFAULTS);
         typeBuffers = normalizeTypeBuffers(TYPE_BUFFER_DEFAULTS);
         saveTypeBuffers(typeBuffers);
+        // Fast/myk og grensen for utsettelse står i samme tabell; valgene i
+        // «Planlegg»-menyen beholdes
+        planRules = normalizePlanRules(Object.assign({}, planRules,
+          { soft: PLAN_RULES_DEFAULTS.soft, maxPostpone: PLAN_RULES_DEFAULTS.maxPostpone }));
+        savePlanRules(planRules);
       } else if (payload.key in WORK_WINDOW_DEFAULTS) {
         next[payload.key] = payload.value == null ? WORK_WINDOW_DEFAULTS[payload.key] : payload.value;
       }
@@ -914,6 +922,33 @@ function _dispatch(action, payload) {
       saveWorkWindows(workWindows);
       showToast(payload.key == null ? '✓ Standardverdier tilbakestilt' : '✓ Standard varighet lagret');
       render();
+      break;
+    }
+
+    case 'SETTINGS_PLAN_RULES_CHANGE': {
+      // Fast/myk frist og grensen (Innstillinger), og valgene i «Planlegg»-menyen
+      planRules = normalizePlanRules(payload.rules);
+      savePlanRules(planRules);
+      if (payload.toast) showToast(payload.toast);
+      if (!payload.quiet) render();
+      break;
+    }
+
+    case 'CASES_PLAN_APPLY': {
+      // Automatisk planlegging: ny buffer på flere saker i én handling, med
+      // én «Angre» for alle
+      var items = [];
+      var byId = {};
+      (payload.patches || []).forEach(function(p) { byId[p.id] = p.patch; });
+      cases.forEach(function(c) {
+        if (byId[c.id]) items.push({ caseId: c.id, before: undoPatchSnapshot(c, byId[c.id], {}).before });
+      });
+      if (!items.length) break;
+      AppState.undoSnapshot = { mode: 'multi', items: items, logIds: [], label: '', activeCase: activeCase, medlLog: medlLog };
+      AppState.cases = cases.map(function(c) { return byId[c.id] ? Object.assign({}, c, byId[c.id]) : c; });
+      saveCases();
+      render();
+      showUndoToast(items.length + (items.length === 1 ? ' sak planlagt på nytt' : ' saker planlagt på nytt'));
       break;
     }
 
@@ -1128,6 +1163,7 @@ function _dispatch(action, payload) {
         if ('workWindows' in s) { workWindows = s.workWindows; saveWorkWindows(workWindows); }
         if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
         if ('opPlan' in s) { opPlan = s.opPlan; saveOpPlan(opPlan); }
+        if ('planRules' in s) { planRules = s.planRules; savePlanRules(planRules); }
         if ('medlesing' in s) { medlesing = s.medlesing; saveMedlesing(medlesing); }
         if ('homeDeadlineFilter' in s) { homeDeadlineFilter = s.homeDeadlineFilter; saveHomeDeadlineFilter(homeDeadlineFilter); }
         if ('docLayout' in s) { docLayout = s.docLayout; saveDocLayout(docLayout); if (typeof renderDocPanes === 'function') renderDocPanes(); }
@@ -1193,6 +1229,7 @@ function _dispatch(action, payload) {
       typeBuffers = normalizeTypeBuffers(null);
       workWindows = normalizeWorkWindows(null);
       deadlines = normalizeDeadlines(null);
+      planRules = normalizePlanRules(null);
       homeDeadlineFilter = defaultHomeDeadlineFilter();
       docLayout = defaultDocLayout();
       if (typeof dpReset === 'function') dpReset();

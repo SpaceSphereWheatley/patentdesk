@@ -846,9 +846,9 @@ function effDueFor(c) {
   return getEffectiveDueDate(c ? c.dueDate : '', c);
 }
 
-// Utsatt viderebehandling. Fristen for å behandle søkerens svar er mykere enn
+// Utsatt sak (myk frist). Fristen for å behandle søkerens svar er mykere enn
 // for nye søknader og oppdrag, så en viderebehandling kan legges etter fristen
-// i arbeidsplanen — en negativ buffer. Fristen flytter seg ikke: saken er
+// i arbeidsplanen — en negativ buffer. Ny kan også gjøres myk (canPostpone). Fristen flytter seg ikke: saken er
 // forfalt fra den faktiske fristen (deadlineFor). Bjelken og belegget følger
 // planen (effDueFor), som for enhver annen sak, så en utsettelse koster ikke
 // noe ekstra; straffen for forfalt kommer først når planen er passert.
@@ -857,8 +857,15 @@ function effDueFor(c) {
 // ingen grense for hvor langt en sak kan utsettes.
 var POSTPONE_WARN_DAYS = 14;
 
+// Hvilke typer som har myk frist, står i planinnstillingene (planRules,
+// Innstillinger → Standard per sakstype). Uten dem gjelder det som var før:
+// bare Viderebehandling. Oppdrag og OP-saker kan aldri utsettes.
 function canPostpone(c) {
-  return !!c && c.type !== 'oppdrag' && c.status === 'viderebehandling';
+  if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  var soft = (typeof planRules !== 'undefined' && planRules && planRules.soft) || {};
+  if (c.status === 'viderebehandling') return soft.viderebehandling !== false;
+  if (c.status === 'ny') return soft.ny === true;
+  return false;
 }
 
 // minBufferFor: den minste bufferen saken kan dras eller settes til.
@@ -1009,13 +1016,13 @@ function statusChangePatch(toStatus, outcome, newDueDate) {
 // modalCaseBuffer: egen buffer fra «Rediger sak»-feltet. Byttes statusen i
 // samme lagring, forkastes den gamle verdien som står igjen i feltet — bare en
 // ny verdi skrevet inn nå beholdes. Fristarkiv har ingen buffer. Et negativt
-// tall utsetter saken, og gjelder bare Viderebehandling (canPostpone).
+// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone).
 // Ren funksjon — se test/typeBuffers.test.js.
 function modalCaseBuffer(orig, newStatus, raw) {
   if (newStatus === 'fristarkiv') return null;
   var t = (raw == null ? '' : String(raw)).trim();
   var v = t === '' ? null : parseInt(t, 10) || 0;
-  if (v !== null && v < 0 && newStatus !== 'viderebehandling') v = 0;
+  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus })) v = 0;
   if (orig && orig.status !== newStatus && v === (orig.caseBuffer != null ? orig.caseBuffer : null)) return null;
   return v;
 }
@@ -1311,7 +1318,8 @@ function holidayLabel(names) {
 function assignTimelineRows(ranges) {
   var indexed = (ranges || []).map(function(r, i) {
     // laneStart: en utsatt sak trenger raden fra fristen, der streken starter
-    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.end, prio: timelineRowPriority(r), i: i };
+    // laneEnd: et forslag fra «Planlegg» trenger raden fra der saken ligger nå
+    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.laneEnd != null ? r.laneEnd : r.end, prio: timelineRowPriority(r), i: i };
   });
   var sorted = indexed.slice().sort(function(a, b) {
     return (a.prio - b.prio) || (a.start - b.start) || (a.end - b.end);

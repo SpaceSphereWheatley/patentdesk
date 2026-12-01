@@ -85,7 +85,7 @@ test('statusChangePatch keeps a valid outcome only for avsluttet', () => {
 
 // ── modalCaseBuffer ─────────────────────────────────
 
-const { modalCaseBuffer } = loadFunctions(['modalCaseBuffer']);
+const { modalCaseBuffer } = loadFunctions(['modalCaseBuffer', 'canPostpone']);
 
 test('modalCaseBuffer: unchanged status keeps what the field says', () => {
   assert.strictEqual(modalCaseBuffer({ status: 'ny', caseBuffer: 3 }, 'ny', '3'), 3);
