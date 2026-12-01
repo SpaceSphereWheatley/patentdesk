@@ -3,7 +3,17 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const zlib = require('zlib');
+const { Duplex } = require('stream');
 const { loadFunctions } = require('./extractFunctions');
+
+// Node 18 kan ikke 'deflate-raw' i DecompressionStream (Edge/Chromium kan);
+// da brukes zlib bak det samme grensesnittet, bare i testene.
+function NodeDecompressionStream(format) {
+  try { return new DecompressionStream(format); } catch (e) {
+    if (format !== 'deflate-raw') throw e;
+    return Duplex.toWeb(zlib.createInflateRaw());
+  }
+}
 
 const DOCX_FNS = ['docxToHtml', 'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxOn',
   '_docxStyles', '_docxNumbering', '_docxRels', '_docxFmtNum', '_docxRoman', '_docxLetters',
@@ -14,7 +24,7 @@ const {
   docxToHtml, docxParseXml, docxZipEntries, docxBytesToHtml, docxReadProblem, DOCX_MAX_BYTES, DOCX_MAX_UNPACKED
 } = loadFunctions(DOCX_FNS, {
   vars: ['DOCX_MAX_BYTES', 'DOCX_MAX_UNPACKED', 'DOCX_MAX_DEPTH', 'DOCX_ERR', 'DOCX_DOC_CSS', 'DOCX_SYMBOL'],
-  globals: { Response, DecompressionStream, TextDecoder }
+  globals: { Response, DecompressionStream: NodeDecompressionStream, TextDecoder }
 });
 
 // Hele utdataen kan bare inneholde tagger leseren selv lager.

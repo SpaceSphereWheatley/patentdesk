@@ -9470,7 +9470,7 @@ function docxInflate(data, method, limit) {
   var reader, chunks = [], total = 0;
   try {
     reader = new Response(data).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-  } catch (e) { return Promise.reject(new Error(DOCX_ERR.invalid)); }
+  } catch (e) { return Promise.reject(new Error(DOCX_ERR.unsupported)); } // eldre nettleser uten deflate-raw
   function pump() {
     return reader.read().then(function(r) {
       if (r.done) {
