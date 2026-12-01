@@ -1290,5 +1290,8 @@ document.addEventListener('click', function(e) {
 document.addEventListener('keydown', function(e) {
   if (e.key !== 'Escape') return;
   if (planMenuClose()) { var c = document.querySelector('#home-tl-host .tl-plan-caret'); if (c) c.focus(); e.preventDefault(); return; }
+  // En åpen popup over en bjelke lukkes først; neste Esc avslutter forslaget
+  var pop = document.querySelector('.tl-popup');
+  if (_planPreview && pop && pop.style.display === 'block') { pop.dispatchEvent(new Event('tl-popup-hide')); e.preventDefault(); return; }
   if (_planPreview && !document.querySelector('.modal-backdrop.open')) { planEnd(); e.preventDefault(); }
 });

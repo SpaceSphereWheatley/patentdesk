@@ -548,3 +548,35 @@ test('the strip also counts days with more than one case, so a move that does no
   assert.strictEqual(r.overlapAfter, 0);
   assert.strictEqual(f.planStripText(r).text, '1 sak flyttes · maks samtidige saker 2 → 1 · overlapp 10 → 0 dager');
 });
+
+test('backlog is queued as early as the peak allows, even with background load', () => {
+  const f = load();
+  const o = opp('2027-01-26', 40);                 // lang bakgrunnslast fra i dag
+  const a = ny('2026-12-03'), b = ny('2026-12-03'); // må overlappe: toppen blir 3
+  const v = vb('2026-11-20');
+  const r = run(f, [o, a, b, v]);
+  const ch = changeOf(r, v.id);
+  assert.ok(ch, 'the backlog case should be queued');
+  assert.ok(ch.to <= '2026-12-10', ch.to);
+});
+
+test('peak and overlap are measured inside the horizon only', () => {
+  const f = load();
+  const far = [ny('2027-06-01'), ny('2027-06-01'), ny('2027-06-01')]; // etter horisonten
+  const a = ny('2027-01-15'), b = ny('2027-01-15');
+  const r = run(f, far.concat([a, b]), { horizonDays: 90 });
+  assert.strictEqual(r.peakBefore, 2);
+  assert.strictEqual(r.peakAfter, 1);
+  assert.strictEqual(r.overlapBefore, 10);
+  assert.strictEqual(r.overlapAfter, 0);
+});
+
+test('heavy fixed load after the horizon never blocks the plan', () => {
+  const f = load();
+  const far = [];
+  for (let i = 0; i < 6; i++) far.push(ny('2027-04-15'));   // etter 90 dager, ligger fast
+  const v1 = vb('2026-11-20'), a = ny('2027-01-15'), b = ny('2027-01-15');
+  const r = run(f, far.concat([v1, a, b]), { horizonDays: 90 });
+  assert.ok(r.changes.length >= 2);
+  assert.strictEqual(r.peakAfter, 1);
+});

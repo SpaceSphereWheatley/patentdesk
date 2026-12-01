@@ -128,8 +128,19 @@ function planSchedule(opts) {
     for (var k = Math.max(0, e - len + 1); k <= e; k++) out.push(k);
     return out;
   }
-  function peakOf(load) { return load.reduce(function(m, v) { return Math.max(m, v); }, 0); }
-  function overlapOf(load) { return load.filter(function(v) { return v > 1; }).length; }
+  // Toppen og overlappet måles i horisonten — det tidslinjen viser. Planen
+  // kan likevel legge etterslep og utsettelser etter den.
+  var hEnd = idxOnOrBefore(horizonEnd);
+  function peakOf(load) {
+    var m = 0;
+    for (var k = 0; k <= hEnd; k++) if (load[k] > m) m = load[k];
+    return m;
+  }
+  function overlapOf(load) {
+    var n = 0;
+    for (var k = 0; k <= hEnd; k++) if (load[k] > 1) n++;
+    return n;
+  }
 
   var fixedLoad = W.map(function() { return 0; });
   var beforeLoad = W.map(function() { return 0; });
@@ -195,12 +206,15 @@ function planSchedule(opts) {
     var placed = [];
     function fits(e, len, t) {
       var days = windowDays(e, len);
-      for (var s = 0; s < days.length; s++) if (load[days[s]] >= t) return false;
+      // Bare dagene i horisonten teller; etter den er det ingen topp å holde
+      for (var s = 0; s < days.length; s++) if (days[s] <= hEnd && load[days[s]] >= t) return false;
       return true;
     }
     for (var q = 0; q < order.length; q++) {
       var m = order[q], hit = -1;
-      for (var t = 1; t <= P && hit < 0; t++) {
+      // Etterslep: den tidligste datoen toppen tillater, ikke en ledig dato
+      // langt fram — saken er alt forsinket
+      for (var t = m.backlog ? P : 1; t <= P && hit < 0; t++) {
         for (var r = 0; r < m.cands.length && hit < 0; r++) {
           var e = m.cands[r];
           if (t < P && m.soft && !m.backlog && e > m.eDue) continue;

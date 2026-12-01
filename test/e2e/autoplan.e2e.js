@@ -149,3 +149,20 @@ e2e('A backlog that cannot be cleared within the horizon turns the strip yellow'
   assert.match(await strip(page).innerText(), /Bruk likevel/);
   await close();
 });
+
+e2e('Esc with a bar popup open closes the popup first, then the proposal', async () => {
+  const { page, close } = await openApp(CASES);
+  await page.click('#home-tl-host .tl-plan-btn');
+  await page.waitForTimeout(150);
+  await page.locator('#home-timeline .tl-bar-plan-moved').first().focus();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.tl-popup').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.tl-popup').isVisible(), false);
+  assert.equal(await strip(page).isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  assert.equal(await strip(page).isVisible(), false);
+  await close();
+});
