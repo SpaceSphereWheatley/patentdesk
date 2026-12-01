@@ -19,6 +19,8 @@ function _modalSwitchTab(tab) {
   } else {
     renderModalSingleDraft();
   }
+  // Bunnlinjen er ulik i de to fanene, så minstehøyden regnes på nytt
+  applyModalSize(document.querySelector('#modal-backdrop .modal'));
 }
 
 // Teksten og tilstanden til lagreknappen. «Flere saker» slår den av til minst
