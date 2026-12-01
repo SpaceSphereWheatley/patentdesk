@@ -34,7 +34,7 @@ test('claimDotClass follows the cascade from the parent claim', () => {
 });
 
 // ── Prognosen i Statistikk ────────────────────────────────────
-const { forecastByMonth } = loadFunctions(['forecastByMonth', 'isUnassigned', 'canBeUnassigned']);
+const { forecastByMonth } = loadFunctions(['forecastByMonth', 'forecastDate', 'isUnassigned', 'canBeUnassigned']);
 const due = (c) => c.dueDate;
 const today = new Date(2026, 9, 15);
 
@@ -174,4 +174,60 @@ test('readImportSettings takes the production goal only when it is a whole numbe
   assert.ok(!('goal' in readImportSettings({ goal: -5 })));
   assert.ok(!('goal' in readImportSettings({ goal: 1.5 })));
   assert.ok(!('goal' in readImportSettings({ goal: NaN })));
+});
+
+// ── Statistikk: år fram i tid ─────────────────────────────────
+const { lastStatYear, chartCutoffs } = loadFunctions(
+  ['lastStatYear', 'chartCutoffs', 'forecastDate', 'isUnassigned', 'canBeUnassigned']);
+const dec = new Date(2026, 11, 1);
+
+test('lastStatYear is the current year when nothing is planned later', () => {
+  assert.strictEqual(lastStatYear([], dec, due), 2026);
+  assert.strictEqual(lastStatYear(null, dec, due), 2026);
+  assert.strictEqual(lastStatYear([{ status: 'ny', type: 'sak', dueDate: '2026-12-20' }], dec, due), 2026);
+});
+
+test('lastStatYear reaches the latest year with a forecast Ny case', () => {
+  const list = [
+    { status: 'ny', type: 'sak', dueDate: '2027-03-01' },
+    { status: 'ny', type: 'sak', dueDate: '2028-01-15' },
+    { status: 'ny', type: 'sak', dueDate: '2026-12-10' },
+  ];
+  assert.strictEqual(lastStatYear(list, dec, due), 2028);
+});
+
+test('lastStatYear ignores cases that are not forecast nybehandlinger', () => {
+  const list = [
+    { status: 'fristarkiv', type: 'sak', dueDate: '2027-05-01' },
+    { status: 'viderebehandling', type: 'sak', dueDate: '2027-05-01' },
+    { status: 'avsluttet', type: 'sak', dueDate: '2027-05-01' },
+    { status: 'ny', type: 'oppdrag', dueDate: '2027-05-01' },
+    { status: 'op_formalia', type: 'op', dueDate: '2027-05-01' },
+    { status: 'op_avgjorelse', type: 'op', dueDate: '2027-05-01' },
+    { status: 'ny', type: 'sak', dueDate: '2027-05-01', unassigned: true },
+    { status: 'ny', type: 'sak' },
+  ];
+  assert.strictEqual(lastStatYear(list, dec, due), 2026);
+});
+
+test('lastStatYear: an overdue Ny case stays in the current year', () => {
+  const list = [{ status: 'ny', type: 'sak', dueDate: '2025-06-01' }];
+  assert.strictEqual(lastStatYear(list, dec, due), 2026);
+});
+
+test('lastStatYear places a case by its planned (buffered) date, not its work window', () => {
+  // Due 4 January 2027: the work window starts in December, the case counts in 2027.
+  const list = [{ status: 'ny', type: 'sak', dueDate: '2027-01-08' }];
+  assert.strictEqual(lastStatYear(list, dec, () => '2027-01-04'), 2027);
+  assert.strictEqual(lastStatYear(list, dec, () => '2026-12-28'), 2026);
+});
+
+test('chartCutoffs: current year cuts at this month, past years are complete', () => {
+  assert.deepStrictEqual(plain(chartCutoffs(2026, dec)), { cutoff: 11, projCutoff: 10, future: false });
+  assert.deepStrictEqual(plain(chartCutoffs(2026, new Date(2026, 0, 5))), { cutoff: 0, projCutoff: -1, future: false });
+  assert.deepStrictEqual(plain(chartCutoffs(2025, dec)), { cutoff: 11, projCutoff: 11, future: false });
+});
+
+test('chartCutoffs: a future year has no actual data and no projection', () => {
+  assert.deepStrictEqual(plain(chartCutoffs(2027, dec)), { cutoff: -1, projCutoff: -1, future: true });
 });
