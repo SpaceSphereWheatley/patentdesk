@@ -122,14 +122,14 @@ e2e('AC4: slot rules fill the panes; requests are same-origin like the real serv
   await s.close();
 });
 
-e2e('AC4/5: three panes; the third is empty until picked, and only PDFs are offered', async () => {
+e2e('AC4/5: three panes; the third is empty until picked, and only pane documents are offered', async () => {
   const s = await openDocs();
   const p = s.page;
   await p.click('[data-dp-count="3"]');
   assert.equal(await p.locator('.dp-pane:visible').count(), 3);
   assert.match(await p.locator('#dp-empty-2').textContent(), /Velg en fil over/);
   const opts = await p.locator('[data-dp-pick="2"] option').allTextContents();
-  assert.ok(!opts.some((t) => /Notes/.test(t)), 'a .docx is not offered: ' + opts.join('|'));
+  assert.ok(opts.some((t) => /Notes\.docx/.test(t)), 'a .docx is offered (docx.e2e.js): ' + opts.join('|'));
   await p.selectOption('[data-dp-pick="2"]', { label: 'D1' });
   assert.match(await frameUrl(p, 2), /file=D1\.pdf/);
   assert.match(await p.locator('#dp-pin-2').textContent(), /for hånd/);

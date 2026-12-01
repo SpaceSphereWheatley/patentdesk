@@ -9,7 +9,7 @@ const { loadFunctions } = require('./extractFunctions');
 const {
   _fileIsMd, _fileIsPaneDoc, _fileIcon, folderEntryAccepted, docSlotMatch, docSlotAssign, docPaneUrl
 } = loadFunctions(
-  ['_fileIsMd', '_fileIsPaneDoc', '_fileIsPdf', '_fileExt', '_fileIcon', '_fileHasExt', '_fileResolvedName',
+  ['_fileIsMd', '_fileIsDocx', '_fileIsFormatted', '_fileIsPaneDoc', '_fileIsPdf', '_fileExt', '_fileIcon', '_fileHasExt', '_fileResolvedName',
     '_fileDisplayName', 'folderEntryAccepted', 'docSlotMatch', 'docSlotAssign', 'docPaneUrl',
     '_docFileUrl', '_docServedLocally', '_docRootNormalize', '_docRootJoin'],
   { vars: ['FOLDER_DOC_EXTS', 'DOC_PANE_MAX'] }
@@ -25,7 +25,8 @@ test('_fileIsMd / _fileIsPaneDoc: .md (any case) and .pdf open in a pane, nothin
   assert.strictEqual(_fileIsPaneDoc('a.md'), true);
   assert.strictEqual(_fileIsPaneDoc('a.pdf'), true);
   assert.strictEqual(_fileIsPaneDoc('a'), true);
-  ['a.docx', 'a.txt', 'a.png', 'a.html'].forEach((n) => assert.strictEqual(_fileIsPaneDoc(n), false, n));
+  assert.strictEqual(_fileIsPaneDoc('a.docx'), true, '.docx opens in a pane too (see docx.test.js)');
+  ['a.doc', 'a.txt', 'a.png', 'a.html'].forEach((n) => assert.strictEqual(_fileIsPaneDoc(n), false, n));
 });
 
 test('_fileIcon: .md files get the text icon', () => {
@@ -57,9 +58,11 @@ test('docSlotMatch: pane rules still match PDFs only, never .md', () => {
 });
 
 test('docSlotAssign: a .md file can be picked by hand and is kept (AC 4, 5)', () => {
-  const f = names(['Claims.pdf', 'notater.md', 'Figur.docx']);
+  const f = names(['Claims.pdf', 'notater.md', 'Figur.xlsx', 'Beskrivelse.docx']);
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['claims', '', ''], 2, [null, 1])), [0, 1]);
-  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', ''], 2, [1, 2])), [1, -1], 'docx is still not a pane file');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', ''], 2, [1, 2])), [1, -1], 'xlsx is not a pane file');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', ''], 2, [3, null])), [3, -1], 'docx can be picked by hand');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['beskrivelse', '', ''], 1, [])), [-1], 'rules never pick a .docx (AC 4)');
 });
 
 test('docSlotAssign: an .md picked by hand is not also placed by a rule elsewhere', () => {

@@ -525,9 +525,16 @@ function _fileIsPdf(name) {
 function _fileIsMd(name) {
   return _fileExt(name) === 'md';
 }
-// Filer som kan vises i et dokumentpanel: PDF og Markdown (se 04b-markdown.js).
+function _fileIsDocx(name) {
+  return _fileExt(name) === 'docx';
+}
+// Filer som appen selv viser formatert: Markdown (04b-markdown.js) og Word (04c-docx.js).
+function _fileIsFormatted(name) {
+  return _fileIsMd(name) || _fileIsDocx(name);
+}
+// Filer som kan vises i et dokumentpanel: PDF, Markdown og Word.
 function _fileIsPaneDoc(name) {
-  return _fileIsPdf(name) || _fileIsMd(name);
+  return _fileIsPdf(name) || _fileIsFormatted(name);
 }
 function _fileIcon(name) {
   switch (_fileExt(name)) {

@@ -10,7 +10,7 @@ const {
   ['defaultDocLayout', 'normalizeDocLayout', 'normalizePaneWidths', 'dragPaneWidths',
     'docSlotMatch', 'docSlotAssign', 'claimOverviewRows', 'docPaneUrl', 'readImportSettings', 'isValidChecklistTemplate',
     '_docFileUrl', '_docServedLocally', '_docRootNormalize', '_docRootJoin',
-    '_fileHasExt', '_fileResolvedName', '_fileExt', '_fileIsPdf', '_fileIsMd', '_fileIsPaneDoc', '_fileDisplayName', 'roundTriState',
+    '_fileHasExt', '_fileResolvedName', '_fileExt', '_fileIsPdf', '_fileIsMd', '_fileIsDocx', '_fileIsFormatted', '_fileIsPaneDoc', '_fileDisplayName', 'roundTriState',
     'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter', 'normalizeWorkWindows',
     'migrateWorkWindowsToWorkdays', 'normalizeTypeBuffers', 'normalizeDeadlines'],
   { vars: ['DOC_PANE_MAX', 'DOC_PANE_MIN', 'DOC_CLAIMS_MODES', 'DOC_CLAIMS_SIDES', 'DOC_RULE_MAX',
@@ -256,7 +256,7 @@ test('docSlotAssign: no files, bad rules, bad manual picks', () => {
   assert.deepStrictEqual(Array.from(docSlotAssign(null, null, 2, null)), [-1, -1]);
   const f = names(['Claims.pdf']);
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['claims', '', ''], 2, [9, -3])), [0, -1], 'out-of-range picks are ignored');
-  assert.deepStrictEqual(Array.from(docSlotAssign(names(['a.docx']), ['', '', ''], 2, [0, null])), [-1, -1], 'a non-PDF can not be placed');
+  assert.deepStrictEqual(Array.from(docSlotAssign(names(['a.xlsx']), ['', '', ''], 2, [0, null])), [-1, -1], 'a file that is not a pane document can not be placed');
 });
 
 // ── claimOverviewRows (AC overview mode) ────────────

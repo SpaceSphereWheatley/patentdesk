@@ -325,7 +325,7 @@ function renderDocPanes() {
     });
     sel.innerHTML = opts;
     pin.textContent = manual ? 'valgt for hånd' : (rule ? 'regel: ' + rule : '');
-    var isMd = idx >= 0 && _fileIsMd(files[idx].name);
+    var isMd = idx >= 0 && _fileIsFormatted(files[idx].name);
     var url = idx >= 0 ? docPaneUrl(root, cas.caseNumber, files[idx].name, window.location, docLayout.hideToolbar && !isMd) : '';
     _dpSetFrame(frame, url || '', isMd ? _fileResolvedName(files[idx].name) : null);
     if (url) {
@@ -348,8 +348,9 @@ function renderDocPanes() {
 // lasting gjør ikke det. Den laster også filen helt på nytt når bare #-delen er
 // annerledes (verktøylinjen skjules eller vises), som leseren ellers ikke leser.
 //
-// En .md-fil (mdTitle satt) hentes og vises formatert som srcdoc i en iframe
-// med sandbox (uten skript); se 04b-markdown.js. Sandkassen settes før
+// En .md- eller .docx-fil (mdTitle satt, filnavnet) hentes og vises formatert
+// som srcdoc i en iframe med sandbox (uten skript); se 04b-markdown.js og
+// 04c-docx.js. Sandkassen settes før
 // iframen settes inn, og fjernes igjen når panelet bytter til en PDF.
 function _dpSetFrame(frame, url, mdTitle) {
   if (!frame) return;
@@ -370,7 +371,7 @@ function _dpSetFrame(frame, url, mdTitle) {
   }
   fresh.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
   frame.parentNode.replaceChild(fresh, frame);
-  mdLoadDocument(url, mdTitle).then(function(doc) {
+  docRenderedLoad(url, mdTitle).then(function(doc) {
     if (fresh.isConnected && fresh.dataset.url === url) fresh.setAttribute('srcdoc', doc);
   });
 }

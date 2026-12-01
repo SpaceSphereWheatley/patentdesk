@@ -250,10 +250,11 @@ function mdToHtml(src) {
 }
 
 // Hele dokumentet som vises i panelet (srcdoc i en iframe med sandbox).
-function mdDocumentHtml(title, bodyHtml) {
+// extraCss: tillegg for andre lesere (.docx, se 04c-docx.js).
+function mdDocumentHtml(title, bodyHtml, extraCss) {
   return '<!DOCTYPE html><html lang="no"><head><meta charset="utf-8">' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
-    '<base target="_blank"><title>' + esc(title) + '</title><style>' + MD_DOC_CSS + '</style></head>' +
+    '<base target="_blank"><title>' + esc(title) + '</title><style>' + MD_DOC_CSS + (extraCss || '') + '</style></head>' +
     '<body><article class="md">' + bodyHtml + '</article></body></html>';
 }
 
@@ -292,12 +293,12 @@ function mdLoadDocument(url, title) {
   }).catch(function() { return problem(mdReadProblem(0, 0)); });
 }
 
-// Fillisten: viser filen formatert i fanen w (åpnet i selve klikket, så
+// Fillisten: viser filen (.md eller .docx) formatert i fanen w (åpnet i selve klikket, så
 // nettleseren ikke stopper den som en popup). Siden skrives rett inn i den
 // tomme fanen, så ingen blob-adresse blir liggende igjen i minnet.
 function mdOpenInTab(w, url, title) {
   try { w.opener = null; w.document.title = title; w.document.body.textContent = 'Laster …'; } catch (e) { /* fanen er lukket */ }
-  mdLoadDocument(url, title).then(function(doc) {
+  docRenderedLoad(url, title).then(function(doc) {
     try {
       w.document.open();
       w.document.write(mdTabHtml(title, doc));
