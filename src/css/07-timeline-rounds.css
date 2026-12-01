@@ -230,8 +230,6 @@
 .tl-toggle-track.on .tl-toggle-thumb { left: 16px; }
 
 /* ── Inline-style migrations ──────────────────────── */
-.modal-lg         { max-width: 600px; width: 92%; max-height: 85vh; display: flex; flex-direction: column; }
-.modal-body-scroll { overflow-y: auto; flex: 1; padding: var(--space-6) var(--space-7); }
 .cle-phases-wrap  { padding: 0; }
 .modal-footer-between { display: flex; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-7); border-top: 1px solid var(--border); flex-shrink: 0; }
 .modal-footer-gap { display: flex; align-items: center; gap: var(--space-5); }

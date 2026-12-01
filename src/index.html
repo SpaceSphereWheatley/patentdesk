@@ -1427,7 +1427,7 @@
 
   <!-- Legg til / Rediger sak -->
   <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
-    <div class="modal modal-lg" style="display:flex;flex-direction:column;max-height:92vh;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal modal-lg modal-lg-tall" data-modal-size="add" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header" style="flex-shrink:0;">
         <h2 class="modal-title" id="modal-title">Legg til sak</h2>
         <button class="modal-close" id="btn-close-modal" aria-label="Lukk">✕</button>
@@ -1939,7 +1939,7 @@
 
   <!-- Sjekkliste-editor modal -->
   <div class="modal-backdrop" id="cle-backdrop" aria-hidden="true">
-    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="cle-modal-title">
+    <div class="modal modal-lg" data-modal-size="cle" role="dialog" aria-modal="true" aria-labelledby="cle-modal-title">
       <div class="modal-header">
         <h2 class="modal-title" id="cle-modal-title">Rediger sjekkliste-mal</h2>
         <button class="modal-close" id="btn-cle-close" aria-label="Lukk">✕</button>
@@ -2121,6 +2121,7 @@
 <!-- @include js/17-cpc-search-misc.js -->
 <!-- @include js/18-events-routing-cases.js -->
 <!-- @include js/19-events-modal-home.js -->
+<!-- @include js/19a-modal-resize.js -->
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
 <!-- @include js/21-bootstrap.js -->
