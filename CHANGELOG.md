@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.75.1] - 2026-12-01
+«Tilbake» forlater saken også etter at en fil er flyttet mellom dokumentpanelene.
+
+### Fixed
+- **«Tilbake» ble stående i saken etter et filvalg i dokumentpanelene.** Valgte du en fil som et annet panel allerede viste (for eksempel samme PDF etter en .md- eller .docx-fil), ble det andre panelet tømt på en måte som la et steg i nettleserens historikk. Første trykk på «Tilbake» gikk da til det steget i stedet for ut av saken. Panelet tømmes nå uten å legge noe i historikken.
+
 ## [4.75.0] - 2026-12-01
 Word-filer (.docx) i saksmappen kan leses formatert i dokumentpanelene og i en ny fane.
 

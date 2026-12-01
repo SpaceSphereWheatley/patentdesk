@@ -814,6 +814,24 @@ e2e('Tilbake: changing files in the panes adds no history, so Tilbake leaves the
   await s.close();
 });
 
+// Picking a file another pane shows by rule empties that pane. Emptying it by
+// removing src loaded about:blank and added a history step, so Tilbake stayed
+// in the case (seen after switching a pane from .md/.docx to the same PDF).
+e2e('Tilbake: picking a file shown in another pane empties that pane without adding history', async () => {
+  const s = await openDocsAsPages();
+  const p = s.page;
+  const len0 = await p.evaluate(() => history.length);
+  const shown0 = await p.evaluate(() => (document.getElementById('dp-frame-0').getAttribute('src') || '').replace(/.*file=/, ''));
+  await p.selectOption('[data-dp-pick="1"]', { label: shown0.replace(/\.pdf$/, '') });
+  await p.waitForTimeout(400);
+  assert.equal(await p.locator('#dp-frame-0').isHidden(), true, 'pane 0 was emptied');
+  assert.equal(await p.evaluate(() => history.length), len0, 'no history entry');
+  await p.click('#btn-sak-back');
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => activePage), 'hjem', 'Tilbake left the case');
+  await s.close();
+});
+
 e2e('Tilbake: after using Dokumenter, Tilbake on Oversikt leaves the case at the first press', async () => {
   const s = await openDocsAsPages();
   const p = s.page;

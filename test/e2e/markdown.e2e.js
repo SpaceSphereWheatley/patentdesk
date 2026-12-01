@@ -201,6 +201,18 @@ e2e('Tilbake: loading a .md into a pane adds no history entry', async () => {
   await s.close();
 });
 
+e2e('Tilbake: after switching a pane from .md to a PDF, Tilbake still leaves the case', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await pickMd(p, 1, 'notater.md');
+  await p.selectOption('[data-dp-pick="1"]', { label: 'Claims' });
+  await p.waitForTimeout(300);
+  await p.click('#btn-sak-back');
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => activePage), 'hjem');
+  await s.close();
+});
+
 e2e('AC7: clicking a .md in the file list opens a new tab with the formatted text', async () => {
   const s = await openCase({ scale: SHOT_DIR ? 2 : 1 });
   const p = s.page;
