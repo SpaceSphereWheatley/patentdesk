@@ -7,6 +7,9 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.73.0] - 2026-12-01
+Automatisk planlegging av sakene i Arbeidsplan, med fast eller myk frist per sakstype.
+
 ### Added
 - **«⇄ Planlegg» i Arbeidsplan på Hjem.** Ett klikk lager et forslag til ny plassering av sakene i tidslinjen, så færrest mulig saker ligger oppå hverandre. Forslaget vises i den samme tidslinjen: sakene som flyttes, har blå ring, et stiplet omriss der de ligger nå og et merke («7 d tidligere», «utsatt 7 d»); resten dempes. Stripa over viser hvor mange saker som flyttes, flest saker samtidig før og etter, dager med overlapp før og etter, og når et etterslep er tatt igjen. Ingenting lagres før du trykker «Bruk», og «Angre» tar tilbake hele planen i ett steg. Avbryt, Esc eller å forlate Hjem forkaster forslaget.
 - **Valgene under ▾** (huskes): «Så sent som mulig» eller «Så tidlig som mulig», og hvilke sakstyper som kan flyttes (Ny, Viderebehandling, OP Avgjørelse). Planen gjelder sakene og horisonten tidslinjen viser; horisont og sakstyper er låst mens forslaget vises.
