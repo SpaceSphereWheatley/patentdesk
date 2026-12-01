@@ -7,6 +7,9 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.72.0] - 2026-12-01
+Statistikk kan vise år fram i tid, så langt Ny-sakene dine er planlagt.
+
 ### Added
 - **Statistikk kan vise år fram i tid.** «Neste år» går så langt som dine Ny søknader er planlagt, regnet etter den planlagte fristen (med buffer). Fristarkiv, Viderebehandling, oppdrag, OP-saker og saker som ikke er fordelt, åpner ikke et senere år, og en forfalt sak teller i inneværende måned som før.
 - **Et år fram i tid viser bare prognosen.** Grafen viser prognosen fra januar og mållinjen, uten produksjonslinje og lineær trend. Anslaget vises uten «På sporet / Nær målet / Under mål», siden det bare er det som er planlagt så langt. Tabellene og loggen er tomme, som for andre år uten data.
