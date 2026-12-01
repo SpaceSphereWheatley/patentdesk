@@ -520,7 +520,7 @@ function _bindCardActivate(card, fn) {
 // ── Årsnavigering ──────────────────────────────────
 document.getElementById('btn-year-prev').addEventListener('click', function() { statYear--; renderStats(); });
 document.getElementById('btn-year-next').addEventListener('click', function() {
-  if (statYear < new Date().getFullYear()) { statYear++; renderStats(); }
+  if (statYear < lastStatYear(cases, new Date(), effDueFor)) { statYear++; renderStats(); }
 });
 
 // ── Toast ──────────────────────────────────────────
