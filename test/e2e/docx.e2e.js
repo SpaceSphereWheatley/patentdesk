@@ -225,6 +225,20 @@ e2e('AC13: loading .docx files into a pane adds no history; Tilbake leaves the c
   await s.close();
 });
 
+e2e('Tilbake: after switching a pane from .docx to a PDF, Tilbake still leaves the case', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  const len0 = await p.evaluate(() => history.length);
+  await pick(p, 1, 'Krav.docx');
+  await p.selectOption('[data-dp-pick="1"]', { label: 'Claims' });
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => history.length), len0, 'no history entry');
+  await p.click('#btn-sak-back');
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => activePage), 'hjem');
+  await s.close();
+});
+
 e2e('AC3: clicking a .docx in the file list opens a new tab with the formatted text', async () => {
   const s = await openCase({ scale: SHOT_DIR ? 2 : 1 });
   const p = s.page;

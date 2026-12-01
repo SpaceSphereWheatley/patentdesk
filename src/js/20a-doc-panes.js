@@ -356,11 +356,20 @@ function _dpSetFrame(frame, url, mdTitle) {
   if (!frame) return;
   var old = frame.dataset.url || '';
   if (old === url) { frame.hidden = !url; return; }
-  if (!url) { frame.dataset.url = ''; frame.removeAttribute('src'); frame.removeAttribute('srcdoc'); frame.hidden = true; return; }
   var fresh = frame.cloneNode(false);
   fresh.removeAttribute('src');
   fresh.removeAttribute('srcdoc');
   fresh.removeAttribute('sandbox');
+  // Et panel som tømmes (f.eks. fordi filen ble valgt i et annet panel) får
+  // også en ny, tom iframe: å fjerne src fra en iframe som står i siden laster
+  // about:blank og legger et steg i historikken, og da stoppet Tilbake i saken.
+  if (!url) {
+    fresh.dataset.url = '';
+    fresh.classList.remove('dp-frame-md');
+    fresh.hidden = true;
+    frame.parentNode.replaceChild(fresh, frame);
+    return;
+  }
   fresh.classList.toggle('dp-frame-md', mdTitle != null);
   fresh.dataset.url = url;
   fresh.hidden = false;
