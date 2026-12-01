@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.75.0] - 2026-12-01
+Word-filer (.docx) i saksmappen kan leses formatert i dokumentpanelene og i en ny fane.
+
+### Added
+- **Word-filer (.docx) kan leses i PatentDesk.** Når appen åpnes via `Start-PatentDesk.ps1`, kan en .docx i saksmappen velges for hånd i et dokumentpanel, og et klikk på den i fillisten åpner den i en ny fane, på samme måte som .md-filer. Teksten vises formatert: overskrifter, avsnitt, fet, kursiv, understreket, gjennomstreket, senket og hevet skrift (H₂O, 10⁻³), midtstilling og høyrestilling, linje- og sideskift, tabeller med sammenslåtte celler og Words egen nummerering (1., 2., 1.1, a), punkter), så nummererte krav får riktige numre. Ved sporede endringer vises den endelige teksten, og felt vises med resultatet. Bilder, formler, innebygde objekter og tekstbokser vises som [bilde], [formel], [objekt] og [tekstboks]; topp- og bunntekst, fotnoter og kommentarer tas ikke med. Plassreglene for panelene treffer fortsatt bare PDF-er. .doc og .odt vises ikke. Uten den lokale serveren virker lenken som før.
+- **Skadede eller beskyttede .docx-filer gir en tydelig melding** i panelet i stedet for en tom side: tom fil, skadet fil, feil filtype, passordbeskyttet fil, og filer over 20 MB (eller over 20 MB tekst når de pakkes ut).
+
+### Security
+- **.docx vises uten å kunne kjøre noe.** All tekst fra filen escapes, og bare http-, https- og mailto-lenker blir klikkbare. Visningen ligger i den samme sandkassen med streng innholdspolicy som Markdown. Utpakkingen stopper ved 20 MB uansett hvilken størrelse filen selv oppgir, så en «zip-bombe» ikke kan fylle minnet. Også en liten fil med fiendtlig oppbygning (tusenvis av løse sluttagger, innholdskontroller eller sammenslåtte celler) leses på kort tid, så den ikke kan fryse appen.
+
 ## [4.74.0] - 2026-12-01
 «Legg til sak» og sjekkliste-editoren kan gjøres større og mindre.
 

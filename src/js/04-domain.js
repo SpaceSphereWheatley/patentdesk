@@ -937,7 +937,7 @@ function docSlotMatch(files, rule, skip) {
 
 // Filindeks per panel (-1 = tomt). manual[i] er et valg brukeren har gjort i
 // panel i og går foran regelen; regler plasserer aldri samme fil to ganger.
-// For hånd kan også en .md-fil velges; reglene treffer bare PDF-er.
+// For hånd kan også en .md- eller .docx-fil velges; reglene treffer bare PDF-er.
 function docSlotAssign(files, rules, count, manual) {
   var n = (Number.isInteger(count) && count >= 1 && count <= DOC_PANE_MAX) ? count : 2;
   var list = Array.isArray(files) ? files : [];
