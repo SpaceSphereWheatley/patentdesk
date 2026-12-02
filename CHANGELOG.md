@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.76.0] - 2026-12-02
+Fanen «Dokumenter» kan vise opptil fem paneler.
+
+### Added
+- **4 og 5 dokumentpaneler.** Velg 1–5 paneler på fanen Dokumenter. Hvert antall husker sine egne panelbredder, og hvert panel er minst 15 % bredt. Innstillinger har nye plassregler for panel 4 og 5 (tomt = velges for hånd). Lagrede oppsett med 1–3 paneler lastes som før.
+
 ## [4.75.3] - 2026-12-02
 «Slett all data» kan ikke lenger tømme arbeidsfilen uten at du har valgt det.
 

@@ -138,6 +138,22 @@ e2e('AC4/5: three panes; the third is empty until picked, and only pane document
   await s.close();
 });
 
+e2e('five panes: four dividers, pane 5 can be picked, and each pane keeps the minimum width', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await p.click('[data-dp-count="5"]');
+  assert.equal(await p.locator('.dp-pane:visible').count(), 5);
+  assert.equal(await p.locator('.dp-split[data-dp-split]:visible').count(), 4);
+  await p.selectOption('[data-dp-pick="4"]', { label: 'D1' });
+  assert.match(await frameUrl(p, 4), /file=D1\.pdf/);
+  const widths = await p.locator('.dp-pane:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  const total = await p.locator('#dp-panes').evaluate((e) => e.getBoundingClientRect().width);
+  widths.forEach((w) => assert.ok(w >= total * 0.15 - 12, 'pane too narrow: ' + w + ' of ' + total));
+  await p.click('[data-dp-count="4"]');
+  assert.equal(await p.locator('.dp-pane:visible').count(), 4);
+  await s.close();
+});
+
 e2e('AC5: choosing Automatisk again goes back to the rule', async () => {
   const s = await openDocs();
   const p = s.page;
@@ -339,7 +355,7 @@ e2e('AC5: manual picks are dropped when another case is opened', async () => {
   await p.selectOption('[data-dp-pick="0"]', { label: 'D1' });
   assert.match(await frameUrl(p, 0), /file=D1\.pdf/);
   await p.evaluate(() => dpOnSakRendered('another-case'));
-  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null]);
+  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null, null, null]);
   await s.close();
 });
 
@@ -434,7 +450,7 @@ e2e('import replace starts the case view fresh, like delete-all', async () => {
   await p.selectOption('[data-dp-pick="0"]', { label: 'D1' });
   const payload = await p.evaluate(() => JSON.parse(JSON.stringify(makeExportPayload())));
   await p.evaluate((d) => dispatch('DATA_IMPORT', { data: d, mode: 'replace' }), payload);
-  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null]);
+  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null, null, null]);
   assert.equal(await p.evaluate(() => _dpTab), 'overview');
   await s.close();
 });
