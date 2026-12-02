@@ -1,17 +1,19 @@
-﻿# Start-PatentDesk.ps1 - åpner PatentDesk (eller en annen HTML-app i samme
-# mappe) via én felles lokal server.
+﻿# Start-Apper.ps1 - én felles lokal server for PatentDesk og andre HTML-apper.
 #
-# Legg filen i samme mappe som PatentDesk.html. Én snarvei per app (uten konsollvindu):
-#   C:\Windows\System32\conhost.exe --headless C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "<mappe>\Start-PatentDesk.ps1"
-#   ... samme linje med  -Page arbeidsoversikt.html  til slutt for en annen app
-#   i denne mappen, eller  -Page "C:\<mappe>\arbeidsoversikt.html"  for en app i
-#   en annen mappe. Den fulle stien huskes i Start-PatentDesk.pages.txt, og
-#   serveren viser bare de HTML-filene som står der, ikke resten av mappen.
+# Legg skriptet i en mappe med én undermappe per app, f.eks.
+#   Apper\Start-Apper.ps1
+#   Apper\Patentdesk\PatentDesk.html
+#   Apper\Task manager\arbeidsoversikt.html
+# Serveren viser filene i denne mappen og undermappene, og bare til denne maskinen.
 #
-# Kjører serveren allerede, åpnes bare siden. Ellers startes serveren først.
-# Er skriptet endret siden serveren startet, byttes den gamle serveren ut.
+# Én snarvei per app (uten konsollvindu); -Page er stien til siden, fra denne mappen:
+#   C:\Windows\System32\conhost.exe --headless powershell -ep Bypass -w Hidden -File "<mappe>\Start-Apper.ps1" -Page "Patentdesk\PatentDesk.html"
+# Uten -Page åpnes PatentDesk.html i denne mappen.
 #
-# Serveren svarer bare på http://localhost og kan bare nås fra denne maskinen.
+# Hver app åpnes i sitt eget Edge-vindu. Kjører serveren allerede, åpnes bare
+# siden; ellers startes serveren først. Er skriptet endret siden serveren
+# startet, byttes den gamle serveren ut.
+#
 # Dokumentmappen stilles inn i PatentDesk (Innstillinger → Dokumentrot); den
 # følger med i hver dokumentlenke (/docs?root=…&case=…&file=…).
 param(
@@ -22,48 +24,50 @@ param(
 $port = 8080
 
 $appFolder = $PSScriptRoot
-# HTML-filer i andre mapper som serveren kan vise, én full sti per linje.
-$pagesFile = Join-Path $appFolder 'Start-PatentDesk.pages.txt'
 
-function Get-ExtraPages {
-    if (-not (Test-Path -LiteralPath $pagesFile -PathType Leaf)) { return @() }
-    return @(Get-Content -LiteralPath $pagesFile -Encoding UTF8 -ErrorAction SilentlyContinue |
-        ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
-}
-
-# Full sti til siden <name> fra listen, eller $null hvis den ikke står der
-# eller filen ikke finnes lenger.
-function Find-ExtraPage([string]$name) {
-    foreach ($p in Get-ExtraPages) {
-        if ([System.IO.Path]::GetFileName($p) -ieq $name -and (Test-Path -LiteralPath $p -PathType Leaf)) { return $p }
+# Fullstendig sti for <root>\<deler>, eller $null hvis den havner utenfor root
+# (..\, kodede skilletegn, fulle stier, stasjonsbokstaver, alternative strømmer).
+function Resolve-Inside([string]$root, [string[]]$parts) {
+    if (-not $root) { return $null }
+    foreach ($p in $parts) { if ($p -match ':') { return $null } }
+    try {
+        $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+        $full = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, ($parts -join '\')))
+    } catch {
+        return $null
     }
+    if ($full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) { return $full }
     return $null
 }
 
-# Siden som skal åpnes: et vanlig filnavn i app-mappen, eller en full sti til en
-# HTML-fil et annet sted. Alt annet åpner PatentDesk.
-$pageName = [System.IO.Path]::GetFileName($Page)
-if ($pageName -notmatch '^[\w\- .]+\.html$') {
-    $pageName = 'PatentDesk.html'
-} elseif ([System.IO.Path]::IsPathRooted($Page)) {
-    # En fil i app-mappen med samme navn går foran.
-    if ((Test-Path -LiteralPath $Page -PathType Leaf) -and
-            -not (Test-Path -LiteralPath (Join-Path $appFolder $pageName) -PathType Leaf)) {
-        $full = [System.IO.Path]::GetFullPath($Page)
-        $known = Get-ExtraPages
-        if ($known -notcontains $full) {
-            # En eldre sti med samme filnavn (filen er flyttet) byttes ut.
-            $others = @($known | Where-Object { [System.IO.Path]::GetFileName($_) -ine $pageName })
-            Set-Content -LiteralPath $pagesFile -Value (@($others) + $full) -Encoding UTF8
-        }
-    } else {
-        $pageName = 'PatentDesk.html'
-    }
-} elseif (-not (Test-Path -LiteralPath (Join-Path $appFolder $pageName) -PathType Leaf) -and
-        -not (Find-ExtraPage $pageName)) {
-    $pageName = 'PatentDesk.html'
+# Saksnummer og filnavn kan inneholde / eller \ (fil i en undermappe).
+function Split-PathParts([string]$value) {
+    return @($value -split '[\\/]' | Where-Object { $_ -ne '' })
 }
-$url = "http://localhost:$port/$pageName"
+
+# Feilmelding i et eget vindu (snarveien kjører uten konsoll).
+function Show-Error([string]$text) {
+    Add-Type -AssemblyName System.Windows.Forms
+    [void][System.Windows.Forms.MessageBox]::Show($text, 'Start-Apper', 'OK', 'Error')
+}
+
+# Siden som skal åpnes: en HTML-fil i denne mappen eller en undermappe.
+$pageParts = Split-PathParts $Page
+$pagePath = Resolve-Inside $appFolder $pageParts
+if (-not $pagePath -or $pagePath -notmatch '\.html?$' -or
+        -not (Test-Path -LiteralPath $pagePath -PathType Leaf)) {
+    Show-Error ("Fant ikke siden «$Page» i`n$appFolder`n`n" +
+        'Sjekk -Page i snarveien. Stien regnes fra mappen der Start-Apper.ps1 ligger.')
+    exit
+}
+$urlPath = ($pageParts | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
+$url = "http://localhost:$port/$urlPath"
+
+# Hver app i sitt eget vindu, uten faner og adressefelt.
+function Open-App {
+    Start-Process "msedge.exe" "--app=$url"
+}
+
 # Versjonen av dette skriptet; en kjørende server med en annen versjon byttes ut.
 $scriptStamp = (Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc.Ticks.ToString()
 
@@ -94,13 +98,13 @@ try { $haveLock = $startLock.WaitOne(15000) } catch [System.Threading.AbandonedM
 $running = Get-RunningServer
 if ($running -and $running.app -eq 'patentdesk-server' -and $running.script -eq $scriptStamp) {
     if ($haveLock) { $startLock.ReleaseMutex() }
-    Start-Process "msedge.exe" $url
+    Open-App
     exit
 }
 
 # Ingen server, eller en med en eldre versjon av skriptet: stopp den gamle.
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*Start-PatentDesk.ps1*' } |
+    Where-Object { $_.ProcessId -ne $PID -and ($_.CommandLine -like '*Start-Apper.ps1*' -or $_.CommandLine -like '*Start-PatentDesk.ps1*') } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # Porten kan bruke litt tid på å bli ledig etter at den gamle serveren er stoppet.
@@ -118,7 +122,7 @@ for ($i = 0; $i -lt 20 -and -not $listener; $i++) {
 }
 if ($haveLock) { $startLock.ReleaseMutex() }
 
-Start-Process "msedge.exe" $url
+Open-App
 if (-not $listener) { exit }
 
 # Dokumenttyper som kan hentes. Bare PDF-er vises i nettleseren; resten lastes
@@ -144,22 +148,12 @@ $appTypes = @{
     '.html' = 'text/html; charset=utf-8'
     '.json' = 'application/json'
     '.ico'  = 'image/x-icon'
+    '.css'  = 'text/css; charset=utf-8'
+    '.js'   = 'text/javascript; charset=utf-8'
+    '.svg'  = 'image/svg+xml'
+    '.png'  = 'image/png'
 }
 
-# Fullstendig sti for <root>\<deler>, eller $null hvis den havner utenfor root
-# (..\, kodede skilletegn, fulle stier, stasjonsbokstaver, alternative strømmer).
-function Resolve-Inside([string]$root, [string[]]$parts) {
-    if (-not $root) { return $null }
-    foreach ($p in $parts) { if ($p -match ':') { return $null } }
-    try {
-        $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
-        $full = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, ($parts -join '\')))
-    } catch {
-        return $null
-    }
-    if ($full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) { return $full }
-    return $null
-}
 
 # Verdien til name i en spørrestreng (a=1&b=2), dekodet som UTF-8, eller $null.
 function Get-QueryValue([string]$query, [string]$name) {
@@ -170,10 +164,6 @@ function Get-QueryValue([string]$query, [string]$name) {
     return $null
 }
 
-# Saksnummer og filnavn kan inneholde / eller \ (fil i en undermappe).
-function Split-PathParts([string]$value) {
-    return @($value -split '[\\/]' | Where-Object { $_ -ne '' })
-}
 
 function Send-Message($response, [int]$status, [string]$title, [string]$detail) {
     $enc = [System.Net.WebUtility]
@@ -313,13 +303,7 @@ while ($listener.IsListening) {
             }
         } else {
             $path = Resolve-Inside $appFolder $segments
-            if (-not ($path -and (Test-Path -LiteralPath $path -PathType Leaf))) {
-                # Ikke i app-mappen: en side fra Start-PatentDesk.pages.txt?
-                $path = if ($segments.Count -eq 1 -and $segments[0] -match '^[\w\- .]+\.html$') {
-                    Find-ExtraPage $segments[0]
-                } else { $null }
-            }
-            if ($path) {
+            if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
                 $ext = [System.IO.Path]::GetExtension($path).ToLowerInvariant()
                 $type = if ($appTypes.ContainsKey($ext)) { $appTypes[$ext] } else { 'application/octet-stream' }
                 # no-cache: en ny PatentDesk.html brukes med en gang, uten gammel kopi

@@ -265,7 +265,7 @@ function _docRootNormalize(v) {
 function _docRootJoin(root, caseNumber, file) {
   return _docRootNormalize(root) + '\\' + caseNumber + '\\' + file;
 }
-// Åpnet via den lokale serveren (Start-PatentDesk.ps1)? Da stopper nettleseren
+// Åpnet via den lokale serveren (Start-Apper.ps1)? Da stopper nettleseren
 // file:///-lenker, og dokumentene hentes i stedet fra serverens /docs/-adresse.
 function _docServedLocally(loc) {
   return !!loc && /^https?:$/.test(loc.protocol) && loc.hostname === 'localhost';
@@ -405,7 +405,7 @@ function missingFileIndexes(files, listed) {
 // samme funksjonene (normalizeFolderListing, folderFilesToAdd). Rene
 // funksjoner og løfter uten DOM — se test/folderPicker.test.js.
 
-// Samme filtyper som serveren ($docTypes i Start-PatentDesk.ps1).
+// Samme filtyper som serveren ($docTypes i Start-Apper.ps1).
 var FOLDER_DOC_EXTS = ['.pdf', '.doc', '.docx', '.odt', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.csv', '.png', '.jpg', '.jpeg'];
 
 // 'server' når appen åpnes via den lokale serveren, 'picker' når nettleseren

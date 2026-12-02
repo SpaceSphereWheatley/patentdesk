@@ -2,7 +2,7 @@
 // Browser tests for the "Dokumenter" tab (document panes). NOT part of
 // `npm test`; run with: node --test test/e2e/docPanes.e2e.js
 // The app is served from a small local node server on http://localhost so the
-// panes see the same origin rules as Start-PatentDesk.ps1: the server records
+// panes see the same origin rules as Start-Apper.ps1: the server records
 // every /docs request with its Sec-Fetch-Site header, which the real server
 // requires to be same-origin or none.
 
