@@ -16,6 +16,12 @@ Mothold uten CPC-klasser viser IPC-klassene i stedet.
 ### Changed
 - Ingen oppgradering av dataformatet er nødvendig (skjemaversjon er fortsatt 9). Eldre mothold får et tomt IPC-felt.
 
+## [4.77.1] - 2026-12-02
+Plassreglene for dokumentpanelene åpner også .docx- og .md-filer.
+
+### Changed
+- **Plassreglene treffer nå .docx og .md, ikke bare PDF-er.** Et søkeord sammenlignes med filnavnet uten filendelse, så regelen `notater` åpner `notater.md` av seg selv. Som før vinner første ord som treffer, og et filnavn som er lik ordet går foran ett som bare inneholder det. Treffer flere filer like godt, vinner PDF, så .docx, så .md; finnes både `rapport.pdf` og `rapport.docx`, åpnes PDF-en. Merk: en .docx eller .md med nøyaktig samme navn som ordet går nå foran en PDF som bare inneholder ordet, så en eksisterende regel kan velge en annen fil enn før. .doc, .odt og andre filtyper treffes fortsatt ikke.
+
 ## [4.77.0] - 2026-12-02
 Datamappen kan kobles fra i innstillingene.
 
