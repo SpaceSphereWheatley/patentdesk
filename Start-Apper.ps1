@@ -70,22 +70,46 @@ function Open-App {
 
 # Versjonen av dette skriptet; en kjørende server med en annen versjon byttes ut.
 $scriptStamp = (Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc.Ticks.ToString()
-# Den kjørende serveren skriver prosess-ID og versjon hit (lokalt, ikke i OneDrive).
+# Den kjørende serveren skriver prosess-ID, versjon og sti til skriptet hit
+# (lokalt, ikke i OneDrive).
 $stateFile = Join-Path $env:TEMP 'Start-Apper.server'
 
-# Serveren som kjører (pid, stamp), eller $null. Launcheren spør ikke serveren
-# selv: den svarer på én forespørsel om gangen, og kan være opptatt med en
-# treg dokumentmappe. En prosess-ID som er gjenbrukt av noe annet teller ikke.
+# Serveren som kjører (pid, stamp, path), eller $null. Launcheren spør ikke
+# serveren selv: den svarer på én forespørsel om gangen, og kan være opptatt med
+# en treg dokumentmappe. En prosess-ID som er gjenbrukt av noe annet teller ikke.
 function Get-Server {
     try {
-        $fields = ([System.IO.File]::ReadAllText($stateFile)).Trim() -split '\s+'
-        $serverPid = [int]$fields[0]
+        # Serveren holder filen åpen for skriving; les den likevel.
+        $stream = New-Object System.IO.FileStream($stateFile, [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+            $lines = $reader.ReadToEnd() -split "`r?`n"
+        } finally {
+            $stream.Dispose()
+        }
+        $serverPid = [int]$lines[0]
     } catch {
         return $null
     }
     $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
     if (-not $proc -or $proc.CommandLine -notlike '*Start-Apper.ps1*') { return $null }
-    return @{ pid = $serverPid; stamp = $fields[1] }
+    return @{ pid = $serverPid; stamp = $lines[1]; path = $lines[2] }
+}
+
+# Skriver tilstandsfilen og holder den åpen så lenge serveren kjører, så
+# Diskopprydding ikke kan slette den. Gir $null hvis det ikke går nå.
+function Open-StateFile {
+    try {
+        $stream = New-Object System.IO.FileStream($stateFile, [System.IO.FileMode]::Create,
+            [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID`n$scriptStamp`n$PSCommandPath")
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+        return $stream
+    } catch {
+        return $null
+    }
 }
 
 # Dobbeltklikk på to snarveier samtidig: den andre venter til den første har
@@ -95,13 +119,14 @@ $haveLock = $false
 try { $haveLock = $startLock.WaitOne(15000) } catch [System.Threading.AbandonedMutexException] { $haveLock = $true }
 
 $server = Get-Server
-if ($server -and $server.stamp -eq $scriptStamp) {
+# Samme versjon av samme skript (ikke en kopi et annet sted): bare åpne appen.
+if ($server -and $server.stamp -eq $scriptStamp -and $server.path -eq $PSCommandPath) {
     if ($haveLock) { $startLock.ReleaseMutex() }
     Open-App
     exit
 }
 
-# Ingen server, eller en med en eldre versjon av skriptet: stopp den gamle.
+# Ingen server, eller en annen versjon eller kopi av skriptet: stopp den gamle.
 # Bare selve serveren, aldri en annen oppstart som venter på tur.
 if ($server) { Stop-Process -Id $server.pid -Force -ErrorAction SilentlyContinue }
 # En server fra før skriptet byttet navn har ingen tilstandsfil.
@@ -122,9 +147,8 @@ for ($i = 0; $i -lt 20 -and -not $listener; $i++) {
         Start-Sleep -Milliseconds 250
     }
 }
-if ($listener) {
-    try { Set-Content -LiteralPath $stateFile -Value "$PID $scriptStamp" -Encoding ASCII } catch { }
-}
+$stateStream = $null
+if ($listener) { $stateStream = Open-StateFile }
 if ($haveLock) { $startLock.ReleaseMutex() }
 
 Open-App
@@ -229,6 +253,8 @@ function Send-File($response, [string]$path, [string]$type, [bool]$download) {
 }
 
 while ($listener.IsListening) {
+    # Fikk ikke serveren skrevet tilstandsfilen ved start, prøv igjen.
+    if (-not $stateStream) { $stateStream = Open-StateFile }
     try {
         $context = $listener.GetContext()
     } catch {

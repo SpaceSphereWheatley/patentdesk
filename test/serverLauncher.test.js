@@ -67,17 +67,36 @@ test('a mutex keeps two simultaneous launches from starting two servers', () => 
   assert.doesNotMatch(ps1, /^\s*\$startLock\.ReleaseMutex\(\)/m, 'releases only a mutex it owns');
 });
 
-test('the server records its process ID and script version in a state file outside OneDrive', () => {
+test('the server records its process ID, script version and script path in a state file outside OneDrive', () => {
   assert.match(ps1, /\$stateFile = Join-Path \$env:TEMP 'Start-Apper\.server'/);
   assert.match(ps1, /\$scriptStamp = .*LastWriteTimeUtc\.Ticks/);
-  const write = ps1.indexOf('Set-Content -LiteralPath $stateFile');
-  assert.ok(write > ps1.indexOf('$candidate.Start()'), 'written only once the listener is up');
-  assert.match(ps1.slice(write, write + 120), /"\$PID\s\$scriptStamp"/);
+  const fn = ps1.slice(ps1.indexOf('function Open-StateFile'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Open-StateFile')));
+  assert.match(fn, /"\$PID`n\$scriptStamp`n\$PSCommandPath"/);
+  const first = ps1.indexOf('$stateStream = Open-StateFile');
+  assert.ok(first > ps1.indexOf('$candidate.Start()'), 'written only once the listener is up');
+  assert.ok(first < ps1.lastIndexOf('.ReleaseMutex()'), 'and before the next launch may look at it');
+});
+
+test('the server keeps the state file open so cleanup cannot delete it, and recreates it if it is missing', () => {
+  const fn = ps1.slice(ps1.indexOf('function Open-StateFile'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Open-StateFile')));
+  assert.match(fn, /\[System\.IO\.FileShare\]::Read\)/, 'others may read but not delete it');
+  assert.doesNotMatch(fn, /Dispose|Close\(/, 'the stream stays open for the life of the server');
+  const loop = ps1.slice(ps1.indexOf('while ($listener.IsListening) {'));
+  assert.match(loop.slice(0, 200), /if \(-not \$stateStream\) \{ \$stateStream = Open-StateFile \}/);
+});
+
+test('a launch reads the state file while the server holds it open', () => {
+  const fn = ps1.slice(ps1.indexOf('function Get-Server'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Get-Server')));
+  assert.match(fn, /\[System\.IO\.FileShare\]::ReadWrite/);
+});
+
+test('a server started from another copy of the script is not attached to', () => {
+  assert.match(ps1, /\$server -and \$server\.stamp -eq \$scriptStamp -and \$server\.path -eq \$PSCommandPath/);
 });
 
 test('a launch attaches to a running server of the same version without asking it anything', () => {
   assert.doesNotMatch(ps1, /__server|Get-RunningServer|WebRequest/, 'no HTTP check that a busy server could fail');
-  const attach = ps1.indexOf('$server -and $server.stamp -eq $scriptStamp');
+  const attach = ps1.indexOf('$server -and $server.stamp -eq $scriptStamp -and');
   assert.ok(attach > ps1.indexOf('.WaitOne('), 'checked while holding the mutex');
   const branch = ps1.slice(attach, ps1.indexOf('\n}', attach));
   assert.match(branch, /Open-App/);
@@ -96,7 +115,7 @@ test('only the old server is stopped, never another launcher that is waiting for
   // Servers from before the rename have no state file; those are found by the old name.
   assert.match(ps1, /\$_\.CommandLine -like '\*Start-PatentDesk\.ps1\*'/);
   const kill = ps1.indexOf('Stop-Process');
-  assert.ok(kill > ps1.indexOf('$server -and $server.stamp -eq $scriptStamp'), 'stopping comes after the attach check');
+  assert.ok(kill > ps1.indexOf('$server -and $server.stamp -eq $scriptStamp -and'), 'stopping comes after the attach check');
 });
 
 test("the shortcut Targets for the owner's folder fit Windows' 259-character limit", () => {
