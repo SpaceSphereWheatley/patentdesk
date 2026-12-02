@@ -109,3 +109,9 @@ test('Start-PatentDesk.ps1 stops an already running server before starting', () 
   assert.match(ps1, /Stop-Process/);
   assert.ok(ps1.indexOf('Stop-Process') < ps1.indexOf('.Start()'), 'old server is stopped before the new one starts');
 });
+
+test('Start-PatentDesk.ps1 reads files that are open in Word (read-only, sharing writes)', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+  assert.doesNotMatch(ps1, /File\]::OpenRead\(/, 'OpenRead refuses files another program has open for writing');
+  assert.match(ps1, /File\]::Open\(\$path, \[System\.IO\.FileMode\]::Open, \[System\.IO\.FileAccess\]::Read, \[System\.IO\.FileShare\]'ReadWrite, Delete'\)/);
+});
