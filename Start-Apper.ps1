@@ -1,19 +1,135 @@
-﻿# Start-PatentDesk.ps1 - starter PatentDesk via en liten lokal server.
+﻿# Start-Apper.ps1 - én felles lokal server for PatentDesk og andre HTML-apper.
 #
-# Legg filen i samme mappe som PatentDesk.html. Snarvei (uten konsollvindu):
-#   C:\Windows\System32\conhost.exe --headless C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "<mappe>\Start-PatentDesk.ps1"
+# Legg skriptet i en mappe med én undermappe per app, f.eks.
+#   Apper\Start-Apper.ps1
+#   Apper\Patentdesk\PatentDesk.html
+#   Apper\Task manager\arbeidsoversikt.html
+# Serveren viser filene i denne mappen og undermappene, og bare til denne maskinen.
 #
-# Serveren svarer bare på http://localhost og kan bare nås fra denne maskinen.
+# Én snarvei per app (uten konsollvindu); -Page er stien til siden, fra denne mappen:
+#   C:\Windows\System32\conhost.exe --headless powershell -ep Bypass -w Hidden -File "<mappe>\Start-Apper.ps1" -Page "Patentdesk\PatentDesk.html"
+# Uten -Page åpnes PatentDesk.html i denne mappen.
+#
+# Hver app åpnes i sitt eget Edge-vindu. Kjører serveren allerede, åpnes bare
+# siden; ellers startes serveren først. Er skriptet endret siden serveren
+# startet, byttes den gamle serveren ut.
+#
 # Dokumentmappen stilles inn i PatentDesk (Innstillinger → Dokumentrot); den
 # følger med i hver dokumentlenke (/docs?root=…&case=…&file=…).
+param(
+    [string]$Page = 'PatentDesk.html'
+)
 
 # Ikke bytt port: dataene i nettleseren hører til http://localhost:8080.
 $port = 8080
 
 $appFolder = $PSScriptRoot
-$url = "http://localhost:$port/PatentDesk.html"
 
-# Stopp en server som allerede kjører, så endringer i dette skriptet tas i bruk.
+# Fullstendig sti for <root>\<deler>, eller $null hvis den havner utenfor root
+# (..\, kodede skilletegn, fulle stier, stasjonsbokstaver, alternative strømmer).
+function Resolve-Inside([string]$root, [string[]]$parts) {
+    if (-not $root) { return $null }
+    foreach ($p in $parts) { if ($p -match ':') { return $null } }
+    try {
+        $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+        $full = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, ($parts -join '\')))
+    } catch {
+        return $null
+    }
+    if ($full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) { return $full }
+    return $null
+}
+
+# Saksnummer og filnavn kan inneholde / eller \ (fil i en undermappe).
+function Split-PathParts([string]$value) {
+    return @($value -split '[\\/]' | Where-Object { $_ -ne '' })
+}
+
+# Feilmelding i et eget vindu (snarveien kjører uten konsoll).
+function Show-Error([string]$text) {
+    Add-Type -AssemblyName System.Windows.Forms
+    [void][System.Windows.Forms.MessageBox]::Show($text, 'Start-Apper', 'OK', 'Error')
+}
+
+# Siden som skal åpnes: en HTML-fil i denne mappen eller en undermappe.
+$pageParts = Split-PathParts $Page
+$pagePath = Resolve-Inside $appFolder $pageParts
+if (-not $pagePath -or $pagePath -notmatch '\.html?$' -or
+        -not (Test-Path -LiteralPath $pagePath -PathType Leaf)) {
+    Show-Error ("Fant ikke siden «$Page» i`n$appFolder`n`n" +
+        'Sjekk -Page i snarveien. Stien regnes fra mappen der Start-Apper.ps1 ligger.')
+    exit
+}
+$urlPath = ($pageParts | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
+$url = "http://localhost:$port/$urlPath"
+
+# Hver app i sitt eget vindu, uten faner og adressefelt.
+function Open-App {
+    Start-Process "msedge.exe" "--app=$url"
+}
+
+# Versjonen av dette skriptet; en kjørende server med en annen versjon byttes ut.
+$scriptStamp = (Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc.Ticks.ToString()
+# Den kjørende serveren skriver prosess-ID, versjon og sti til skriptet hit
+# (lokalt, ikke i OneDrive).
+$stateFile = Join-Path $env:TEMP 'Start-Apper.server'
+
+# Serveren som kjører (pid, stamp, path), eller $null. Launcheren spør ikke
+# serveren selv: den svarer på én forespørsel om gangen, og kan være opptatt med
+# en treg dokumentmappe. En prosess-ID som er gjenbrukt av noe annet teller ikke.
+function Get-Server {
+    try {
+        # Serveren holder filen åpen for skriving; les den likevel.
+        $stream = New-Object System.IO.FileStream($stateFile, [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+            $lines = $reader.ReadToEnd() -split "`r?`n"
+        } finally {
+            $stream.Dispose()
+        }
+        $serverPid = [int]$lines[0]
+    } catch {
+        return $null
+    }
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
+    if (-not $proc -or $proc.CommandLine -notlike '*Start-Apper.ps1*') { return $null }
+    return @{ pid = $serverPid; stamp = $lines[1]; path = $lines[2] }
+}
+
+# Skriver tilstandsfilen og holder den åpen så lenge serveren kjører, så
+# Diskopprydding ikke kan slette den. Gir $null hvis det ikke går nå.
+function Open-StateFile {
+    try {
+        $stream = New-Object System.IO.FileStream($stateFile, [System.IO.FileMode]::Create,
+            [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID`n$scriptStamp`n$PSCommandPath")
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+        return $stream
+    } catch {
+        return $null
+    }
+}
+
+# Dobbeltklikk på to snarveier samtidig: den andre venter til den første har
+# startet serveren, og kobler seg så til den.
+$startLock = New-Object System.Threading.Mutex($false, 'Local\PatentDeskServerStart')
+$haveLock = $false
+try { $haveLock = $startLock.WaitOne(15000) } catch [System.Threading.AbandonedMutexException] { $haveLock = $true }
+
+$server = Get-Server
+# Samme versjon av samme skript (ikke en kopi et annet sted): bare åpne appen.
+if ($server -and $server.stamp -eq $scriptStamp -and $server.path -eq $PSCommandPath) {
+    if ($haveLock) { $startLock.ReleaseMutex() }
+    Open-App
+    exit
+}
+
+# Ingen server, eller en annen versjon eller kopi av skriptet: stopp den gamle.
+# Bare selve serveren, aldri en annen oppstart som venter på tur.
+if ($server) { Stop-Process -Id $server.pid -Force -ErrorAction SilentlyContinue }
+# En server fra før skriptet byttet navn har ingen tilstandsfil.
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*Start-PatentDesk.ps1*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -31,8 +147,11 @@ for ($i = 0; $i -lt 20 -and -not $listener; $i++) {
         Start-Sleep -Milliseconds 250
     }
 }
+$stateStream = $null
+if ($listener) { $stateStream = Open-StateFile }
+if ($haveLock) { $startLock.ReleaseMutex() }
 
-Start-Process "msedge.exe" $url
+Open-App
 if (-not $listener) { exit }
 
 # Dokumenttyper som kan hentes. Bare PDF-er vises i nettleseren; resten lastes
@@ -60,20 +179,6 @@ $appTypes = @{
     '.ico'  = 'image/x-icon'
 }
 
-# Fullstendig sti for <root>\<deler>, eller $null hvis den havner utenfor root
-# (..\, kodede skilletegn, fulle stier, stasjonsbokstaver, alternative strømmer).
-function Resolve-Inside([string]$root, [string[]]$parts) {
-    if (-not $root) { return $null }
-    foreach ($p in $parts) { if ($p -match ':') { return $null } }
-    try {
-        $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
-        $full = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($rootFull, ($parts -join '\')))
-    } catch {
-        return $null
-    }
-    if ($full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) { return $full }
-    return $null
-}
 
 # Verdien til name i en spørrestreng (a=1&b=2), dekodet som UTF-8, eller $null.
 function Get-QueryValue([string]$query, [string]$name) {
@@ -84,10 +189,6 @@ function Get-QueryValue([string]$query, [string]$name) {
     return $null
 }
 
-# Saksnummer og filnavn kan inneholde / eller \ (fil i en undermappe).
-function Split-PathParts([string]$value) {
-    return @($value -split '[\\/]' | Where-Object { $_ -ne '' })
-}
 
 function Send-Message($response, [int]$status, [string]$title, [string]$detail) {
     $enc = [System.Net.WebUtility]
@@ -152,6 +253,8 @@ function Send-File($response, [string]$path, [string]$type, [bool]$download) {
 }
 
 while ($listener.IsListening) {
+    # Fikk ikke serveren skrevet tilstandsfilen ved start, prøv igjen.
+    if (-not $stateStream) { $stateStream = Open-StateFile }
     try {
         $context = $listener.GetContext()
     } catch {

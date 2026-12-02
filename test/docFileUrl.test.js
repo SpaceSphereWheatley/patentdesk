@@ -80,8 +80,8 @@ test('_docFileUrl: a non-local http origin does not use the /docs route', () => 
 });
 
 // The PowerShell server can't run in CI; check that its safeguards are present.
-test('Start-PatentDesk.ps1 takes the root from the link and confines files to root\\case', () => {
-  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+test('Start-Apper.ps1 takes the root from the link and confines files to root\\case', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
   assert.doesNotMatch(ps1, /\$docRoot\s*=\s*"/, 'no document folder to fill in by hand');
   assert.match(ps1, /Get-QueryValue \$query 'root'/);
   assert.match(ps1, /GetFullPath/);
@@ -95,23 +95,23 @@ test('Start-PatentDesk.ps1 takes the root from the link and confines files to ro
   assert.match(ps1, /\^\[A-Za-z\]:\$/);
 });
 
-test('Start-PatentDesk.ps1 only serves /docs to PatentDesk itself or the address bar', () => {
-  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+test('Start-Apper.ps1 only serves /docs to PatentDesk itself or the address bar', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
   assert.match(ps1, /Sec-Fetch-Site/);
   const check = ps1.indexOf('Sec-Fetch-Site');
   assert.ok(check > -1 && check < ps1.indexOf('Resolve-Inside $root'), 'origin is checked before any file system access');
 });
 
-test('Start-PatentDesk.ps1 stops an already running server before starting', () => {
-  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+test('Start-Apper.ps1 stops an already running server before starting', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
   assert.match(ps1, /Win32_Process/);
   assert.match(ps1, /ProcessId -ne \$PID/);
   assert.match(ps1, /Stop-Process/);
   assert.ok(ps1.indexOf('Stop-Process') < ps1.indexOf('.Start()'), 'old server is stopped before the new one starts');
 });
 
-test('Start-PatentDesk.ps1 reads files that are open in Word (read-only, sharing writes)', () => {
-  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+test('Start-Apper.ps1 reads files that are open in Word (read-only, sharing writes)', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
   assert.doesNotMatch(ps1, /File\]::OpenRead\(/, 'OpenRead refuses files another program has open for writing');
   assert.match(ps1, /File\]::Open\(\$path, \[System\.IO\.FileMode\]::Open, \[System\.IO\.FileAccess\]::Read, \[System\.IO\.FileShare\]'ReadWrite, Delete'\)/);
 });

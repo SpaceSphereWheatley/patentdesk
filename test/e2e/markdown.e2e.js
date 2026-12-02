@@ -2,7 +2,7 @@
 // Browser tests for reading .md files: in a document pane and in a new tab
 // from the case file list. NOT part of `npm test`; run with:
 // node --test test/e2e/markdown.e2e.js
-// The local node server acts like Start-PatentDesk.ps1: non-PDF documents are
+// The local node server acts like Start-Apper.ps1: non-PDF documents are
 // sent as downloads (Content-Disposition: attachment), and /docs answers only
 // same-origin or address-bar requests.
 

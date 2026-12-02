@@ -7,6 +7,21 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.76.0] - 2026-12-02
+Én felles lokal server for PatentDesk og andre HTML-apper, med hver app i sitt eget vindu.
+
+### Added
+- **Flere apper på samme server.** Serveren viser nå mappen der skriptet ligger og alle undermappene, så hver app kan ha sin egen mappe (f.eks. `Apper\Patentdesk\` og `Apper\Task manager\`) og sin egen snarvei. `-Page` velger siden, regnet fra skriptets mappe: `-Page "Task manager\arbeidsoversikt.html"`. Uten `-Page` åpnes `PatentDesk.html` ved siden av skriptet, som før.
+- **Hver app åpnes i sitt eget Edge-vindu,** uten faner og adressefelt, med eget ikon på oppgavelinjen.
+- **Feil side gir en feilmelding.** Finnes ikke siden i `-Page`, vises en melding med stien som ble prøvd, i stedet for at PatentDesk åpnes i stedet.
+
+### Changed
+- **Skriptet heter nå `Start-Apper.ps1`** (før `Start-PatentDesk.ps1`). Gjør dette én gang: legg `Start-Apper.ps1` i mappen over appmappene, slett den gamle `Start-PatentDesk.ps1`, og endre snarveiene (eksempel øverst i skriptet). Dataene i nettleseren beholdes, fordi adressen fortsatt er `http://localhost:8080`.
+- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden, også mens serveren er opptatt med en treg dokumentmappe; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server, og begge appene åpnes.
+
+### Security
+- **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene. Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.
+
 ## [4.75.3] - 2026-12-02
 «Slett all data» kan ikke lenger tømme arbeidsfilen uten at du har valgt det.
 

@@ -4223,7 +4223,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                            value="C:\Users\brukernavn\Dokumenter\Saksdokumenter"
                            placeholder="C:\sti\til\Saksdokumenter" />
                     <div class="docroot-preview" id="docroot-preview"></div>
-                    <div class="docroot-filenote">Hver sak har en mappe med saksnummeret som navn. Filene i mappen hentes inn når saken åpnes (krever <code>Start-PatentDesk.ps1</code>).</div>
+                    <div class="docroot-filenote">Hver sak har en mappe med saksnummeret som navn. Filene i mappen hentes inn når saken åpnes (krever <code>Start-Apper.ps1</code>).</div>
                   </div>
                   <div class="settings-row settings-row-col" id="settings-dp-rules">
                     <div class="settings-label">
@@ -5610,7 +5610,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.75.3';
+var APP_VERSION    = 'v4.76.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9885,7 +9885,7 @@ function _docRootNormalize(v) {
 function _docRootJoin(root, caseNumber, file) {
   return _docRootNormalize(root) + '\\' + caseNumber + '\\' + file;
 }
-// Åpnet via den lokale serveren (Start-PatentDesk.ps1)? Da stopper nettleseren
+// Åpnet via den lokale serveren (Start-Apper.ps1)? Da stopper nettleseren
 // file:///-lenker, og dokumentene hentes i stedet fra serverens /docs/-adresse.
 function _docServedLocally(loc) {
   return !!loc && /^https?:$/.test(loc.protocol) && loc.hostname === 'localhost';
@@ -10025,7 +10025,7 @@ function missingFileIndexes(files, listed) {
 // samme funksjonene (normalizeFolderListing, folderFilesToAdd). Rene
 // funksjoner og løfter uten DOM — se test/folderPicker.test.js.
 
-// Samme filtyper som serveren ($docTypes i Start-PatentDesk.ps1).
+// Samme filtyper som serveren ($docTypes i Start-Apper.ps1).
 var FOLDER_DOC_EXTS = ['.pdf', '.doc', '.docx', '.odt', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.csv', '.png', '.jpg', '.jpeg'];
 
 // 'server' når appen åpnes via den lokale serveren, 'picker' når nettleseren
@@ -26452,7 +26452,7 @@ if (document.readyState === 'loading') {
           <input class="field-input settings-path-input" id="input-onb-docroot" type="text"
                  placeholder="C:\sti\til\Saksdokumenter" />
           <div class="docroot-preview" id="onb-docroot-preview"></div>
-          <div class="docroot-filenote">Hver sak har en mappe med saksnummeret som navn. Filene i mappen hentes inn når saken åpnes (krever <code>Start-PatentDesk.ps1</code>).</div>
+          <div class="docroot-filenote">Hver sak har en mappe med saksnummeret som navn. Filene i mappen hentes inn når saken åpnes (krever <code>Start-Apper.ps1</code>).</div>
         </div>
 
         <div class="onb-step" data-step="2">
