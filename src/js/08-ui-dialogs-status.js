@@ -574,11 +574,34 @@ document.getElementById('btn-cle-reset-confirm').addEventListener('click', funct
 });
 
 // ── Slett alt ──────────────────────────────────────
-document.getElementById('btn-delete-all').addEventListener('click', function() { openBackdrop('delete-all-backdrop-1'); });
+// «Bare nettleseren» kobler fra datamappen; «Også filen» (bare når
+// en mappe er tilkoblet) tømmer patentdesk-data.json etter at den er kopiert.
+var _deleteAllScope = 'browser';
+document.getElementById('btn-delete-all').addEventListener('click', function() {
+  var hasFolder = !!_bkDirHandle;
+  document.getElementById('btn-delete-all-file').style.display = hasFolder ? '' : 'none';
+  document.getElementById('delete-all-scope-text').style.display = hasFolder ? '' : 'none';
+  openBackdrop('delete-all-backdrop-1');
+});
 document.getElementById('btn-delete-all-cancel1').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-1'); });
-document.getElementById('btn-delete-all-step1').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-1'); openBackdrop('delete-all-backdrop-2'); });
+function _deleteAllStep2(scope) {
+  _deleteAllScope = scope;
+  document.getElementById('delete-all-final-text').textContent = scope === 'file'
+    ? 'All data i nettleseren og i patentdesk-data.json slettes nå. Filen kopieres først til backup-mappen.'
+    : 'All data i denne nettleseren slettes nå permanent, og datamappen kobles fra. Filene i mappen røres ikke.';
+  closeBackdrop('delete-all-backdrop-1');
+  openBackdrop('delete-all-backdrop-2');
+}
+document.getElementById('btn-delete-all-browser').addEventListener('click', function() { _deleteAllStep2('browser'); });
+document.getElementById('btn-delete-all-file').addEventListener('click', function() { _deleteAllStep2('file'); });
 document.getElementById('btn-delete-all-cancel2').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-2'); });
 document.getElementById('btn-delete-all-final').addEventListener('click', function() {
-  dispatch('DATA_DELETE_ALL');
+  if (_deleteAllScope !== 'file' || !_bkDirHandle) { dispatch('DATA_DELETE_ALL', { scope: 'browser' }); return; }
+  wfBackupBeforeDelete().then(function() {
+    dispatch('DATA_DELETE_ALL', { scope: 'file' });
+  }, function() {
+    closeBackdrop('delete-all-backdrop-2');
+    showToast('✗ Kunne ikke kopiere arbeidsfilen til backup-mappen — ingenting er slettet', true);
+  });
 });
 

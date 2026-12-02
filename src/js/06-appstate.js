@@ -1217,7 +1217,11 @@ function _dispatch(action, payload) {
     }
 
     case 'DATA_DELETE_ALL': {
-      deleteAllData();
+      // Uten scope 'file' tømmes bare nettleseren; datamappen kobles fra før
+      // dispatch() rekker å planlegge skriving av arbeidsfilen.
+      var delScope = payload && payload.scope === 'file' ? 'file' : 'browser';
+      deleteAllData(delScope);
+      if (delScope === 'browser' && typeof wfForgetFolder === 'function') wfForgetFolder();
       // Minnet nullstilles også — ellers ble det skrevet rett tilbake til
       // arbeidsfilen og sikkerhetskopien ved neste lagring.
       cases = []; stats = { log: [] };

@@ -1965,9 +1965,11 @@
       <div class="modal-body">
         <p class="modal-text">Dette vil slette <strong>alle saker, historikk, stikkord og statistikk</strong> permanent.</p>
         <p class="modal-text modal-text-mt">Dette kan <strong>ikke</strong> angres. Har du tatt backup?</p>
+        <p class="modal-text modal-text-mt" id="delete-all-scope-text">«Bare nettleseren» kobler også fra datamappen, så <strong>patentdesk-data.json</strong> ikke røres. «Også filen» tømmer den, som andre tilkoblede kopier av appen også leser; den legges først i backup-mappen.</p>
       </div>
       <div class="modal-footer modal-footer-center">
-        <button class="btn-danger" id="btn-delete-all-step1">Ja, gå videre</button>
+        <button class="btn-danger" id="btn-delete-all-browser">Bare nettleseren</button>
+        <button class="btn-danger" id="btn-delete-all-file">Også filen</button>
         <button class="btn-secondary" id="btn-delete-all-cancel1">Avbryt</button>
       </div>
     </div>
@@ -1978,7 +1980,7 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-all-2-title">
       <div class="modal-header"><h2 class="modal-title" id="delete-all-2-title">⚠ Siste sjanse</h2></div>
       <div class="modal-body">
-        <p class="modal-text">All data slettes nå permanent. Det finnes ingen vei tilbake.</p>
+        <p class="modal-text" id="delete-all-final-text">All data slettes nå permanent. Det finnes ingen vei tilbake.</p>
         <p class="modal-text modal-text-mt modal-text-danger">Trykk «Slett alt» for å bekrefte.</p>
       </div>
       <div class="modal-footer modal-footer-start">

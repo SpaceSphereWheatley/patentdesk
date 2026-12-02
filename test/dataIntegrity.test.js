@@ -50,7 +50,7 @@ test('historyLogType gives null for transitions that log nothing', () => {
 });
 
 // ── Slett all data ────────────────────────────────────────────
-const { keysForDeleteAll } = loadFunctions(['keysForDeleteAll'], { vars: ['DELETE_ALL_KEEP_KEYS'] });
+const { keysForDeleteAll } = loadFunctions(['keysForDeleteAll'], { vars: ['DELETE_ALL_KEEP_KEYS', 'DELETE_ALL_FORGET_WITH_FOLDER'] });
 
 // Regression: medlesinger, varighet per sakstype and the deadline filter
 // used to survive «Slett all data».
@@ -63,7 +63,27 @@ test('keysForDeleteAll removes every app key, including ones added later', () =>
 test('keysForDeleteAll keeps the backup and data-folder bookkeeping', () => {
   const keep = ['pt_backup_enabled', 'pt_backup_last', 'pt_backup_last_file_date',
     'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced'];
-  assert.deepStrictEqual(keysForDeleteAll(keep.concat(['pt_cases'])), ['pt_cases']);
+  assert.deepStrictEqual(keysForDeleteAll(keep.concat(['pt_cases']), 'file'), ['pt_cases']);
+});
+
+// «Bare denne nettleseren»: datamappen kobles fra, og stempelet for når filen
+// sist ble skrevet/lest glemmes. Ellers ville en senere ny tilkobling til samme
+// mappe tolket filen som urørt og skrevet den tomme nettleseren over den.
+test('keysForDeleteAll for browser only also forgets the work-file sync stamps', () => {
+  const keys = ['pt_backup_enabled', 'pt_backup_last', 'pt_backup_last_file_date',
+    'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced', 'pt_cases'];
+  assert.deepStrictEqual(keysForDeleteAll(keys, 'browser'),
+    ['pt_workfile_last', 'pt_workfile_synced', 'pt_cases']);
+  // Uten valg er det bare nettleseren som slettes (det tryggeste)
+  assert.deepStrictEqual(keysForDeleteAll(keys), keysForDeleteAll(keys, 'browser'));
+});
+
+test('deleteAllBackupName gives a timestamped name the daily pruning never touches', () => {
+  const { deleteAllBackupName, dailyBackupsToPrune } =
+    loadFunctions(['deleteAllBackupName', 'dailyBackupsToPrune']);
+  const name = deleteAllBackupName(new Date(2026, 11, 2, 9, 5, 7));
+  assert.strictEqual(name, 'patentdesk-data-for-sletting-2026-12-02-090507.json');
+  assert.deepStrictEqual(dailyBackupsToPrune([name], 0), []);
 });
 
 // ── Hendelseslogg: endre dato, behold klokkeslett ─────────────

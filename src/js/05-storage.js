@@ -563,20 +563,28 @@ function saveUserName(v) { lsSetSafe(USER_NAME_KEY, v); }
 // Unntaket er bokføringen for sikkerhetskopi og datamappe: den beskriver
 // mappen og kopiene, ikke dataene, og uten den ville neste oppstart tolket
 // en tom nettleser som ny og hentet alt tilbake fra arbeidsfilen.
+// scope 'browser' (standard): bare nettleseren tømmes og datamappen kobles fra.
+// Da glemmes også stempelet for arbeidsfilen, så en senere ny tilkobling til
+// samme mappe aldri tolker filen som urørt og skriver den tomme nettleseren
+// over den. scope 'file': arbeidsfilen tømmes også.
 var DELETE_ALL_KEEP_KEYS = ['pt_backup_enabled', 'pt_backup_last', 'pt_backup_last_file_date',
   'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced'];
+var DELETE_ALL_FORGET_WITH_FOLDER = ['pt_workfile_last', 'pt_workfile_synced'];
 
 // Ren funksjon — se test/dataIntegrity.test.js.
-function keysForDeleteAll(keys) {
+function keysForDeleteAll(keys, scope) {
+  var keep = scope === 'file' ? DELETE_ALL_KEEP_KEYS : DELETE_ALL_KEEP_KEYS.filter(function(k) {
+    return DELETE_ALL_FORGET_WITH_FOLDER.indexOf(k) === -1;
+  });
   return keys.filter(function(k) {
-    return typeof k === 'string' && k.indexOf('pt_') === 0 && DELETE_ALL_KEEP_KEYS.indexOf(k) === -1;
+    return typeof k === 'string' && k.indexOf('pt_') === 0 && keep.indexOf(k) === -1;
   });
 }
 
-function deleteAllData() {
+function deleteAllData(scope) {
   var keys = [];
   try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) {}
-  keysForDeleteAll(keys).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
   _cpcResetState();
 }
 
