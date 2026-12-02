@@ -601,7 +601,7 @@ function _dispatch(action, payload) {
       if (!doc) break;
       var isDate = payload.field === 'pubDate' || payload.field === 'effDate';
       var isParty = payload.field === 'applicants' || payload.field === 'inventors';
-      var isCpc   = payload.field === 'cpc';
+      var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
       var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc;
       doc[payload.field] = isCpc                   ? capCpcText(payload.value)
                          : isParty                 ? capPartyText(payload.value)

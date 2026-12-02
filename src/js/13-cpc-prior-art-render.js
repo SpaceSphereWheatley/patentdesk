@@ -709,10 +709,20 @@ function mhReadHtml(d, i) {
     k('Prioritet/inng.') + mhReadValueHtml(toDisplay(d.effDate), 'Prioritet/inng.') +
     k('Søker') + mhReadValueHtml(d.applicants, 'Søker') +
     k('Oppfinner') + mhReadValueHtml(d.inventors, 'Oppfinner') +
-    k('CPC') + (d.cpc ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(d.cpc) + '</span>'
-                      : '<span class="mh-v mh-v-wide mh-v-empty">—</span>') +
+    mhClassRowHtml(d) +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
   '</div>';
+}
+
+// Klasseradene: CPC, og IPC når den er fylt. Har dokumentet bare IPC, vises
+// bare IPC-raden; har det ingen av delene, «CPC —».
+function mhClassRowHtml(d) {
+  var row = function(label, text) {
+    return '<span class="mh-k">' + label + '</span>' +
+      (text ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(text, label) + '</span>'
+            : '<span class="mh-v mh-v-wide mh-v-empty">—</span>');
+  };
+  return (d.cpc || !d.ipc ? row('CPC', d.cpc) : '') + (d.ipc ? row('IPC', d.ipc) : '');
 }
 
 // Feltene, i samme rekkefølge som teksten.
@@ -727,6 +737,7 @@ function mhEditHtml(d, i) {
     '</span>' +
     '<span class="mh-parties">' +
       mhPartyHtml(d, i, 'cpc', 'CPC', CPC_MAX_LEN, 'f.eks. G01F25/15; G01N33/0006') +
+      mhPartyHtml(d, i, 'ipc', 'IPC', CPC_MAX_LEN, 'hentes når CPC mangler') +
     '</span>' +
     '<label class="mh-title">Tittel ' +
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
@@ -736,11 +747,12 @@ function mhEditHtml(d, i) {
 
 // Klassene i CPC-feltet, hver for seg: klikk kopierer én klasse, og hover
 // eller fokus viser hierarkiet fra CPC-databasen når den er lastet — som for
-// sakens egne klasser.
-function mhCpcHtml(text) {
+// sakens egne klasser. IPC vises på samme måte; hierarkiet hentes fra
+// CPC-databasen når samme symbol finnes der.
+function mhCpcHtml(text, label) {
   return String(text || '').split(';').map(function(c) { return c.trim(); }).filter(Boolean)
     .map(function(code) {
-      return '<span class="mh-cpc-item">' + mhReadValueHtml(code, 'CPC', 'mh-cpc') +
+      return '<span class="mh-cpc-item">' + mhReadValueHtml(code, label || 'CPC', 'mh-cpc') +
         cpcTooltipHtml(code.replace(/\s+/g, ''), 1) + '</span>';
     }).join('<span class="mh-cpc-sep" aria-hidden="true"> · </span>');
 }
@@ -900,7 +912,7 @@ function mhOpsBtnHtml(d, i) {
 function opsFillMessage(plan, dates) {
   var label = { pubDate: 'publisert', effDate: 'prioritet/inng.' };
   // Tittelen er for lang for meldingen — den står i feltet
-  var words = { title: 'tittel', applicants: 'søker', inventors: 'oppfinner', cpc: 'CPC' };
+  var words = { title: 'tittel', applicants: 'søker', inventors: 'oppfinner', cpc: 'CPC', ipc: 'IPC' };
   var filled = Object.keys(plan.patch).map(function(f) {
     return words[f] || label[f] + ' ' + toDisplay(plan.patch[f]);
   });

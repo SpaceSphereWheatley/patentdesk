@@ -399,8 +399,10 @@ function _detailsMatch(q, d) {
     if (['applicants', 'inventors'].some(function(f) {
       return typeof (x && x[f]) === 'string' && x[f].toLowerCase().indexOf(q) > -1;
     })) return true;
-    // CPC-klassene på motholdet, sammenlignet uten mellomrom
-    return qn.length >= 3 && typeof (x && x.cpc) === 'string' && normalizePubNumber(x.cpc).indexOf(qn) > -1;
+    // CPC- og IPC-klassene på motholdet, sammenlignet uten mellomrom
+    return qn.length >= 3 && ['cpc', 'ipc'].some(function(f) {
+      return typeof (x && x[f]) === 'string' && normalizePubNumber(x[f]).indexOf(qn) > -1;
+    });
   })) return true;
   var classes = Array.isArray(d.classes) ? d.classes : [];
   if (qn.length >= 3 && classes.some(function(x) { return normalizePubNumber((x && x.code) || '').indexOf(qn) > -1; })) return true;
