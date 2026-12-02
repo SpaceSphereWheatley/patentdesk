@@ -62,8 +62,9 @@ These two stores have distinct responsibilities. Do not conflate them.
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
 - Schema version: `SCHEMA_VERSION` (integer, currently `9`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
-  meaningful features, major for breaking changes. Do not bump mid-session —
-  only at the end of a batch of related changes.
+  meaningful features, major for breaking changes. Every PR that changes the
+  app is its own release: it bumps the version itself (see *Release*), so a
+  merge to `main` is a release.
 
 ### Changelog
 `CHANGELOG.md` follows the **Keep a Changelog 1.1.0** conventions
@@ -74,8 +75,8 @@ These two stores have distinct responsibilities. Do not conflate them.
   omit the date.
 - Group changes under the standard headings, omitting any that are empty:
   **Added, Changed, Deprecated, Removed, Fixed, Security**.
-- Keep an `## [Unreleased]` section at the top for work that has landed but
-  not yet been released.
+- Keep an empty `## [Unreleased]` section at the top. Because each PR
+  releases itself, it normally stays empty on `main`.
 - Entries are written for humans — describe the change and its effect, not the
   raw diff or commit log.
 
@@ -216,10 +217,15 @@ one pass).
 - Never weaken, skip or delete a test to get green.
 
 ### Release
-Once per batch of related changes, after the owner approves: choose the
-SemVer bump, update `APP_VERSION`, and move `[Unreleased]` items into a
-dated `CHANGELOG.md` entry. If stored data changed, confirm `SCHEMA_VERSION`
-was bumped and this file states the current value.
+No separate release PR. Every PR that changes the app (`src/`,
+`PatentDesk.html`, `Start-PatentDesk.ps1`) releases itself: choose the SemVer
+bump, update `APP_VERSION`, and write a dated `CHANGELOG.md` entry for that
+version in the same PR. Further commits on the same open PR stay in that
+version; don't bump again. Before merging, check that `main` hasn't taken the
+same version number in the meantime; if it has, renumber to the next one and
+rebuild. Changes to docs, tests or tooling only get no bump. If stored data
+changed, confirm `SCHEMA_VERSION` was bumped and this file states the current
+value.
 
 ---
 
