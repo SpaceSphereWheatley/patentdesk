@@ -299,17 +299,25 @@ test('docPaneUrl: needs the local server; without it there is no pane url', () =
 test('docPaneUrl: with the PDF toolbar hidden the address asks the viewer to hide toolbar and side panel', () => {
   assert.strictEqual(
     docPaneUrl('C:\\Saker', 'NO1', 'Claims', LOCALHOST, true),
-    'http://localhost:8080/docs?root=C%3A%5CSaker&case=NO1&file=Claims.pdf#toolbar=0&navpanes=0'
+    'http://localhost:8080/docs?root=C%3A%5CSaker&case=NO1&file=Claims.pdf#view=FitH&toolbar=0&navpanes=0'
   );
   assert.strictEqual(docPaneUrl('C:\\Saker', 'NO1', 'Claims', LOCALHOST, false), docPaneUrl('C:\\Saker', 'NO1', 'Claims', LOCALHOST));
   assert.strictEqual(docPaneUrl('C:\\Saker', 'NO1', 'Claims', FILE_LOC, true), null, 'still no url without the server');
 });
 
-test('docPaneUrl: served locally it is the /docs url', () => {
+test('docPaneUrl: served locally it is the /docs url, and a PDF opens at the full pane width', () => {
   assert.strictEqual(
     docPaneUrl('C:\\Saker', 'NO1', 'Claims', LOCALHOST),
-    'http://localhost:8080/docs?root=C%3A%5CSaker&case=NO1&file=Claims.pdf'
+    'http://localhost:8080/docs?root=C%3A%5CSaker&case=NO1&file=Claims.pdf#view=FitH'
   );
+});
+
+test('docPaneUrl: only PDFs get viewer parameters; .md and .docx are fetched as plain /docs urls', () => {
+  for (const name of ['notater.md', 'Brev.docx']) {
+    for (const hide of [true, false]) {
+      assert.doesNotMatch(docPaneUrl('C:\\Saker', 'NO1', name, LOCALHOST, hide), /#/, name + ' hide=' + hide);
+    }
+  }
 });
 
 // ── readImportSettings: docLayout (AC 9) ────────────
