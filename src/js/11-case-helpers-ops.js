@@ -535,7 +535,10 @@ function docCategoryLabel(doc, cat) {
 
 // Nummeret slik AbS skriver det: «WO 2013/171333 A1» → «WO2013171333».
 // Et nummer som ikke kan tolkes, skrives normalisert med kind-koden.
+// Kontrolltegn (ugyldige i XML) fjernes — importerte data kan ha dem.
 function absPubNumber(ref) {
+  // eslint-disable-next-line no-control-regex
+  ref = String(ref || '').replace(/[\u0000-\u001f\u007f]/g, '');
   return docMatchKey(ref) || normalizePubNumber(ref);
 }
 

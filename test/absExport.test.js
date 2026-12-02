@@ -47,6 +47,14 @@ test('absStickerText: P, E og D tas med i kategorien', () => {
   assert.strictEqual(F.absStickerText(d, { X: [1, 2, 3], Y: [], A: [4] }), 'X,P,D 1-3; A,P,D 4');
 });
 
+test('absStickerText: E-merket tas med', () => {
+  assert.strictEqual(F.absStickerText(doc('D1', { e: true }), { X: [1], Y: [], A: [2] }), 'X,E 1; A,E 2');
+});
+
+test('absPubNumber: kontrolltegn (ugyldige i XML) fjernes', () => {
+  assert.strictEqual(F.absPubNumber('JP H05\u0001-123456\u001fA'), 'JPH05123456A');
+});
+
 test('absStickerText: ingen vurderte krav gir tom lapp', () => {
   assert.strictEqual(F.absStickerText(doc('D1'), { X: [], Y: [], A: [] }), '');
   assert.strictEqual(F.absStickerText(doc('D1'), undefined), '');
