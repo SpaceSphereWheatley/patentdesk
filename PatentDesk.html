@@ -5628,7 +5628,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.78.0';
+var APP_VERSION    = 'v4.79.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -6805,7 +6805,7 @@ function normalizeImportSakDetails(sd) {
       return copy;
     });
   }
-  // Mothold: søker, oppfinner og CPC er fri tekst fra filen — kuttes og gjøres til
+  // Mothold: søker, oppfinner, CPC og IPC er fri tekst fra filen — kuttes og gjøres til
   // tekst her, så de aldri lagres i en form appen selv ikke ville skrevet.
   if (Array.isArray(sd.docs)) {
     out.docs = sd.docs.map(function(d) {
@@ -6815,7 +6815,9 @@ function normalizeImportSakDetails(sd) {
       ['applicants', 'inventors'].forEach(function(f) {
         if (Object.prototype.hasOwnProperty.call(d, f)) copy[f] = capPartyText(d[f]);
       });
-      if (Object.prototype.hasOwnProperty.call(d, 'cpc')) copy.cpc = capCpcText(d.cpc);
+      ['cpc', 'ipc'].forEach(function(f) {
+        if (Object.prototype.hasOwnProperty.call(d, f)) copy[f] = capCpcText(d[f]);
+      });
       return copy;
     });
   }
@@ -12352,7 +12354,7 @@ function _dispatch(action, payload) {
       if (!doc) break;
       var isDate = payload.field === 'pubDate' || payload.field === 'effDate';
       var isParty = payload.field === 'applicants' || payload.field === 'inventors';
-      var isCpc   = payload.field === 'cpc';
+      var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
       var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc;
       doc[payload.field] = isCpc                   ? capCpcText(payload.value)
                          : isParty                 ? capPartyText(payload.value)
@@ -16543,6 +16545,30 @@ function opsCpc(bib) {
   return capCpcText(codes.slice(0, CPC_MAX_CLASSES).join('; '));
 }
 
+// IPC-klassene, når dokumentet ikke har CPC: de første fire fra
+// classifications-ipcr («G01F  25/    00            A I»), i OPS sin
+// rekkefølge, ellers fra den eldre classification-ipc (hovedklassen først).
+// Skrives som CPC-klassene («G01F25/00»).
+function opsIpc(bib) {
+  var txt = function(x) { return String((x && x.$) || (typeof x === 'string' ? x : '')); };
+  var texts = opsAsArray(bib && bib['classifications-ipcr'] && bib['classifications-ipcr']['classification-ipcr'])
+    .filter(function(x) { return x && typeof x === 'object'; })
+    .sort(function(a, b) { return (parseInt(a['@sequence'], 10) || 0) - (parseInt(b['@sequence'], 10) || 0); })
+    .map(function(x) { return txt(x.text); });
+  if (!texts.some(Boolean)) {
+    var old = bib && bib['classification-ipc'];
+    texts = opsAsArray(old && old['main-classification']).concat(opsAsArray(old && old['further-classification'])).map(txt);
+  }
+  var seen = {}, codes = [];
+  texts.forEach(function(t) {
+    var m = /([A-H]\d\d[A-Z])\s*(\d{1,4})\s*\/\s*(\d{1,6})/.exec(t);
+    if (!m) return;
+    var code = m[1] + m[2] + '/' + m[3];
+    if (!seen[code]) { seen[code] = true; codes.push(code); }
+  });
+  return capCpcText(codes.slice(0, CPC_MAX_CLASSES).join('; '));
+}
+
 // Publiseringsdato, motholdets egen dato (tidligste prioritet, ellers
 // inngivelsesdatoen) og tittel fra et published-data/biblio-svar. Har nummeret flere
 // publiseringer (A1, B1 …), velges den med samme kind-kode, ellers den
@@ -16552,6 +16578,7 @@ function parseOpsBiblio(json, kind) {
   var docs = opsAsArray(root && root['exchange-documents'] && root['exchange-documents']['exchange-document'])
     .map(function(x) {
       var bib = (x && x['bibliographic-data']) || {};
+      var cpc = opsCpc(bib);
       var prios = opsAsArray(bib['priority-claims'] && bib['priority-claims']['priority-claim'])
         .map(opsDocIdDate).filter(Boolean).sort();
       return { kind: (x && x['@kind']) || '',
@@ -16560,7 +16587,8 @@ function parseOpsBiblio(json, kind) {
                title: opsTitle(bib),
                applicants: opsParties(bib, 'applicant'),
                inventors: opsParties(bib, 'inventor'),
-               cpc: opsCpc(bib) };
+               cpc: cpc,
+               ipc: cpc ? '' : opsIpc(bib) };
     })
     .filter(function(x) { return x.pubDate; })
     .sort(function(a, b) { return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0; });
@@ -16573,7 +16601,7 @@ function parseOpsBiblio(json, kind) {
 // eller oppfinner meldes ikke — den kan godt være en du har skrevet selv.
 function opsFillPlan(doc, dates) {
   var patch = {}, conflicts = [];
-  ['pubDate', 'effDate', 'title', 'applicants', 'inventors', 'cpc'].forEach(function(f) {
+  ['pubDate', 'effDate', 'title', 'applicants', 'inventors', 'cpc', 'ipc'].forEach(function(f) {
     var ops = dates[f] || '', mine = (doc && doc[f]) || '';
     if (!ops) return;
     if (!mine) patch[f] = ops;
@@ -16582,8 +16610,9 @@ function opsFillPlan(doc, dates) {
   return { patch: patch, conflicts: conflicts };
 }
 
-// Feltene under motholdets nummer, i den rekkefølgen de vises.
-var MH_DETAIL_FIELDS = ['pubDate', 'effDate', 'applicants', 'inventors', 'cpc', 'title'];
+// Feltene under motholdets nummer, i den rekkefølgen de vises. IPC er bare
+// med når dokumentet ikke har CPC.
+var MH_DETAIL_FIELDS = ['pubDate', 'effDate', 'applicants', 'inventors', 'cpc', 'ipc', 'title'];
 
 function docHasDetails(d) {
   return !!d && MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; });
@@ -16611,7 +16640,8 @@ function opsAutoAction(prevRef, newRef, doc, hasCreds) {
   // Annet dokument: annet nummer, eller to ulike kind-koder (A1 → B1). Å legge
   // til eller fjerne kind-koden er samme dokument.
   if (pp && (pp.epodoc !== np.epodoc || (pp.kind && np.kind && pp.kind !== np.kind))) return 'ask';
-  return MH_DETAIL_FIELDS.some(function(f) { return !doc[f]; }) ? 'fill' : 'none';
+  // Tom IPC mangler ikke når CPC er der
+  return MH_DETAIL_FIELDS.some(function(f) { return !doc[f] && !(f === 'ipc' && doc.cpc); }) ? 'fill' : 'none';
 }
 
 // Ett oppslag om gangen per mothold. map er { nøkkel: token }; opsBusyStart
@@ -16681,7 +16711,7 @@ function ensureSakDocs(data) {
     return { id: 'D' + (i + 1), ref: d.ref || '',
              pubDate: d.pubDate || '', effDate: d.effDate || '', title: d.title || '',
              applicants: capPartyText(d.applicants), inventors: capPartyText(d.inventors),
-             cpc: capCpcText(d.cpc),
+             cpc: capCpcText(d.cpc), ipc: capCpcText(d.ipc),
              p: !!d.p, e: !!d.e, d: !!d.d, withdrawn: !!d.withdrawn };
   });
   var forNovelty = {}, forInventive = {};
@@ -18836,10 +18866,20 @@ function mhReadHtml(d, i) {
     k('Prioritet/inng.') + mhReadValueHtml(toDisplay(d.effDate), 'Prioritet/inng.') +
     k('Søker') + mhReadValueHtml(d.applicants, 'Søker') +
     k('Oppfinner') + mhReadValueHtml(d.inventors, 'Oppfinner') +
-    k('CPC') + (d.cpc ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(d.cpc) + '</span>'
-                      : '<span class="mh-v mh-v-wide mh-v-empty">—</span>') +
+    mhClassRowHtml(d) +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
   '</div>';
+}
+
+// Klasseradene: CPC, og IPC når den er fylt. Har dokumentet bare IPC, vises
+// bare IPC-raden; har det ingen av delene, «CPC —».
+function mhClassRowHtml(d) {
+  var row = function(label, text) {
+    return '<span class="mh-k">' + label + '</span>' +
+      (text ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(text, label) + '</span>'
+            : '<span class="mh-v mh-v-wide mh-v-empty">—</span>');
+  };
+  return (d.cpc || !d.ipc ? row('CPC', d.cpc) : '') + (d.ipc ? row('IPC', d.ipc) : '');
 }
 
 // Feltene, i samme rekkefølge som teksten.
@@ -18854,6 +18894,7 @@ function mhEditHtml(d, i) {
     '</span>' +
     '<span class="mh-parties">' +
       mhPartyHtml(d, i, 'cpc', 'CPC', CPC_MAX_LEN, 'f.eks. G01F25/15; G01N33/0006') +
+      mhPartyHtml(d, i, 'ipc', 'IPC', CPC_MAX_LEN, 'hentes når CPC mangler') +
     '</span>' +
     '<label class="mh-title">Tittel ' +
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
@@ -18863,11 +18904,12 @@ function mhEditHtml(d, i) {
 
 // Klassene i CPC-feltet, hver for seg: klikk kopierer én klasse, og hover
 // eller fokus viser hierarkiet fra CPC-databasen når den er lastet — som for
-// sakens egne klasser.
-function mhCpcHtml(text) {
+// sakens egne klasser. IPC vises på samme måte; hierarkiet hentes fra
+// CPC-databasen når samme symbol finnes der.
+function mhCpcHtml(text, label) {
   return String(text || '').split(';').map(function(c) { return c.trim(); }).filter(Boolean)
     .map(function(code) {
-      return '<span class="mh-cpc-item">' + mhReadValueHtml(code, 'CPC', 'mh-cpc') +
+      return '<span class="mh-cpc-item">' + mhReadValueHtml(code, label || 'CPC', 'mh-cpc') +
         cpcTooltipHtml(code.replace(/\s+/g, ''), 1) + '</span>';
     }).join('<span class="mh-cpc-sep" aria-hidden="true"> · </span>');
 }
@@ -19027,7 +19069,7 @@ function mhOpsBtnHtml(d, i) {
 function opsFillMessage(plan, dates) {
   var label = { pubDate: 'publisert', effDate: 'prioritet/inng.' };
   // Tittelen er for lang for meldingen — den står i feltet
-  var words = { title: 'tittel', applicants: 'søker', inventors: 'oppfinner', cpc: 'CPC' };
+  var words = { title: 'tittel', applicants: 'søker', inventors: 'oppfinner', cpc: 'CPC', ipc: 'IPC' };
   var filled = Object.keys(plan.patch).map(function(f) {
     return words[f] || label[f] + ' ' + toDisplay(plan.patch[f]);
   });
@@ -19861,7 +19903,7 @@ function opsFetchDates(ref) {
 }
 
 // ── Mothold ────────────────────────────────────────
-var MH_PARTY_FIELDS = ['applicants', 'inventors', 'cpc'];
+var MH_PARTY_FIELDS = ['applicants', 'inventors', 'cpc', 'ipc'];
 
 // Lista «også i N saker» lukkes ved klikk utenfor og med Esc.
 document.addEventListener('click', function(e) {
@@ -23004,8 +23046,10 @@ function _detailsMatch(q, d) {
     if (['applicants', 'inventors'].some(function(f) {
       return typeof (x && x[f]) === 'string' && x[f].toLowerCase().indexOf(q) > -1;
     })) return true;
-    // CPC-klassene på motholdet, sammenlignet uten mellomrom
-    return qn.length >= 3 && typeof (x && x.cpc) === 'string' && normalizePubNumber(x.cpc).indexOf(qn) > -1;
+    // CPC- og IPC-klassene på motholdet, sammenlignet uten mellomrom
+    return qn.length >= 3 && ['cpc', 'ipc'].some(function(f) {
+      return typeof (x && x[f]) === 'string' && normalizePubNumber(x[f]).indexOf(qn) > -1;
+    });
   })) return true;
   var classes = Array.isArray(d.classes) ? d.classes : [];
   if (qn.length >= 3 && classes.some(function(x) { return normalizePubNumber((x && x.code) || '').indexOf(qn) > -1; })) return true;

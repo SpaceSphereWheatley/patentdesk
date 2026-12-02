@@ -485,7 +485,7 @@ function opsFetchDates(ref) {
 }
 
 // ── Mothold ────────────────────────────────────────
-var MH_PARTY_FIELDS = ['applicants', 'inventors', 'cpc'];
+var MH_PARTY_FIELDS = ['applicants', 'inventors', 'cpc', 'ipc'];
 
 // Lista «også i N saker» lukkes ved klikk utenfor og med Esc.
 document.addEventListener('click', function(e) {

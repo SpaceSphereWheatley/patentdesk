@@ -11,7 +11,7 @@ const {
   parseOpsBiblio, opsParties, opsFillPlan, opsFillMessage, capPartyText,
   ensureSakDocs, normalizeImportSakDetails, searchCaseList,
 } = loadFunctions([
-  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc',
+  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc', 'opsIpc',
   'parseOpsBiblio', 'opsFillPlan', 'opsFillMessage', 'toDisplay', 'capPartyText', 'capCpcText', 'sanitizeText',
   'ensureSakDocs', 'claimDocSelectable',
   'normalizeImportSakDetails', 'normalizeRounds', 'normalizeClaimMapping', 'normalizeObjections',

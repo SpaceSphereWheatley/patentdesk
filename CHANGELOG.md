@@ -7,11 +7,20 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.78.0] - 2026-12-02
+## [4.79.0] - 2026-12-02
 Motholdene kan lastes ned som AbS-fil.
 
 ### Added
 - **«AbS»-knapp i overskriften «Mothold og granskingsrapport».** Den laster ned motholdene som en `.xft`-fil i samme format som AbS selv eksporterer, klar til å importeres der. Filen heter `<saksnummer> mothold.xft`. Numrene skrives slik AbS bruker dem, uten mellomrom, skråstrek og kind-kode: «WO 2013/171333 A1» blir `WO2013171333`. Kategoriene og kravene står på den gule lappen, med semikolon mellom kategoriene og P, E og D tatt med, f.eks. `X 1-4; Y,P 5-6`. Et mothold uten vurderte krav får ingen lapp. Mothold som er merket «ikke lenger relevant», eller som mangler nummer, tas ikke med. Knappen vises bare når det finnes noe å eksportere.
+
+## [4.78.0] - 2026-12-02
+Mothold uten CPC-klasser viser IPC-klassene i stedet.
+
+### Added
+- **IPC når motholdet mangler CPC.** Har dokumentet ingen CPC-klasser i EPO OPS (typisk eldre dokumenter og en del JP-, CN- og KR-publikasjoner), henter oppslaget de fire første IPC-klassene i stedet, skrevet på samme måte (G01F25/00). Raden heter da «IPC» i stedet for «CPC» (har motholdet begge, vises begge radene); klikk kopierer en klasse, og hold over for hierarkiet fra CPC-databasen når samme symbol finnes der. IPC har et eget felt under «Rediger», er med i eksport og import, og Ctrl+K finner saker på motholdenes IPC-klasser. Et mothold med tom CPC fylles med IPC ved neste ⤓; det du har skrevet selv, overskrives ikke.
+
+### Changed
+- Ingen oppgradering av dataformatet er nødvendig (skjemaversjon er fortsatt 9). Eldre mothold får et tomt IPC-felt.
 
 ## [4.77.1] - 2026-12-02
 Plassreglene for dokumentpanelene åpner også .docx- og .md-filer.
