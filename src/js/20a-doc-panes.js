@@ -1,11 +1,11 @@
 // ── Dokumentpaneler: fanen «Dokumenter» ─────────────
-// Tegner kravpanelet og 1–3 PDF-paneler på saksiden. Hvilke filer som havner
+// Tegner kravpanelet og 1–5 PDF-paneler på saksiden. Hvilke filer som havner
 // hvor, avgjøres av de rene funksjonene docSlotAssign og docPaneUrl
 // (test/docPanes.test.js); her er bare DOM og hendelser. Oppsettet (antall,
 // kravpanelets side og bredde, plassregler, panelbredder) ligger i docLayout.
 var _dpTab    = 'overview';        // 'overview' | 'docs'
 var _dpCaseId = null;
-var _dpManual = [null, null, null]; // filnavn valgt for hånd, per panel; gjelder bare denne saken (navn, ikke plass i listen, så slette/legge til filer ikke flytter valget)
+var _dpManual = _dpNoPicks(); // filnavn valgt for hånd, per panel; gjelder bare denne saken (navn, ikke plass i listen, så slette/legge til filer ikke flytter valget)
 var _dpBuilt  = false;
 var _dpDrag   = null;
 
@@ -19,7 +19,7 @@ function dpOnSakRendered(id) {
   if (syncKey && _folderSyncKey !== syncKey) { _folderSyncKey = syncKey; dpSyncFolder(id); }
   if (id !== _dpCaseId) {
     _dpCaseId = id;
-    _dpManual = [null, null, null];
+    _dpManual = _dpNoPicks();
     _dpTab = 'overview';
     _dpResetFrames();
   }
@@ -34,18 +34,24 @@ function dpReset() {
   _folderListing = {};
   _folderSyncKey = null;
   _dpCaseId = null;
-  _dpManual = [null, null, null];
+  _dpManual = _dpNoPicks();
   _dpTab = 'overview';
   _dpResetFrames();
   dpApplyTab();
   _dpFillRuleInputs();
 }
 
+function _dpNoPicks() {
+  var a = [];
+  for (var i = 0; i < DOC_PANE_MAX; i++) a.push(null);
+  return a;
+}
+
 function _dpResetFrames() {
-  [0, 1, 2].forEach(function(i) {
+  for (var i = 0; i < DOC_PANE_MAX; i++) {
     var f = document.getElementById('dp-frame-' + i);
     if (f) { f.removeAttribute('src'); f.hidden = true; f.dataset.url = ''; }
-  });
+  }
 }
 
 // Sidemenyen trekkes inn mens fanen Dokumenter er åpen, og kommer tilbake når
@@ -169,7 +175,7 @@ function setSakTab(tab) {
   else window.scrollTo(0, 0);
 }
 
-// Byggeklossene (tre paneler, to skillelinjer) lages én gang og vises/skjules
+// Byggeklossene (fem paneler, fire skillelinjer) lages én gang og vises/skjules
 // etterpå, så en iframe ikke lastes på nytt av at kravpanelet bytter side.
 function _dpBuild() {
   if (_dpBuilt) return;
@@ -665,7 +671,7 @@ document.getElementById('dp-body').addEventListener('dblclick', function(e) {
   if (e.target.closest('#dp-csplit')) {
     _dpSetLayout({ claimsWidth: defaultDocLayout().claimsWidth });
   } else if (e.target.closest('[data-dp-split]')) {
-    var widths = {}; [1, 2, 3].forEach(function(n) { widths[n] = docLayout.widths[n]; });
+    var widths = Object.assign({}, docLayout.widths);
     widths[docLayout.count] = normalizePaneWidths(null, docLayout.count);
     _dpSetLayout({ widths: widths });
   }
@@ -679,7 +685,7 @@ document.getElementById('dp-body').addEventListener('keydown', function(e) {
     var sign = docLayout.claimsSide === 'left' ? 1 : -1;
     _dpSetLayout({ claimsWidth: docLayout.claimsWidth + sign * step * 500 });
   } else if (s) {
-    var widths = {}; [1, 2, 3].forEach(function(n) { widths[n] = docLayout.widths[n]; });
+    var widths = Object.assign({}, docLayout.widths);
     widths[docLayout.count] = dragPaneWidths(docLayout.widths[docLayout.count], Number(s.dataset.dpSplit), step);
     _dpSetLayout({ widths: widths });
   } else return;

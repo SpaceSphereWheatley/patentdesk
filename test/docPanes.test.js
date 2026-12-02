@@ -30,7 +30,7 @@ test('defaultDocLayout: two panes, claims panel on the left, rules claims/figure
   assert.strictEqual(d.claimsVisible, true);
   assert.strictEqual(d.claimsSide, 'left');
   assert.strictEqual(d.claimsMode, 'overview');
-  assert.deepStrictEqual(Array.from(d.rules), ['claims', 'figures', '']);
+  assert.deepStrictEqual(Array.from(d.rules), ['claims', 'figures', '', '', '']);
 });
 
 test('defaultDocLayout: focus mode and hidden PDF toolbar are off', () => {
@@ -54,10 +54,9 @@ test('normalizeDocLayout: null, arrays and junk give the default', () => {
     assert.deepStrictEqual(JSON.parse(JSON.stringify(normalizeDocLayout(v))), JSON.parse(JSON.stringify(d))));
 });
 
-test('normalizeDocLayout: count must be an integer 1-3', () => {
-  assert.strictEqual(normalizeDocLayout({ count: 1 }).count, 1);
-  assert.strictEqual(normalizeDocLayout({ count: 3 }).count, 3);
-  [0, 4, 2.5, '2', null, -1].forEach(c => assert.strictEqual(normalizeDocLayout({ count: c }).count, 2));
+test('normalizeDocLayout: count must be an integer 1-5', () => {
+  [1, 3, 4, 5].forEach(c => assert.strictEqual(normalizeDocLayout({ count: c }).count, c));
+  [0, 6, 2.5, '2', null, -1].forEach(c => assert.strictEqual(normalizeDocLayout({ count: c }).count, 2));
 });
 
 test('normalizeDocLayout: side, mode and visibility are validated', () => {
@@ -68,16 +67,40 @@ test('normalizeDocLayout: side, mode and visibility are validated', () => {
   assert.strictEqual(normalizeDocLayout({ claimsVisible: 'nei' }).claimsVisible, true);
 });
 
-test('normalizeDocLayout: rules are three trimmed, length-limited strings', () => {
-  const r = normalizeDocLayout({ rules: ['  Claims ', 5, 'x'.repeat(500), 'extra'] }).rules;
-  assert.strictEqual(r.length, 3);
+test('normalizeDocLayout: rules are five trimmed, length-limited strings', () => {
+  const r = normalizeDocLayout({ rules: ['  Claims ', 5, 'x'.repeat(500), 'four', ' five ', 'extra'] }).rules;
+  assert.strictEqual(r.length, 5);
   assert.strictEqual(r[0], 'Claims');
   assert.strictEqual(r[1], '');
   assert.ok(r[2].length <= 120);
+  assert.strictEqual(r[3], 'four');
+  assert.strictEqual(r[4], 'five');
   const long = 'patentkrav, claims, krav, kravsett, endrede krav, nye krav, patent claims, amended claims';
   assert.strictEqual(normalizeDocLayout({ rules: [long] }).rules[0], long, 'a list of several words fits');
-  assert.deepStrictEqual(Array.from(normalizeDocLayout({ rules: 'x' }).rules), ['claims', 'figures', '']);
-  assert.strictEqual(normalizeDocLayout({ rules: ['a'] }).rules.length, 3);
+  assert.deepStrictEqual(Array.from(normalizeDocLayout({ rules: 'x' }).rules), ['claims', 'figures', '', '', '']);
+  assert.strictEqual(normalizeDocLayout({ rules: ['a'] }).rules.length, 5);
+});
+
+test('normalizeDocLayout: a layout saved with three rules and widths 1-3 loads without loss', () => {
+  const old = { count: 3, rules: ['krav', 'figur', 'beskrivelse'],
+    widths: { 1: [1], 2: [0.7, 0.3], 3: [0.5, 0.25, 0.25] } };
+  const d = normalizeDocLayout(old);
+  assert.strictEqual(d.count, 3);
+  assert.deepStrictEqual(Array.from(d.rules), ['krav', 'figur', 'beskrivelse', '', '']);
+  assert.ok(Math.abs(d.widths[2][0] - 0.7) < 1e-9);
+  assert.ok(Math.abs(d.widths[3][0] - 0.5) < 1e-9);
+  [4, 5].forEach(n => {
+    assert.strictEqual(d.widths[n].length, n);
+    d.widths[n].forEach(x => assert.ok(Math.abs(x - 1 / n) < 1e-9));
+  });
+});
+
+test('normalizeDocLayout: saved widths for 4 and 5 panes are kept and normalised', () => {
+  const d = normalizeDocLayout({ count: 5, widths: { 4: [2, 1, 1, 0], 5: [0.4, 0.15, 0.15, 0.15, 0.15] } });
+  assert.strictEqual(d.count, 5);
+  d.widths[4].forEach(x => assert.ok(Math.abs(x - 0.25) < 1e-9), 'invalid widths fall back to equal');
+  assert.ok(Math.abs(d.widths[5][0] - 0.4) < 1e-9);
+  assert.ok(Math.abs(sum(d.widths[5]) - 1) < 1e-9);
 });
 
 test('normalizeDocLayout: rule text can not carry markup into a later render', () => {
@@ -92,7 +115,7 @@ test('normalizeDocLayout: widths and claims-panel width are normalised', () => {
   assert.ok(Math.abs(d.widths[2][0] - 0.75) < 1e-9);
   assert.strictEqual(normalizeDocLayout({ claimsWidth: 10 }).claimsWidth, 160);
   assert.strictEqual(normalizeDocLayout({ claimsWidth: 'x' }).claimsWidth, defaultDocLayout().claimsWidth);
-  [1, 2, 3].forEach(n => assert.strictEqual(d.widths[n].length, n));
+  [1, 2, 3, 4, 5].forEach(n => assert.strictEqual(d.widths[n].length, n));
 });
 
 // ── normalizePaneWidths / dragPaneWidths (AC: widths) ─
@@ -135,6 +158,19 @@ test('dragPaneWidths: neither neighbour goes below the minimum; others untouched
   const left = dragPaneWidths([0.3, 0.4, 0.3], 1, -5);
   assert.ok(Math.abs(left[1] - 0.15) < 1e-9);
   assert.ok(Math.abs(sum(left) - 1) < 1e-9);
+});
+
+test('normalizePaneWidths: five panes all keep the minimum width', () => {
+  const out = normalizePaneWidths([0.96, 0.01, 0.01, 0.01, 0.01], 5);
+  out.forEach(x => assert.ok(x >= 0.15 - 1e-9, 'pane below minimum: ' + x));
+  assert.ok(Math.abs(sum(out) - 1) < 1e-9);
+});
+
+test('dragPaneWidths: with five panes the last divider stops at the minimum', () => {
+  const out = dragPaneWidths([0.2, 0.2, 0.2, 0.2, 0.2], 3, 5);
+  assert.ok(Math.abs(out[4] - 0.15) < 1e-9);
+  assert.ok(Math.abs(out[3] - 0.25) < 1e-9);
+  assert.ok(Math.abs(sum(out) - 1) < 1e-9);
 });
 
 test('dragPaneWidths: a divider that does not exist changes nothing', () => {
@@ -251,6 +287,16 @@ test('docSlotAssign: a file picked manually in one slot is skipped by rules in t
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['claims', 'claims', ''], 2, [null, 0])), [1, 0]);
 });
 
+test('docSlotAssign: fills panes 4 and 5 from their rules and manual picks, never the same file twice', () => {
+  const f = names(['Claims.pdf', 'Figures.pdf', 'Description.pdf', 'D1.pdf', 'D2.pdf']);
+  const rules = ['claims', 'figures', 'description', 'd1', 'd2'];
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, rules, 5, [])), [0, 1, 2, 3, 4]);
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, rules, 4, [])), [0, 1, 2, 3]);
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, rules, 5, [null, null, null, null, 3])), [0, 1, 2, -1, 3]);
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', '', 'claims', 'claims'], 5, [0])), [0, -1, -1, -1, -1]);
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, rules, 6, [])), [0, 1], 'out-of-range count falls back to 2');
+});
+
 test('docSlotAssign: no files, bad rules, bad manual picks', () => {
   assert.deepStrictEqual(Array.from(docSlotAssign([], ['claims', 'figures', ''], 3, [])), [-1, -1, -1]);
   assert.deepStrictEqual(Array.from(docSlotAssign(null, null, 2, null)), [-1, -1]);
@@ -327,6 +373,15 @@ test('readImportSettings: docLayout is read and normalised', () => {
   assert.strictEqual(r.docLayout.count, 3);
   assert.strictEqual(r.docLayout.claimsSide, 'right');
   assert.strictEqual(r.docLayout.rules[0], 'x');
+});
+
+test('readImportSettings: a five-pane layout comes through import intact', () => {
+  const r = readImportSettings({ docLayout: { count: 5, rules: ['a', 'b', '', 'd1', 'd2'],
+    widths: { 4: [0.4, 0.2, 0.2, 0.2], 5: [0.4, 0.15, 0.15, 0.15, 0.15] } } });
+  assert.strictEqual(r.docLayout.count, 5);
+  assert.deepStrictEqual(Array.from(r.docLayout.rules), ['a', 'b', '', 'd1', 'd2']);
+  assert.ok(Math.abs(r.docLayout.widths[4][0] - 0.4) < 1e-9);
+  assert.ok(Math.abs(r.docLayout.widths[5][0] - 0.4) < 1e-9);
 });
 
 test('readImportSettings: focus and hideToolbar come through import cleaned up', () => {

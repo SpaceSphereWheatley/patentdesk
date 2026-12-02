@@ -138,6 +138,22 @@ e2e('AC4/5: three panes; the third is empty until picked, and only pane document
   await s.close();
 });
 
+e2e('five panes: four dividers, pane 5 can be picked, and each pane keeps the minimum width', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await p.click('[data-dp-count="5"]');
+  assert.equal(await p.locator('.dp-pane:visible').count(), 5);
+  assert.equal(await p.locator('.dp-split[data-dp-split]:visible').count(), 4);
+  await p.selectOption('[data-dp-pick="4"]', { label: 'D1' });
+  assert.match(await frameUrl(p, 4), /file=D1\.pdf/);
+  const widths = await p.locator('.dp-pane:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  const total = await p.locator('#dp-panes').evaluate((e) => e.getBoundingClientRect().width);
+  widths.forEach((w) => assert.ok(w >= total * 0.15 - 12, 'pane too narrow: ' + w + ' of ' + total));
+  await p.click('[data-dp-count="4"]');
+  assert.equal(await p.locator('.dp-pane:visible').count(), 4);
+  await s.close();
+});
+
 e2e('AC5: choosing Automatisk again goes back to the rule', async () => {
   const s = await openDocs();
   const p = s.page;
@@ -336,10 +352,13 @@ e2e('AC7: a registered file that does not exist is still named above the pane (t
 e2e('AC5: manual picks are dropped when another case is opened', async () => {
   const s = await openDocs();
   const p = s.page;
+  await p.click('[data-dp-count="5"]');
   await p.selectOption('[data-dp-pick="0"]', { label: 'D1' });
   assert.match(await frameUrl(p, 0), /file=D1\.pdf/);
+  await p.selectOption('[data-dp-pick="4"]', { label: 'Figures' });
+  assert.equal((await p.evaluate(() => _dpManual))[4], 'Figures.pdf');
   await p.evaluate(() => dpOnSakRendered('another-case'));
-  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null]);
+  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null, null, null]);
   await s.close();
 });
 
@@ -398,6 +417,51 @@ e2e('AC9: the layout is in the export payload, applied by import, and reset by d
   await s.close();
 });
 
+e2e('export/import carry a five-pane layout with rules and widths for 4 and 5 panes', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await p.click('[data-dp-count="5"]');
+  const payload = await p.evaluate(() => {
+    const d = JSON.parse(JSON.stringify(makeExportPayload()));
+    d.docLayout = Object.assign({}, d.docLayout, { count: 5, rules: ['claims', 'figures', '', 'd1', ' d2 '],
+      widths: Object.assign({}, d.docLayout.widths, { 4: [0.4, 0.2, 0.2, 0.2], 5: [0.4, 0.15, 0.15, 0.15, 0.15] }) });
+    return d;
+  });
+  assert.equal(payload.docLayout.count, 5);
+  await p.evaluate((d) => dispatch('DATA_IMPORT', { data: d, mode: 'replace' }), payload);
+  const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')));
+  assert.equal(stored.count, 5);
+  assert.deepEqual(stored.rules.slice(3), ['d1', 'd2']);
+  assert.ok(Math.abs(stored.widths[4][0] - 0.4) < 1e-9);
+  assert.ok(Math.abs(stored.widths[5][0] - 0.4) < 1e-9);
+  const exported = await p.evaluate(() => JSON.parse(JSON.stringify(makeExportPayload().docLayout)));
+  assert.equal(exported.count, 5);
+  assert.deepEqual(exported.rules.slice(3), ['d1', 'd2']);
+  assert.ok(Math.abs(exported.widths[5][0] - 0.4) < 1e-9);
+  await s.close();
+});
+
+e2e('keyboard and double-click on a divider keep the saved widths of the other pane counts', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await p.evaluate(() => _dpSetLayout({ widths: Object.assign({}, docLayout.widths,
+    { 4: [0.4, 0.2, 0.2, 0.2], 5: [0.4, 0.15, 0.15, 0.15, 0.15] }) }));
+  await p.click('[data-dp-count="2"]');
+  await p.focus('[data-dp-split="0"]');
+  await p.keyboard.press('ArrowRight');
+  await p.dblclick('[data-dp-split="0"]');
+  const w = await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')).widths);
+  assert.ok(Math.abs(w[4][0] - 0.4) < 1e-9, 'widths[4] kept: ' + w[4]);
+  assert.ok(Math.abs(w[5][0] - 0.4) < 1e-9, 'widths[5] kept: ' + w[5]);
+  await p.click('[data-dp-count="5"]');
+  await p.focus('[data-dp-split="3"]');
+  await p.keyboard.press('ArrowLeft');
+  const w2 = await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')).widths);
+  assert.ok(Math.abs(w2[4][0] - 0.4) < 1e-9, 'widths[4] kept at 5 panes: ' + w2[4]);
+  assert.ok(Math.abs(w2[5][0] - 0.4) < 1e-9, 'widths[5] kept: ' + w2[5]);
+  await s.close();
+});
+
 e2e('a11y: the tab does not point at a missing id and the dividers expose their value', async () => {
   const s = await openDocs();
   const p = s.page;
@@ -431,10 +495,13 @@ e2e('drag: only the left button drags, and a lost release ends the drag', async 
 e2e('import replace starts the case view fresh, like delete-all', async () => {
   const s = await openDocs();
   const p = s.page;
+  await p.click('[data-dp-count="5"]');
   await p.selectOption('[data-dp-pick="0"]', { label: 'D1' });
+  await p.selectOption('[data-dp-pick="4"]', { label: 'Figures' });
+  assert.equal((await p.evaluate(() => _dpManual))[4], 'Figures.pdf');
   const payload = await p.evaluate(() => JSON.parse(JSON.stringify(makeExportPayload())));
   await p.evaluate((d) => dispatch('DATA_IMPORT', { data: d, mode: 'replace' }), payload);
-  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null]);
+  assert.deepEqual(await p.evaluate(() => _dpManual), [null, null, null, null, null]);
   assert.equal(await p.evaluate(() => _dpTab), 'overview');
   await s.close();
 });

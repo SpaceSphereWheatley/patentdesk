@@ -815,13 +815,13 @@ function buildCasePath(caseNumber) {
 
 
 // ── Dokumentpaneler ────────────────────────────────
-// Visningen «Dokumenter» på saksiden: 1–3 paneler side om side med saksfilene
+// Visningen «Dokumenter» på saksiden: 1–5 paneler side om side med saksfilene
 // og et kravpanel som kan flyttes, byttes og skjules. Oppsettet er felles for
 // alle saker (localStorage, pt_doc_layout) og følger med i eksport og
 // sikkerhetskopi. Plassreglene bestemmer hvilken fil som havner i hvilket
 // panel: en kommaliste med søkeord, prøvd i rekkefølge (se docSlotMatch). Rene
 // funksjoner — se test/docPanes.test.js.
-var DOC_PANE_MAX = 3;
+var DOC_PANE_MAX = 5;
 var DOC_PANE_MIN = 0.15;
 var DOC_CLAIMS_MODES = ['overview'];
 var DOC_CLAIMS_SIDES = ['left', 'right'];
@@ -836,10 +836,10 @@ function defaultDocLayout() {
     claimsSide: 'left',
     claimsMode: 'overview',
     claimsWidth: 250,
-    rules: ['claims', 'figures', ''],
+    rules: ['claims', 'figures', '', '', ''],
     focus: false,        // fokusmodus: toppfeltet foldes sammen til én stripe
     hideToolbar: false,  // PDF-leserens egen verktøylinje og sidepanel skjules
-    widths: { 1: [1], 2: [0.5, 0.5], 3: [1 / 3, 1 / 3, 1 / 3] }
+    widths: { 1: [1], 2: [0.5, 0.5], 3: [1 / 3, 1 / 3, 1 / 3], 4: [0.25, 0.25, 0.25, 0.25], 5: [0.2, 0.2, 0.2, 0.2, 0.2] }
   };
 }
 
@@ -898,13 +898,13 @@ function normalizeDocLayout(raw) {
     d.claimsWidth = Math.round(Math.min(Math.max(raw.claimsWidth, DOC_CLAIMS_W_MIN), DOC_CLAIMS_W_MAX));
   }
   if (Array.isArray(raw.rules)) {
-    d.rules = [0, 1, 2].map(function(i) {
+    d.rules = d.rules.map(function(_, i) {
       var r = raw.rules[i];
       return typeof r === 'string' ? r.trim().slice(0, DOC_RULE_MAX) : '';
     });
   }
   var rw = (raw.widths && typeof raw.widths === 'object' && !Array.isArray(raw.widths)) ? raw.widths : {};
-  [1, 2, 3].forEach(function(n) { d.widths[n] = normalizePaneWidths(rw[n], n); });
+  for (var n = 1; n <= DOC_PANE_MAX; n++) d.widths[n] = normalizePaneWidths(rw[n], n);
   return d;
 }
 
