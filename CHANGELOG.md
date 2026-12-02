@@ -7,9 +7,53 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.75.2] - 2026-12-02
+PDF-er åpnes i full bredde i dokumentpanelene, og filer som er åpne i Word kan vises.
+
+### Fixed
+- **PDF-er i dokumentpanelene åpnes nå i full bredde.** Leseren fikk ingen beskjed om zoom og valgte selv. Nå får den beskjed om å fylle panelets bredde. Zoomen du velger selv beholdes så lenge filen står i panelet.
+- **Filer som var åpne i Word ga «Kunne ikke lese filen (500)» i dokumentpanelene.** `Start-PatentDesk.ps1` åpnet filen på en måte som Windows avviser når et annet program har den åpen for skriving. Filen åpnes nå bare for lesing, men slik at Word kan fortsette å skrive til den; panelet viser sist lagrede versjon, og PatentDesk endrer aldri filen.
+
+## [4.75.1] - 2026-12-01
+«Tilbake» forlater saken også etter at en fil er flyttet mellom dokumentpanelene.
+
+### Fixed
+- **«Tilbake» ble stående i saken etter et filvalg i dokumentpanelene.** Valgte du en fil som et annet panel allerede viste (for eksempel samme PDF etter en .md- eller .docx-fil), ble det andre panelet tømt på en måte som la et steg i nettleserens historikk. Første trykk på «Tilbake» gikk da til det steget i stedet for ut av saken. Panelet tømmes nå uten å legge noe i historikken.
+
+## [4.75.0] - 2026-12-01
+Word-filer (.docx) i saksmappen kan leses formatert i dokumentpanelene og i en ny fane.
+
+### Added
+- **Word-filer (.docx) kan leses i PatentDesk.** Når appen åpnes via `Start-PatentDesk.ps1`, kan en .docx i saksmappen velges for hånd i et dokumentpanel, og et klikk på den i fillisten åpner den i en ny fane, på samme måte som .md-filer. Teksten vises formatert: overskrifter, avsnitt, fet, kursiv, understreket, gjennomstreket, senket og hevet skrift (H₂O, 10⁻³), midtstilling og høyrestilling, linje- og sideskift, tabeller med sammenslåtte celler og Words egen nummerering (1., 2., 1.1, a), punkter), så nummererte krav får riktige numre. Ved sporede endringer vises den endelige teksten, og felt vises med resultatet. Bilder, formler, innebygde objekter og tekstbokser vises som [bilde], [formel], [objekt] og [tekstboks]; topp- og bunntekst, fotnoter og kommentarer tas ikke med. Plassreglene for panelene treffer fortsatt bare PDF-er. .doc og .odt vises ikke. Uten den lokale serveren virker lenken som før.
+- **Skadede eller beskyttede .docx-filer gir en tydelig melding** i panelet i stedet for en tom side: tom fil, skadet fil, feil filtype, passordbeskyttet fil, og filer over 20 MB (eller over 20 MB tekst når de pakkes ut).
+
+### Security
+- **.docx vises uten å kunne kjøre noe.** All tekst fra filen escapes, og bare http-, https- og mailto-lenker blir klikkbare. Visningen ligger i den samme sandkassen med streng innholdspolicy som Markdown. Utpakkingen stopper ved 20 MB uansett hvilken størrelse filen selv oppgir, så en «zip-bombe» ikke kan fylle minnet. Også en liten fil med fiendtlig oppbygning (tusenvis av løse sluttagger, innholdskontroller eller sammenslåtte celler) leses på kort tid, så den ikke kan fryse appen.
+
+## [4.74.0] - 2026-12-01
+«Legg til sak» og sjekkliste-editoren kan gjøres større og mindre.
+
+### Added
+- **«Legg til sak» og «Rediger sjekkliste-mal» kan gjøres større og mindre.** Dra i venstre, høyre eller nedre kant, eller i et av de nedre hjørnene. Vinduet blir stående midt på skjermen, og kanten du drar i følger musepekeren. Størrelsen huskes for hver av de to dialogene til neste gang, også etter omstart. Dobbeltklikk på en kant gir standardstørrelsen tilbake. Med tastaturet: sett fokus på en kant (Tab) og bruk piltastene, med Shift for større steg. Drar du bare i en sidekant, huskes bare bredden, og høyden følger fortsatt innholdet. Dialogen er minst 420 × 320 px, men alltid så høy at knappene nederst får plass, og høyst 96 % av vinduets bredde og 92 % av høyden; i et mindre vindu krympes den uten at den lagrede størrelsen endres. I vinduer under 600 px brede vises dialogene som før. Størrelsen følger ikke med i eksport og import, siden den hører til skjermen.
+
+## [4.73.0] - 2026-12-01
+Automatisk planlegging av sakene i Arbeidsplan, med fast eller myk frist per sakstype.
+
+### Added
+- **«⇄ Planlegg» i Arbeidsplan på Hjem.** Ett klikk lager et forslag til ny plassering av sakene i tidslinjen, så færrest mulig saker ligger oppå hverandre. Forslaget vises i den samme tidslinjen: sakene som flyttes, har blå ring, et stiplet omriss der de ligger nå og et merke («7 d tidligere», «utsatt 7 d»); resten dempes. Stripa over viser hvor mange saker som flyttes, flest saker samtidig før og etter, dager med overlapp før og etter, og når et etterslep er tatt igjen. Ingenting lagres før du trykker «Bruk», og «Angre» tar tilbake hele planen i ett steg. Avbryt, Esc eller å forlate Hjem forkaster forslaget.
+- **Valgene under ▾** (huskes): «Så sent som mulig» eller «Så tidlig som mulig», og hvilke sakstyper som kan flyttes (Ny, Viderebehandling, OP Avgjørelse). Planen gjelder sakene og horisonten tidslinjen viser; horisont og sakstyper er låst mens forslaget vises.
+- **Hold en sak i ro:** klikk på en sak som flyttes (eller Enter), så blir den liggende og resten planlegges rundt den. «Vis endringer» lister sakene med «La ligge» og «Flytt likevel».
+- **Fast eller myk frist per sakstype** (Innstillinger → Standard per sakstype, ny kolonne «Frist»), og hvor mange dager en myk frist kan utsettes (standard 14). En fast frist planlegges aldri etter fristen; en myk bare når det ikke er plass før. Saker der fristen alt er passert (etterslep), settes i kø fra i dag, eldste først, uten grense. Oppdrag flyttes aldri, men tar plass i planen. Innstillingene følger med i eksport og import.
+
 ### Changed
-- **Én felles lokal server for flere HTML-apper.** `Start-PatentDesk.ps1` tar nå `-Page <fil>.html`, så en annen app i samme mappe (f.eks. `arbeidsoversikt.html`) kan få sin egen snarvei. Kjører serveren allerede, åpnes bare siden; ellers startes serveren først. Den kjørende serveren startes ikke lenger på nytt ved hver oppstart, bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server.
-- **Apper i andre mapper.** `-Page` kan også være en full sti til en HTML-fil i en annen mappe. Stien huskes i `Start-PatentDesk.pages.txt` ved siden av skriptet, og serveren viser bare de filene som står der, ikke resten av mappen. Adressen blir `http://localhost:8080/<filnavn>`.
+- **Fast/myk styrer også dra og «Rediger sak».** Gjør du Ny myk, kan en Ny-sak dras forbi fristen som en viderebehandling. Gjør du typen fast igjen, går sakene av den typen tilbake til fristen. Standard er som før: Ny fast, Viderebehandling myk.
+
+## [4.72.0] - 2026-12-01
+Statistikk kan vise år fram i tid, så langt Ny-sakene dine er planlagt.
+
+### Added
+- **Statistikk kan vise år fram i tid.** «Neste år» går så langt som dine Ny søknader er planlagt, regnet etter den planlagte fristen (med buffer). Fristarkiv, Viderebehandling, oppdrag, OP-saker og saker som ikke er fordelt, åpner ikke et senere år, og en forfalt sak teller i inneværende måned som før.
+- **Et år fram i tid viser bare prognosen.** Grafen viser prognosen fra januar og mållinjen, uten produksjonslinje og lineær trend. Anslaget vises uten «På sporet / Nær målet / Under mål», siden det bare er det som er planlagt så langt. Tabellene og loggen er tomme, som for andre år uten data.
 
 ## [4.71.0] - 2026-11-20
 Markdown-filer i saksmappen kan leses formatert i dokumentpanelene og i en ny fane.

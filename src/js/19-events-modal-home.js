@@ -19,6 +19,8 @@ function _modalSwitchTab(tab) {
   } else {
     renderModalSingleDraft();
   }
+  // Bunnlinjen er ulik i de to fanene, så minstehøyden regnes på nytt
+  applyModalSize(document.querySelector('#modal-backdrop .modal'));
 }
 
 // Teksten og tilstanden til lagreknappen. «Flere saker» slår den av til minst
@@ -685,6 +687,7 @@ function applyTimelineLink(id, force) {
         (postponed && !el.classList.contains('tl-overdue-band') ? '<span class="tl-popup-hint">Utsatt ' + postponed + (postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.</span>' : '') +
         (el.dataset.provisional ? '<span class="tl-popup-hint">Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.</span>'
           : el.dataset.est ? '<span class="tl-popup-hint">Anslag, regnet fra inndatoen.</span>' : '') +
+        (el.dataset.planHint ? '<span class="tl-popup-hint">' + esc(el.dataset.planHint) + '</span>' : '') +
         (el.classList.contains('draggable') ? '<span class="tl-popup-hint">Dra for å endre bufferen' + (canPostpone(caseObj) ? ', også forbi fristen' : '') + ' · <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd></span>' : '');
     }
     popup.style.display = 'block';
@@ -766,6 +769,8 @@ function applyTimelineLink(id, force) {
   function handleClick(e) {
     var el = e.target.closest('.tl-bar');
     if (!el || !el.dataset.id || inModal(el)) return;
+    // Forslag fra «Planlegg»: klikk holder saken i ro, eller flytter den likevel
+    if (el.dataset.planKey && _planPreview) { handleLeave(); planToggleKeep(el.dataset.planKey); return; }
     if (el.classList.contains('draggable')) return; // håndteres av drag-IIFE
     openBar(el);
   }
@@ -818,6 +823,13 @@ function applyTimelineLink(id, force) {
     if (!el || !el.dataset.id || !inTimeline(el) || inModal(el)) return;
     e.preventDefault();
     handleLeave();
+    if (el.dataset.planKey && _planPreview) {
+      var key = el.dataset.planKey;
+      planToggleKeep(key);
+      var again = document.querySelector('#home-timeline .tl-bar[data-plan-key="' + CSS.escape(key) + '"]');
+      if (again) again.focus();
+      return;
+    }
     openBar(el);
   });
 

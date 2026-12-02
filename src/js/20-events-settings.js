@@ -183,6 +183,11 @@ function _renderWorkWindowInputs() {
     inp.value = String(typeBuffers[k]);
     inp.placeholder = String(TYPE_BUFFER_DEFAULTS[k]);
   });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.value = planRules.soft[sel.dataset.softKey] ? 'soft' : 'firm';
+  });
+  var mp = document.getElementById('input-plan-max-postpone');
+  if (mp) { mp.value = String(planRules.maxPostpone); mp.placeholder = String(PLAN_RULES_DEFAULTS.maxPostpone); }
   if (fDuration) fDuration.placeholder = 'Standard: ' + workWindows.oppdrag;
 }
 (function() {
@@ -204,6 +209,22 @@ function _renderWorkWindowInputs() {
       dispatch('SETTINGS_TYPE_BUFFER_CHANGE', { key: this.dataset.tbKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
     });
+  });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var soft = Object.assign({}, planRules.soft);
+      soft[this.dataset.softKey] = this.value === 'soft';
+      dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
+      _renderWorkWindowInputs();
+    });
+  });
+  var mpInp = document.getElementById('input-plan-max-postpone');
+  if (mpInp) mpInp.addEventListener('change', function() {
+    var raw = this.value.trim();
+    var v = parseInt(raw, 10);
+    if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
+    dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
+    _renderWorkWindowInputs();
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {

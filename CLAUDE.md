@@ -44,6 +44,9 @@ imports, modules, external dependencies or CDN links; the owner downloads
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
 
+`pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
+(a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
+
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
@@ -59,8 +62,9 @@ These two stores have distinct responsibilities. Do not conflate them.
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
 - Schema version: `SCHEMA_VERSION` (integer, currently `9`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
-  meaningful features, major for breaking changes. Do not bump mid-session —
-  only at the end of a batch of related changes.
+  meaningful features, major for breaking changes. Every PR that changes the
+  app is its own release: it bumps the version itself (see *Release*), so a
+  merge to `main` is a release.
 
 ### Changelog
 `CHANGELOG.md` follows the **Keep a Changelog 1.1.0** conventions
@@ -71,8 +75,8 @@ These two stores have distinct responsibilities. Do not conflate them.
   omit the date.
 - Group changes under the standard headings, omitting any that are empty:
   **Added, Changed, Deprecated, Removed, Fixed, Security**.
-- Keep an `## [Unreleased]` section at the top for work that has landed but
-  not yet been released.
+- Keep an empty `## [Unreleased]` section at the top. Because each PR
+  releases itself, it normally stays empty on `main`.
 - Entries are written for humans — describe the change and its effect, not the
   raw diff or commit log.
 
@@ -98,8 +102,10 @@ These two stores have distinct responsibilities. Do not conflate them.
     conflict, and no due-date buffer. Treat a Fristarkiv date as a milestone
     marking when the case may come back, not as a block of work.
   - `Viderebehandling` — the applicant has answered and the examiner must
-    process the response. Real work again. Its deadline is softer, so it can
-    be **postponed** past the due date (a negative buffer, `canPostpone`).
+    process the response. Real work again. Its deadline is soft by default,
+    so it can be **postponed** past the due date (a negative buffer,
+    `canPostpone`). Any type set to soft (see below; Ny can be too) is
+    postponed the same way.
     The deadline does not move: the case is overdue from the real `dueDate`
     (`deadlineFor`). The bar and the belegg follow the plan (`effDueFor`)
     like any other case, so postponing costs nothing extra; the overdue
@@ -107,6 +113,19 @@ These two stores have distinct responsibilities. Do not conflate them.
   - `Avsluttet` — done; excluded from all workload logic.
 - Oppdrag are separate from this: they carry an explicit `duration` (in
   workdays) and always use their actual `dueDate` (never buffered).
+- **Firm and soft deadlines** are set per type in `planRules`
+  (`pt_plan_rules`, `src/js/05a-autoplan.js`): `soft.ny` (default false) and
+  `soft.viderebehandling` (default true), plus `maxPostpone` (default 14).
+  `canPostpone` follows this, so dragging, «Rediger sak» and «⇄ Planlegg»
+  always agree. Oppdrag and OP cases are always firm.
+- **«⇄ Planlegg»** (`planSchedule`) only proposes new `caseBuffer` values; the
+  owner applies them with «Bruk» (one undo, `CASES_PLAN_APPLY`). It lowers the
+  peak number of simultaneous cases first, then overlap days (both measured
+  inside the timeline's horizon). Firm: never after
+  `dueDate`. Soft: past `dueDate` only when needed, at most `maxPostpone`;
+  already-late soft cases (backlog) queue from today, oldest first, no limit.
+  Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
+  unassigned cases are not part of the plan.
 - **OP-saker** (innsigelser, `type: 'op'`, `src/js/04a-op-cases.js`) are a
   third type with their own phases stored as `status` (`OP_PHASES`):
   `op_formalia → op_svar → op_oppstart → op_skrift → op_avgjorelse → avsluttet`.
@@ -198,10 +217,15 @@ one pass).
 - Never weaken, skip or delete a test to get green.
 
 ### Release
-Once per batch of related changes, after the owner approves: choose the
-SemVer bump, update `APP_VERSION`, and move `[Unreleased]` items into a
-dated `CHANGELOG.md` entry. If stored data changed, confirm `SCHEMA_VERSION`
-was bumped and this file states the current value.
+No separate release PR. Every PR that changes the app (`src/`,
+`PatentDesk.html`, `Start-PatentDesk.ps1`) releases itself: choose the SemVer
+bump, update `APP_VERSION`, and write a dated `CHANGELOG.md` entry for that
+version in the same PR. Further commits on the same open PR stay in that
+version; don't bump again. Before merging, check that `main` hasn't taken the
+same version number in the meantime; if it has, renumber to the next one and
+rebuild. Changes to docs, tests or tooling only get no bump. If stored data
+changed, confirm `SCHEMA_VERSION` was bumped and this file states the current
+value.
 
 ---
 

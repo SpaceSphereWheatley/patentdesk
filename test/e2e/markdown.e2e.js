@@ -122,12 +122,12 @@ async function pickMd(p, slot, label) {
 }
 const paneFrame = (p, slot) => p.frameLocator('#dp-frame-' + slot);
 
-e2e('AC4: .md files are offered in the pane picker (docx still is not) and render formatted', async () => {
+e2e('AC4: .md files are offered in the pane picker and render formatted', async () => {
   const s = await openDocs({ scale: SHOT_DIR ? 2 : 1 });
   const p = s.page;
   const opts = await p.locator('[data-dp-pick="1"] option').allTextContents();
   assert.ok(opts.includes('notater.md'), opts.join('|'));
-  assert.ok(!opts.some((t) => /Notes/.test(t)), 'docx not offered');
+  assert.ok(opts.some((t) => /Notes\.docx/.test(t)), 'docx is offered too (see docx.e2e.js)');
   await pickMd(p, 1, 'notater.md');
   const f = paneFrame(p, 1);
   assert.equal(await f.locator('h1').textContent(), 'Notater 20261299');
@@ -195,6 +195,18 @@ e2e('Tilbake: loading a .md into a pane adds no history entry', async () => {
   await pickMd(p, 1, 'notater.md');
   await pickMd(p, 1, 'farlig.md');
   assert.equal(await p.evaluate(() => history.length), len0);
+  await p.click('#btn-sak-back');
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => activePage), 'hjem');
+  await s.close();
+});
+
+e2e('Tilbake: after switching a pane from .md to a PDF, Tilbake still leaves the case', async () => {
+  const s = await openDocs();
+  const p = s.page;
+  await pickMd(p, 1, 'notater.md');
+  await p.selectOption('[data-dp-pick="1"]', { label: 'Claims' });
+  await p.waitForTimeout(300);
   await p.click('#btn-sak-back');
   await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => activePage), 'hjem');

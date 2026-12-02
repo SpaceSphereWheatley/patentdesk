@@ -325,7 +325,7 @@ function renderDocPanes() {
     });
     sel.innerHTML = opts;
     pin.textContent = manual ? 'valgt for hånd' : (rule ? 'regel: ' + rule : '');
-    var isMd = idx >= 0 && _fileIsMd(files[idx].name);
+    var isMd = idx >= 0 && _fileIsFormatted(files[idx].name);
     var url = idx >= 0 ? docPaneUrl(root, cas.caseNumber, files[idx].name, window.location, docLayout.hideToolbar && !isMd) : '';
     _dpSetFrame(frame, url || '', isMd ? _fileResolvedName(files[idx].name) : null);
     if (url) {
@@ -348,18 +348,28 @@ function renderDocPanes() {
 // lasting gjør ikke det. Den laster også filen helt på nytt når bare #-delen er
 // annerledes (verktøylinjen skjules eller vises), som leseren ellers ikke leser.
 //
-// En .md-fil (mdTitle satt) hentes og vises formatert som srcdoc i en iframe
-// med sandbox (uten skript); se 04b-markdown.js. Sandkassen settes før
+// En .md- eller .docx-fil (mdTitle satt, filnavnet) hentes og vises formatert
+// som srcdoc i en iframe med sandbox (uten skript); se 04b-markdown.js og
+// 04c-docx.js. Sandkassen settes før
 // iframen settes inn, og fjernes igjen når panelet bytter til en PDF.
 function _dpSetFrame(frame, url, mdTitle) {
   if (!frame) return;
   var old = frame.dataset.url || '';
   if (old === url) { frame.hidden = !url; return; }
-  if (!url) { frame.dataset.url = ''; frame.removeAttribute('src'); frame.removeAttribute('srcdoc'); frame.hidden = true; return; }
   var fresh = frame.cloneNode(false);
   fresh.removeAttribute('src');
   fresh.removeAttribute('srcdoc');
   fresh.removeAttribute('sandbox');
+  // Et panel som tømmes (f.eks. fordi filen ble valgt i et annet panel) får
+  // også en ny, tom iframe: å fjerne src fra en iframe som står i siden laster
+  // about:blank og legger et steg i historikken, og da stoppet Tilbake i saken.
+  if (!url) {
+    fresh.dataset.url = '';
+    fresh.classList.remove('dp-frame-md');
+    fresh.hidden = true;
+    frame.parentNode.replaceChild(fresh, frame);
+    return;
+  }
   fresh.classList.toggle('dp-frame-md', mdTitle != null);
   fresh.dataset.url = url;
   fresh.hidden = false;
@@ -370,7 +380,7 @@ function _dpSetFrame(frame, url, mdTitle) {
   }
   fresh.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
   frame.parentNode.replaceChild(fresh, frame);
-  mdLoadDocument(url, mdTitle).then(function(doc) {
+  docRenderedLoad(url, mdTitle).then(function(doc) {
     if (fresh.isConnected && fresh.dataset.url === url) fresh.setAttribute('srcdoc', doc);
   });
 }

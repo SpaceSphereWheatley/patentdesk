@@ -252,6 +252,7 @@ function makeExportPayload() {
     workWindowUnit: 'workdays',
     deadlines:  deadlines,
     opPlan:     opPlan,
+    planRules:  planRules,
     homeDeadlineFilter: homeDeadlineFilter,
     docLayout:  docLayout,
     activeCase: activeCase,
@@ -317,6 +318,9 @@ function readImportSettings(d) {
   }
   if (d.opPlan && typeof d.opPlan === 'object' && !Array.isArray(d.opPlan)) {
     out.opPlan = normalizeOpPlan(d.opPlan);
+  }
+  if (d.planRules && typeof d.planRules === 'object' && !Array.isArray(d.planRules)) {
+    out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
     out.medlesing = d.medlesing.filter(function(m) {
@@ -407,6 +411,13 @@ function undoPatchSnapshot(c, patch, extra) {
 // framme, blir stående. Samme array tilbake når det ikke er noe å angre.
 // Ren funksjon — se test/logicFixes.test.js.
 function casesAfterUndo(current, snap) {
+  // Flere saker endret i én handling (automatisk planlegging): hver får
+  // tilbake feltene som ble overskrevet
+  if (snap.mode === 'multi') {
+    return (snap.items || []).reduce(function(acc, item) {
+      return casesAfterUndo(acc, { mode: 'patch', caseId: item.caseId, before: item.before });
+    }, current);
+  }
   if (snap.mode !== 'patch' && snap.mode !== 'reinsert') return current; // f.eks. krav: ikke i sakslista
   var idx = current.findIndex(function(c) { return c.id === snap.caseId; });
   if (snap.mode === 'reinsert') {
@@ -926,7 +937,7 @@ function docSlotMatch(files, rule, skip) {
 
 // Filindeks per panel (-1 = tomt). manual[i] er et valg brukeren har gjort i
 // panel i og går foran regelen; regler plasserer aldri samme fil to ganger.
-// For hånd kan også en .md-fil velges; reglene treffer bare PDF-er.
+// For hånd kan også en .md- eller .docx-fil velges; reglene treffer bare PDF-er.
 function docSlotAssign(files, rules, count, manual) {
   var n = (Number.isInteger(count) && count >= 1 && count <= DOC_PANE_MAX) ? count : 2;
   var list = Array.isArray(files) ? files : [];
@@ -968,11 +979,15 @@ function claimOverviewRows(claims) {
 
 // Adressen et panel laster, eller null når appen ikke er åpnet via den lokale
 // serveren — da stopper nettleseren file:///-adresser i en iframe.
-// hideTools ber leseren (Edge/Chromium) skjule verktøylinje og sidepanel.
+// En PDF åpnes i full bredde i panelet (view=FitH; leseren lar ikke siden lese
+// eller huske zoomen). hideTools ber leseren (Edge/Chromium) skjule
+// verktøylinje og sidepanel. .md og .docx hentes av appen selv og får ingen #-del.
 // Merk: en senere lenke til en side (#page=N) må slås sammen med denne #-delen
-// (#page=3&toolbar=0&navpanes=0), og _dpSetFrame laster da ikke på nytt for et
+// (#page=3&view=FitH&…), og _dpSetFrame laster da ikke på nytt for et
 // sidebytte alene.
 function docPaneUrl(root, caseNumber, name, loc, hideTools) {
   if (!_docServedLocally(loc)) return null;
-  return _docFileUrl(root, caseNumber, name, loc) + (hideTools ? '#toolbar=0&navpanes=0' : '');
+  var url = _docFileUrl(root, caseNumber, name, loc);
+  if (!_fileIsPdf(name)) return url;
+  return url + '#view=FitH' + (hideTools ? '&toolbar=0&navpanes=0' : '');
 }

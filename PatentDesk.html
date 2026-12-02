@@ -555,6 +555,33 @@ a:focus-visible,
   box-shadow: var(--shadow-modal); animation: modalIn var(--dur-slow) ease;
 }
 .modal-sm { width: min(360px, 92vw); }
+/* Store dialoger. Med data-modal-size kan størrelsen endres (19a-modal-resize.js);
+   .mr-sized-w / -h settes når en egen bredde / høyde gjelder, og gir plass opp
+   til 96vw / 92vh. Den andre retningen beholder standarden. */
+.modal-lg      { position: relative; max-width: 600px; width: 92%; max-height: 85vh; display: flex; flex-direction: column; }
+.modal-lg-tall { max-height: 92vh; }
+.modal-lg.mr-sized-w { max-width: 96vw; }
+.modal-lg.mr-sized-h { max-height: 92vh; }
+.mr-handle     { position: absolute; z-index: 2; touch-action: none; outline: none; }
+.mr-handle::after { content: ''; position: absolute; background: var(--primary); opacity: 0; transition: opacity var(--dur-instant); }
+.mr-handle:hover::after, .mr-handle:focus-visible::after { opacity: 0.6; }
+.mr-w, .mr-e   { top: var(--radius-xl); bottom: var(--radius-xl); width: 8px; cursor: ew-resize; }
+.mr-w          { left: -4px; }
+.mr-e          { right: -4px; }
+.mr-w::after, .mr-e::after { top: 0; bottom: 0; left: 3px; width: 2px; }
+.mr-s          { left: var(--radius-xl); right: var(--radius-xl); bottom: -4px; height: 8px; cursor: ns-resize; }
+.mr-s::after   { left: 0; right: 0; top: 3px; height: 2px; }
+.mr-sw, .mr-se { bottom: -6px; width: 16px; height: 16px; }
+.mr-sw         { left: -6px; cursor: nesw-resize; }
+.mr-se         { right: -6px; cursor: nwse-resize; }
+.mr-sw::after, .mr-se::after { width: 6px; height: 6px; border-radius: 50%; top: 5px; left: 5px; }
+body.mr-dragging          { user-select: none; }
+body.mr-dragging-w, body.mr-dragging-e { cursor: ew-resize; }
+body.mr-dragging-s        { cursor: ns-resize; }
+body.mr-dragging-sw       { cursor: nesw-resize; }
+body.mr-dragging-se       { cursor: nwse-resize; }
+body.mr-dragging *        { cursor: inherit !important; }
+@media (max-width: 599px) { .mr-handle { display: none; } }
 
 .modal-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -864,13 +891,16 @@ a:focus-visible,
 
 /* Innstillinger: standard varighet og buffer per sakstype */
 .tdf-table     { border-bottom: 1px solid var(--border); }
-.tdf-row       { display: grid; grid-template-columns: 1fr 180px 180px; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-7); border-bottom: 1px solid var(--border); }
+.tdf-row       { display: grid; grid-template-columns: 1fr 180px 180px 120px; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-7); border-bottom: 1px solid var(--border); }
 .tdf-row:last-child { border-bottom: none; }
 .tdf-head      { padding-top: var(--space-3); padding-bottom: var(--space-3); font-size: var(--text-xs); color: var(--muted-text); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .tdf-head span:not(:first-child) { text-align: right; padding-right: 46px; }
 .tdf-type      { font-size: var(--text-base); color: var(--text); }
 .tdf-cell      { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 .tdf-cell .s-inp { width: 80px; }
+.tdf-cell .tdf-soft { width: 90px; }
+.tdf-postpone  { padding-top: var(--space-4); }
+.tdf-postpone .s-inp { width: 64px; margin: 0 var(--space-2); }
 .tdf-na        { color: var(--muted-text); font-size: var(--text-sm); padding-right: 46px; }
 .tdf-cell-lbl  { display: none; font-size: var(--text-xs); color: var(--muted-text); margin-right: auto; }
 .tdf-foot      { justify-content: space-between; }
@@ -2813,7 +2843,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .modal-tl-topbar         { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .modal-tl-label          { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .modal-tl-controls       { display: flex; align-items: center; gap: var(--space-4); }
-.modal-body-scroll       { overflow-y: auto; flex: 1; padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
+.modal-body-scroll       { overflow-y: auto; flex: 1; min-height: 0; padding: var(--space-6) var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
 .modal-adv-toggle        { background: none; border: none; cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); display: flex; align-items: center; gap: var(--space-1); padding: 0; border-top: 1px solid var(--border); padding-top: var(--space-4); width: 100%; text-align: left; }
 .modal-adv-toggle .adv-arrow { transition: transform var(--dur-base); display: inline-block; }
 .modal-adv-toggle.open .adv-arrow { transform: rotate(90deg); }
@@ -3265,8 +3295,6 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-toggle-track.on .tl-toggle-thumb { left: 16px; }
 
 /* ── Inline-style migrations ──────────────────────── */
-.modal-lg         { max-width: 600px; width: 92%; max-height: 85vh; display: flex; flex-direction: column; }
-.modal-body-scroll { overflow-y: auto; flex: 1; padding: var(--space-6) var(--space-7); }
 .cle-phases-wrap  { padding: 0; }
 .modal-footer-between { display: flex; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-7); border-top: 1px solid var(--border); flex-shrink: 0; }
 .modal-footer-gap { display: flex; align-items: center; gap: var(--space-5); }
@@ -3409,6 +3437,72 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-legend-today-bar     { width: 2px; height: 10px; background: var(--tl-actual-due); opacity: 0.85; border-radius: 1px; display: inline-block; }
 .tl-legend-today-wrap    { display: inline-flex; align-items: center; gap: 2px; }
 .input-w100       { width: 100px; }
+
+/* ── «⇄ Planlegg»: knapp, meny, stripe og forslaget i tidslinjen ── */
+.home-timeline-wrap { position: relative; }
+.tl-plan-ctl { position: relative; flex-shrink: 0; }
+.tl-plan-split { display: inline-flex; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
+.tl-plan-split button {
+  border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-xs);
+  padding: 2px var(--space-3); cursor: pointer; line-height: var(--line-snug);
+}
+.tl-plan-split button + button { border-left: 1px solid var(--border2); padding: 2px var(--space-2); }
+.tl-plan-split button:hover { background: var(--surface2); }
+.tl-plan-split button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.tl-plan-btn.is-on { background: rgba(37,99,235,0.10); color: var(--primary); }
+.tl-plan-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 270px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.14); padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm); color: var(--text);
+}
+.tl-plan-menu[hidden] { display: none; }
+.tl-plan-menu label { display: flex; align-items: center; gap: var(--space-2); padding: 2px 0; cursor: pointer; }
+.tl-plan-menu-lbl { font-size: var(--text-xs); color: var(--muted-text); font-weight: var(--weight-semibold); margin: var(--space-2) 0 var(--space-1); }
+.tl-plan-menu-lbl:first-child { margin-top: 0; }
+.tl-plan-rule {
+  margin-left: auto; font-size: var(--text-2xs); padding: 0 6px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border2); color: var(--muted-text);
+}
+.tl-plan-rule.is-soft { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
+.tl-plan-menu-foot { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--muted-text); }
+.tl-plan-link { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; }
+.tl-plan-link:hover { text-decoration: underline; }
+.tl-plan-strip {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  background: rgba(37,99,235,0.07); border: 1px solid rgba(37,99,235,0.28); border-radius: var(--radius);
+  padding: var(--space-3) var(--space-5); margin-bottom: var(--space-3); font-size: var(--text-sm);
+}
+.tl-plan-strip[hidden], .tl-plan-list[hidden] { display: none; }
+.tl-plan-strip.is-warn { background: var(--notice-warn-bg); border-color: var(--badge-urgent-border); color: var(--notice-warn-text); }
+.tl-plan-msg { flex: 1; min-width: 200px; }
+.tl-plan-msg b { font-weight: var(--weight-semibold); }
+.tl-plan-apply { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.tl-plan-apply:hover { background: var(--primary-dim); border-color: var(--primary-dim); color: var(--on-primary); }
+.tl-plan-list { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-3); overflow-x: auto; }
+.tl-plan-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tl-plan-table th { text-align: left; font-weight: 500; font-size: var(--text-xs); color: var(--muted-text); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+.tl-plan-table td { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.tl-plan-table tr:last-child td { border-bottom: 0; }
+.tl-plan-cn { color: var(--accent-text); font-weight: var(--weight-semibold); }
+.tl-plan-early { color: var(--s-ny-text); }
+.tl-plan-late { color: var(--badge-urgent-text); font-weight: 500; }
+.tl-plan-muted { color: var(--muted-text); }
+/* I tidslinjen: det som flyttes har blå ring, det som holdes i ro grå, resten dempes */
+.tl-bar.tl-bar-plan-moved { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3.5px var(--primary); z-index: 2; }
+.tl-bar.tl-bar-plan-kept  { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3.5px var(--muted-text); z-index: 2; }
+.tl-bar.tl-bar-plan-still { opacity: 0.4; }
+.tl-plan-ghost {
+  position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
+  border: 1.5px dashed rgba(107,114,128,0.75); background: rgba(107,114,128,0.06);
+}
+.tl-actual-line.tl-plan-arrow { border-top: 1.5px solid var(--primary); opacity: 0.9; }
+.tl-plan-arrow::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; }
+.tl-plan-arrow.is-later::after   { right: -2px; border-left: 6px solid var(--primary); }
+.tl-plan-arrow.is-earlier::after { left: -2px;  border-right: 6px solid var(--primary); }
+.tl-postpone-tag.tl-plan-tag span { background: rgba(37,99,235,0.08); border-color: rgba(37,99,235,0.35); color: var(--primary); }
+.tl-postpone-tag.tl-plan-tag.is-late span { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
+.tl-type-chip:disabled, .tl-horizon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -3913,6 +4007,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                     <div class="settings-label">
                       <span class="settings-label-sub"><strong>Varighet:</strong> arbeidsdager saken er arbeid før fristen. Helger, røde dager og ferie telles ikke, så arbeidet legges før dem. Brukes i tidslinjen, belegget og ferievarselet.</span>
                       <span class="settings-label-sub"><strong>Buffer:</strong> fristen vises så mange dager tidligere. Faktisk frist lagres uendret, og hver sak kan overstyre bufferen.</span>
+                      <span class="settings-label-sub"><strong>Frist:</strong> en fast frist kan aldri planlegges etter fristen, verken når du drar i tidslinjen eller med «Planlegg». En myk frist kan legges etter fristen; «Planlegg» gjør det bare når det ikke er plass før.</span>
                     </div>
                   </div>
                   <div class="tdf-table" role="table" aria-label="Standard varighet og buffer per sakstype">
@@ -3920,6 +4015,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <span role="columnheader">Sakstype</span>
                       <span role="columnheader">Varighet</span>
                       <span role="columnheader">Buffer</span>
+                      <span role="columnheader">Frist</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Ny (førstegangsbehandling)</span>
@@ -3929,6 +4025,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-ny" data-tb-key="ny" type="number" min="0" max="90" step="1" aria-label="Buffer, Ny" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-ny" data-soft-key="ny" aria-label="Frist, Ny">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Viderebehandling</span>
@@ -3938,6 +4039,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Buffer</span>
                         <input class="s-inp" id="input-tb-viderebehandling" data-tb-key="viderebehandling" type="number" min="0" max="90" step="1" aria-label="Buffer, Viderebehandling" />
                         <span class="s-unit">dager</span></label>
+                      <label class="tdf-cell" role="cell"><span class="tdf-cell-lbl">Frist</span>
+                        <select class="s-sel tdf-soft" id="input-soft-viderebehandling" data-soft-key="viderebehandling" aria-label="Frist, Viderebehandling">
+                          <option value="firm">Fast</option>
+                          <option value="soft">Myk</option>
+                        </select></label>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Oppdrag uten egen varighet</span>
@@ -3945,6 +4051,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-oppdrag" data-ww-key="oppdrag" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, oppdrag" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="Oppdrag bruker alltid faktisk frist"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Oppdrag flyttes aldri"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Formalia</span>
@@ -3952,6 +4059,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_formalia" data-ww-key="op_formalia" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Formalia" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Oppstart</span>
@@ -3959,6 +4067,7 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_oppstart" data-ww-key="op_oppstart" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Oppstart" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">OP-sak · Avgjørelse</span>
@@ -3966,15 +4075,22 @@ button.ob-del:hover { color: var(--text-on-no); }
                         <input class="s-inp" id="input-ww-op_avgjorelse" data-ww-key="op_avgjorelse" type="number" min="1" max="365" step="1" aria-label="Varighet i arbeidsdager, OP-sak · Avgjørelse" />
                         <span class="s-unit">arb.dager</span></label>
                       <span class="tdf-cell tdf-na" role="cell" title="OP-saker har ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Fasens frist er fast"><span class="tdf-cell-lbl">Frist</span>Fast</span>
                     </div>
                     <div class="tdf-row" role="row">
                       <span class="tdf-type" role="rowheader">Fristarkiv</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Varighet</span>Milepæl</span>
                       <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ingen buffer"><span class="tdf-cell-lbl">Buffer</span>—</span>
+                      <span class="tdf-cell tdf-na" role="cell" title="Søkers frist — ikke arbeid"><span class="tdf-cell-lbl">Frist</span>—</span>
                     </div>
                   </div>
+                  <div class="settings-row tdf-postpone">
+                    <label class="settings-label-sub" for="input-plan-max-postpone">Myk frist kan utsettes inntil
+                      <input class="s-inp" id="input-plan-max-postpone" type="number" min="0" max="90" step="1" />
+                      dager etter fristen.</label>
+                  </div>
                   <div class="settings-row tdf-foot">
-                    <span class="settings-label-sub">Standard: Ny 10 / 0, Viderebehandling 3 / 0, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager). OP-sakens ventefaser er milepæler.</span>
+                    <span class="settings-label-sub">Standard: Ny 10 / 0 / fast, Viderebehandling 3 / 0 / myk, Oppdrag 2, OP-sak 1 / 1 / 10 (varighet i arbeidsdager, buffer i dager), myk frist inntil 14 dager. OP-sakens ventefaser er milepæler.</span>
                     <button class="s-btn" id="btn-ww-reset">Tilbakestill til standard</button>
                   </div>
                 </div>
@@ -4801,7 +4917,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 
   <!-- Legg til / Rediger sak -->
   <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
-    <div class="modal modal-lg" style="display:flex;flex-direction:column;max-height:92vh;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal modal-lg modal-lg-tall" data-modal-size="add" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header" style="flex-shrink:0;">
         <h2 class="modal-title" id="modal-title">Legg til sak</h2>
         <button class="modal-close" id="btn-close-modal" aria-label="Lukk">✕</button>
@@ -5313,7 +5429,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 
   <!-- Sjekkliste-editor modal -->
   <div class="modal-backdrop" id="cle-backdrop" aria-hidden="true">
-    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="cle-modal-title">
+    <div class="modal modal-lg" data-modal-size="cle" role="dialog" aria-modal="true" aria-labelledby="cle-modal-title">
       <div class="modal-header">
         <h2 class="modal-title" id="cle-modal-title">Rediger sjekkliste-mal</h2>
         <button class="modal-close" id="btn-cle-close" aria-label="Lukk">✕</button>
@@ -5490,7 +5606,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.71.0';
+var APP_VERSION    = 'v4.75.2';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -5508,6 +5624,7 @@ var DEADLINES_KEY   = 'pt_deadlines';
 var OP_PLAN_KEY     = 'pt_op_plan'; // OP-saker: formaliatid og svartid fra inndato
 var HOME_DEADLINE_KEY = 'pt_home_frister';
 var DOC_LAYOUT_KEY    = 'pt_doc_layout';
+var MODAL_SIZE_KEY    = 'pt_modal_size'; // størrelsen på de store dialogene; ikke i eksport
 var ACTIVE_CASE_KEY   = 'pt_active_case';
 var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
 var MEDLESERE_KEY     = 'pt_medlesere';
@@ -7409,6 +7526,7 @@ function makeExportPayload() {
     workWindowUnit: 'workdays',
     deadlines:  deadlines,
     opPlan:     opPlan,
+    planRules:  planRules,
     homeDeadlineFilter: homeDeadlineFilter,
     docLayout:  docLayout,
     activeCase: activeCase,
@@ -7474,6 +7592,9 @@ function readImportSettings(d) {
   }
   if (d.opPlan && typeof d.opPlan === 'object' && !Array.isArray(d.opPlan)) {
     out.opPlan = normalizeOpPlan(d.opPlan);
+  }
+  if (d.planRules && typeof d.planRules === 'object' && !Array.isArray(d.planRules)) {
+    out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
     out.medlesing = d.medlesing.filter(function(m) {
@@ -7564,6 +7685,13 @@ function undoPatchSnapshot(c, patch, extra) {
 // framme, blir stående. Samme array tilbake når det ikke er noe å angre.
 // Ren funksjon — se test/logicFixes.test.js.
 function casesAfterUndo(current, snap) {
+  // Flere saker endret i én handling (automatisk planlegging): hver får
+  // tilbake feltene som ble overskrevet
+  if (snap.mode === 'multi') {
+    return (snap.items || []).reduce(function(acc, item) {
+      return casesAfterUndo(acc, { mode: 'patch', caseId: item.caseId, before: item.before });
+    }, current);
+  }
   if (snap.mode !== 'patch' && snap.mode !== 'reinsert') return current; // f.eks. krav: ikke i sakslista
   var idx = current.findIndex(function(c) { return c.id === snap.caseId; });
   if (snap.mode === 'reinsert') {
@@ -8083,7 +8211,7 @@ function docSlotMatch(files, rule, skip) {
 
 // Filindeks per panel (-1 = tomt). manual[i] er et valg brukeren har gjort i
 // panel i og går foran regelen; regler plasserer aldri samme fil to ganger.
-// For hånd kan også en .md-fil velges; reglene treffer bare PDF-er.
+// For hånd kan også en .md- eller .docx-fil velges; reglene treffer bare PDF-er.
 function docSlotAssign(files, rules, count, manual) {
   var n = (Number.isInteger(count) && count >= 1 && count <= DOC_PANE_MAX) ? count : 2;
   var list = Array.isArray(files) ? files : [];
@@ -8125,13 +8253,17 @@ function claimOverviewRows(claims) {
 
 // Adressen et panel laster, eller null når appen ikke er åpnet via den lokale
 // serveren — da stopper nettleseren file:///-adresser i en iframe.
-// hideTools ber leseren (Edge/Chromium) skjule verktøylinje og sidepanel.
+// En PDF åpnes i full bredde i panelet (view=FitH; leseren lar ikke siden lese
+// eller huske zoomen). hideTools ber leseren (Edge/Chromium) skjule
+// verktøylinje og sidepanel. .md og .docx hentes av appen selv og får ingen #-del.
 // Merk: en senere lenke til en side (#page=N) må slås sammen med denne #-delen
-// (#page=3&toolbar=0&navpanes=0), og _dpSetFrame laster da ikke på nytt for et
+// (#page=3&view=FitH&…), og _dpSetFrame laster da ikke på nytt for et
 // sidebytte alene.
 function docPaneUrl(root, caseNumber, name, loc, hideTools) {
   if (!_docServedLocally(loc)) return null;
-  return _docFileUrl(root, caseNumber, name, loc) + (hideTools ? '#toolbar=0&navpanes=0' : '');
+  var url = _docFileUrl(root, caseNumber, name, loc);
+  if (!_fileIsPdf(name)) return url;
+  return url + '#view=FitH' + (hideTools ? '&toolbar=0&navpanes=0' : '');
 }
 // ════════════════════════════════════════════════════════════════════════════
 // SEKSJON 2a · OP-SAKER (INNSIGELSER)
@@ -8822,10 +8954,11 @@ function mdToHtml(src) {
 }
 
 // Hele dokumentet som vises i panelet (srcdoc i en iframe med sandbox).
-function mdDocumentHtml(title, bodyHtml) {
+// extraCss: tillegg for andre lesere (.docx, se 04c-docx.js).
+function mdDocumentHtml(title, bodyHtml, extraCss) {
   return '<!DOCTYPE html><html lang="no"><head><meta charset="utf-8">' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
-    '<base target="_blank"><title>' + esc(title) + '</title><style>' + MD_DOC_CSS + '</style></head>' +
+    '<base target="_blank"><title>' + esc(title) + '</title><style>' + MD_DOC_CSS + (extraCss || '') + '</style></head>' +
     '<body><article class="md">' + bodyHtml + '</article></body></html>';
 }
 
@@ -8864,18 +8997,622 @@ function mdLoadDocument(url, title) {
   }).catch(function() { return problem(mdReadProblem(0, 0)); });
 }
 
-// Fillisten: viser filen formatert i fanen w (åpnet i selve klikket, så
+// Fillisten: viser filen (.md eller .docx) formatert i fanen w (åpnet i selve klikket, så
 // nettleseren ikke stopper den som en popup). Siden skrives rett inn i den
 // tomme fanen, så ingen blob-adresse blir liggende igjen i minnet.
 function mdOpenInTab(w, url, title) {
   try { w.opener = null; w.document.title = title; w.document.body.textContent = 'Laster …'; } catch (e) { /* fanen er lukket */ }
-  mdLoadDocument(url, title).then(function(doc) {
+  docRenderedLoad(url, title).then(function(doc) {
     try {
       w.document.open();
       w.document.write(mdTabHtml(title, doc));
       w.document.close();
     } catch (e) { /* fanen er lukket */ }
   });
+}
+// ── Word-leser (.docx) ─────────────────────────────
+// .docx-filer i saksmappen vises formatert i dokumentpanelene og i en ny fane
+// (bare via den lokale serveren), i samme ramme som Markdown (04b-markdown.js):
+// iframe med sandbox (uten skript) og streng CSP. Nettleseren pakker ut filen
+// selv (DecompressionStream) og leser word/document.xml med en liten
+// XML-parser, så ingen bibliotek trengs. docxToHtml lager bare sine egne
+// tagger; all tekst fra filen escapes, og bare http-, https- og mailto-lenker
+// blir klikkbare. Bilder, formler og innebygde objekter vises som tekst.
+// Rene funksjoner — se test/docx.test.js.
+var DOCX_MAX_BYTES = 20 * 1024 * 1024;
+var DOCX_MAX_UNPACKED = 20 * 1024 * 1024;
+var DOCX_MAX_DEPTH = 20;
+var DOCX_ERR = { empty: 'Filen er tom.', invalid: 'Filen er ikke en gyldig .docx (skadet eller en annen filtype).', locked: 'Filen er passordbeskyttet og kan ikke vises her. Åpne den i Word.', tooBig: 'Filen er for stor til å vises.', unsupported: 'Nettleseren kan ikke pakke ut .docx-filer.' };
+var DOCX_DOC_CSS = '.dx p,.dx h1,.dx h2,.dx h3,.dx h4,.dx h5,.dx h6{white-space:pre-wrap;tab-size:4}.dx p{margin:.45em 0}' +
+  '.dx td p{margin:.2em 0}.dx-table{overflow-x:auto;margin:.8em 0}.dx table{margin:0}.dx-c{text-align:center}.dx-r{text-align:right}.dx-j{text-align:justify}' +
+  '.dx-li{text-indent:-2em}.dx-l0{padding-left:2em}.dx-l1{padding-left:3.5em}.dx-l2{padding-left:5em}.dx-l3{padding-left:6.5em}' +
+  '.dx-l4{padding-left:8em}.dx-l5{padding-left:9.5em}.dx-l6{padding-left:11em}.dx-l7{padding-left:12.5em}.dx-l8{padding-left:14em}' +
+  '.dx-num{display:inline-block;min-width:2em;padding-right:.4em;text-indent:0;box-sizing:border-box}' +
+  '.dx-page{display:block;border-top:1px dashed #d1d5db;margin:1em 0}.dx-pb{border-top:1px dashed #d1d5db;padding-top:1em;margin-top:1em}' +
+  '.dx-ph{color:#687080;font-style:italic}';
+// Symbol-fonten (w:sym): de vanligste tegnene i patenttekster
+var DOCX_SYMBOL = { 0x41: 'Α', 0x42: 'Β', 0x43: 'Χ', 0x44: 'Δ', 0x45: 'Ε', 0x46: 'Φ', 0x47: 'Γ', 0x48: 'Η', 0x49: 'Ι', 0x4B: 'Κ', 0x4C: 'Λ', 0x4D: 'Μ', 0x4E: 'Ν', 0x4F: 'Ο', 0x50: 'Π', 0x51: 'Θ', 0x52: 'Ρ', 0x53: 'Σ', 0x54: 'Τ', 0x55: 'Υ', 0x57: 'Ω', 0x58: 'Ξ', 0x59: 'Ψ', 0x5A: 'Ζ', 0x61: 'α', 0x62: 'β', 0x63: 'χ', 0x64: 'δ', 0x65: 'ε', 0x66: 'φ', 0x67: 'γ', 0x68: 'η', 0x69: 'ι', 0x6A: 'ϕ', 0x6B: 'κ', 0x6C: 'λ', 0x6D: 'μ', 0x6E: 'ν', 0x6F: 'ο', 0x70: 'π', 0x71: 'θ', 0x72: 'ρ', 0x73: 'σ', 0x74: 'τ', 0x75: 'υ', 0x77: 'ω', 0x78: 'ξ', 0x79: 'ψ', 0x7A: 'ζ', 0xA3: '≤', 0xA5: '∞', 0xAE: '→', 0xB0: '°', 0xB1: '±', 0xB3: '≥', 0xB4: '×', 0xB7: '•', 0xB8: '÷', 0xB9: '≠', 0xBB: '≈', 0xD6: '√' };
+
+// ── XML ──────────────────────────────────────────────
+function _docxXmlDecode(s) {
+  return s.indexOf('&') === -1 ? s : s.replace(/&(#x[0-9a-fA-F]{1,8}|#[0-9]{1,10}|lt|gt|amp|quot|apos);/g, function(m, e) {
+    if (e[0] !== '#') return { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }[e];
+    var c = e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return (c > 0 && c <= 0x10FFFF && (c < 0xD800 || c > 0xDFFF)) ? String.fromCodePoint(c) : '';
+  });
+}
+
+// Liten, tilgivende XML-parser uten rekursjon: gir rotelementet som
+// { n: navn, a: attributter, c: barn } (tekst som { t }), eller null.
+// Navnerom-prefikser fjernes (w:p → p, r:id → id). Kaster aldri.
+function docxParseXml(src) {
+  var s = String(src || ''), L = s.length, i = 0;
+  var root = { n: '#root', a: Object.create(null), c: [] }, stack = [root];
+  // Antall åpne elementer per navn: en sluttagg uten åpent element hoppes
+  // over uten å lete gjennom stakken (ellers kvadratisk tid på fiendtlig XML).
+  var open = Object.create(null);
+  function local(n) { return n.replace(/^[^:]*:/, ''); }
+  function text(t) {
+    var top = stack[stack.length - 1].c, last = top[top.length - 1];
+    if (last && last.t != null) last.t += t; else top.push({ t: t });
+  }
+  while (i < L) {
+    var lt = s.indexOf('<', i);
+    if (lt < 0) lt = L;
+    if (lt > i) text(_docxXmlDecode(s.slice(i, lt)));
+    if (lt >= L) break;
+    var e;
+    if (s.startsWith('<!--', lt)) { e = s.indexOf('-->', lt + 4); i = e < 0 ? L : e + 3; continue; }
+    if (s.startsWith('<![CDATA[', lt)) { e = s.indexOf(']]>', lt + 9); text(s.slice(lt + 9, e < 0 ? L : e)); i = e < 0 ? L : e + 3; continue; }
+    if (s[lt + 1] === '?' || s[lt + 1] === '!') { e = s.indexOf('>', lt); i = e < 0 ? L : e + 1; continue; }
+    var j = lt + 1, q = null;
+    while (j < L) {
+      var ch = s[j];
+      if (q) { if (ch === q) q = null; } else if (ch === '"' || ch === "'") q = ch; else if (ch === '>') break;
+      j++;
+    }
+    if (j >= L) break;
+    var body = s.slice(lt + 1, j);
+    i = j + 1;
+    if (body[0] === '/') {
+      var close = local(body.slice(1).trim());
+      if (!open[close]) continue;
+      // Hvert element tas av stakken bare én gang, så dette er lineært totalt
+      var popped;
+      do { popped = stack.pop(); open[popped.n]--; } while (popped.n !== close);
+      continue;
+    }
+    var self = body[body.length - 1] === '/';
+    if (self) body = body.slice(0, -1);
+    var m = /^[^\s\/>]+/.exec(body);
+    if (!m) continue;
+    var el = { n: local(m[0]), a: Object.create(null), c: [] };
+    var re = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, am, rest = body.slice(m[0].length);
+    while ((am = re.exec(rest))) {
+      var key = local(am[1]);
+      if (!(key in el.a)) el.a[key] = _docxXmlDecode(am[2] != null ? am[2] : am[3]);
+    }
+    stack[stack.length - 1].c.push(el);
+    if (!self) { stack.push(el); open[el.n] = (open[el.n] || 0) + 1; }
+  }
+  for (var r = 0; r < root.c.length; r++) if (root.c[r].n) return root.c[r];
+  return null;
+}
+
+function _docxKids(el, name) {
+  return el && el.c ? el.c.filter(function(c) { return c.n === name; }) : [];
+}
+function _docxKid(el, name) {
+  if (!el || !el.c) return null;
+  for (var i = 0; i < el.c.length; i++) if (el.c[i].n === name) return el.c[i];
+  return null;
+}
+function _docxAttr(el, name) {
+  return el && el.a && name in el.a ? el.a[name] : null;
+}
+// En av/på-egenskap (w:b, w:i …): på når den finnes, uten val eller med en sann val
+function _docxOn(el) {
+  if (!el) return false;
+  var v = _docxAttr(el, 'val');
+  return v == null || ['0', 'false', 'off', 'none'].indexOf(String(v).toLowerCase()) === -1;
+}
+
+// ── Stiler, nummerering, relasjoner ──────────────────
+function _docxStyles(root) {
+  var out = Object.create(null);
+  _docxKids(root, 'style').forEach(function(st) {
+    var id = _docxAttr(st, 'styleId');
+    if (id == null) return;
+    var pPr = _docxKid(st, 'pPr'), numPr = _docxKid(pPr, 'numPr');
+    var ol = parseInt(_docxAttr(_docxKid(pPr, 'outlineLvl'), 'val'), 10);
+    out[id] = {
+      name: _docxAttr(_docxKid(st, 'name'), 'val') || '',
+      basedOn: _docxAttr(_docxKid(st, 'basedOn'), 'val'),
+      outline: isNaN(ol) ? null : ol,
+      numId: numPr ? _docxAttr(_docxKid(numPr, 'numId'), 'val') : null,
+      ilvl: numPr ? _docxAttr(_docxKid(numPr, 'ilvl'), 'val') : null
+    };
+  });
+  return out;
+}
+
+function _docxNumbering(root) {
+  var abs = Object.create(null), nums = Object.create(null);
+  _docxKids(root, 'abstractNum').forEach(function(an) {
+    var lvls = Object.create(null);
+    _docxKids(an, 'lvl').forEach(function(l) {
+      var start = parseInt(_docxAttr(_docxKid(l, 'start'), 'val'), 10);
+      lvls[_docxAttr(l, 'ilvl')] = {
+        start: isNaN(start) ? 1 : start,
+        fmt: _docxAttr(_docxKid(l, 'numFmt'), 'val') || 'decimal',
+        text: _docxAttr(_docxKid(l, 'lvlText'), 'val') || ''
+      };
+    });
+    abs[_docxAttr(an, 'abstractNumId')] = lvls;
+  });
+  _docxKids(root, 'num').forEach(function(n) {
+    var overrides = Object.create(null), any = false;
+    _docxKids(n, 'lvlOverride').forEach(function(o) {
+      var v = parseInt(_docxAttr(_docxKid(o, 'startOverride'), 'val'), 10);
+      if (!isNaN(v)) { overrides[_docxAttr(o, 'ilvl')] = v; any = true; }
+    });
+    nums[_docxAttr(n, 'numId')] = { abs: _docxAttr(_docxKid(n, 'abstractNumId'), 'val'), overrides: overrides, restart: any };
+  });
+  return { abs: abs, nums: nums };
+}
+
+function _docxRels(root) {
+  var out = Object.create(null);
+  _docxKids(root, 'Relationship').forEach(function(r) {
+    out[_docxAttr(r, 'Id')] = {
+      type: _docxAttr(r, 'Type') || '', target: _docxAttr(r, 'Target') || '',
+      external: _docxAttr(r, 'TargetMode') === 'External'
+    };
+  });
+  return out;
+}
+
+function _docxRoman(n) {
+  var v = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+  var s = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'], out = '';
+  for (var i = 0; i < v.length; i++) while (n >= v[i]) { out += s[i]; n -= v[i]; }
+  return out;
+}
+// a … z, aa … zz, aaa … (som Word)
+function _docxLetters(n) {
+  return String.fromCharCode(97 + (n - 1) % 26).repeat(Math.floor((n - 1) / 26) + 1);
+}
+function _docxFmtNum(n, fmt) {
+  if (fmt === 'none') return '';
+  if (n >= 1 && n <= 3999) {
+    if (fmt === 'lowerRoman') return _docxRoman(n).toLowerCase();
+    if (fmt === 'upperRoman') return _docxRoman(n);
+  }
+  if (n >= 1 && n <= 780) {
+    if (fmt === 'lowerLetter') return _docxLetters(n);
+    if (fmt === 'upperLetter') return _docxLetters(n).toUpperCase();
+  }
+  if (fmt === 'decimalZero' && n >= 0 && n < 10) return '0' + n;
+  return String(n);
+}
+
+// Nummerteksten for et avsnitt (rå tekst, ikke escapet), eller null.
+// Tellere deles av alle num-er på samme liste, unntatt en num med
+// startOverride, som starter sin egen. Dypere nivåer starter på nytt.
+function _docxNumText(ctx, numId, ilvl) {
+  var num = ctx.numbering.nums[numId];
+  var lvls = num ? ctx.numbering.abs[num.abs] : null;
+  if (!lvls) return null;
+  var key = num.restart ? 'n' + numId : 'a' + num.abs;
+  var st = ctx.counters[key] || (ctx.counters[key] = []);
+  var def = function(k) { return lvls[k] || { start: 1, fmt: 'decimal', text: '' }; };
+  var startOf = function(k) { return num.overrides[k] != null ? num.overrides[k] : def(k).start; };
+  st[ilvl] = st[ilvl] == null ? startOf(ilvl) : st[ilvl] + 1;
+  for (var k = ilvl + 1; k < 9; k++) st[k] = null;
+  var d = def(ilvl);
+  if (d.fmt === 'bullet') return d.text.replace(/[-]/g, '•');
+  return d.text.replace(/%([1-9])/g, function(m, x) {
+    var lv = Number(x) - 1;
+    if (lv > ilvl) return '';
+    return _docxFmtNum(st[lv] == null ? startOf(lv) : st[lv], def(lv).fmt);
+  });
+}
+
+// ── Innhold ──────────────────────────────────────────
+function _docxRun(r, ctx, depth) {
+  var rPr = _docxKid(r, 'rPr');
+  if (_docxOn(_docxKid(rPr, 'vanish'))) return '';
+  var out = '';
+  var ph = function(t) { return !ctx.hidden ? '<span class="dx-ph">[' + t + ']</span>' : ''; };
+  (function walk(el, d) {
+    if (d > DOCX_MAX_DEPTH) return;
+    el.c.forEach(function(c) {
+      var shown = !ctx.hidden;
+      switch (c.n) {
+        case 't': if (shown) out += esc(c.c.map(function(x) { return x.t || ''; }).join('')); break;
+        case 'tab': case 'ptab': if (shown) out += '\t'; break;
+        case 'br': if (shown) out += _docxAttr(c, 'type') === 'page' ? '<span class="dx-page"></span>' : '<br>'; break;
+        case 'cr': if (shown) out += '<br>'; break;
+        case 'noBreakHyphen': if (shown) out += '‑'; break;
+        case 'sym': {
+          var code = parseInt(_docxAttr(c, 'char'), 16);
+          if (code >= 0xF000 && code <= 0xF0FF) code -= 0xF000;
+          var ch = DOCX_SYMBOL[code] || (code >= 0x20 && code < 0x7F ? String.fromCharCode(code) : '');
+          if (shown) out += esc(ch);
+          break;
+        }
+        case 'fldChar': {
+          var t = _docxAttr(c, 'fldCharType');
+          var top = ctx.fields.length - 1;
+          if (t === 'begin') { ctx.fields.push(true); ctx.hidden++; }
+          else if (t === 'separate') { if (top >= 0 && ctx.fields[top]) { ctx.fields[top] = false; ctx.hidden--; } }
+          else if (t === 'end' && top >= 0) { if (ctx.fields.pop()) ctx.hidden--; }
+          break;
+        }
+        case 'drawing': case 'pict': out += ph(_docxHasTextBox(c) ? 'tekstboks' : 'bilde'); break;
+        case 'object': out += ph('objekt'); break;
+        case 'AlternateContent': {
+          var alt = _docxKid(c, 'Choice') || _docxKid(c, 'Fallback');
+          if (alt) walk(alt, d + 1);
+          break;
+        }
+        default: break;
+      }
+    });
+  })(r, depth);
+  if (!out) return '';
+  var va = _docxAttr(_docxKid(rPr, 'vertAlign'), 'val');
+  if (va === 'subscript') out = '<sub>' + out + '</sub>';
+  else if (va === 'superscript') out = '<sup>' + out + '</sup>';
+  if (_docxOn(_docxKid(rPr, 'strike')) || _docxOn(_docxKid(rPr, 'dstrike'))) out = '<s>' + out + '</s>';
+  if (_docxOn(_docxKid(rPr, 'u'))) out = '<u>' + out + '</u>';
+  if (_docxOn(_docxKid(rPr, 'i'))) out = '<em>' + out + '</em>';
+  if (_docxOn(_docxKid(rPr, 'b'))) out = '<strong>' + out + '</strong>';
+  return out;
+}
+
+// Inneholder tegningen en tekstboks? (søker uten rekursjon, stopper ved første)
+function _docxHasTextBox(el) {
+  var todo = [el];
+  while (todo.length) {
+    var e = todo.pop();
+    if (e.n === 'txbxContent') return true;
+    if (e.c) for (var i = 0; i < e.c.length; i++) if (e.c[i].n) todo.push(e.c[i]);
+  }
+  return false;
+}
+
+// Innholdet i et avsnitt (eller en beholder inni det) som HTML.
+function _docxInline(el, ctx, depth) {
+  if (!el || depth > DOCX_MAX_DEPTH) return '';
+  var out = '';
+  el.c.forEach(function(c) {
+    switch (c.n) {
+      case 'r': out += _docxRun(c, ctx, depth + 1); break;
+      case 'hyperlink': {
+        var inner = _docxInline(c, ctx, depth + 1);
+        var rel = ctx.rels[_docxAttr(c, 'id')];
+        var url = rel && rel.external ? mdSafeUrl(rel.target) : null;
+        out += url && inner ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>' : inner;
+        break;
+      }
+      case 'ins': case 'moveTo': case 'smartTag': case 'customXml': case 'fldSimple': case 'dir': case 'bdo':
+        out += _docxInline(c, ctx, depth + 1); break;
+      case 'sdt': out += _docxInline(_docxKid(c, 'sdtContent'), ctx, depth + 1); break;
+      case 'AlternateContent': out += _docxInline(_docxKid(c, 'Choice') || _docxKid(c, 'Fallback'), ctx, depth + 1); break;
+      case 'oMath': case 'oMathPara':
+        if (!ctx.hidden) out += '<span class="dx-ph">[formel]</span>';
+        break;
+      default: break;
+    }
+  });
+  return out;
+}
+
+// Overskriftsnivå 1–6 fra stilen (navn, id eller dispositionsnivå), ellers 0.
+function _docxHeading(ctx, styleId) {
+  var seen = [], id = styleId;
+  while (id != null && seen.indexOf(id) === -1 && seen.length < 20) {
+    seen.push(id);
+    var st = ctx.styles[id];
+    var m = /^(?:heading|overskrift)\s*([1-6])$/i.exec(st ? st.name : '') || (seen.length === 1 && /^(?:heading|overskrift)\s*([1-6])$/i.exec(id));
+    if (m) return Number(m[1]);
+    if (st && /^(title|tittel)$/i.test(st.name)) return 1;
+    if (st && st.outline != null) return st.outline >= 0 && st.outline <= 5 ? st.outline + 1 : 0;
+    id = st ? st.basedOn : null;
+  }
+  return 0;
+}
+
+// Nummereringen fra stilen (følger basedOn), som { numId, ilvl } eller null.
+function _docxStyleNum(ctx, styleId) {
+  var seen = [], id = styleId;
+  while (id != null && seen.indexOf(id) === -1 && seen.length < 20) {
+    seen.push(id);
+    var st = ctx.styles[id];
+    if (!st) return null;
+    if (st.numId != null) return { numId: st.numId, ilvl: st.ilvl };
+    id = st.basedOn;
+  }
+  return null;
+}
+
+function _docxPara(p, ctx, depth) {
+  var pPr = _docxKid(p, 'pPr');
+  var inner = _docxInline(p, ctx, depth + 1);
+  if (!inner && _docxKid(_docxKid(pPr, 'rPr'), 'del')) return '';
+  var styleId = _docxAttr(_docxKid(pPr, 'pStyle'), 'val');
+  var ol = parseInt(_docxAttr(_docxKid(pPr, 'outlineLvl'), 'val'), 10);
+  var level = !isNaN(ol) ? (ol >= 0 && ol <= 5 ? ol + 1 : 0) : _docxHeading(ctx, styleId);
+  var cls = [], numHtml = '';
+  var numPr = _docxKid(pPr, 'numPr');
+  var sn = _docxStyleNum(ctx, styleId);
+  var numId = numPr && _docxKid(numPr, 'numId') ? _docxAttr(_docxKid(numPr, 'numId'), 'val') : (sn ? sn.numId : null);
+  var ilvl = parseInt((numPr && _docxKid(numPr, 'ilvl') ? _docxAttr(_docxKid(numPr, 'ilvl'), 'val') : null) || (sn ? sn.ilvl : null) || 0, 10);
+  if (isNaN(ilvl) || ilvl < 0 || ilvl > 8) ilvl = 0;
+  if (numId != null && numId !== '0') {
+    var t = _docxNumText(ctx, numId, ilvl);
+    if (t != null) {
+      cls.push('dx-li', 'dx-l' + ilvl);
+      if (t) numHtml = '<span class="dx-num">' + esc(t) + '</span>';
+    }
+  }
+  var jc = _docxAttr(_docxKid(pPr, 'jc'), 'val');
+  if (jc === 'center') cls.push('dx-c');
+  else if (jc === 'right' || jc === 'end') cls.push('dx-r');
+  else if (jc === 'both' || jc === 'distribute') cls.push('dx-j');
+  if (_docxOn(_docxKid(pPr, 'pageBreakBefore'))) cls.push('dx-pb');
+  var content = numHtml + inner;
+  if (!content) { content = '<br>'; if (!level) cls.push('dx-empty'); }
+  var tag = level ? 'h' + level : 'p';
+  return '<' + tag + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + content + '</' + tag + '>';
+}
+
+// Elementer av navnet name i el, også inni innholdskontroller og egendefinert XML.
+function _docxFlatKids(el, name, depth, out) {
+  out = out || [];
+  if (!el || depth > DOCX_MAX_DEPTH) return out;
+  el.c.forEach(function(c) {
+    if (c.n === name) out.push(c);
+    else if (c.n === 'sdt') _docxFlatKids(_docxKid(c, 'sdtContent'), name, depth + 1, out);
+    else if (c.n === 'customXml') _docxFlatKids(c, name, depth + 1, out);
+  });
+  return out;
+}
+
+function _docxTable(tbl, ctx, depth) {
+  if (depth > DOCX_MAX_DEPTH) return '';
+  var clamp = function(v, lo, def) { v = parseInt(v, 10); return isNaN(v) ? def : Math.max(lo, Math.min(64, v)); };
+  var rows = _docxFlatKids(tbl, 'tr', 0).map(function(tr) {
+    var before = clamp(_docxAttr(_docxKid(_docxKid(tr, 'trPr'), 'gridBefore'), 'val'), 0, 0);
+    var col = before;
+    var cells = _docxFlatKids(tr, 'tc', 0).map(function(tc) {
+      var tcPr = _docxKid(tc, 'tcPr');
+      var span = clamp(_docxAttr(_docxKid(tcPr, 'gridSpan'), 'val'), 1, 1);
+      var vmEl = _docxKid(tcPr, 'vMerge');
+      var vm = vmEl ? (_docxAttr(vmEl, 'val') === 'restart' ? 'restart' : 'continue') : null;
+      var cell = { tc: tc, col: col, span: span, vm: vm };
+      col += span;
+      return cell;
+    });
+    var byCol = Object.create(null);
+    cells.forEach(function(c) { byCol[c.col] = c; });
+    return { before: before, cells: cells, byCol: byCol };
+  });
+  var out = '<div class="dx-table"><table><tbody>';
+  rows.forEach(function(row, r) {
+    out += '<tr>';
+    if (row.before) out += '<td' + (row.before > 1 ? ' colspan="' + row.before + '"' : '') + '></td>';
+    row.cells.forEach(function(c) {
+      if (c.vm === 'continue') return;
+      var rowspan = 1;
+      if (c.vm === 'restart') {
+        for (var r2 = r + 1; r2 < rows.length; r2++) {
+          var below = rows[r2].byCol[c.col];
+          if (!below || below.vm !== 'continue') break;
+          rowspan++;
+        }
+      }
+      out += '<td' + (c.span > 1 ? ' colspan="' + c.span + '"' : '') + (rowspan > 1 ? ' rowspan="' + rowspan + '"' : '') + '>' +
+        _docxBlocks(c.tc, ctx, depth + 1) + '</td>';
+    });
+    out += '</tr>';
+  });
+  return out + '</tbody></table></div>';
+}
+
+function _docxBlocks(el, ctx, depth) {
+  if (!el || depth > DOCX_MAX_DEPTH) return '';
+  var out = '';
+  el.c.forEach(function(c) {
+    switch (c.n) {
+      case 'p': out += _docxPara(c, ctx, depth); break;
+      case 'tbl': out += _docxTable(c, ctx, depth + 1); break;
+      case 'sdt': out += _docxBlocks(_docxKid(c, 'sdtContent'), ctx, depth + 1); break;
+      case 'customXml': case 'ins': case 'moveTo': out += _docxBlocks(c, ctx, depth + 1); break;
+      default: break;
+    }
+  });
+  return out;
+}
+
+// parts: { document, styles, numbering, rels } som XML-tekst (bare document
+// er påkrevd). Gir HTML-en for dokumentet, eller kaster DOCX_ERR.invalid.
+function docxToHtml(parts) {
+  var p = parts || {};
+  var root = docxParseXml(p.document);
+  var body = root && root.n === 'document' ? _docxKid(root, 'body') : null;
+  if (!body) throw new Error(DOCX_ERR.invalid);
+  var ctx = {
+    styles: _docxStyles(p.styles ? docxParseXml(p.styles) : null),
+    numbering: _docxNumbering(p.numbering ? docxParseXml(p.numbering) : null),
+    rels: _docxRels(p.rels ? docxParseXml(p.rels) : null),
+    counters: Object.create(null),
+    // Feltkoder: stakk (true = i koden, før separate) og antall skjulte nivåer
+    fields: [],
+    hidden: 0
+  };
+  return _docxBlocks(body, ctx, 0);
+}
+
+// ── ZIP ──────────────────────────────────────────────
+// Oppføringene i ZIP-filen bytes (Uint8Array) etter navn:
+// { method, csize, size, start, encrypted }. Kaster DOCX_ERR-meldinger.
+function docxZipEntries(bytes) {
+  var n = bytes ? bytes.length : 0;
+  if (!n) throw new Error(DOCX_ERR.empty);
+  // Et passordbeskyttet Office-dokument er en OLE-fil, ikke en ZIP
+  if (n >= 8 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) throw new Error(DOCX_ERR.locked);
+  var bad = function() { return new Error(DOCX_ERR.invalid); };
+  var u16 = function(o) { return bytes[o] | (bytes[o + 1] << 8); };
+  var u32 = function(o) { return u16(o) + u16(o + 2) * 65536; };
+  var eocd = -1;
+  for (var i = n - 22; i >= 0 && i >= n - 22 - 65535; i--) if (u32(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw bad();
+  var count = u16(eocd + 10), cdOff = u32(eocd + 16);
+  if (cdOff + u32(eocd + 12) > eocd) throw bad();
+  var out = Object.create(null), p = cdOff;
+  for (var k = 0; k < count; k++) {
+    if (p + 46 > eocd || u32(p) !== 0x02014b50) throw bad();
+    var nl = u16(p + 28), lo = u32(p + 42), csize = u32(p + 20);
+    if (p + 46 + nl > eocd) throw bad();
+    var name = '';
+    for (var c = 0; c < nl; c++) name += String.fromCharCode(bytes[p + 46 + c]);
+    if (lo + 30 > n || u32(lo) !== 0x04034b50) throw bad();
+    var start = lo + 30 + u16(lo + 26) + u16(lo + 28);
+    if (start + csize > n) throw bad();
+    out[name] = { method: u16(p + 10), csize: csize, size: u32(p + 24), start: start, encrypted: (u16(p + 8) & 1) === 1 };
+    p += 46 + nl + u16(p + 30) + u16(p + 32);
+  }
+  return out;
+}
+
+// Pakker ut én oppføring (0 = lagret, 8 = deflate) og stopper ved limit
+// byte, uansett hvilken størrelse filen selv oppgir.
+function docxInflate(data, method, limit) {
+  if (method === 0) return data.length > limit ? Promise.reject(new Error(DOCX_ERR.tooBig)) : Promise.resolve(data);
+  if (method !== 8) return Promise.reject(new Error(DOCX_ERR.invalid));
+  if (typeof DecompressionStream !== 'function') return Promise.reject(new Error(DOCX_ERR.unsupported));
+  var reader, chunks = [], total = 0;
+  try {
+    reader = new Response(data).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  } catch (e) { return Promise.reject(new Error(DOCX_ERR.unsupported)); } // eldre nettleser uten deflate-raw
+  function pump() {
+    return reader.read().then(function(r) {
+      if (r.done) {
+        var all = new Uint8Array(total), o = 0;
+        chunks.forEach(function(ch) { all.set(ch, o); o += ch.length; });
+        return all;
+      }
+      total += r.value.length;
+      if (total > limit) {
+        reader.cancel().catch(function() { /* allerede avbrutt */ });
+        throw new Error(DOCX_ERR.tooBig);
+      }
+      chunks.push(r.value);
+      return pump();
+    });
+  }
+  return pump().catch(function(e) {
+    throw (e && e.message === DOCX_ERR.tooBig) ? e : new Error(DOCX_ERR.invalid);
+  });
+}
+
+function _docxDecodeText(b) {
+  var utf16 = b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE;
+  return new TextDecoder(utf16 ? 'utf-16le' : 'utf-8').decode(b);
+}
+
+// Stien til target sett fra mappen dir ('word/'); '/x' er fra roten.
+function _docxResolve(dir, target) {
+  var parts = (target[0] === '/' ? target.slice(1) : dir + target).split('/'), out = [];
+  parts.forEach(function(s) {
+    if (s === '..') out.pop();
+    else if (s && s !== '.') out.push(s);
+  });
+  return out.join('/');
+}
+// Den første interne relasjonen der typen ender på kind, som sti, eller null.
+function _docxRelTarget(relsXml, dir, kind) {
+  var rels = _docxRels(relsXml ? docxParseXml(relsXml) : null);
+  for (var id in rels) {
+    var r = rels[id];
+    if (!r.external && r.target && r.type.slice(-kind.length - 1) === '/' + kind) return _docxResolve(dir, r.target);
+  }
+  return null;
+}
+
+// Hele .docx-filen (Uint8Array) som HTML. Avviser med en DOCX_ERR-melding.
+function docxBytesToHtml(bytes) {
+  return Promise.resolve().then(function() {
+    var entries = docxZipEntries(bytes);
+    var budget = DOCX_MAX_UNPACKED;
+    var read = function(name) {
+      var e = name ? entries[name] : null;
+      if (!e) return Promise.resolve(null);
+      if (e.encrypted) return Promise.reject(new Error(DOCX_ERR.locked));
+      return docxInflate(bytes.subarray(e.start, e.start + e.csize), e.method, budget).then(function(b) {
+        budget -= b.length;
+        return _docxDecodeText(b);
+      });
+    };
+    var parts = {};
+    return read('_rels/.rels').then(function(rootRels) {
+      var main = _docxRelTarget(rootRels, '', 'officeDocument') || 'word/document.xml';
+      if (!entries[main]) throw new Error(DOCX_ERR.invalid);
+      var dir = main.replace(/[^\/]*$/, '');
+      parts.main = main;
+      parts.dir = dir;
+      return read(dir + '_rels/' + main.slice(dir.length) + '.rels');
+    }).then(function(rels) {
+      parts.rels = rels;
+      return read(parts.main);
+    }).then(function(d) {
+      parts.document = d;
+      return read(_docxRelTarget(parts.rels, parts.dir, 'numbering') || parts.dir + 'numbering.xml');
+    }).then(function(nx) {
+      parts.numbering = nx;
+      return read(_docxRelTarget(parts.rels, parts.dir, 'styles') || parts.dir + 'styles.xml');
+    }).then(function(sx) {
+      parts.styles = sx;
+      return docxToHtml(parts);
+    });
+  });
+}
+
+// Meldingen når filen ikke kan hentes (status 0 = ingen kontakt), ellers null.
+function docxReadProblem(status, size) {
+  if (!status) return 'Kunne ikke lese filen (ingen kontakt med serveren).';
+  if (status < 200 || status >= 300) return 'Kunne ikke lese filen (' + status + ').';
+  if (size > DOCX_MAX_BYTES) return DOCX_ERR.tooBig;
+  return null;
+}
+
+// Henter filen fra den lokale serveren og gir hele dokumentet som skal vises.
+function docxLoadDocument(url, title) {
+  var show = function(body) { return mdDocumentHtml(title, '<div class="dx">' + body + '</div>', DOCX_DOC_CSS); };
+  var problem = function(msg) { return show('<p class="md-problem">' + esc(msg) + '</p>'); };
+  var known = function(e) {
+    var m = e && e.message;
+    return Object.keys(DOCX_ERR).some(function(k) { return DOCX_ERR[k] === m; }) ? m : DOCX_ERR.invalid;
+  };
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function(res) {
+    if (!res.ok) return problem(docxReadProblem(res.status, 0));
+    var tooBig = docxReadProblem(res.status, Number(res.headers.get('Content-Length')) || 0);
+    if (tooBig) { if (ctl) ctl.abort(); return problem(tooBig); }
+    return res.arrayBuffer().then(function(buf) {
+      var p = docxReadProblem(res.status, buf.byteLength);
+      if (p) return problem(p);
+      return docxBytesToHtml(new Uint8Array(buf)).then(show, function(e) { return problem(known(e)); });
+    });
+  }).catch(function() { return problem(docxReadProblem(0, 0)); });
+}
+
+// Et formatert dokument (.md eller .docx) til panelet eller fanen; title er
+// filnavnet, og filtypen velger leseren.
+function docRenderedLoad(url, title) {
+  return _fileIsDocx(title) ? docxLoadDocument(url, title) : mdLoadDocument(url, title);
 }
 // ════════════════════════════════════════════════════════════════════════════
 // SEKSJON 3 · STORAGE-LAG
@@ -9404,9 +10141,16 @@ function _fileIsPdf(name) {
 function _fileIsMd(name) {
   return _fileExt(name) === 'md';
 }
-// Filer som kan vises i et dokumentpanel: PDF og Markdown (se 04b-markdown.js).
+function _fileIsDocx(name) {
+  return _fileExt(name) === 'docx';
+}
+// Filer som appen selv viser formatert: Markdown (04b-markdown.js) og Word (04c-docx.js).
+function _fileIsFormatted(name) {
+  return _fileIsMd(name) || _fileIsDocx(name);
+}
+// Filer som kan vises i et dokumentpanel: PDF, Markdown og Word.
 function _fileIsPaneDoc(name) {
-  return _fileIsPdf(name) || _fileIsMd(name);
+  return _fileIsPdf(name) || _fileIsFormatted(name);
 }
 function _fileIcon(name) {
   switch (_fileExt(name)) {
@@ -9725,9 +10469,9 @@ function effDueFor(c) {
   return getEffectiveDueDate(c ? c.dueDate : '', c);
 }
 
-// Utsatt viderebehandling. Fristen for å behandle søkerens svar er mykere enn
+// Utsatt sak (myk frist). Fristen for å behandle søkerens svar er mykere enn
 // for nye søknader og oppdrag, så en viderebehandling kan legges etter fristen
-// i arbeidsplanen — en negativ buffer. Fristen flytter seg ikke: saken er
+// i arbeidsplanen — en negativ buffer. Ny kan også gjøres myk (canPostpone). Fristen flytter seg ikke: saken er
 // forfalt fra den faktiske fristen (deadlineFor). Bjelken og belegget følger
 // planen (effDueFor), som for enhver annen sak, så en utsettelse koster ikke
 // noe ekstra; straffen for forfalt kommer først når planen er passert.
@@ -9736,8 +10480,15 @@ function effDueFor(c) {
 // ingen grense for hvor langt en sak kan utsettes.
 var POSTPONE_WARN_DAYS = 14;
 
+// Hvilke typer som har myk frist, står i planinnstillingene (planRules,
+// Innstillinger → Standard per sakstype). Uten dem gjelder det som var før:
+// bare Viderebehandling. Oppdrag og OP-saker kan aldri utsettes.
 function canPostpone(c) {
-  return !!c && c.type !== 'oppdrag' && c.status === 'viderebehandling';
+  if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  var soft = (typeof planRules !== 'undefined' && planRules && planRules.soft) || {};
+  if (c.status === 'viderebehandling') return soft.viderebehandling !== false;
+  if (c.status === 'ny') return soft.ny === true;
+  return false;
 }
 
 // minBufferFor: den minste bufferen saken kan dras eller settes til.
@@ -9888,13 +10639,13 @@ function statusChangePatch(toStatus, outcome, newDueDate) {
 // modalCaseBuffer: egen buffer fra «Rediger sak»-feltet. Byttes statusen i
 // samme lagring, forkastes den gamle verdien som står igjen i feltet — bare en
 // ny verdi skrevet inn nå beholdes. Fristarkiv har ingen buffer. Et negativt
-// tall utsetter saken, og gjelder bare Viderebehandling (canPostpone).
+// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone).
 // Ren funksjon — se test/typeBuffers.test.js.
 function modalCaseBuffer(orig, newStatus, raw) {
   if (newStatus === 'fristarkiv') return null;
   var t = (raw == null ? '' : String(raw)).trim();
   var v = t === '' ? null : parseInt(t, 10) || 0;
-  if (v !== null && v < 0 && newStatus !== 'viderebehandling') v = 0;
+  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus })) v = 0;
   if (orig && orig.status !== newStatus && v === (orig.caseBuffer != null ? orig.caseBuffer : null)) return null;
   return v;
 }
@@ -10190,7 +10941,8 @@ function holidayLabel(names) {
 function assignTimelineRows(ranges) {
   var indexed = (ranges || []).map(function(r, i) {
     // laneStart: en utsatt sak trenger raden fra fristen, der streken starter
-    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.end, prio: timelineRowPriority(r), i: i };
+    // laneEnd: et forslag fra «Planlegg» trenger raden fra der saken ligger nå
+    return { start: r.laneStart != null ? r.laneStart : r.start, end: r.laneEnd != null ? r.laneEnd : r.end, prio: timelineRowPriority(r), i: i };
   });
   var sorted = indexed.slice().sort(function(a, b) {
     return (a.prio - b.prio) || (a.start - b.start) || (a.end - b.end);
@@ -10649,6 +11401,312 @@ var _tlPageDefaults = {
 var _tlLastCasesPage = null;
 
 // ════════════════════════════════════════════════════════════════════════════
+// AUTOMATISK PLANLEGGING («⇄ Planlegg»)
+// Foreslår en ny buffer per sak, så flest mulig saker samtidig (toppen) blir
+// så lav som reglene tillater. Bare et forslag: ingenting lagres før du
+// trykker «Bruk» i tidslinjen på Hjem. Rene funksjoner — se test/autoplan.test.js.
+// ════════════════════════════════════════════════════════════════════════════
+
+// Hvilke frister som er faste og myke, hvor langt en myk frist kan utsettes,
+// og valgene i ▾-menyen (plasser sent/tidlig, sakstyper som kan flyttes).
+// Mangler innstillingen, gjelder det som var før: Ny fast, Viderebehandling myk.
+var PLAN_RULES_KEY = 'pt_plan_rules';
+var PLAN_RULES_DEFAULTS = {
+  soft:        { ny: false, viderebehandling: true },
+  maxPostpone: 14,
+  mode:        'late',
+  movable:     { ny: true, viderebehandling: true, op_avgjorelse: false }
+};
+var PLAN_POSTPONE_MAX = 90;
+// Hvor langt etter horisonten planen kan legge saker (etterslep, utsettelser)
+var PLAN_EXTRA_DAYS = 365;
+
+function normalizePlanRules(raw) {
+  var src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  function flags(obj, defaults) {
+    var o = obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    var out = {};
+    Object.keys(defaults).forEach(function(k) { out[k] = typeof o[k] === 'boolean' ? o[k] : defaults[k]; });
+    return out;
+  }
+  var mp = src.maxPostpone;
+  return {
+    soft:        flags(src.soft, PLAN_RULES_DEFAULTS.soft),
+    maxPostpone: typeof mp === 'number' && isFinite(mp) && mp >= 0 && mp <= PLAN_POSTPONE_MAX ? Math.floor(mp) : PLAN_RULES_DEFAULTS.maxPostpone,
+    mode:        src.mode === 'early' || src.mode === 'late' ? src.mode : PLAN_RULES_DEFAULTS.mode,
+    movable:     flags(src.movable, PLAN_RULES_DEFAULTS.movable)
+  };
+}
+
+// isSoftDeadline: om fristen kan passeres i planen. Bare søknader i Ny og
+// Viderebehandling kan ha myk frist; oppdrag og OP-saker er alltid faste.
+function isSoftDeadline(c, rules) {
+  if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  var soft = (rules && rules.soft) || PLAN_RULES_DEFAULTS.soft;
+  if (c.status === 'ny') return soft.ny === true;
+  if (c.status === 'viderebehandling') return soft.viderebehandling === true;
+  return false;
+}
+
+// planCounts: om saken tar arbeidstid i planen. Som belegget, men oppdrag
+// teller også: de flyttes aldri, men tiden går med.
+function planCounts(c) {
+  if (!c || !c.dueDate || isUnassigned(c)) return false;
+  if (c.type === 'oppdrag') return c.status !== 'avsluttet';
+  if (isOpCase(c)) return isOpWorkPhase(c);
+  return c.status === 'ny' || c.status === 'viderebehandling';
+}
+
+// planTypeKey: nøkkelen i ▾-menyen saken hører til, eller null når den
+// aldri kan flyttes av planen.
+function planTypeKey(c) {
+  if (!c || c.type === 'oppdrag') return null;
+  if (isOpCase(c)) return c.status === 'op_avgjorelse' ? 'op_avgjorelse' : null;
+  if (c.status === 'ny' || c.status === 'viderebehandling') return c.status;
+  return null;
+}
+
+// planSchedule: forslaget. opts:
+//   cases, today ('YYYY-MM-DD'), horizonDays, typeFilter (tidslinjens
+//   sakstyper), rules (normalizePlanRules), kept ({nøkkel: true} for saker
+//   som holdes i ro), nonWorkday (standard isNonWorkday).
+// Gir { changes, peakBefore, peakAfter, overlapBefore, overlapAfter,
+// backlogEnd, backlogLate } (overlapp: arbeidsdager med mer enn én sak). Hver
+// endring: { id, key, caseNumber, from, to, buffer, delta, late, backlog,
+// provisional, dueDate }. Nøkkelen skiller OP-sakens anslåtte Avgjørelse-blokk
+// (id + ':p') fra fasen saken står i.
+function planSchedule(opts) {
+  var nonWorkday = opts.nonWorkday || isNonWorkday;
+  var rules = normalizePlanRules(opts.rules);
+  var kept = opts.kept || {};
+  var today = opts.today;
+  var horizonDays = opts.horizonDays || 90;
+  var t0 = new Date(today + 'T00:00:00');
+  var horizonEnd = isoLocalDate(addDaysLocal(t0, horizonDays));
+  var shown = {};
+  (opts.typeFilter || []).forEach(function(t) { shown[t] = true; });
+
+  // Arbeidsdagene fra og med i dag. Alle vinduer regnes i indekser her, så
+  // et vindu på n arbeidsdager er n etterfølgende indekser.
+  var W = [];
+  var span = horizonDays + PLAN_EXTRA_DAYS;
+  for (var i = 0; i <= span; i++) {
+    var d = addDaysLocal(t0, i);
+    if (!nonWorkday(d)) W.push(isoLocalDate(d));
+  }
+  function idxOnOrBefore(iso) {
+    var lo = 0, hi = W.length - 1, ans = -1;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (W[m] <= iso) { ans = m; lo = m + 1; } else hi = m - 1; }
+    return ans;
+  }
+  function idxOnOrAfter(iso) {
+    var lo = 0, hi = W.length - 1, ans = W.length;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (W[m] >= iso) { ans = m; hi = m - 1; } else lo = m + 1; }
+    return ans;
+  }
+  function calDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
+
+  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(planCounts);
+  var items = list.map(function(c) {
+    var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
+    return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
+             curIdx: planEnd < today ? -1 : idxOnOrBefore(planEnd) };
+  });
+
+  // Hvor saken ligger nå: vinduet, eller straffen for forfalt (de første
+  // arbeidsdagene fra i dag), som i belegget.
+  function currentDays(it) {
+    var out = [];
+    if (it.planEnd < today) {
+      for (var j = 0; j < Math.min(OVERDUE_PENALTY_WORKDAYS, W.length); j++) out.push(j);
+      return out;
+    }
+    for (var k = Math.max(0, it.curIdx - it.len + 1); k <= it.curIdx; k++) out.push(k);
+    return out;
+  }
+  function windowDays(e, len) {
+    var out = [];
+    for (var k = Math.max(0, e - len + 1); k <= e; k++) out.push(k);
+    return out;
+  }
+  // Toppen og overlappet måles i horisonten — det tidslinjen viser. Planen
+  // kan likevel legge etterslep og utsettelser etter den.
+  var hEnd = idxOnOrBefore(horizonEnd);
+  function peakOf(load) {
+    var m = 0;
+    for (var k = 0; k <= hEnd; k++) if (load[k] > m) m = load[k];
+    return m;
+  }
+  function overlapOf(load) {
+    var n = 0;
+    for (var k = 0; k <= hEnd; k++) if (load[k] > 1) n++;
+    return n;
+  }
+
+  var fixedLoad = W.map(function() { return 0; });
+  var beforeLoad = W.map(function() { return 0; });
+  var movers = [];
+  items.forEach(function(it) {
+    var c = it.c;
+    currentDays(it).forEach(function(k) { beforeLoad[k]++; });
+    var tk = planTypeKey(c);
+    var visible = isOpCase(c) ? !!shown.op : !!shown[c.status];
+    var soft = isSoftDeadline(c, rules);
+    var backlog = soft && c.dueDate < today;
+    var movable = tk && rules.movable[tk] && visible && !kept[it.key] &&
+                  (backlog || it.planEnd <= horizonEnd);
+    if (movable && !soft && c.dueDate < today) movable = false;   // forfalt fast sak: ligger fast
+    var eMin = Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
+    var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
+    var eMax = backlog ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
+    if (movable && (eMax < 0 || eMax < eMin)) movable = false;
+    if (!movable) { currentDays(it).forEach(function(k) { fixedLoad[k]++; }); return; }
+    // Et vindu kan bare starte før i dag når saken ligger på sin seneste
+    // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
+    var eLo = Math.max(eMin, it.len - 1);
+    movers.push({ it: it, soft: soft, backlog: backlog, eDue: eDue, eMax: eMax, eLo: eLo });
+  });
+
+  // Datoene (indekser) saken prøves på, i den rekkefølgen de foretrekkes.
+  // top er den seneste datoen uten utsettelse: fristen. Ligger den så nær at
+  // hele vinduet ikke rekker fram (eLo > top), prøves den først som den er.
+  function candidates(m) {
+    var out = [], e;
+    if (m.backlog) { for (e = m.eLo; e <= m.eMax; e++) out.push(e); return out; }
+    var top = m.soft ? m.eDue : m.eMax;
+    if (top >= 0 && m.eLo > top) out.push(top);
+    if (rules.mode === 'early') {
+      for (e = m.eLo; e <= top; e++) out.push(e);
+    } else {
+      for (e = top; e >= m.eLo; e--) out.push(e);
+    }
+    // Myk frist: forbi fristen, så lite som mulig
+    if (m.soft) for (e = Math.max(top + 1, m.eLo); e <= m.eMax; e++) out.push(e);
+    return out;
+  }
+  var byDue = function(dir) {
+    return function(a, b) {
+      var x = a.it.c.dueDate, y = b.it.c.dueDate;
+      if (x !== y) return x < y ? -dir : dir;
+      return String(a.it.c.caseNumber || '').localeCompare(String(b.it.c.caseNumber || ''), 'nb', { numeric: true });
+    };
+  };
+  var dir = rules.mode === 'early' ? 1 : -1;
+  var firm = movers.filter(function(m) { return !m.soft; }).sort(byDue(dir));
+  var backlogs = movers.filter(function(m) { return m.backlog; }).sort(byDue(1));
+  var softs = movers.filter(function(m) { return m.soft && !m.backlog; }).sort(byDue(dir));
+  var order = firm.concat(backlogs, softs);
+  order.forEach(function(m) { m.cands = candidates(m); });
+
+  // Toppen P avgjør hva som er lov. Under den jevnes belastningen ut: hver
+  // sak får den første datoen der vinduet har lavest mulig belastning (t),
+  // så overlapp unngås også der toppen ikke kan senkes. En myk sak utsettes
+  // bare i siste runde (t = P) — altså bare når det trengs for å holde toppen.
+  function tryPeak(P) {
+    var load = fixedLoad.slice();
+    var placed = [];
+    function fits(e, len, t) {
+      var days = windowDays(e, len);
+      // Bare dagene i horisonten teller; etter den er det ingen topp å holde
+      for (var s = 0; s < days.length; s++) if (days[s] <= hEnd && load[days[s]] >= t) return false;
+      return true;
+    }
+    for (var q = 0; q < order.length; q++) {
+      var m = order[q], hit = -1;
+      // Etterslep: den tidligste datoen toppen tillater, ikke en ledig dato
+      // langt fram — saken er alt forsinket
+      for (var t = m.backlog ? P : 1; t <= P && hit < 0; t++) {
+        for (var r = 0; r < m.cands.length && hit < 0; r++) {
+          var e = m.cands[r];
+          if (t < P && m.soft && !m.backlog && e > m.eDue) continue;
+          if (fits(e, m.it.len, t)) hit = e;
+        }
+      }
+      if (hit < 0) return null;
+      windowDays(hit, m.it.len).forEach(function(k) { load[k]++; });
+      placed.push({ m: m, e: hit });
+    }
+    return { placed: placed, peak: peakOf(load), overlap: overlapOf(load) };
+  }
+
+  var peakBefore = peakOf(beforeLoad);
+  var lb = Math.max(1, peakOf(fixedLoad));
+  var best = null;
+  for (var P = lb; P <= lb + order.length && !best; P++) best = tryPeak(P);
+  var overlapBefore = overlapOf(beforeLoad);
+  var empty = { changes: [], peakBefore: peakBefore, peakAfter: peakBefore, overlapBefore: overlapBefore,
+                overlapAfter: overlapBefore, backlogEnd: null, backlogLate: false };
+  if (!best || !order.length) return empty;
+  // Forslaget skal aldri gjøre toppen høyere enn den er nå
+  if (best.peak > peakBefore) return empty;
+  // … og ved samme topp aldri flere dager med overlapp
+  if (best.peak === peakBefore && best.overlap > overlapBefore) return empty;
+
+  var changes = [], backlogEnd = null;
+  best.placed.forEach(function(p) {
+    var it = p.m.it, c = it.c, to = W[p.e];
+    if (p.m.backlog && (!backlogEnd || to > backlogEnd)) backlogEnd = to;
+    if (p.e === it.curIdx) return;
+    changes.push({
+      id: c.id, key: it.key, caseNumber: c.caseNumber, from: it.planEnd, to: to,
+      buffer: calDays(to, c.dueDate), delta: calDays(it.planEnd, to), late: to > c.dueDate,
+      backlog: p.m.backlog, provisional: !!c.provisional, dueDate: c.dueDate
+    });
+  });
+  return { changes: changes, peakBefore: peakBefore, peakAfter: best.peak,
+           overlapBefore: overlapBefore, overlapAfter: best.overlap, backlogEnd: backlogEnd, backlogLate: !!backlogEnd && backlogEnd > horizonEnd };
+}
+
+// planApplyPatches: feltene som lagres når planen brukes — bare caseBuffer.
+// En buffer lik standarden for typen lagres som ingen egen buffer (null),
+// som når en bjelke dras.
+function planApplyPatches(changes, list) {
+  return (changes || []).map(function(ch) {
+    var c = (list || []).find(function(x) { return x.id === ch.id; });
+    var b = c && ch.buffer === typeBufferFor(c) ? null : ch.buffer;
+    return { id: ch.id, patch: { caseBuffer: b } };
+  });
+}
+
+// planPreviewCases: sakene slik tidslinjen tegner dem mens forslaget vises —
+// de som flyttes, med den foreslåtte bufferen. Lista selv endres ikke.
+function planPreviewCases(list, changes) {
+  if (!changes || !changes.length) return list;
+  var byId = {};
+  changes.forEach(function(ch) { byId[ch.id] = ch; });
+  return list.map(function(c) { return byId[c.id] ? Object.assign({}, c, { caseBuffer: byId[c.id].buffer }) : c; });
+}
+
+// planBarTag: merket ved en bjelke som flyttes. Etter fristen sies det hvor
+// langt forbi fristen; ellers hvor langt fra der saken ligger nå.
+function planBarTag(ch) {
+  if (ch.late) return 'utsatt ' + (-ch.buffer) + ' d';
+  return Math.abs(ch.delta) + ' d ' + (ch.delta < 0 ? 'tidligere' : 'senere');
+}
+
+// planStripText: teksten i stripa over tidslinjen, og om den skal være gul.
+function planStripText(r) {
+  var n = (r && r.changes || []).length;
+  if (!n) return { text: 'Planen er allerede i orden', warn: false };
+  var parts = [n + (n === 1 ? ' sak flyttes' : ' saker flyttes'),
+               'maks samtidige saker ' + r.peakBefore + ' → ' + r.peakAfter];
+  if (r.overlapBefore || r.overlapAfter) parts.push('overlapp ' + r.overlapBefore + ' → ' + r.overlapAfter + ' dager');
+  if (r.backlogEnd) parts.push('etterslep ferdig ca. ' + r.backlogEnd.slice(8, 10) + '.' + r.backlogEnd.slice(5, 7) + '.' + r.backlogEnd.slice(0, 4));
+  if (r.backlogLate) parts.push('Etterslepet blir ikke tatt igjen innen horisonten');
+  return { text: parts.join(' · '), warn: !!r.backlogLate };
+}
+
+function loadPlanRules() {
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) {}
+  return normalizePlanRules(raw);
+}
+function savePlanRules(r) {
+  lsSetSafe(PLAN_RULES_KEY, JSON.stringify(r));
+}
+var planRules = loadPlanRules();
+// ════════════════════════════════════════════════════════════════════════════
 // SEKSJON 4 · APPSTATE
 // Sentralt in-memory state-objekt + dispatch()
 // All levende applikasjonstilstand lever her
@@ -10698,6 +11756,9 @@ var AppState = {
 // arbeidsfilen etter hver handling.
 function dispatch(action, payload) {
   if (undoInvalidatedBy(undoSnapshot, action, payload)) dropUndo();
+  // Et forslag fra «Planlegg» gjelder dataene slik de var; endres noe annet,
+  // forkastes det (valgene i menyen regner det bare ut på nytt)
+  if (_planPreview && action !== 'SETTINGS_PLAN_RULES_CHANGE' && action !== 'CASES_PLAN_APPLY') planEnd();
   _dispatch(action, payload);
   _wfStampSaved();
   scheduleAutoBackup();
@@ -11557,6 +12618,11 @@ function _dispatch(action, payload) {
         next = Object.assign({}, WORK_WINDOW_DEFAULTS);
         typeBuffers = normalizeTypeBuffers(TYPE_BUFFER_DEFAULTS);
         saveTypeBuffers(typeBuffers);
+        // Fast/myk og grensen for utsettelse står i samme tabell; valgene i
+        // «Planlegg»-menyen beholdes
+        planRules = normalizePlanRules(Object.assign({}, planRules,
+          { soft: PLAN_RULES_DEFAULTS.soft, maxPostpone: PLAN_RULES_DEFAULTS.maxPostpone }));
+        savePlanRules(planRules);
       } else if (payload.key in WORK_WINDOW_DEFAULTS) {
         next[payload.key] = payload.value == null ? WORK_WINDOW_DEFAULTS[payload.key] : payload.value;
       }
@@ -11564,6 +12630,33 @@ function _dispatch(action, payload) {
       saveWorkWindows(workWindows);
       showToast(payload.key == null ? '✓ Standardverdier tilbakestilt' : '✓ Standard varighet lagret');
       render();
+      break;
+    }
+
+    case 'SETTINGS_PLAN_RULES_CHANGE': {
+      // Fast/myk frist og grensen (Innstillinger), og valgene i «Planlegg»-menyen
+      planRules = normalizePlanRules(payload.rules);
+      savePlanRules(planRules);
+      if (payload.toast) showToast(payload.toast);
+      if (!payload.quiet) render();
+      break;
+    }
+
+    case 'CASES_PLAN_APPLY': {
+      // Automatisk planlegging: ny buffer på flere saker i én handling, med
+      // én «Angre» for alle
+      var items = [];
+      var byId = {};
+      (payload.patches || []).forEach(function(p) { byId[p.id] = p.patch; });
+      cases.forEach(function(c) {
+        if (byId[c.id]) items.push({ caseId: c.id, before: undoPatchSnapshot(c, byId[c.id], {}).before });
+      });
+      if (!items.length) break;
+      AppState.undoSnapshot = { mode: 'multi', items: items, logIds: [], label: '', activeCase: activeCase, medlLog: medlLog };
+      AppState.cases = cases.map(function(c) { return byId[c.id] ? Object.assign({}, c, byId[c.id]) : c; });
+      saveCases();
+      render();
+      showUndoToast(items.length + (items.length === 1 ? ' sak planlagt på nytt' : ' saker planlagt på nytt'));
       break;
     }
 
@@ -11778,6 +12871,7 @@ function _dispatch(action, payload) {
         if ('workWindows' in s) { workWindows = s.workWindows; saveWorkWindows(workWindows); }
         if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
         if ('opPlan' in s) { opPlan = s.opPlan; saveOpPlan(opPlan); }
+        if ('planRules' in s) { planRules = s.planRules; savePlanRules(planRules); }
         if ('medlesing' in s) { medlesing = s.medlesing; saveMedlesing(medlesing); }
         if ('homeDeadlineFilter' in s) { homeDeadlineFilter = s.homeDeadlineFilter; saveHomeDeadlineFilter(homeDeadlineFilter); }
         if ('docLayout' in s) { docLayout = s.docLayout; saveDocLayout(docLayout); if (typeof renderDocPanes === 'function') renderDocPanes(); }
@@ -11843,6 +12937,7 @@ function _dispatch(action, payload) {
       typeBuffers = normalizeTypeBuffers(null);
       workWindows = normalizeWorkWindows(null);
       deadlines = normalizeDeadlines(null);
+      planRules = normalizePlanRules(null);
       homeDeadlineFilter = defaultHomeDeadlineFilter();
       docLayout = defaultDocLayout();
       if (typeof dpReset === 'function') dpReset();
@@ -12529,6 +13624,8 @@ function renderMedleserStats() {
 }
 
 function render() {
+  // Forslaget fra «Planlegg» hører til Hjem
+  if (_planPreview && activePage !== 'hjem') { _planPreview = null; planMenuClose(); }
   pruneActiveCase();
   pruneMedl();
   updateNav();
@@ -12758,6 +13855,9 @@ function openBackdrop(id) {
   var el = document.getElementById(id);
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
+  // Store dialoger åpnes med størrelsen du ga dem sist (19a-modal-resize.js)
+  var sized = el.querySelector('.modal[data-modal-size]');
+  if (sized) applyModalSize(sized);
   _installFocusTrap(el);
 }
 function closeBackdrop(id) {
@@ -13784,6 +14884,20 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'plan-apply': 'Planlegg: Bruk forslaget',
+  'plan-cancel': 'Planlegg: Avbryt',
+  'plan-close': 'Planlegg: Lukk (ingenting å flytte)',
+  'plan-keep': 'Planlegg: La saken ligge',
+  'plan-list': 'Planlegg: Vis/skjul endringer',
+  'plan-menu': 'Planlegg: Valg (▾)',
+  'plan-mode-early': 'Planlegg: Så tidlig som mulig',
+  'plan-mode-late': 'Planlegg: Så sent som mulig',
+  'plan-movable-ny': 'Planlegg: Ny kan flyttes',
+  'plan-movable-op': 'Planlegg: OP Avgjørelse kan flyttes',
+  'plan-movable-vb': 'Planlegg: Viderebehandling kan flyttes',
+  'plan-settings': 'Planlegg: Til fast/myk i Innstillinger',
+  'plan-start': 'Planlegg: Lag forslag',
+  'plan-unkeep': 'Planlegg: Flytt likevel',
   'log-edit-date': 'Sakslogg: Endre dato',
   'priorart-delete': 'Mothold: Merk ikke lenger relevant (slett)',
   'backup-restore-snapshot': 'Gjenopprett øyeblikksbilde',
@@ -14787,7 +15901,7 @@ function _bindCardActivate(card, fn) {
 // ── Årsnavigering ──────────────────────────────────
 document.getElementById('btn-year-prev').addEventListener('click', function() { statYear--; renderStats(); });
 document.getElementById('btn-year-next').addEventListener('click', function() {
-  if (statYear < new Date().getFullYear()) { statYear++; renderStats(); }
+  if (statYear < lastStatYear(cases, new Date(), effDueFor)) { statYear++; renderStats(); }
 });
 
 // ── Toast ──────────────────────────────────────────
@@ -19769,9 +20883,30 @@ function buildTimelineDiv(opts) {
   }
 
   var typeFilter  = opts.typeFilter || [];
-  var activeCases = filterCasesForTimeline(cases, typeFilter);
+  // Forslag fra «Planlegg»: sakene tegnes der forslaget legger dem
+  var plan = opts.planPreview || null;
+  var planBy = {};
+  if (plan) plan.result.changes.forEach(function(ch) { planBy[ch.key] = ch; });
+  var activeCases = filterCasesForTimeline(plan ? planPreviewCases(cases, plan.result.changes) : cases, typeFilter);
 
-  var allRanges = activeCases.map(function(cas) { return timelineRange(cas, now, HORIZON, PAST); });
+  var allRanges = activeCases.map(function(cas) {
+    var r = timelineRange(cas, now, HORIZON, PAST);
+    if (!plan) return r;
+    r.planKey = cas.id + (cas.provisional ? ':p' : '');
+    r.planChange = planBy[r.planKey] || null;
+    r.planKept = !!plan.kept[r.planKey];
+    if (r.planChange) {
+      // Der saken ligger nå: stiplet omriss, og raden holdes fri dit
+      var orig = cases.find(function(c) { return c.id === cas.id; });
+      if (orig && cas.provisional) orig = opProvisionalCase(orig);
+      if (orig) {
+        r.planOld = timelineRange(orig, now, HORIZON, PAST);
+        r.laneStart = Math.min(r.laneStart != null ? r.laneStart : r.start, r.planOld.start);
+        r.laneEnd = Math.max(r.end, r.planOld.end);
+      }
+    }
+    return r;
+  });
 
   var busyRanges = allRanges.filter(function(r) { return r.end >= -PAST && r.start <= HORIZON; });
 
@@ -19846,7 +20981,15 @@ function buildTimelineDiv(opts) {
   busyRanges.forEach(function(r) {
     var bar = document.createElement('div');
     var typeCls = r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
-    bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '');
+    bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '') +
+      (plan ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
+    // Forslaget: en sak som flyttes eller holdes i ro, kan klikkes for å bytte
+    if (plan && (r.planChange || r.planKept)) {
+      bar.dataset.planKey = r.planKey;
+      bar.dataset.planHint = r.planChange
+        ? 'Ferdig ' + formatDate(r.planChange.from) + ' → ' + formatDate(r.planChange.to) + ' (' + planBarTag(r.planChange) + '). Klikk for å la den ligge.'
+        : 'Holdes der den er. Klikk for å flytte den likevel.';
+    }
     var visStart = Math.max(-PAST, r.start);
     var visEnd   = Math.min(HORIZON, r.end);
     bar.style.left   = pct(visStart);
@@ -19864,7 +21007,8 @@ function buildTimelineDiv(opts) {
       bar.tabIndex = 0;
       bar.setAttribute('role', 'button');
       bar.setAttribute('aria-label', r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
-        (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : ''));
+        (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
+        (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
     // Ferie og røde dager inne i arbeidsvinduet skraveres: vinduet er
     // arbeidsdager, og bjelken strekker seg forbi dem. Vanlige helger
@@ -19890,8 +21034,39 @@ function buildTimelineDiv(opts) {
     bar.appendChild(lbl);
     track.appendChild(bar);
 
+    // Forslaget: omriss der saken ligger nå, pil til der den foreslås, og merket
+    if (r.planChange && r.planOld) {
+      var o = r.planOld;
+      var oS = Math.max(-PAST, o.start), oE = Math.min(HORIZON, o.end);
+      if (oE > oS) {
+        var ghost = document.createElement('div');
+        ghost.className = 'tl-plan-ghost';
+        ghost.dataset.row = String(r.row);
+        ghost.style.left  = pct(oS);
+        ghost.style.width = pctW(oE - oS);
+        track.appendChild(ghost);
+      }
+      var later = r.start > o.start;
+      var aFrom = later ? o.end : r.end, aTo = later ? r.start : o.start;
+      if (aTo - aFrom > 0.5) {
+        var arrow = document.createElement('div');
+        arrow.className = 'tl-actual-line tl-plan-arrow ' + (later ? 'is-later' : 'is-earlier');
+        arrow.dataset.row = String(r.row);
+        arrow.style.left  = pct(aFrom);
+        arrow.style.width = pctW(aTo - aFrom);
+        track.appendChild(arrow);
+      }
+      var ptag = document.createElement('div');
+      ptag.className = 'tl-postpone-tag tl-plan-tag' + (r.planChange.late ? ' is-late' : '');
+      ptag.dataset.row = String(r.row);
+      ptag.style.left  = pct(Math.max(visEnd, oE));
+      ptag.innerHTML = '<span>' + esc(planBarTag(r.planChange)) + '</span>';
+      ptag.setAttribute('aria-hidden', 'true');
+      track.appendChild(ptag);
+    }
+
     // Utsatt: merket «+N d» ved enden, og strek fra fristen bort til bjelken
-    if (r.postponed && visEnd > visStart) {
+    if (r.postponed && visEnd > visStart && !r.planChange) {
       var tag = document.createElement('div');
       tag.className = 'tl-postpone-tag' + (r.isOverdue ? ' is-overdue' : '');
       tag.dataset.row = String(r.row);
@@ -20281,7 +21456,10 @@ function buildTimelineWidget(hostEl, opts) {
     horizonWrap.appendChild(btn);
   });
   header.appendChild(horizonWrap);
+  // «⇄ Planlegg»: bare på Hjem (se planBuildControls)
+  if (opts.planner) planBuildControls(wrap, header);
   wrap.appendChild(header);
+  if (opts.planner) planBuildStrip(wrap);
 
   // Scroll wrap + timeline div
   var scrollWrap = document.createElement('div');
@@ -20364,6 +21542,12 @@ function buildTimelineWidget(hostEl, opts) {
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    // Mens forslaget vises, gjelder det tidslinjen slik den står: horisont og
+    // sakstyper kan ikke endres før det er brukt eller avbrutt
+    var locked = !!opts.planner && !!_planPreview;
+    typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) { c.disabled = locked; });
+    horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) { b.disabled = locked; });
+    if (opts.planner) planSyncControls(wrap);
   }
 
   header.addEventListener('click', function(e) {
@@ -20433,12 +21617,15 @@ function renderTimeline(opts) {
     var cfg = Object.assign({}, _tlConfig[id] || _tlConfig['home-timeline'] || {}, opts);
     var wrap = document.getElementById(id);
     if (!wrap) return;
+    var preview = id === PLAN_TL ? _planPreview : null;
     var track = buildTimelineDiv({
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
       draftRows:   cfg.draftRows  || null,
-      draggable:   id !== 'modal-timeline',
+      planPreview: preview,
+      // Mens forslaget vises, dras ingenting
+      draggable:   id !== 'modal-timeline' && !preview,
       // Forhåndsvisningen i sak-dialogen er bare til å se på: klikk der ville
       // lukket dialogen og kastet det som er skrevet inn.
       interactive: id !== 'modal-timeline',
@@ -20450,6 +21637,7 @@ function renderTimeline(opts) {
     else          wrap.appendChild(track);
     var scrollEl = wrap.closest('.tl-scroll-wrap');
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
+    if (id === PLAN_TL) planRenderStrip();
   });
   // Sporet er tegnet på nytt; behold markeringen fra sakslisten
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
@@ -20470,6 +21658,220 @@ function showBufferLegend(list) {
   });
 }
 
+
+// ── Automatisk planlegging: forslaget i tidslinjen på Hjem ──────────────────
+// «⇄ Planlegg» lager et forslag (planSchedule) med valgene fra sist; ▾ åpner
+// valgene. Forslaget tegnes i den samme tidslinjen, og ingenting lagres før
+// «Bruk». Avbryt, Esc, å forlate Hjem eller enhver annen endring av dataene
+// avslutter det uten å endre noe.
+var PLAN_TL = 'home-timeline';
+var _planPreview = null;   // { result, kept: {nøkkel: true}, list: bool }
+
+function planRun(kept) {
+  var cfg = _tlConfig[PLAN_TL];
+  return planSchedule({ cases: cases, today: todayStr(), horizonDays: cfg.horizon,
+    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday });
+}
+function planRefresh() {
+  _syncAllWidgets([PLAN_TL]);
+  renderTimeline({ target: PLAN_TL });
+}
+function planStart() {
+  planMenuClose();
+  _planPreview = { kept: {}, list: false, result: planRun({}) };
+  planRefresh();
+}
+function planEnd() {
+  if (!_planPreview) return;
+  _planPreview = null;
+  planRefresh();
+}
+function planRecalc() {
+  if (!_planPreview) return;
+  _planPreview.result = planRun(_planPreview.kept);
+  planRefresh();
+}
+function planToggleKeep(key) {
+  if (!_planPreview || !key) return;
+  if (_planPreview.kept[key]) delete _planPreview.kept[key];
+  else _planPreview.kept[key] = true;
+  planRecalc();
+}
+function planApply() {
+  var p = _planPreview;
+  if (!p) return;
+  var patches = planApplyPatches(p.result.changes, cases);
+  _planPreview = null;
+  if (patches.length) dispatch('CASES_PLAN_APPLY', { patches: patches });
+  planRefresh();
+}
+
+// Knappen og valgmenyen i tidslinjens topplinje
+function planBuildControls(wrap, header) {
+  var box = document.createElement('div');
+  box.className = 'tl-plan-ctl';
+  box.innerHTML =
+    '<div class="tl-plan-split">' +
+      '<button type="button" class="tl-plan-btn" data-feature="plan-start" title="Foreslå en plan for sakene i tidslinjen">⇄ Planlegg</button>' +
+      '<button type="button" class="tl-plan-caret" data-feature="plan-menu" aria-haspopup="true" aria-expanded="false" aria-label="Valg for Planlegg">▾</button>' +
+    '</div>' +
+    '<div class="tl-plan-menu" role="group" aria-label="Valg for Planlegg" hidden>' +
+      '<div class="tl-plan-menu-lbl">Plasser sakene</div>' +
+      '<label><input type="radio" name="tl-plan-mode" value="late" data-feature="plan-mode-late"> Så sent som mulig</label>' +
+      '<label><input type="radio" name="tl-plan-mode" value="early" data-feature="plan-mode-early"> Så tidlig som mulig</label>' +
+      '<div class="tl-plan-menu-lbl">Kan flyttes</div>' +
+      '<label><input type="checkbox" data-plan-movable="ny" data-feature="plan-movable-ny"> Ny <span class="tl-plan-rule" data-plan-rule="ny"></span></label>' +
+      '<label><input type="checkbox" data-plan-movable="viderebehandling" data-feature="plan-movable-vb"> Viderebehandling <span class="tl-plan-rule" data-plan-rule="viderebehandling"></span></label>' +
+      '<label><input type="checkbox" data-plan-movable="op_avgjorelse" data-feature="plan-movable-op"> OP Avgjørelse <span class="tl-plan-rule">fast</span></label>' +
+      '<p class="tl-plan-menu-foot">Gjelder sakene i tidslinjen. Oppdrag flyttes aldri, men tar plass. ' +
+        '<button type="button" class="tl-plan-link" data-feature="plan-settings">Fast/myk ›</button></p>' +
+    '</div>';
+  header.appendChild(box);
+  var menu = box.querySelector('.tl-plan-menu');
+  var caret = box.querySelector('.tl-plan-caret');
+  box.querySelector('.tl-plan-btn').addEventListener('click', function() {
+    if (_planPreview) planEnd(); else planStart();
+  });
+  caret.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (menu.hidden) planMenuOpen(); else planMenuClose();
+  });
+  menu.addEventListener('change', function(e) {
+    var t = e.target;
+    var next = Object.assign({}, planRules, { movable: Object.assign({}, planRules.movable) });
+    if (t.name === 'tl-plan-mode') next.mode = t.value;
+    else if (t.dataset.planMovable) next.movable[t.dataset.planMovable] = t.checked;
+    else return;
+    dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: next, quiet: true });
+    planRecalc();
+  });
+  menu.querySelector('[data-feature="plan-settings"]').addEventListener('click', function() {
+    planMenuClose();
+    navigateTo('innstillinger');
+  });
+}
+function planMenuOpen() {
+  var host = document.getElementById('home-tl-host');
+  var menu = host && host.querySelector('.tl-plan-menu');
+  if (!menu) return;
+  planSyncControls(host);
+  menu.hidden = false;
+  host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'true');
+  var first = menu.querySelector('input:checked') || menu.querySelector('input');
+  if (first) first.focus();
+}
+function planMenuClose() {
+  var host = document.getElementById('home-tl-host');
+  var menu = host && host.querySelector('.tl-plan-menu');
+  if (!menu || menu.hidden) return false;
+  menu.hidden = true;
+  host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'false');
+  return true;
+}
+// planRuleLabel: «fast» eller «myk · 14 d» i menyen. Ren funksjon — se test/autoplan.test.js.
+function planRuleLabel(rules, key) {
+  return rules.soft[key] ? 'myk · ' + rules.maxPostpone + ' d' : 'fast';
+}
+function planSyncControls(scope) {
+  if (!scope) return;
+  var btn = scope.querySelector('.tl-plan-btn');
+  if (btn) {
+    btn.classList.toggle('is-on', !!_planPreview);
+    btn.setAttribute('aria-pressed', _planPreview ? 'true' : 'false');
+  }
+  scope.querySelectorAll('input[name="tl-plan-mode"]').forEach(function(r) { r.checked = r.value === planRules.mode; });
+  scope.querySelectorAll('[data-plan-movable]').forEach(function(c) { c.checked = !!planRules.movable[c.dataset.planMovable]; });
+  scope.querySelectorAll('[data-plan-rule]').forEach(function(s) {
+    var key = s.dataset.planRule;
+    s.textContent = planRuleLabel(planRules, key);
+    s.classList.toggle('is-soft', !!planRules.soft[key]);
+  });
+}
+
+// Stripa over tidslinjen og lista under den
+function planBuildStrip(wrap) {
+  var strip = document.createElement('div');
+  strip.className = 'tl-plan-strip';
+  strip.setAttribute('role', 'status');
+  strip.hidden = true;
+  var list = document.createElement('div');
+  list.className = 'tl-plan-list';
+  list.hidden = true;
+  wrap.appendChild(strip);
+  wrap.appendChild(list);
+  wrap.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-plan-act], [data-plan-keep]');
+    if (!b || !wrap.contains(b)) return;
+    if (b.dataset.planKeep) { planToggleKeep(b.dataset.planKeep); return; }
+    var act = b.dataset.planAct;
+    if (act === 'apply') planApply();
+    else if (act === 'cancel') planEnd();
+    else if (act === 'list' && _planPreview) { _planPreview.list = !_planPreview.list; planRenderStrip(); }
+  });
+}
+
+function planCaseLabel(c) {
+  if (!c) return '';
+  if (isOpCase(c)) return 'OP Avgjørelse';
+  return c.status === 'viderebehandling' ? 'Viderebehandling' : 'Ny';
+}
+
+function planRenderStrip() {
+  var host = document.getElementById('home-tl-host');
+  var strip = host && host.querySelector('.tl-plan-strip');
+  var list = host && host.querySelector('.tl-plan-list');
+  if (!strip || !list) return;
+  var p = _planPreview;
+  if (!p) { strip.hidden = true; list.hidden = true; strip.innerHTML = ''; list.innerHTML = ''; return; }
+  var s = planStripText(p.result);
+  var n = p.result.changes.length;
+  var keptKeys = Object.keys(p.kept);
+  strip.hidden = false;
+  strip.classList.toggle('is-warn', s.warn);
+  strip.innerHTML =
+    '<span class="tl-plan-msg">' + (n ? '<b>Forslag:</b> ' : '') + esc(s.text) + '</span>' +
+    (n || keptKeys.length ? '<button type="button" class="tl-plan-link" data-plan-act="list" data-feature="plan-list" aria-expanded="' + (p.list ? 'true' : 'false') + '">' + (p.list ? 'Skjul endringer' : 'Vis endringer') + '</button>' : '') +
+    (n ? '<button type="button" class="s-btn" data-plan-act="cancel" data-feature="plan-cancel">Avbryt</button>' +
+         '<button type="button" class="s-btn tl-plan-apply" data-plan-act="apply" data-feature="plan-apply">' + (s.warn ? 'Bruk likevel' : 'Bruk') + '</button>'
+       : '<button type="button" class="s-btn" data-plan-act="cancel" data-feature="plan-close">Lukk</button>');
+  list.hidden = !p.list;
+  if (!p.list) { list.innerHTML = ''; return; }
+  var rows = p.result.changes.map(function(ch) {
+    var c = cases.find(function(x) { return x.id === ch.id; });
+    return '<tr><td class="tl-plan-cn">' + esc(ch.caseNumber) + '</td><td>' + esc(planCaseLabel(ch.provisional ? opProvisionalCase(c) : c)) + '</td>' +
+      '<td>' + esc(formatDate(ch.dueDate)) + '</td><td>' + esc(formatDate(ch.from)) + ' → <b>' + esc(formatDate(ch.to)) + '</b></td>' +
+      '<td class="' + (ch.late ? 'tl-plan-late' : 'tl-plan-early') + '">' + esc(planBarTag(ch)) + (ch.backlog ? ' · etterslep' : '') + '</td>' +
+      '<td><button type="button" class="tl-plan-link" data-plan-keep="' + esc(ch.key) + '" data-feature="plan-keep">La ligge</button></td></tr>';
+  });
+  keptKeys.forEach(function(key) {
+    var id = key.replace(/:p$/, '');
+    var c = cases.find(function(x) { return x.id === id; });
+    if (!c) return;
+    var shown = /:p$/.test(key) ? opProvisionalCase(c) : c;
+    rows.push('<tr><td class="tl-plan-cn">' + esc(c.caseNumber) + '</td><td>' + esc(planCaseLabel(shown)) + '</td>' +
+      '<td>' + esc(formatDate(shown ? shown.dueDate : c.dueDate)) + '</td><td>' + esc(formatDate(shown ? effDueFor(shown) : '')) + '</td>' +
+      '<td class="tl-plan-muted">holdes der den er</td>' +
+      '<td><button type="button" class="tl-plan-link" data-plan-keep="' + esc(key) + '" data-feature="plan-unkeep">Flytt likevel</button></td></tr>');
+  });
+  list.innerHTML = '<table class="tl-plan-table"><thead><tr><th>Sak</th><th>Type</th><th>Frist</th><th>Ferdig</th><th>Endring</th><th></th></tr></thead><tbody>' +
+    rows.join('') + '</tbody></table>';
+}
+
+// Utenfor menyen lukker den; Esc lukker menyen, ellers forslaget
+document.addEventListener('click', function(e) {
+  var host = document.getElementById('home-tl-host');
+  if (!host) return;
+  var box = host.querySelector('.tl-plan-ctl');
+  if (box && !box.contains(e.target)) planMenuClose();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Escape') return;
+  if (planMenuClose()) { var c = document.querySelector('#home-tl-host .tl-plan-caret'); if (c) c.focus(); e.preventDefault(); return; }
+  // En åpen popup over en bjelke lukkes først; neste Esc avslutter forslaget
+  var pop = document.querySelector('.tl-popup');
+  if (_planPreview && pop && pop.style.display === 'block') { pop.dispatchEvent(new Event('tl-popup-hide')); e.preventDefault(); return; }
+  if (_planPreview && !document.querySelector('.modal-backdrop.open')) { planEnd(); e.preventDefault(); }
+});
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
@@ -20703,9 +22105,9 @@ function chartIsEmpty(nyRaw, hasForecast) {
 
 function renderChart(MONTHS_YEAR, byMonth) {
   var now      = new Date();
-  var curYear  = now.getFullYear();
-  var curMonth = now.getMonth();
-  var cutoff   = curYear === statYear ? curMonth : 11;
+  var cuts     = chartCutoffs(statYear, now);
+  var cutoff   = cuts.cutoff;
+  var future   = cuts.future;
 
   var rootStyle  = getComputedStyle(document.documentElement);
   var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim()  || '#63b3ed';
@@ -20720,7 +22122,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
   }
 
   // Lineær ekstrapolasjon
-  var projCutoff = curYear === statYear ? curMonth - 1 : 11;
+  var projCutoff = cuts.projCutoff;
   var daysInYear = (statYear % 4 === 0) ? 366 : 365;
   var totalSoFar = 0;
   for (var ci = 0; ci <= projCutoff; ci++) { if (ci >= 0) totalSoFar += nyRaw[ci]; }
@@ -20770,7 +22172,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
   var tickC = 'rgba(0,0,0,0.45)';
   var labels = MONTHS.map(function(m) { return m.label; });
 
-  var datasets = [
+  var datasets = future ? [] : [
     {
       label: 'Produksjon',
       data: nyVals,
@@ -20869,7 +22271,8 @@ function renderChart(MONTHS_YEAR, byMonth) {
 
   // Legend
   var leg = document.getElementById('chart-legend');
-  var legItems = [{ color: chartBlue, label: 'Produksjon' }];
+  // Et år fram i tid har ingen produksjon, bare prognosen.
+  var legItems = future ? [] : [{ color: chartBlue, label: 'Produksjon' }];
   if (hasForecast) legItems.push({ color: chartBlue, label: 'Prognose (tidslinjen)', dash: true, dim: true });
   if (goalLineData) legItems.push({ color: chartGold, label: 'Mål (' + productionGoal + ')', dash: true });
   leg.innerHTML = legItems.map(function(item) {
@@ -20881,7 +22284,9 @@ function renderChart(MONTHS_YEAR, byMonth) {
 
   // Anslag badge
   var anslagWrap = document.getElementById('chart-anslag');
-  if (anslagVerdi && productionGoal > 0) {
+  // Fram i tid er prognosen bare det som er planlagt så langt; mot et helt
+  // årsmål ville den nesten alltid sagt «Under mål», så den får ingen dom.
+  if (anslagVerdi && productionGoal > 0 && !future) {
     var r = anslagVerdi / productionGoal;
     var badgeText, badgeBg, badgeFg;
     if (r >= 1)        { badgeText = '● På sporet';  badgeBg = '#dcfce7'; badgeFg = '#15803d'; }
@@ -20908,15 +22313,43 @@ function forecastByMonth(list, year, now, dueFn) {
   var out = {};
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   (list || []).forEach(function(c) {
-    if (!isApplication(c) || c.status !== 'ny' || isUnassigned(c)) return;
-    var due = dueFn(c);
-    if (!due) return;
-    var d = new Date(due + 'T00:00:00');
-    if (d < today) d = today;
-    if (d.getFullYear() !== year) return;
+    var d = forecastDate(c, today, dueFn);
+    if (!d || d.getFullYear() !== year) return;
     out[d.getMonth()] = (out[d.getMonth()] || 0) + 1;
   });
   return out;
+}
+
+// Datoen en sak teller på i prognosen, eller null hvis den ikke blir en
+// nybehandling (se forecastByMonth). Forfalt legges på `today`.
+function forecastDate(c, today, dueFn) {
+  if (!isApplication(c) || c.status !== 'ny' || isUnassigned(c)) return null;
+  var due = dueFn(c);
+  if (!due) return null;
+  var d = new Date(due + 'T00:00:00');
+  return d < today ? today : d;
+}
+
+// Siste år Statistikk kan vise: inneværende år, eller det seneste året med en
+// nybehandling i prognosen. Ren funksjon — se test/logicFixes.test.js.
+function lastStatYear(list, now, dueFn) {
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var last = now.getFullYear();
+  (list || []).forEach(function(c) {
+    var d = forecastDate(c, today, dueFn);
+    if (d && d.getFullYear() > last) last = d.getFullYear();
+  });
+  return last;
+}
+
+// Hvor langt grafen viser faktiske tall (cutoff) og grunnlaget for lineær
+// trend (projCutoff), som månedsindeks 0–11. Et år fram i tid har ingen av
+// delene (−1) og viser bare prognosen.
+function chartCutoffs(year, now) {
+  var curYear = now.getFullYear(), curMonth = now.getMonth();
+  if (year > curYear) return { cutoff: -1, projCutoff: -1, future: true };
+  if (year === curYear) return { cutoff: curMonth, projCutoff: curMonth - 1, future: false };
+  return { cutoff: 11, projCutoff: 11, future: false };
 }
 
 function renderEventLog() {
@@ -20951,7 +22384,7 @@ function renderStats() {
   var yearEl = document.getElementById('year-heading');
   if (yearEl) yearEl.textContent = String(statYear);
   var btnNext = document.getElementById('btn-year-next');
-  if (btnNext) btnNext.disabled = statYear >= new Date().getFullYear();
+  if (btnNext) btnNext.disabled = statYear >= lastStatYear(cases, new Date(), effDueFor);
 
   var byMonth = buildByMonth();
   var decisions = decisionsByMonth(cases, statYear);
@@ -22029,13 +23462,13 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
     // Venstreklikk på en dokumentlenke: la nettleseren navigere (target=_blank),
     // og lukk nedtrekket. Midtklikk gir auxclick (ikke click) og håndteres nativt
     // av nettleseren som bakgrunnsfane uten å lukke nedtrekket.
-    // En .md-fil vises formatert i en ny fane (bare via den lokale serveren);
+    // En .md- eller .docx-fil vises formatert i en ny fane (bare via den lokale serveren);
     // fanen åpnes i selve klikket, så den ikke stoppes som en popup.
     var openLink = e.target.closest('.sak-docs-open');
     if (openLink) {
       dd.style.display = 'none';
       var mdCtx = activeSakFile(parseInt(openLink.getAttribute('data-idx'), 10));
-      if (mdCtx && _fileIsMd(mdCtx.file.name) && _docServedLocally(window.location)) {
+      if (mdCtx && _fileIsFormatted(mdCtx.file.name) && _docServedLocally(window.location)) {
         var tab = window.open('', '_blank');
         if (tab) {
           e.preventDefault();
@@ -22443,6 +23876,8 @@ function _modalSwitchTab(tab) {
   } else {
     renderModalSingleDraft();
   }
+  // Bunnlinjen er ulik i de to fanene, så minstehøyden regnes på nytt
+  applyModalSize(document.querySelector('#modal-backdrop .modal'));
 }
 
 // Teksten og tilstanden til lagreknappen. «Flere saker» slår den av til minst
@@ -23109,6 +24544,7 @@ function applyTimelineLink(id, force) {
         (postponed && !el.classList.contains('tl-overdue-band') ? '<span class="tl-popup-hint">Utsatt ' + postponed + (postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.</span>' : '') +
         (el.dataset.provisional ? '<span class="tl-popup-hint">Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.</span>'
           : el.dataset.est ? '<span class="tl-popup-hint">Anslag, regnet fra inndatoen.</span>' : '') +
+        (el.dataset.planHint ? '<span class="tl-popup-hint">' + esc(el.dataset.planHint) + '</span>' : '') +
         (el.classList.contains('draggable') ? '<span class="tl-popup-hint">Dra for å endre bufferen' + (canPostpone(caseObj) ? ', også forbi fristen' : '') + ' · <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd></span>' : '');
     }
     popup.style.display = 'block';
@@ -23190,6 +24626,8 @@ function applyTimelineLink(id, force) {
   function handleClick(e) {
     var el = e.target.closest('.tl-bar');
     if (!el || !el.dataset.id || inModal(el)) return;
+    // Forslag fra «Planlegg»: klikk holder saken i ro, eller flytter den likevel
+    if (el.dataset.planKey && _planPreview) { handleLeave(); planToggleKeep(el.dataset.planKey); return; }
     if (el.classList.contains('draggable')) return; // håndteres av drag-IIFE
     openBar(el);
   }
@@ -23242,11 +24680,263 @@ function applyTimelineLink(id, force) {
     if (!el || !el.dataset.id || !inTimeline(el) || inModal(el)) return;
     e.preventDefault();
     handleLeave();
+    if (el.dataset.planKey && _planPreview) {
+      var key = el.dataset.planKey;
+      planToggleKeep(key);
+      var again = document.querySelector('#home-timeline .tl-bar[data-plan-key="' + CSS.escape(key) + '"]');
+      if (again) again.focus();
+      return;
+    }
     openBar(el);
   });
 
 })();
 
+// ── Store dialoger som kan endre størrelse ─────────
+// «Legg til sak» og «Rediger sjekkliste-mal» (.modal-lg med data-modal-size)
+// har håndtak på venstre, høyre og nedre kant og i de nedre hjørnene. Vinduet
+// står alltid i midten: en kant som dras dx, endrer bredden med 2·dx, så kanten
+// følger pekeren. Størrelsen huskes per dialog i pt_modal_size (bare dialoger og
+// retninger du har endret: en dialog du bare har gjort bredere, beholder sin
+// naturlige høyde), og følger ikke med i eksport/import — den hører til skjermen.
+// Høyden går aldri under det topp, faner og bunnlinje trenger (contentMinH), så
+// knappene alltid står inne i dialogen.
+
+var MODAL_SIZE_KEYS = ['add', 'cle'];
+var MODAL_SIZE_MIN = { w: 420, h: 320 };
+// Smalere vindu enn dette: ingen håndtak, standard størrelse
+var MODAL_SIZE_NARROW = 600;
+
+function _mrValidAxis(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
+
+// Lagrede størrelser renses: bare kjente dialoger, og per retning (w, h) bare
+// endelige positive tall, løftet til minstestørrelsen. En dialog uten gyldig
+// retning får standardstørrelse.
+function normalizeModalSizes(raw) {
+  var out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  MODAL_SIZE_KEYS.forEach(function(k) {
+    var s = raw[k];
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return;
+    var e = {};
+    if (_mrValidAxis(s.w)) e.w = Math.max(MODAL_SIZE_MIN.w, Math.round(s.w));
+    if (_mrValidAxis(s.h)) e.h = Math.max(MODAL_SIZE_MIN.h, Math.round(s.h));
+    if ('w' in e || 'h' in e) out[k] = e;
+  });
+  return out;
+}
+
+// Grenser for et vindu av størrelsen vp: 96vw × 92vh. Minstehøyden er den
+// største av 320 og contentMinH (det dialogens faste deler trenger). Er vinduet
+// så lite at maksimum er under minimum, vinner maksimum.
+function modalSizeLimits(vp, contentMinH) {
+  var maxW = Math.floor(vp.w * 0.96), maxH = Math.floor(vp.h * 0.92);
+  var minH = Math.max(MODAL_SIZE_MIN.h, Math.ceil(contentMinH || 0));
+  return { minW: Math.min(MODAL_SIZE_MIN.w, maxW), minH: Math.min(minH, maxH), maxW: maxW, maxH: maxH };
+}
+
+// Holder hver retning som finnes i size innenfor grensene.
+function clampModalSize(size, vp, contentMinH) {
+  var l = modalSizeLimits(vp, contentMinH), out = {};
+  if ('w' in size) out.w = Math.round(Math.min(Math.max(size.w, l.minW), l.maxW));
+  if ('h' in size) out.h = Math.round(Math.min(Math.max(size.h, l.minH), l.maxH));
+  return out;
+}
+
+// Ny lagret størrelse etter at kanten `edge` har gitt dialogen størrelsen
+// size: bare retningene kanten endrer, tas fra size; resten beholdes.
+function mergeModalSize(saved, size, edge) {
+  var out = {};
+  if (saved && 'w' in saved) out.w = saved.w;
+  if (saved && 'h' in saved) out.h = saved.h;
+  if (edge !== 's') out.w = size.w;
+  if (edge === 's' || edge === 'se' || edge === 'sw') out.h = size.h;
+  return out;
+}
+
+// Symmetrisk endring fra startstørrelsen når kanten `edge` er dratt (dx, dy).
+function dragModalSize(start, edge, dx, dy) {
+  var w = start.w, h = start.h;
+  if (edge === 'e' || edge === 'se') w = start.w + 2 * dx;
+  if (edge === 'w' || edge === 'sw') w = start.w - 2 * dx;
+  if (edge === 's' || edge === 'se' || edge === 'sw') h = start.h + 2 * dy;
+  return { w: w, h: h };
+}
+
+// Piltast på et håndtak flytter kanten 10 px (Shift: 50 px). Null betyr at
+// tasten ikke endrer størrelsen med dette håndtaket.
+function keyModalSize(start, edge, key, shift) {
+  var step = shift ? 50 : 10;
+  var dx = key === 'ArrowRight' ? step : key === 'ArrowLeft' ? -step : 0;
+  var dy = key === 'ArrowDown' ? step : key === 'ArrowUp' ? -step : 0;
+  var horiz = edge !== 's', vert = edge === 's' || edge === 'se' || edge === 'sw';
+  if (!(dx && horiz) && !(dy && vert)) return null;
+  return dragModalSize(start, edge, horiz ? dx : 0, vert ? dy : 0);
+}
+
+function loadModalSizes() {
+  try { return normalizeModalSizes(JSON.parse(localStorage.getItem(MODAL_SIZE_KEY))); }
+  catch(e) { return {}; }
+}
+function saveModalSizes(sizes) {
+  if (Object.keys(sizes).length) lsSetSafe(MODAL_SIZE_KEY, JSON.stringify(sizes));
+  else { try { localStorage.removeItem(MODAL_SIZE_KEY); } catch(e) {} }
+}
+
+// Tidslinjen i en dialog følger bredden (samme justering som ved vindusendring).
+function refitTimelineScroll(id) {
+  var tlDiv = document.getElementById(id);
+  if (!tlDiv) return;
+  var track = tlDiv.querySelector('.tl-track');
+  var scrollEl = tlDiv.closest('.tl-scroll-wrap');
+  if (!track || !scrollEl || !scrollEl.clientWidth) return;
+  var cfg = _tlConfig[id] || _tlConfig['home-timeline'];
+  _applyTimelineScroll(scrollEl, track, cfg.horizon || 90);
+}
+
+function _mrViewport() { return { w: window.innerWidth, h: window.innerHeight }; }
+
+// Det dialogens faste deler (topp, tidslinje, faner, bunnlinje) trenger, pluss
+// litt plass til innholdet som ruller.
+var MR_BODY_MIN_H = 100;
+function _mrContentMinH(modal) {
+  var h = MR_BODY_MIN_H + 2; // + rammen
+  Array.prototype.forEach.call(modal.children, function(c) {
+    if (c.classList.contains('modal-body-scroll') || c.classList.contains('mr-handle')) return;
+    h += c.offsetHeight;
+  });
+  return h;
+}
+
+function _mrSetSize(modal, size) {
+  size = size || {};
+  modal.classList.toggle('mr-sized-w', 'w' in size);
+  modal.classList.toggle('mr-sized-h', 'h' in size);
+  modal.style.width = 'w' in size ? size.w + 'px' : '';
+  modal.style.height = 'h' in size ? size.h + 'px' : '';
+  _mrUpdateAria(modal);
+}
+
+// Håndtakene er separatorer med verdi: bredden for sidekantene og hjørnene,
+// høyden for nedre kant.
+function _mrUpdateAria(modal) {
+  var l = modalSizeLimits(_mrViewport(), _mrContentMinH(modal));
+  var w = modal.offsetWidth, h = modal.offsetHeight;
+  modal.querySelectorAll('.mr-handle').forEach(function(el) {
+    var vert = el.dataset.mrEdge === 's';
+    el.setAttribute('aria-valuenow', String(vert ? h : w));
+    el.setAttribute('aria-valuemin', String(vert ? l.minH : l.minW));
+    el.setAttribute('aria-valuemax', String(vert ? l.maxH : l.maxW));
+    el.setAttribute('aria-valuetext', w + ' × ' + h + ' px');
+  });
+}
+
+// Setter dialogens lagrede størrelse, tilpasset vinduet. Kalles når dialogen
+// åpnes og når vinduet endrer størrelse. Den lagrede verdien røres ikke.
+function applyModalSize(modal) {
+  var key = modal && modal.dataset.modalSize;
+  if (!key) return;
+  var saved = window.innerWidth < MODAL_SIZE_NARROW ? null : loadModalSizes()[key];
+  _mrSetSize(modal, saved ? clampModalSize(saved, _mrViewport(), _mrContentMinH(modal)) : null);
+  if (key === 'add') refitTimelineScroll('modal-timeline');
+}
+
+function _mrCommit(modal, size, edge) {
+  var key = modal.dataset.modalSize;
+  var sizes = loadModalSizes();
+  sizes[key] = mergeModalSize(sizes[key], size, edge);
+  saveModalSizes(sizes);
+  if (key === 'add') refitTimelineScroll('modal-timeline');
+}
+
+var MR_EDGE_LABELS = { w: 'venstre kant', e: 'høyre kant', s: 'nedre kant', sw: 'nedre venstre hjørne', se: 'nedre høyre hjørne' };
+
+(function() {
+  var modals = document.querySelectorAll('.modal[data-modal-size]');
+  modals.forEach(function(modal) {
+    ['w', 'e', 's', 'sw', 'se'].forEach(function(edge) {
+      var h = document.createElement('div');
+      h.className = 'mr-handle mr-' + edge;
+      h.dataset.mrEdge = edge;
+      h.tabIndex = 0;
+      h.setAttribute('role', 'separator');
+      h.setAttribute('aria-orientation', edge === 's' ? 'horizontal' : 'vertical');
+      h.setAttribute('aria-label', 'Endre størrelse på dialogen (' + MR_EDGE_LABELS[edge] + '). Piltaster endrer, dobbeltklikk tilbakestiller.');
+      modal.appendChild(h);
+    });
+  });
+
+  var drag = null;
+  var suppressClick = false;
+
+  document.addEventListener('pointerdown', function(e) {
+    var h = e.target.closest && e.target.closest('.mr-handle');
+    if (!h || e.button !== 0) return;
+    var modal = h.closest('.modal');
+    // offsetWidth/-Height: uten åpningsanimasjonens skalering
+    drag = { modal: modal, handle: h, edge: h.dataset.mrEdge, x: e.clientX, y: e.clientY,
+      start: { w: modal.offsetWidth, h: modal.offsetHeight }, minH: _mrContentMinH(modal),
+      saved: loadModalSizes()[modal.dataset.modalSize], size: null };
+    h.setPointerCapture(e.pointerId);
+    document.body.classList.add('mr-dragging', 'mr-dragging-' + drag.edge);
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', function(e) {
+    if (!drag) return;
+    var next = dragModalSize(drag.start, drag.edge, e.clientX - drag.x, e.clientY - drag.y);
+    var clamped = clampModalSize(next, _mrViewport(), drag.minH);
+    // Bare retningene kanten endrer, settes; resten følger fortsatt innholdet
+    drag.size = clamped;
+    _mrSetSize(drag.modal, clampModalSize(mergeModalSize(drag.saved, clamped, drag.edge), _mrViewport(), drag.minH));
+  });
+  function endDrag() {
+    if (!drag) return;
+    document.body.classList.remove('mr-dragging', 'mr-dragging-' + drag.edge);
+    if (drag.size) {
+      _mrCommit(drag.modal, drag.size, drag.edge);
+      // Et klikk som avslutter draget utenfor dialogen skal ikke lukke den
+      suppressClick = true;
+      setTimeout(function() { suppressClick = false; }, 0);
+    }
+    drag = null;
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  window.addEventListener('click', function(e) {
+    if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  document.addEventListener('dblclick', function(e) {
+    var h = e.target.closest && e.target.closest('.mr-handle');
+    if (!h) return;
+    var modal = h.closest('.modal');
+    var sizes = loadModalSizes();
+    delete sizes[modal.dataset.modalSize];
+    saveModalSizes(sizes);
+    applyModalSize(modal);
+  });
+
+  document.addEventListener('keydown', function(e) {
+    var h = e.target.closest && e.target.closest('.mr-handle');
+    if (!h || e.altKey || e.ctrlKey || e.metaKey) return;
+    var modal = h.closest('.modal');
+    var next = keyModalSize({ w: modal.offsetWidth, h: modal.offsetHeight }, h.dataset.mrEdge, e.key, e.shiftKey);
+    if (!next) return;
+    e.preventDefault();
+    var minH = _mrContentMinH(modal), edge = h.dataset.mrEdge;
+    var size = clampModalSize(next, _mrViewport(), minH);
+    _mrCommit(modal, size, edge);
+    applyModalSize(modal);
+  });
+
+  var timer;
+  window.addEventListener('resize', function() {
+    clearTimeout(timer);
+    timer = setTimeout(function() {
+      modals.forEach(function(m) { if (m.closest('.modal-backdrop.open')) applyModalSize(m); });
+    }, 150);
+  });
+})();
 // ── EPO OPS-innstilling ────────────────────────────
 (function() {
   var keyInp = document.getElementById('input-ops-key');
@@ -23432,6 +25122,11 @@ function _renderWorkWindowInputs() {
     inp.value = String(typeBuffers[k]);
     inp.placeholder = String(TYPE_BUFFER_DEFAULTS[k]);
   });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.value = planRules.soft[sel.dataset.softKey] ? 'soft' : 'firm';
+  });
+  var mp = document.getElementById('input-plan-max-postpone');
+  if (mp) { mp.value = String(planRules.maxPostpone); mp.placeholder = String(PLAN_RULES_DEFAULTS.maxPostpone); }
   if (fDuration) fDuration.placeholder = 'Standard: ' + workWindows.oppdrag;
 }
 (function() {
@@ -23453,6 +25148,22 @@ function _renderWorkWindowInputs() {
       dispatch('SETTINGS_TYPE_BUFFER_CHANGE', { key: this.dataset.tbKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
     });
+  });
+  document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var soft = Object.assign({}, planRules.soft);
+      soft[this.dataset.softKey] = this.value === 'soft';
+      dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
+      _renderWorkWindowInputs();
+    });
+  });
+  var mpInp = document.getElementById('input-plan-max-postpone');
+  if (mpInp) mpInp.addEventListener('change', function() {
+    var raw = this.value.trim();
+    var v = parseInt(raw, 10);
+    if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
+    dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
+    _renderWorkWindowInputs();
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {
@@ -23952,7 +25663,7 @@ function renderDocPanes() {
     });
     sel.innerHTML = opts;
     pin.textContent = manual ? 'valgt for hånd' : (rule ? 'regel: ' + rule : '');
-    var isMd = idx >= 0 && _fileIsMd(files[idx].name);
+    var isMd = idx >= 0 && _fileIsFormatted(files[idx].name);
     var url = idx >= 0 ? docPaneUrl(root, cas.caseNumber, files[idx].name, window.location, docLayout.hideToolbar && !isMd) : '';
     _dpSetFrame(frame, url || '', isMd ? _fileResolvedName(files[idx].name) : null);
     if (url) {
@@ -23975,18 +25686,28 @@ function renderDocPanes() {
 // lasting gjør ikke det. Den laster også filen helt på nytt når bare #-delen er
 // annerledes (verktøylinjen skjules eller vises), som leseren ellers ikke leser.
 //
-// En .md-fil (mdTitle satt) hentes og vises formatert som srcdoc i en iframe
-// med sandbox (uten skript); se 04b-markdown.js. Sandkassen settes før
+// En .md- eller .docx-fil (mdTitle satt, filnavnet) hentes og vises formatert
+// som srcdoc i en iframe med sandbox (uten skript); se 04b-markdown.js og
+// 04c-docx.js. Sandkassen settes før
 // iframen settes inn, og fjernes igjen når panelet bytter til en PDF.
 function _dpSetFrame(frame, url, mdTitle) {
   if (!frame) return;
   var old = frame.dataset.url || '';
   if (old === url) { frame.hidden = !url; return; }
-  if (!url) { frame.dataset.url = ''; frame.removeAttribute('src'); frame.removeAttribute('srcdoc'); frame.hidden = true; return; }
   var fresh = frame.cloneNode(false);
   fresh.removeAttribute('src');
   fresh.removeAttribute('srcdoc');
   fresh.removeAttribute('sandbox');
+  // Et panel som tømmes (f.eks. fordi filen ble valgt i et annet panel) får
+  // også en ny, tom iframe: å fjerne src fra en iframe som står i siden laster
+  // about:blank og legger et steg i historikken, og da stoppet Tilbake i saken.
+  if (!url) {
+    fresh.dataset.url = '';
+    fresh.classList.remove('dp-frame-md');
+    fresh.hidden = true;
+    frame.parentNode.replaceChild(fresh, frame);
+    return;
+  }
   fresh.classList.toggle('dp-frame-md', mdTitle != null);
   fresh.dataset.url = url;
   fresh.hidden = false;
@@ -23997,7 +25718,7 @@ function _dpSetFrame(frame, url, mdTitle) {
   }
   fresh.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
   frame.parentNode.replaceChild(fresh, frame);
-  mdLoadDocument(url, mdTitle).then(function(doc) {
+  docRenderedLoad(url, mdTitle).then(function(doc) {
     if (fresh.isConnected && fresh.dataset.url === url) fresh.setAttribute('srcdoc', doc);
   });
 }
@@ -24397,6 +26118,7 @@ function init() {
     configKey:      'home-timeline',
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
+    planner:        true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',
@@ -24600,16 +26322,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(function(id) {
-        var tlDiv = document.getElementById(id);
-        if (!tlDiv) return;
-        var track = tlDiv.querySelector('.tl-track');
-        if (!track) return;
-        var scrollEl = tlDiv.closest('.tl-scroll-wrap');
-        if (!scrollEl || !scrollEl.clientWidth) return;
-        var cfg = _tlConfig[id] || _tlConfig['home-timeline'];
-        _applyTimelineScroll(scrollEl, track, cfg.horizon || 90);
-      });
+      ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

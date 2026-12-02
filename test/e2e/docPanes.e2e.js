@@ -122,14 +122,14 @@ e2e('AC4: slot rules fill the panes; requests are same-origin like the real serv
   await s.close();
 });
 
-e2e('AC4/5: three panes; the third is empty until picked, and only PDFs are offered', async () => {
+e2e('AC4/5: three panes; the third is empty until picked, and only pane documents are offered', async () => {
   const s = await openDocs();
   const p = s.page;
   await p.click('[data-dp-count="3"]');
   assert.equal(await p.locator('.dp-pane:visible').count(), 3);
   assert.match(await p.locator('#dp-empty-2').textContent(), /Velg en fil over/);
   const opts = await p.locator('[data-dp-pick="2"] option').allTextContents();
-  assert.ok(!opts.some((t) => /Notes/.test(t)), 'a .docx is not offered: ' + opts.join('|'));
+  assert.ok(opts.some((t) => /Notes\.docx/.test(t)), 'a .docx is offered (docx.e2e.js): ' + opts.join('|'));
   await p.selectOption('[data-dp-pick="2"]', { label: 'D1' });
   assert.match(await frameUrl(p, 2), /file=D1\.pdf/);
   assert.match(await p.locator('#dp-pin-2').textContent(), /for hånd/);
@@ -697,7 +697,7 @@ e2e('PDF toolbar: off by default; the toggle puts the viewer parameters on every
   const before = docRequests.length;
   await p.click('#dp-tools-toggle');
   await p.waitForTimeout(500);
-  for (const i of [0, 1]) assert.match(await frameUrl(p, i), /#toolbar=0&navpanes=0$/);
+  for (const i of [0, 1]) assert.match(await frameUrl(p, i), /#view=FitH&toolbar=0&navpanes=0$/);
   assert.ok(docRequests.length >= before + 2, 'both panes were requested again: ' + before + ' -> ' + docRequests.length);
   assert.match(await p.locator('#dp-tools-toggle').textContent(), /Vis PDF-verktøy/);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')).hideToolbar), true);
@@ -709,7 +709,7 @@ e2e('PDF toolbar: off by default; the toggle puts the viewer parameters on every
 
 e2e('PDF toolbar: a remembered choice is applied when the tab opens', async () => {
   const s = await openDocs({ layout: JSON.stringify({ hideToolbar: true }) });
-  assert.match(await frameUrl(s.page, 0), /#toolbar=0&navpanes=0$/);
+  assert.match(await frameUrl(s.page, 0), /#view=FitH&toolbar=0&navpanes=0$/);
   await s.close();
 });
 
@@ -808,6 +808,24 @@ e2e('Tilbake: changing files in the panes adds no history, so Tilbake leaves the
   await p.click('#dp-tools-toggle'); // same file, other #-part: reloads via about:blank
   await p.waitForTimeout(400);
   assert.equal(await p.evaluate(() => history.length), len0, 'loading files into the panes adds no history entries');
+  await p.click('#btn-sak-back');
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => activePage), 'hjem', 'Tilbake left the case');
+  await s.close();
+});
+
+// Picking a file another pane shows by rule empties that pane. Emptying it by
+// removing src loaded about:blank and added a history step, so Tilbake stayed
+// in the case (seen after switching a pane from .md/.docx to the same PDF).
+e2e('Tilbake: picking a file shown in another pane empties that pane without adding history', async () => {
+  const s = await openDocsAsPages();
+  const p = s.page;
+  const len0 = await p.evaluate(() => history.length);
+  const shown0 = await p.evaluate(() => (document.getElementById('dp-frame-0').getAttribute('src') || '').replace(/.*file=/, '').replace(/#.*/, ''));
+  await p.selectOption('[data-dp-pick="1"]', { label: shown0.replace(/\.pdf$/, '') });
+  await p.waitForTimeout(400);
+  assert.equal(await p.locator('#dp-frame-0').isHidden(), true, 'pane 0 was emptied');
+  assert.equal(await p.evaluate(() => history.length), len0, 'no history entry');
   await p.click('#btn-sak-back');
   await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => activePage), 'hjem', 'Tilbake left the case');

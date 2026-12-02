@@ -218,8 +218,11 @@ function Get-CaseFiles([string]$caseDir) {
     return ,$names
 }
 
+# Filen åpnes bare for lesing, men lar andre programmer skrive til den samtidig:
+# Word holder en åpen .docx låst for skriving, og OpenRead ville da feile.
+# PatentDesk leser sist lagrede versjon og endrer aldri filen.
 function Send-File($response, [string]$path, [string]$type, [bool]$download) {
-    $stream = [System.IO.File]::OpenRead($path)
+    $stream = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]'ReadWrite, Delete')
     try {
         $response.ContentType = $type
         $response.AddHeader('X-Content-Type-Options', 'nosniff')

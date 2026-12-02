@@ -554,6 +554,8 @@ function renderMedleserStats() {
 }
 
 function render() {
+  // Forslaget fra «Planlegg» hører til Hjem
+  if (_planPreview && activePage !== 'hjem') { _planPreview = null; planMenuClose(); }
   pruneActiveCase();
   pruneMedl();
   updateNav();

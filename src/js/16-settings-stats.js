@@ -231,9 +231,9 @@ function chartIsEmpty(nyRaw, hasForecast) {
 
 function renderChart(MONTHS_YEAR, byMonth) {
   var now      = new Date();
-  var curYear  = now.getFullYear();
-  var curMonth = now.getMonth();
-  var cutoff   = curYear === statYear ? curMonth : 11;
+  var cuts     = chartCutoffs(statYear, now);
+  var cutoff   = cuts.cutoff;
+  var future   = cuts.future;
 
   var rootStyle  = getComputedStyle(document.documentElement);
   var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim()  || '#63b3ed';
@@ -248,7 +248,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
   }
 
   // Lineær ekstrapolasjon
-  var projCutoff = curYear === statYear ? curMonth - 1 : 11;
+  var projCutoff = cuts.projCutoff;
   var daysInYear = (statYear % 4 === 0) ? 366 : 365;
   var totalSoFar = 0;
   for (var ci = 0; ci <= projCutoff; ci++) { if (ci >= 0) totalSoFar += nyRaw[ci]; }
@@ -298,7 +298,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
   var tickC = 'rgba(0,0,0,0.45)';
   var labels = MONTHS.map(function(m) { return m.label; });
 
-  var datasets = [
+  var datasets = future ? [] : [
     {
       label: 'Produksjon',
       data: nyVals,
@@ -397,7 +397,8 @@ function renderChart(MONTHS_YEAR, byMonth) {
 
   // Legend
   var leg = document.getElementById('chart-legend');
-  var legItems = [{ color: chartBlue, label: 'Produksjon' }];
+  // Et år fram i tid har ingen produksjon, bare prognosen.
+  var legItems = future ? [] : [{ color: chartBlue, label: 'Produksjon' }];
   if (hasForecast) legItems.push({ color: chartBlue, label: 'Prognose (tidslinjen)', dash: true, dim: true });
   if (goalLineData) legItems.push({ color: chartGold, label: 'Mål (' + productionGoal + ')', dash: true });
   leg.innerHTML = legItems.map(function(item) {
@@ -409,7 +410,9 @@ function renderChart(MONTHS_YEAR, byMonth) {
 
   // Anslag badge
   var anslagWrap = document.getElementById('chart-anslag');
-  if (anslagVerdi && productionGoal > 0) {
+  // Fram i tid er prognosen bare det som er planlagt så langt; mot et helt
+  // årsmål ville den nesten alltid sagt «Under mål», så den får ingen dom.
+  if (anslagVerdi && productionGoal > 0 && !future) {
     var r = anslagVerdi / productionGoal;
     var badgeText, badgeBg, badgeFg;
     if (r >= 1)        { badgeText = '● På sporet';  badgeBg = '#dcfce7'; badgeFg = '#15803d'; }
@@ -436,15 +439,43 @@ function forecastByMonth(list, year, now, dueFn) {
   var out = {};
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   (list || []).forEach(function(c) {
-    if (!isApplication(c) || c.status !== 'ny' || isUnassigned(c)) return;
-    var due = dueFn(c);
-    if (!due) return;
-    var d = new Date(due + 'T00:00:00');
-    if (d < today) d = today;
-    if (d.getFullYear() !== year) return;
+    var d = forecastDate(c, today, dueFn);
+    if (!d || d.getFullYear() !== year) return;
     out[d.getMonth()] = (out[d.getMonth()] || 0) + 1;
   });
   return out;
+}
+
+// Datoen en sak teller på i prognosen, eller null hvis den ikke blir en
+// nybehandling (se forecastByMonth). Forfalt legges på `today`.
+function forecastDate(c, today, dueFn) {
+  if (!isApplication(c) || c.status !== 'ny' || isUnassigned(c)) return null;
+  var due = dueFn(c);
+  if (!due) return null;
+  var d = new Date(due + 'T00:00:00');
+  return d < today ? today : d;
+}
+
+// Siste år Statistikk kan vise: inneværende år, eller det seneste året med en
+// nybehandling i prognosen. Ren funksjon — se test/logicFixes.test.js.
+function lastStatYear(list, now, dueFn) {
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var last = now.getFullYear();
+  (list || []).forEach(function(c) {
+    var d = forecastDate(c, today, dueFn);
+    if (d && d.getFullYear() > last) last = d.getFullYear();
+  });
+  return last;
+}
+
+// Hvor langt grafen viser faktiske tall (cutoff) og grunnlaget for lineær
+// trend (projCutoff), som månedsindeks 0–11. Et år fram i tid har ingen av
+// delene (−1) og viser bare prognosen.
+function chartCutoffs(year, now) {
+  var curYear = now.getFullYear(), curMonth = now.getMonth();
+  if (year > curYear) return { cutoff: -1, projCutoff: -1, future: true };
+  if (year === curYear) return { cutoff: curMonth, projCutoff: curMonth - 1, future: false };
+  return { cutoff: 11, projCutoff: 11, future: false };
 }
 
 function renderEventLog() {
@@ -479,7 +510,7 @@ function renderStats() {
   var yearEl = document.getElementById('year-heading');
   if (yearEl) yearEl.textContent = String(statYear);
   var btnNext = document.getElementById('btn-year-next');
-  if (btnNext) btnNext.disabled = statYear >= new Date().getFullYear();
+  if (btnNext) btnNext.disabled = statYear >= lastStatYear(cases, new Date(), effDueFor);
 
   var byMonth = buildByMonth();
   var decisions = decisionsByMonth(cases, statYear);

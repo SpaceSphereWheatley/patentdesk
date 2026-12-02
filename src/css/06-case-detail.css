@@ -544,7 +544,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .modal-tl-topbar         { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
 .modal-tl-label          { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .modal-tl-controls       { display: flex; align-items: center; gap: var(--space-4); }
-.modal-body-scroll       { overflow-y: auto; flex: 1; padding: var(--space-6) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
+.modal-body-scroll       { overflow-y: auto; flex: 1; min-height: 0; padding: var(--space-6) var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
 .modal-adv-toggle        { background: none; border: none; cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); display: flex; align-items: center; gap: var(--space-1); padding: 0; border-top: 1px solid var(--border); padding-top: var(--space-4); width: 100%; text-align: left; }
 .modal-adv-toggle .adv-arrow { transition: transform var(--dur-base); display: inline-block; }
 .modal-adv-toggle.open .adv-arrow { transform: rotate(90deg); }

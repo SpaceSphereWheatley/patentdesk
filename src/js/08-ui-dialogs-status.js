@@ -39,6 +39,9 @@ function openBackdrop(id) {
   var el = document.getElementById(id);
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
+  // Store dialoger åpnes med størrelsen du ga dem sist (19a-modal-resize.js)
+  var sized = el.querySelector('.modal[data-modal-size]');
+  if (sized) applyModalSize(sized);
   _installFocusTrap(el);
 }
 function closeBackdrop(id) {

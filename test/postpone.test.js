@@ -168,7 +168,7 @@ test('caseBufferLabel names a postponement', () => {
 });
 
 test('modalCaseBuffer keeps a negative value only for Viderebehandling', () => {
-  const { modalCaseBuffer } = loadFunctions(['modalCaseBuffer']);
+  const { modalCaseBuffer } = loadFunctions(['modalCaseBuffer', 'canPostpone']);
   const orig = { status: 'viderebehandling', caseBuffer: null };
   assert.strictEqual(modalCaseBuffer(orig, 'viderebehandling', '-2'), -2);
   assert.strictEqual(modalCaseBuffer({ status: 'ny', caseBuffer: null }, 'ny', '-2'), 0);

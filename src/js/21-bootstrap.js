@@ -89,6 +89,7 @@ function init() {
     configKey:      'home-timeline',
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
+    planner:        true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',
@@ -292,16 +293,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(function(id) {
-        var tlDiv = document.getElementById(id);
-        if (!tlDiv) return;
-        var track = tlDiv.querySelector('.tl-track');
-        if (!track) return;
-        var scrollEl = tlDiv.closest('.tl-scroll-wrap');
-        if (!scrollEl || !scrollEl.clientWidth) return;
-        var cfg = _tlConfig[id] || _tlConfig['home-timeline'];
-        _applyTimelineScroll(scrollEl, track, cfg.horizon || 90);
-      });
+      ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

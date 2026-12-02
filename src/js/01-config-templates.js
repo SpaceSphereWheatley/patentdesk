@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.71.0';
+var APP_VERSION    = 'v4.75.2';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -21,6 +21,7 @@ var DEADLINES_KEY   = 'pt_deadlines';
 var OP_PLAN_KEY     = 'pt_op_plan'; // OP-saker: formaliatid og svartid fra inndato
 var HOME_DEADLINE_KEY = 'pt_home_frister';
 var DOC_LAYOUT_KEY    = 'pt_doc_layout';
+var MODAL_SIZE_KEY    = 'pt_modal_size'; // størrelsen på de store dialogene; ikke i eksport
 var ACTIVE_CASE_KEY   = 'pt_active_case';
 var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
 var MEDLESERE_KEY     = 'pt_medlesere';
