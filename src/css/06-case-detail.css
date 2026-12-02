@@ -599,6 +599,14 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .sak-seg-btn.is-on    { background: var(--surface2); color: var(--text); font-weight: var(--weight-semibold); }
 .sak-seg-btn.has-text:not(.is-on)::after { content: " •"; color: var(--primary); }
 .sak-seg-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* Mothold: eksport til AbS, ved siden av Detaljer | Rapport */
+.mh-abs-export        { display: inline-flex; align-items: center; gap: 4px; background: var(--surface);
+                        border: 1px solid var(--border2); border-radius: var(--radius); padding: 3px var(--space-5);
+                        font: inherit; font-size: var(--text-xs); color: var(--muted-text); cursor: pointer;
+                        text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); }
+.mh-abs-export:hover  { background: var(--surface2); color: var(--text); }
+.mh-abs-export:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.mh-abs-export[hidden] { display: none; }
 .sak-notes-grid[data-notes-show] { grid-template-columns: 1fr; }
 .sak-notes-grid[data-notes-show="vis"] [data-notes-pane="int"],
 .sak-notes-grid[data-notes-show="int"] [data-notes-pane="vis"] { display: none; }

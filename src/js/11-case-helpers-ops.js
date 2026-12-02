@@ -557,6 +557,61 @@ function docCategoryLabel(doc, cat) {
   return cat + (doc.p ? ',P' : '') + (doc.e ? ',E' : '') + (doc.d ? ',D' : '');
 }
 
+// ── Eksport til AbS (.xft) ───────────────────────────
+// Samme «crossfile»-format som AbS eksporterer. Kategoriene og kravene står
+// på den gule lappen. Rene funksjoner — se test/absExport.test.js.
+
+// Nummeret slik AbS skriver det: «WO 2013/171333 A1» → «WO2013171333».
+// Et nummer som ikke kan tolkes, skrives normalisert med kind-koden.
+// Kontrolltegn (ugyldige i XML) fjernes — importerte data kan ha dem.
+function absPubNumber(ref) {
+  // eslint-disable-next-line no-control-regex
+  ref = String(ref || '').replace(/[\u0000-\u001f\u007f]/g, '');
+  return docMatchKey(ref) || normalizePubNumber(ref);
+}
+
+// Den gule lappen: «X 1-4; Y 5-6», eller '' når ingen krav er vurdert.
+function absStickerText(doc, row) {
+  row = row || {};
+  return ['X', 'Y', 'A'].filter(function(cat) { return row[cat] && row[cat].length; })
+    .map(function(cat) {
+      return docCategoryLabel(doc, cat) + ' ' + formatClaimRanges(row[cat]).replace(/–/g, '-');
+    }).join('; ');
+}
+
+// Motholdene som tas med: ikke trukket og med et nummer. idx peker inn i docs.
+function absExportableDocs(docs) {
+  var out = [];
+  (docs || []).forEach(function(d, i) {
+    if (d && !d.withdrawn && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
+  });
+  return out;
+}
+
+function absExportFileName(caseNumber) {
+  // eslint-disable-next-line no-control-regex
+  var cn = String(caseNumber || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim();
+  return (cn ? cn + ' ' : '') + 'mothold.xft';
+}
+
+// { fileName, xml } — eller null når ingen mothold kan eksporteres.
+function buildAbsCrossfile(docs, claims, caseNumber) {
+  var list = absExportableDocs(docs);
+  if (!list.length) return null;
+  var rows = buildSearchReport(claims || [], docs);
+  var fileName = absExportFileName(caseNumber);
+  var ids = list.map(function(x) {
+    var sticker = absStickerText(x.doc, rows[x.idx]);
+    return '<id hi-ref-id=""><value>' + esc(absPubNumber(x.doc.ref)) + '</value>' +
+      (sticker ? '<yellow-sticker-content>' + esc(sticker) + '</yellow-sticker-content>' : '') + '</id>\n';
+  }).join('');
+  return {
+    fileName: fileName,
+    xml: '<?xml version="1.0" encoding="UTF-8"?>\n<crossfile>\n' +
+      '<set name="" target="' + esc(fileName) + '">\n<ids>\n' + ids + '</ids>\n</set>\n</crossfile>\n'
+  };
+}
+
 // ── Mothold sitert i andre saker ─────────────────────
 // Nøkkelen et mothold sammenlignes på: landkode og nummer i OPS-form, uten
 // kind-kode, så «WO 2020/123456 A1» og «WO2020123456A3» er samme dokument.
