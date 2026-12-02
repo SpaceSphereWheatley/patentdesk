@@ -697,7 +697,7 @@ e2e('PDF toolbar: off by default; the toggle puts the viewer parameters on every
   const before = docRequests.length;
   await p.click('#dp-tools-toggle');
   await p.waitForTimeout(500);
-  for (const i of [0, 1]) assert.match(await frameUrl(p, i), /#toolbar=0&navpanes=0$/);
+  for (const i of [0, 1]) assert.match(await frameUrl(p, i), /#view=FitH&toolbar=0&navpanes=0$/);
   assert.ok(docRequests.length >= before + 2, 'both panes were requested again: ' + before + ' -> ' + docRequests.length);
   assert.match(await p.locator('#dp-tools-toggle').textContent(), /Vis PDF-verktøy/);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')).hideToolbar), true);
@@ -709,7 +709,7 @@ e2e('PDF toolbar: off by default; the toggle puts the viewer parameters on every
 
 e2e('PDF toolbar: a remembered choice is applied when the tab opens', async () => {
   const s = await openDocs({ layout: JSON.stringify({ hideToolbar: true }) });
-  assert.match(await frameUrl(s.page, 0), /#toolbar=0&navpanes=0$/);
+  assert.match(await frameUrl(s.page, 0), /#view=FitH&toolbar=0&navpanes=0$/);
   await s.close();
 });
 
@@ -821,7 +821,7 @@ e2e('Tilbake: picking a file shown in another pane empties that pane without add
   const s = await openDocsAsPages();
   const p = s.page;
   const len0 = await p.evaluate(() => history.length);
-  const shown0 = await p.evaluate(() => (document.getElementById('dp-frame-0').getAttribute('src') || '').replace(/.*file=/, ''));
+  const shown0 = await p.evaluate(() => (document.getElementById('dp-frame-0').getAttribute('src') || '').replace(/.*file=/, '').replace(/#.*/, ''));
   await p.selectOption('[data-dp-pick="1"]', { label: shown0.replace(/\.pdf$/, '') });
   await p.waitForTimeout(400);
   assert.equal(await p.locator('#dp-frame-0').isHidden(), true, 'pane 0 was emptied');

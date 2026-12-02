@@ -8,6 +8,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ## [Unreleased]
 
 ### Fixed
+- **PDF-er i dokumentpanelene åpnes nå i full bredde.** Leseren fikk ingen beskjed om zoom og valgte selv. Nå får den beskjed om å fylle panelets bredde. Zoomen du velger selv beholdes så lenge filen står i panelet.
 - **Filer som var åpne i Word ga «Kunne ikke lese filen (500)» i dokumentpanelene.** `Start-PatentDesk.ps1` åpnet filen på en måte som Windows avviser når et annet program har den åpen for skriving. Filen åpnes nå bare for lesing, men slik at Word kan fortsette å skrive til den; panelet viser sist lagrede versjon, og PatentDesk endrer aldri filen.
 
 ## [4.75.1] - 2026-12-01
