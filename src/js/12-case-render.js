@@ -107,7 +107,7 @@ function renderSak(id) {
     chip.setAttribute('aria-label', 'Status: ' + chipInfo.label + '. Endre status');
   }
   var hintEl = document.getElementById('sak-status-hint');
-  if (hintEl) hintEl.textContent = statusMenuHint(cas.status, isOppdrag);
+  if (hintEl) hintEl.textContent = statusMenuHint(cas.status, isOppdrag, needsMedlesing(cas, medlLog));
   setSakStatusMenu(false);
 
   renderSakChecklist(noApp ? null : data);
@@ -328,12 +328,13 @@ document.getElementById('view-sak').addEventListener('click', function(e) {
 // Etiketten og målet leses ut av statusmodellen, slik at knappen aldri kan
 // komme i utakt med hva overgangen faktisk gjør.
 function renderSakForwardButtons(cas) {
-  var action = forwardAction(cas.status || 'ny', cas.type === 'oppdrag');
+  var action = forwardAction(cas.status || 'ny', cas.type === 'oppdrag', needsMedlesing(cas, medlLog));
   ['btn-sak-forward', 'btn-sak-forward-sticky'].forEach(function(btnId) {
     var btn = document.getElementById(btnId);
     if (!btn) return;
     if (!action) { btn.style.display = 'none'; return; }
-    btn.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> ' +
+    var icon = action.choice === 'medl' ? 'ti-users' : 'ti-check';
+    btn.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#' + icon + '"/></svg> ' +
                     '<span class="btn-label">' + esc(action.label) + '</span>';
     btn.setAttribute('aria-label', action.label);
     btn.style.display = '';
@@ -343,8 +344,9 @@ function renderSakForwardButtons(cas) {
 function runForwardAction() {
   var id  = activeSakId; if (!id) return;
   var cas = cases.find(function(c) { return c.id === id; }); if (!cas) return;
-  var action = forwardAction(cas.status || 'ny', cas.type === 'oppdrag');
+  var action = forwardAction(cas.status || 'ny', cas.type === 'oppdrag', needsMedlesing(cas, medlLog));
   if (!action) return;
+  if (action.choice === 'medl') { openMedlSendModal(id); return; }
   if (action.choice === 'videre') { openVidereChoice(id, cas.caseNumber); return; }
   // Selve trykket er bekreftelsen; stikkord og frist spørres det fortsatt om.
   runStatusTransition(id, action.toStatus, { skipConfirm: true });

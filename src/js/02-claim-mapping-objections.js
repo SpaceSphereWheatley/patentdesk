@@ -969,8 +969,10 @@ function pipelineCounts(list, year, todayIso) {
 // Handlingen bak «⋯ → neste steg» i sakslista. Samme valg som de gamle
 // radknappene hadde på hver statusside, nå avledet av statusen så de også
 // virker i «Alle saker».
-// Ren funksjon — se test/caseTrack.test.js.
-function rowAction(status, isOppdrag) {
+// needsMedl: som forwardAction — en Ny-sak som ikke er medlest sendes til
+// medlesing først.
+// Ren funksjon — se test/caseTrack.test.js og test/medlGate.test.js.
+function rowAction(status, isOppdrag, needsMedl) {
   if (status === 'avsluttet') return null;
   if (isOppdrag) return { type: 'complete-oppdrag', label: 'Merk som utført' };
   if (opPhase(status)) {
@@ -979,6 +981,7 @@ function rowAction(status, isOppdrag) {
   }
   if (status === 'fristarkiv')       return { type: 'response', label: 'Svar mottatt …' };
   if (status === 'viderebehandling') return { type: 'choice-videre', label: 'Avgjør …' };
+  if (needsMedl) return { type: 'medl-send', label: 'Send til medlesing…' };
   return { type: 'confirm', label: 'Brev sendt' };
 }
 

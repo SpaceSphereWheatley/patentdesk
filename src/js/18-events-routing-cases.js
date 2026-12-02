@@ -181,12 +181,14 @@ document.getElementById('case-list').addEventListener('click', function(e) {
     if (!c) return;
     var dropdown = document.createElement('div');
     dropdown.className = 'card-dropdown';
-    var act = rowAction(c.status || 'ny', c.type === 'oppdrag');
+    var act = rowAction(c.status || 'ny', c.type === 'oppdrag', needsMedlesing(c, medlLog));
+    var actIcon = act && act.type === 'medl-send' ? 'ti-users' : 'ti-check';
     dropdown.innerHTML =
-      (act ? '<button class="card-dropdown-item btn-row-action" data-id="' + id + '"><svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> ' + esc(act.label) + '</button>' : '') +
+      (act ? '<button class="card-dropdown-item btn-row-action" data-id="' + id + '"><svg class="ti" aria-hidden="true"><use href="#' + actIcon + '"/></svg> ' + esc(act.label) + '</button>' : '') +
+      sendNoMedlItemHtml(c, medlLog) +
       activeCaseMenuItemHtml(c) +
       unassignedMenuItemsHtml(c) +
-      medlMenuItemsHtml(c) +
+      medlMenuItemsHtml(c, act && act.type === 'medl-send') +
       (c.status === 'avsluttet' && isApplication(c)
         ? '<button class="card-dropdown-item btn-row-outcome" data-id="' + id + '"><svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> Endre utfall</button>'
         : '') +
@@ -294,7 +296,8 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
     '<button class="card-dropdown-item btn-sak-edit"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg> Rediger sak</button>' +
     activeCaseMenuItemHtml(c) +
     unassignedMenuItemsHtml(c) +
-    medlMenuItemsHtml(c) +
+    medlMenuItemsHtml(c, needsMedlesing(c, medlLog)) +
+    sendNoMedlItemHtml(c, medlLog) +
     (c.status === 'avsluttet' && isApplication(c)
       ? '<button class="card-dropdown-item btn-sak-outcome"><svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> Endre utfall</button>'
       : '') +

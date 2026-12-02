@@ -87,7 +87,8 @@ async function openCase(width, opts) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const s = seedData(opts);
-  await page.addInitScript(([id, cs, sak, collapsed, failSak]) => {
+  const medl = JSON.stringify(opts.medlLog || []);
+  await page.addInitScript(([id, cs, sak, collapsed, failSak, ml]) => {
     if (failSak) {
       const orig = Storage.prototype.setItem;
       Storage.prototype.setItem = function(k, v) {
@@ -105,7 +106,8 @@ async function openCase(width, opts) {
     localStorage.setItem('pt_drawer_collapsed', collapsed ? '1' : '0');
     localStorage.setItem('pt_cases', cs);
     localStorage.setItem('pt_sak_' + id, sak);
-  }, [CASE_ID, s.cases, s.sak, !!opts.collapsed, !!opts.failSak]);
+    localStorage.setItem('pt_medl_log', ml);
+  }, [CASE_ID, s.cases, s.sak, !!opts.collapsed, !!opts.failSak, medl]);
   await page.goto(APP_URL);
   await page.evaluate((id) => { navigateTo('sak/' + id); }, CASE_ID);
   await page.waitForTimeout(150);
@@ -227,7 +229,9 @@ e2e('F7 Esc with a modal open closes the modal, not the drawer', async () => {
 
 // ── F3: failed round save during «Brev sendt» ──────────────────────────────
 e2e('F3 «Brev sendt» with a failing pt_sak_ write: status changes, toast, no roundsBefore', async () => {
-  const { page, close } = await openCase(1320, { status: 'ny', history: HIST_NY, rounds: [], failSak: true });
+  // Already back from medlesing, so the main button is «Brev sendt» (v4.80.0).
+  const medlLog = [{ id: 'm1', caseId: CASE_ID, caseNumber: '20261300', reader: 'Kari', sent: '2026-01-05', returned: '2026-01-06' }];
+  const { page, close } = await openCase(1320, { status: 'ny', history: HIST_NY, rounds: [], failSak: true, medlLog });
   await page.evaluate(() => { window.__failSak = true; });
   await page.locator('#btn-sak-forward').click();
   for (let i = 0; i < 4; i++) {

@@ -102,7 +102,8 @@ async function openCase(width, opts) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const s = seedData(opts);
-  await page.addInitScript(([id, cs, sak]) => {
+  const medl = JSON.stringify((opts && opts.medlLog) || []);
+  await page.addInitScript(([id, cs, sak, ml]) => {
     if (sessionStorage.getItem('__seeded')) return;
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
@@ -110,7 +111,8 @@ async function openCase(width, opts) {
     localStorage.setItem('pt_schema_version', '7');
     localStorage.setItem('pt_cases', cs);
     localStorage.setItem('pt_sak_' + id, sak);
-  }, [CASE_ID, s.cases, s.sak]);
+    localStorage.setItem('pt_medl_log', ml);
+  }, [CASE_ID, s.cases, s.sak, medl]);
   await page.goto(APP_URL);
   await page.evaluate((id) => { navigateTo('sak/' + id); }, CASE_ID);
   await page.waitForTimeout(150);
@@ -357,8 +359,50 @@ e2e('AC9 snapshot labels are rendered as text, not HTML', async () => {
 });
 
 // ── AC1 end-to-end: «Brev sendt» creates rounds[0] ─────────────────────────
-e2e('AC1 «Brev sendt» on a Ny case creates rounds[0] in pt_sak_<id>', async () => {
+// ── v4.80.0: a Ny case that has not been medlest ──────────────────────────
+e2e('Ny case not medlest: main button is «Send til medlesing» and opens the dialog', async () => {
   const { page, errors, close } = await openCase(1280, { status: 'ny', history: HIST_NY, rounds: [] });
+  assert.match(await page.locator('#btn-sak-forward').innerText(), /Send til medlesing/);
+  await page.locator('#btn-sak-forward').click();
+  await page.waitForTimeout(150);
+  assert.ok(await page.locator('#medl-send-backdrop').isVisible(), 'medlesing dialog opens');
+  const status = await page.evaluate((id) => cases.find((c) => c.id === id).status, CASE_ID);
+  assert.equal(status, 'ny', 'case stays in Ny');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+e2e('Ny case not medlest: «Brev sendt uten medlesing» in ⋯ sends the letter', async () => {
+  const { page, errors, close } = await openCase(1280, { status: 'ny', history: HIST_NY, rounds: [] });
+  await page.locator('#btn-sak-more').click();
+  const item = page.locator('.btn-send-no-medl');
+  assert.equal(await item.count(), 1);
+  assert.equal(await page.locator('.sak-more-wrap .btn-medl-send').count(), 0, 'no duplicate «Send til medlesing» in ⋯');
+  await item.click();
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(150);
+    let clicked = false;
+    for (const sel of ['#btn-complete-confirm', '#btn-tag-confirm', '#btn-frist-confirm']) {
+      const b = page.locator(sel);
+      if (await b.isVisible().catch(() => false)) { await b.click(); clicked = true; break; }
+    }
+    if (!clicked) break;
+  }
+  await page.waitForTimeout(150);
+  const status = await page.evaluate((id) => cases.find((c) => c.id === id).status, CASE_ID);
+  assert.equal(status, 'fristarkiv');
+  assert.equal((await stored(page)).rounds.length, 1, 'round saved as with «Brev sendt»');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+// A Ny case that has not been medlest gets «Send til medlesing» as its main
+// button (v4.80.0), so this case has already been back from medlesing.
+const MEDL_READ = [{ id: 'm1', caseId: CASE_ID, caseNumber: '20261299', reader: 'Kari', sent: '2026-01-05', returned: '2026-01-06' }];
+
+e2e('AC1 «Brev sendt» on a Ny case creates rounds[0] in pt_sak_<id>', async () => {
+  const { page, errors, close } = await openCase(1280, { status: 'ny', history: HIST_NY, rounds: [], medlLog: MEDL_READ });
+  assert.match(await page.locator('#btn-sak-forward').innerText(), /Brev sendt/);
   await page.locator('#btn-sak-forward').click();
   for (let i = 0; i < 4; i++) {
     await page.waitForTimeout(150);
