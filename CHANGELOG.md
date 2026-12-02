@@ -17,10 +17,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ### Changed
 - **Skriptet heter nå `Start-Apper.ps1`** (før `Start-PatentDesk.ps1`). Gjør dette én gang: legg `Start-Apper.ps1` i mappen over appmappene, slett den gamle `Start-PatentDesk.ps1`, og endre snarveiene (eksempel øverst i skriptet). Dataene i nettleseren beholdes, fordi adressen fortsatt er `http://localhost:8080`.
-- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server.
+- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden, også mens serveren er opptatt med en treg dokumentmappe; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server, og begge appene åpnes.
 
 ### Security
-- **Alle apper på serveren deler nettleserlagring.** De har samme adresse (`localhost:8080`), så «Slett nettstedsdata» for den adressen sletter dataene til alle appene. Serveren svarer fortsatt bare på denne maskinen.
+- **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene. Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.
+
+## [4.75.3] - 2026-12-02
+«Slett all data» kan ikke lenger tømme arbeidsfilen uten at du har valgt det.
+
+### Fixed
+- **«Slett all data» tømte også `patentdesk-data.json` uten å si fra.** Var datamappen tilkoblet, ble den tomme nettleseren skrevet til arbeidsfilen rett etterpå, og da mistet også andre kopier av appen som bruker samme mappe (for eksempel den som kjøres via `Start-PatentDesk.ps1`) sakene sine. Nå velger du i første steg:
+  - **«Bare nettleseren»** tømmer nettleseren og kobler fra datamappen. Filene i mappen røres ikke, heller ikke om du kobler til samme mappe igjen senere.
+  - **«Også filen»** (vises bare når en datamappe er tilkoblet) kopierer først filen til `backup/patentdesk-data-for-sletting-<dato-tid>.json` og tømmer den deretter. Kan ikke kopien tas, slettes ingenting.
 
 ## [4.75.2] - 2026-12-02
 PDF-er åpnes i full bredde i dokumentpanelene, og filer som er åpne i Word kan vises.

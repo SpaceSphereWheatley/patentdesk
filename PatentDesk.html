@@ -1495,6 +1495,8 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 
 /* ── Modal-footer varianter ───────────────────────── */
 .modal-footer-center { justify-content: center; }
+#delete-all-backdrop-1 .modal { width: min(420px, 92vw); }
+#delete-all-backdrop-1 .modal-footer button { white-space: nowrap; }
 .modal-footer-start  { justify-content: flex-start; }
 
 /* ── Skjema-hint ──────────────────────────────────── */
@@ -5455,9 +5457,11 @@ button.ob-del:hover { color: var(--text-on-no); }
       <div class="modal-body">
         <p class="modal-text">Dette vil slette <strong>alle saker, historikk, stikkord og statistikk</strong> permanent.</p>
         <p class="modal-text modal-text-mt">Dette kan <strong>ikke</strong> angres. Har du tatt backup?</p>
+        <p class="modal-text modal-text-mt" id="delete-all-scope-text">«Bare nettleseren» kobler også fra datamappen, så <strong>patentdesk-data.json</strong> ikke røres. «Også filen» tømmer den, som andre tilkoblede kopier av appen også leser; den legges først i backup-mappen.</p>
       </div>
       <div class="modal-footer modal-footer-center">
-        <button class="btn-danger" id="btn-delete-all-step1">Ja, gå videre</button>
+        <button class="btn-danger" id="btn-delete-all-browser">Bare nettleseren</button>
+        <button class="btn-danger" id="btn-delete-all-file">Også filen</button>
         <button class="btn-secondary" id="btn-delete-all-cancel1">Avbryt</button>
       </div>
     </div>
@@ -5468,7 +5472,7 @@ button.ob-del:hover { color: var(--text-on-no); }
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-all-2-title">
       <div class="modal-header"><h2 class="modal-title" id="delete-all-2-title">⚠ Siste sjanse</h2></div>
       <div class="modal-body">
-        <p class="modal-text">All data slettes nå permanent. Det finnes ingen vei tilbake.</p>
+        <p class="modal-text" id="delete-all-final-text">All data slettes nå permanent. Det finnes ingen vei tilbake.</p>
         <p class="modal-text modal-text-mt modal-text-danger">Trykk «Slett alt» for å bekrefte.</p>
       </div>
       <div class="modal-footer modal-footer-start">
@@ -10179,20 +10183,28 @@ function saveUserName(v) { lsSetSafe(USER_NAME_KEY, v); }
 // Unntaket er bokføringen for sikkerhetskopi og datamappe: den beskriver
 // mappen og kopiene, ikke dataene, og uten den ville neste oppstart tolket
 // en tom nettleser som ny og hentet alt tilbake fra arbeidsfilen.
+// scope 'browser' (standard): bare nettleseren tømmes og datamappen kobles fra.
+// Da glemmes også stempelet for arbeidsfilen, så en senere ny tilkobling til
+// samme mappe aldri tolker filen som urørt og skriver den tomme nettleseren
+// over den. scope 'file': arbeidsfilen tømmes også.
 var DELETE_ALL_KEEP_KEYS = ['pt_backup_enabled', 'pt_backup_last', 'pt_backup_last_file_date',
   'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced'];
+var DELETE_ALL_FORGET_WITH_FOLDER = ['pt_workfile_last', 'pt_workfile_synced'];
 
 // Ren funksjon — se test/dataIntegrity.test.js.
-function keysForDeleteAll(keys) {
+function keysForDeleteAll(keys, scope) {
+  var keep = scope === 'file' ? DELETE_ALL_KEEP_KEYS : DELETE_ALL_KEEP_KEYS.filter(function(k) {
+    return DELETE_ALL_FORGET_WITH_FOLDER.indexOf(k) === -1;
+  });
   return keys.filter(function(k) {
-    return typeof k === 'string' && k.indexOf('pt_') === 0 && DELETE_ALL_KEEP_KEYS.indexOf(k) === -1;
+    return typeof k === 'string' && k.indexOf('pt_') === 0 && keep.indexOf(k) === -1;
   });
 }
 
-function deleteAllData() {
+function deleteAllData(scope) {
   var keys = [];
   try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) {}
-  keysForDeleteAll(keys).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
   _cpcResetState();
 }
 
@@ -12925,7 +12937,11 @@ function _dispatch(action, payload) {
     }
 
     case 'DATA_DELETE_ALL': {
-      deleteAllData();
+      // Uten scope 'file' tømmes bare nettleseren; datamappen kobles fra før
+      // dispatch() rekker å planlegge skriving av arbeidsfilen.
+      var delScope = payload && payload.scope === 'file' ? 'file' : 'browser';
+      deleteAllData(delScope);
+      if (delScope === 'browser' && typeof wfForgetFolder === 'function') wfForgetFolder();
       // Minnet nullstilles også — ellers ble det skrevet rett tilbake til
       // arbeidsfilen og sikkerhetskopien ved neste lagring.
       cases = []; stats = { log: [] };
@@ -14390,12 +14406,35 @@ document.getElementById('btn-cle-reset-confirm').addEventListener('click', funct
 });
 
 // ── Slett alt ──────────────────────────────────────
-document.getElementById('btn-delete-all').addEventListener('click', function() { openBackdrop('delete-all-backdrop-1'); });
+// «Bare nettleseren» kobler fra datamappen; «Også filen» (bare når
+// en mappe er tilkoblet) tømmer patentdesk-data.json etter at den er kopiert.
+var _deleteAllScope = 'browser';
+document.getElementById('btn-delete-all').addEventListener('click', function() {
+  var hasFolder = !!_bkDirHandle;
+  document.getElementById('btn-delete-all-file').style.display = hasFolder ? '' : 'none';
+  document.getElementById('delete-all-scope-text').style.display = hasFolder ? '' : 'none';
+  openBackdrop('delete-all-backdrop-1');
+});
 document.getElementById('btn-delete-all-cancel1').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-1'); });
-document.getElementById('btn-delete-all-step1').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-1'); openBackdrop('delete-all-backdrop-2'); });
+function _deleteAllStep2(scope) {
+  _deleteAllScope = scope;
+  document.getElementById('delete-all-final-text').textContent = scope === 'file'
+    ? 'All data i nettleseren og i patentdesk-data.json slettes nå. Filen kopieres først til backup-mappen.'
+    : 'All data i denne nettleseren slettes nå permanent, og datamappen kobles fra. Filene i mappen røres ikke.';
+  closeBackdrop('delete-all-backdrop-1');
+  openBackdrop('delete-all-backdrop-2');
+}
+document.getElementById('btn-delete-all-browser').addEventListener('click', function() { _deleteAllStep2('browser'); });
+document.getElementById('btn-delete-all-file').addEventListener('click', function() { _deleteAllStep2('file'); });
 document.getElementById('btn-delete-all-cancel2').addEventListener('click', function() { closeBackdrop('delete-all-backdrop-2'); });
 document.getElementById('btn-delete-all-final').addEventListener('click', function() {
-  dispatch('DATA_DELETE_ALL');
+  if (_deleteAllScope !== 'file' || !_bkDirHandle) { dispatch('DATA_DELETE_ALL', { scope: 'browser' }); return; }
+  wfBackupBeforeDelete().then(function() {
+    dispatch('DATA_DELETE_ALL', { scope: 'file' });
+  }, function() {
+    closeBackdrop('delete-all-backdrop-2');
+    showToast('✗ Kunne ikke kopiere arbeidsfilen til backup-mappen — ingenting er slettet', true);
+  });
 });
 
 // ── Automatisk sikkerhetskopi og datamappe ─────────
@@ -14531,6 +14570,37 @@ function _bkLoadDirHandle(cb) {
   });
 }
 
+// Kobler datamappen fra denne nettleseren (brukes av «Slett all data» →
+// «Bare nettleseren»). Filene i mappen røres ikke.
+function wfForgetFolder() {
+  if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
+  _bkDirHandle = null;
+  _wfReady = false;
+  _wfPendingFile = null;
+  _wfHidePermBar();
+  _bkOpenDb(function(err, db) {
+    if (err) return;
+    db.transaction(_BK_MISC_STORE, 'readwrite').objectStore(_BK_MISC_STORE).delete('dirHandle');
+  });
+  _bkUpdateSettingsUI();
+}
+
+// Kopierer arbeidsfilen til backup/ før «Også filen» tømmer den.
+// Avvises hvis kopien ikke kan tas; da skal ingenting slettes.
+function wfBackupBeforeDelete() {
+  var dir = _bkDirHandle;
+  if (!dir) return Promise.reject(new Error('Ingen datamappe'));
+  return dir.requestPermission({ mode: 'readwrite' }).then(function(perm) {
+    if (perm !== 'granted') throw new Error('Ingen tilgang');
+    return _fsReadText(dir, WORKFILE_NAME);
+  }).then(function(text) {
+    if (text === null) return; // ingen fil å ta vare på
+    return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
+      return _fsWriteText(bdir, deleteAllBackupName(new Date()), text);
+    });
+  });
+}
+
 // ── Arbeidsfil: rene hjelpere ──────────────────────
 // Hva som skal skje ved oppstart når arbeidsfilen er lest.
 // local = { savedAt, caseCount, syncedAt } fra nettleseren; syncedAt er filens
@@ -14576,6 +14646,15 @@ function dailyBackupsToPrune(names, keep) {
     return /^patentdesk-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n);
   }).sort();
   return daily.slice(0, Math.max(0, daily.length - keep));
+}
+
+// Kopi av arbeidsfilen før «Slett all data» tømmer den. Navnet matcher ikke de
+// daglige kopiene, så den ryddes aldri bort automatisk.
+// Ren funksjon — se test/dataIntegrity.test.js.
+function deleteAllBackupName(d) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return 'patentdesk-data-for-sletting-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.json';
 }
 
 // ── Arbeidsfil: filoperasjoner ─────────────────────
