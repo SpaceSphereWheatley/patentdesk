@@ -375,6 +375,15 @@ test('readImportSettings: docLayout is read and normalised', () => {
   assert.strictEqual(r.docLayout.rules[0], 'x');
 });
 
+test('readImportSettings: a five-pane layout comes through import intact', () => {
+  const r = readImportSettings({ docLayout: { count: 5, rules: ['a', 'b', '', 'd1', 'd2'],
+    widths: { 4: [0.4, 0.2, 0.2, 0.2], 5: [0.4, 0.15, 0.15, 0.15, 0.15] } } });
+  assert.strictEqual(r.docLayout.count, 5);
+  assert.deepStrictEqual(Array.from(r.docLayout.rules), ['a', 'b', '', 'd1', 'd2']);
+  assert.ok(Math.abs(r.docLayout.widths[4][0] - 0.4) < 1e-9);
+  assert.ok(Math.abs(r.docLayout.widths[5][0] - 0.4) < 1e-9);
+});
+
 test('readImportSettings: focus and hideToolbar come through import cleaned up', () => {
   const r = readImportSettings({ docLayout: { focus: true, hideToolbar: 'x' } });
   assert.strictEqual(r.docLayout.focus, true);

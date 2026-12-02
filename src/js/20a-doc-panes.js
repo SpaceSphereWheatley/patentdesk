@@ -671,7 +671,7 @@ document.getElementById('dp-body').addEventListener('dblclick', function(e) {
   if (e.target.closest('#dp-csplit')) {
     _dpSetLayout({ claimsWidth: defaultDocLayout().claimsWidth });
   } else if (e.target.closest('[data-dp-split]')) {
-    var widths = {}; [1, 2, 3].forEach(function(n) { widths[n] = docLayout.widths[n]; });
+    var widths = Object.assign({}, docLayout.widths);
     widths[docLayout.count] = normalizePaneWidths(null, docLayout.count);
     _dpSetLayout({ widths: widths });
   }
@@ -685,7 +685,7 @@ document.getElementById('dp-body').addEventListener('keydown', function(e) {
     var sign = docLayout.claimsSide === 'left' ? 1 : -1;
     _dpSetLayout({ claimsWidth: docLayout.claimsWidth + sign * step * 500 });
   } else if (s) {
-    var widths = {}; [1, 2, 3].forEach(function(n) { widths[n] = docLayout.widths[n]; });
+    var widths = Object.assign({}, docLayout.widths);
     widths[docLayout.count] = dragPaneWidths(docLayout.widths[docLayout.count], Number(s.dataset.dpSplit), step);
     _dpSetLayout({ widths: widths });
   } else return;
