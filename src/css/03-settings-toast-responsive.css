@@ -25,6 +25,7 @@
 
 .settings-row           { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border); }
 .settings-row:last-child{ border-bottom: none; }
+.settings-folder-btns   { display: flex; gap: var(--space-3); flex-shrink: 0; }
 /* Datamappe uten mappe: dataene finnes bare i nettleseren — vises som varsel */
 .settings-row.is-data-risk { background: var(--notice-warn-bg); box-shadow: inset 3px 0 0 var(--color-warn); }
 .settings-row.is-data-risk .settings-label-title,

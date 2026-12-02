@@ -21,6 +21,12 @@ function dataFolderNotice(supported, dirName, permGranted) {
   return null;
 }
 
+// «Koble fra» vises når en mappe er tilkoblet, også uten tilgang.
+// Ren funksjon — se test/dataFolderNotice.test.js.
+function dataFolderCanDisconnect(supported, dirName) {
+  return !!(supported && dirName);
+}
+
 function _bkUpdateSettingsUI() {
   var cb = document.getElementById('backup-enabled-cb');
   if (!cb) return;
@@ -41,6 +47,8 @@ function _bkUpdateSettingsUI() {
   var sub1 = document.getElementById('backup-folder-sub');
   var sub2 = document.getElementById('backup-folder-sub2');
   var btn  = document.getElementById('btn-backup-folder');
+  var disc = document.getElementById('btn-backup-folder-disconnect');
+  if (disc) disc.style.display = dataFolderCanDisconnect(_bkFsaSupported(), _bkDirHandle && _bkDirHandle.name) ? '' : 'none';
   function setBtn(label) {
     if (!btn) return;
     btn.style.display = label ? '' : 'none';
@@ -113,6 +121,19 @@ document.getElementById('backup-enabled-cb').addEventListener('change', function
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
   else showToast('Automatisk sikkerhetskopi avslått');
+});
+
+// Kobler datamappen fra denne nettleseren. Filene i mappen røres ikke; en
+// ventende skriving fullføres først, så arbeidsfilen er à jour.
+document.getElementById('btn-backup-folder-disconnect').addEventListener('click', function() {
+  if (!_bkDirHandle) return;
+  var name = _bkDirHandle.name;
+  var pending = !!_wfTimer && _wfReady;
+  if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
+  (pending ? _wfWrite() : Promise.resolve()).then(function() {
+    wfForgetFolder();
+    showToast('Datamappen ' + name + ' er koblet fra — data lagres nå kun i nettleseren');
+  });
 });
 
 document.getElementById('btn-backup-folder').addEventListener('click', function() {

@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.77.0] - 2026-12-02
+Datamappen kan kobles fra i innstillingene.
+
+### Added
+- **«Koble fra» for datamappen** under Innstillinger → Sikkerhetskopiering. Knappen vises når en mappe er tilkoblet, også om tilgangen ikke er gitt. Data som venter på å bli skrevet, lagres i arbeidsfilen først; deretter slutter denne nettleseren å bruke mappen, og filene der røres ikke. Kobler du til samme mappe igjen senere, avstemmes den som en ny mappe, så ingenting overskrives uten at du blir spurt.
+
 ## [4.76.0] - 2026-12-02
 Fanen «Dokumenter» kan vise opptil fem paneler.
 
