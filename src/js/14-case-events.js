@@ -554,6 +554,20 @@ document.querySelectorAll('.sak-seg-btn[data-mh-view]').forEach(function(b) {
   });
 });
 
+// Last ned motholdene som AbS-fil (.xft)
+document.getElementById('btn-mh-abs-export').addEventListener('click', function() {
+  var id = activeSakId; if (!id) return;
+  var data = loadSakData(id) || defaultSakData(0);
+  ensureSakDocs(data);
+  var c = cases.find(function(x) { return x.id === id; });
+  var out = buildAbsCrossfile(data.docs, data.claims, c && c.caseNumber);
+  if (!out) return;
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out.xml], { type: 'application/xml;charset=utf-8' }));
+  a.download = out.fileName; a.click();
+  setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+});
+
 function rerenderMhDocs() {
   if (!activeSakId) return;
   var data = loadSakData(activeSakId) || defaultSakData(0);

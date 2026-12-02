@@ -477,6 +477,7 @@ function renderSakDocs(data) {
   var docs = data.docs || [];
   var view = loadMhView();
   syncMhViewControls(view);
+  syncMhAbsExport(docs);
 
   // Advarselen om uvurderte krav hører til hele seksjonen, ikke til én rad.
   var warn = document.getElementById('sak-gr-warn');
@@ -549,6 +550,12 @@ function renderSakDocs(data) {
     '</div>';
   }).join('');
   el.querySelectorAll('.mh-date-inp').forEach(autoFormatDateInput);
+}
+
+// «AbS» i overskriften vises bare når noe kan eksporteres.
+function syncMhAbsExport(docs) {
+  var btn = document.getElementById('btn-mh-abs-export');
+  if (btn) btn.hidden = !absExportableDocs(docs).length;
 }
 
 // Kategoriene for ett mothold: «X 1–3», «Y,P,D 4–5» … eller at ingen krav

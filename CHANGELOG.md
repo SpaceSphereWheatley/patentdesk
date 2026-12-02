@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.78.0] - 2026-12-02
+Motholdene kan lastes ned som AbS-fil.
+
+### Added
+- **«AbS»-knapp i overskriften «Mothold og granskingsrapport».** Den laster ned motholdene som en `.xft`-fil i samme format som AbS selv eksporterer, klar til å importeres der. Filen heter `<saksnummer> mothold.xft`. Numrene skrives slik AbS bruker dem, uten mellomrom, skråstrek og kind-kode: «WO 2013/171333 A1» blir `WO2013171333`. Kategoriene og kravene står på den gule lappen, med semikolon mellom kategoriene og P, E og D tatt med, f.eks. `X 1-4; Y,P 5-6`. Et mothold uten vurderte krav får ingen lapp. Mothold som er merket «ikke lenger relevant», eller som mangler nummer, tas ikke med. Knappen vises bare når det finnes noe å eksportere.
+
 ## [4.77.1] - 2026-12-02
 Plassreglene for dokumentpanelene åpner også .docx- og .md-filer.
 

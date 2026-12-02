@@ -618,6 +618,7 @@ function _dispatch(action, payload) {
         refreshMhFlags(data);
       } else if (payload.field === 'ref') {
         refreshMhCited(data);
+        syncMhAbsExport(data.docs);
       } else if (!isText) {
         renderSakDocs(data);
         renderSakClaimsTable(data);
