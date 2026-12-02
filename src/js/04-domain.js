@@ -908,28 +908,41 @@ function normalizeDocLayout(raw) {
   return d;
 }
 
-// Indeksen til PDF-en i files som passer regelen, eller -1. Regelen er én
-// eller flere søkeord skilt med komma, prøvd i rekkefølge: første ord som
-// treffer en fil vinner. For hvert ord vinner et filnavn (uten .pdf) som er
-// lik ordet over ett som bare inneholder det; ellers første fil i lista.
-// Uten forskjell på store og små bokstaver. Filer i skip hoppes over.
+// Rekkefølgen filtypene foretrekkes i når en regel treffer like godt.
+var DOC_RULE_TYPE_RANK = { pdf: 0, docx: 1, md: 2 };
+
+// Indeksen til filen (.pdf, .docx eller .md) i files som passer regelen,
+// eller -1. Regelen er ett eller flere søkeord skilt med komma, prøvd i
+// rekkefølge: første ord som treffer en fil vinner. For hvert ord vinner et
+// filnavn (uten filendelse) som er lik ordet over ett som bare inneholder det;
+// treffer flere like godt, vinner PDF, så .docx, så .md, og ellers første fil
+// i lista. Uten forskjell på store og små bokstaver. Filer i skip hoppes over.
 function docSlotMatch(files, rule, skip) {
   if (typeof rule !== 'string' || !Array.isArray(files)) return -1;
   var words = rule.split(',').map(function(w) { return w.trim().toLowerCase(); })
     .filter(function(w) { return w; });
   var skipped = Array.isArray(skip) ? skip : [];
-  var names = files.map(function(f, i) {
+  var entries = files.map(function(f, i) {
     if (skipped.indexOf(i) !== -1) return null;
-    if (!f || typeof f.name !== 'string' || !_fileIsPdf(f.name)) return null;
-    return _fileDisplayName(f.name).toLowerCase();
+    if (!f || typeof f.name !== 'string' || !_fileIsPaneDoc(f.name)) return null;
+    var ext = _fileExt(f.name);
+    return {
+      name: _fileResolvedName(f.name).slice(0, -(ext.length + 1)).toLowerCase(),
+      rank: DOC_RULE_TYPE_RANK[ext]
+    };
   });
   for (var w = 0; w < words.length; w++) {
-    var partial = -1;
-    for (var i = 0; i < names.length; i++) {
-      if (names[i] === null) continue;
-      if (names[i] === words[w]) return i;
-      if (partial < 0 && names[i].indexOf(words[w]) !== -1) partial = i;
+    var exact = -1, partial = -1;
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (e === null) continue;
+      if (e.name === words[w]) {
+        if (exact < 0 || e.rank < entries[exact].rank) exact = i;
+      } else if (e.name.indexOf(words[w]) !== -1) {
+        if (partial < 0 || e.rank < entries[partial].rank) partial = i;
+      }
     }
+    if (exact >= 0) return exact;
     if (partial >= 0) return partial;
   }
   return -1;
@@ -937,7 +950,7 @@ function docSlotMatch(files, rule, skip) {
 
 // Filindeks per panel (-1 = tomt). manual[i] er et valg brukeren har gjort i
 // panel i og går foran regelen; regler plasserer aldri samme fil to ganger.
-// For hånd kan også en .md- eller .docx-fil velges; reglene treffer bare PDF-er.
+// Både for hånd og med regler kan panelet få en .pdf, .docx eller .md.
 function docSlotAssign(files, rules, count, manual) {
   var n = (Number.isInteger(count) && count >= 1 && count <= DOC_PANE_MAX) ? count : 2;
   var list = Array.isArray(files) ? files : [];
