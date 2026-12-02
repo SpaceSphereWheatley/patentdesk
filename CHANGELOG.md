@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.78.0] - 2026-12-02
+Mothold uten CPC-klasser viser IPC-klassene i stedet.
+
+### Added
+- **IPC når motholdet mangler CPC.** Har dokumentet ingen CPC-klasser i EPO OPS (typisk eldre dokumenter og en del JP-, CN- og KR-publikasjoner), henter oppslaget de fire første IPC-klassene i stedet, skrevet på samme måte (G01F25/00). Raden heter da «IPC» i stedet for «CPC»; klikk kopierer en klasse, og hold over for hierarkiet fra CPC-databasen når samme symbol finnes der. IPC har et eget felt under «Rediger», er med i eksport og import, og Ctrl+K finner saker på motholdenes IPC-klasser. Et mothold med tom CPC fylles med IPC ved neste ⤓; det du har skrevet selv, overskrives ikke.
+
+### Changed
+- Ingen oppgradering av dataformatet er nødvendig (skjemaversjon er fortsatt 9). Eldre mothold får et tomt IPC-felt.
+
 ## [4.77.0] - 2026-12-02
 Datamappen kan kobles fra i innstillingene.
 

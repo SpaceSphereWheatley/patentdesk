@@ -9,12 +9,12 @@ const { loadFunctions } = require('./extractFunctions');
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
-  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc',
+  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc', 'opsIpc',
   'parseOpsBiblio', 'opsFillPlan', 'opsReplacePlan', 'capPartyText', 'capCpcText', 'sanitizeText',
   'ensureSakDocs', 'claimDocSelectable', 'docHasDetails',
   'normalizeImportSakDetails', 'normalizeRounds', 'normalizeClaimMapping', 'normalizeObjections',
   'normalizeObjectionStates', 'isPositiveInt', 'searchCaseList', '_detailsMatch',
-  'mhReadHtml', 'mhReadValueHtml', 'mhCpcHtml', 'esc', 'toDisplay',
+  'mhReadHtml', 'mhClassRowHtml', 'mhReadValueHtml', 'mhCpcHtml', 'esc', 'toDisplay',
 ], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES', 'MH_DETAIL_FIELDS'],
      globals: { _cpcDb: null, cpcTooltipHtml: () => '' } });
 

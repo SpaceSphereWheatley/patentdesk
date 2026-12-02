@@ -7,7 +7,7 @@ const { loadFunctions } = require('./extractFunctions');
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
-  'docHasDetails', 'mhIsEditing', 'opsAutoAction', 'opsReplacePlan', 'mhReadHtml', 'mhCpcHtml', 'mhReadValueHtml',
+  'docHasDetails', 'mhIsEditing', 'opsAutoAction', 'opsReplacePlan', 'mhReadHtml', 'mhClassRowHtml', 'mhCpcHtml', 'mhReadValueHtml',
   'copyToastText', 'normalizePubNumber', 'opsPubNumber', 'esc', 'toDisplay',
 ], { vars: ['MH_DETAIL_FIELDS'], globals: { cpcTooltipHtml: () => '' } });
 
@@ -94,10 +94,10 @@ test('opsAutoAction fills the gaps when a first valid number is entered on a par
   assert.strictEqual(F.opsAutoAction('', 'EP 1000000 B1', full, true), 'none');
 });
 
-test('opsReplacePlan replaces all six fields, clearing what OPS does not have', () => {
+test('opsReplacePlan replaces all detail fields (IPC too), clearing what OPS does not have', () => {
   const plan = F.opsReplacePlan({ pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', kind: 'A1' });
   assert.deepStrictEqual(plain(plan.patch),
-    { pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', cpc: '' });
+    { pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', cpc: '', ipc: '' });
   assert.deepStrictEqual(plain(plan.conflicts), []);
 });
 
