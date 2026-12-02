@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.75.3] - 2026-12-02
+«Slett all data» kan ikke lenger tømme arbeidsfilen uten at du har valgt det.
+
+### Fixed
+- **«Slett all data» tømte også `patentdesk-data.json` uten å si fra.** Var datamappen tilkoblet, ble den tomme nettleseren skrevet til arbeidsfilen rett etterpå, og da mistet også andre kopier av appen som bruker samme mappe (for eksempel den som kjøres via `Start-PatentDesk.ps1`) sakene sine. Nå velger du i første steg:
+  - **«Bare nettleseren»** tømmer nettleseren og kobler fra datamappen. Filene i mappen røres ikke, heller ikke om du kobler til samme mappe igjen senere.
+  - **«Også filen»** (vises bare når en datamappe er tilkoblet) kopierer først filen til `backup/patentdesk-data-for-sletting-<dato-tid>.json` og tømmer den deretter. Kan ikke kopien tas, slettes ingenting.
+
 ## [4.75.2] - 2026-12-02
 PDF-er åpnes i full bredde i dokumentpanelene, og filer som er åpne i Word kan vises.
 

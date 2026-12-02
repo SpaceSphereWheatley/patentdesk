@@ -131,6 +131,37 @@ function _bkLoadDirHandle(cb) {
   });
 }
 
+// Kobler datamappen fra denne nettleseren (brukes av «Slett all data» →
+// «Bare nettleseren»). Filene i mappen røres ikke.
+function wfForgetFolder() {
+  if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
+  _bkDirHandle = null;
+  _wfReady = false;
+  _wfPendingFile = null;
+  _wfHidePermBar();
+  _bkOpenDb(function(err, db) {
+    if (err) return;
+    db.transaction(_BK_MISC_STORE, 'readwrite').objectStore(_BK_MISC_STORE).delete('dirHandle');
+  });
+  _bkUpdateSettingsUI();
+}
+
+// Kopierer arbeidsfilen til backup/ før «Også filen» tømmer den.
+// Avvises hvis kopien ikke kan tas; da skal ingenting slettes.
+function wfBackupBeforeDelete() {
+  var dir = _bkDirHandle;
+  if (!dir) return Promise.reject(new Error('Ingen datamappe'));
+  return dir.requestPermission({ mode: 'readwrite' }).then(function(perm) {
+    if (perm !== 'granted') throw new Error('Ingen tilgang');
+    return _fsReadText(dir, WORKFILE_NAME);
+  }).then(function(text) {
+    if (text === null) return; // ingen fil å ta vare på
+    return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
+      return _fsWriteText(bdir, deleteAllBackupName(new Date()), text);
+    });
+  });
+}
+
 // ── Arbeidsfil: rene hjelpere ──────────────────────
 // Hva som skal skje ved oppstart når arbeidsfilen er lest.
 // local = { savedAt, caseCount, syncedAt } fra nettleseren; syncedAt er filens
@@ -176,6 +207,15 @@ function dailyBackupsToPrune(names, keep) {
     return /^patentdesk-backup-\d{4}-\d{2}-\d{2}\.json$/.test(n);
   }).sort();
   return daily.slice(0, Math.max(0, daily.length - keep));
+}
+
+// Kopi av arbeidsfilen før «Slett all data» tømmer den. Navnet matcher ikke de
+// daglige kopiene, så den ryddes aldri bort automatisk.
+// Ren funksjon — se test/dataIntegrity.test.js.
+function deleteAllBackupName(d) {
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return 'patentdesk-data-for-sletting-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.json';
 }
 
 // ── Arbeidsfil: filoperasjoner ─────────────────────

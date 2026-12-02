@@ -426,6 +426,8 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 
 /* ── Modal-footer varianter ───────────────────────── */
 .modal-footer-center { justify-content: center; }
+#delete-all-backdrop-1 .modal { width: min(420px, 92vw); }
+#delete-all-backdrop-1 .modal-footer button { white-space: nowrap; }
 .modal-footer-start  { justify-content: flex-start; }
 
 /* ── Skjema-hint ──────────────────────────────────── */
