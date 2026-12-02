@@ -57,37 +57,54 @@ test('no list of outside pages any more: only the script folder and its subfolde
   assert.doesNotMatch(ps1, /pages\.txt|Find-ExtraPage|Get-ExtraPages/);
 });
 
-test('answers /__server with an id and the script version stamp', () => {
-  assert.match(ps1, /\$segments\[0\] -eq '__server'/);
-  assert.match(ps1, /Send-Json \$response @\{ app = 'patentdesk-server'; script = \$scriptStamp \}/);
-  assert.match(ps1, /\$scriptStamp = .*LastWriteTimeUtc\.Ticks/);
+test('a mutex keeps two simultaneous launches from starting two servers', () => {
+  assert.match(ps1, /New-Object System\.Threading\.Mutex\(\$false, 'Local\\PatentDeskServerStart'\)/);
+  const wait = ps1.indexOf('.WaitOne(');
+  const check = ps1.indexOf('$server = Get-Server');
+  const release = ps1.lastIndexOf('.ReleaseMutex()');
+  assert.ok(wait > 0 && wait < check, 'waits for the mutex before checking');
+  assert.ok(release > ps1.indexOf('$candidate.Start()'), 'releases only once the listener is up');
+  assert.doesNotMatch(ps1, /^\s*\$startLock\.ReleaseMutex\(\)/m, 'releases only a mutex it owns');
 });
 
-test('attaches to a running server of the same version without restarting it', () => {
-  const attach = ps1.indexOf("$running.app -eq 'patentdesk-server' -and $running.script -eq $scriptStamp");
-  const kill = ps1.indexOf('Stop-Process');
-  assert.ok(attach > 0, 'checks the running server');
-  assert.ok(kill > attach, 'stopping an old server comes after the attach check');
+test('the server records its process ID and script version in a state file outside OneDrive', () => {
+  assert.match(ps1, /\$stateFile = Join-Path \$env:TEMP 'Start-Apper\.server'/);
+  assert.match(ps1, /\$scriptStamp = .*LastWriteTimeUtc\.Ticks/);
+  const write = ps1.indexOf('Set-Content -LiteralPath $stateFile');
+  assert.ok(write > ps1.indexOf('$candidate.Start()'), 'written only once the listener is up');
+  assert.match(ps1.slice(write, write + 120), /"\$PID\s\$scriptStamp"/);
+});
+
+test('a launch attaches to a running server of the same version without asking it anything', () => {
+  assert.doesNotMatch(ps1, /__server|Get-RunningServer|WebRequest/, 'no HTTP check that a busy server could fail');
+  const attach = ps1.indexOf('$server -and $server.stamp -eq $scriptStamp');
+  assert.ok(attach > ps1.indexOf('.WaitOne('), 'checked while holding the mutex');
   const branch = ps1.slice(attach, ps1.indexOf('\n}', attach));
   assert.match(branch, /Open-App/);
   assert.match(branch, /exit/);
 });
 
-test('replaces an old server started under either name (Start-Apper.ps1 or the old Start-PatentDesk.ps1)', () => {
-  assert.match(ps1, /CommandLine -like '\*Start-Apper\.ps1\*' -or \$_\.CommandLine -like '\*Start-PatentDesk\.ps1\*'/);
+test('the recorded server only counts if that process is still this script', () => {
+  const fn = ps1.slice(ps1.indexOf('function Get-Server'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Get-Server')));
+  assert.match(fn, /Win32_Process -Filter "ProcessId = \$serverPid"/);
+  assert.match(fn, /CommandLine -notlike '\*Start-Apper\.ps1\*'\) \{ return \$null \}/, 'a reused process ID is ignored');
 });
 
-test('the check bypasses any system proxy and times out quickly', () => {
-  assert.match(ps1, /\.Proxy = \$null/);
-  assert.match(ps1, /\.Timeout = \d{3,4}\b/);
+test('only the old server is stopped, never another launcher that is waiting for the mutex', () => {
+  assert.match(ps1, /Stop-Process -Id \$server\.pid/);
+  assert.doesNotMatch(ps1, /CommandLine -like '\*Start-Apper\.ps1\*' \}/, 'no blanket kill of Start-Apper.ps1 processes');
+  // Servers from before the rename have no state file; those are found by the old name.
+  assert.match(ps1, /\$_\.CommandLine -like '\*Start-PatentDesk\.ps1\*'/);
+  const kill = ps1.indexOf('Stop-Process');
+  assert.ok(kill > ps1.indexOf('$server -and $server.stamp -eq $scriptStamp'), 'stopping comes after the attach check');
 });
 
-test('a mutex keeps two simultaneous launches from starting two servers', () => {
-  assert.match(ps1, /New-Object System\.Threading\.Mutex\(\$false, 'Local\\PatentDeskServerStart'\)/);
-  const wait = ps1.indexOf('.WaitOne(');
-  const check = ps1.indexOf('Get-RunningServer', ps1.indexOf('function Get-RunningServer') + 30);
-  const release = ps1.lastIndexOf('.ReleaseMutex()');
-  assert.ok(wait > 0 && wait < check, 'waits for the mutex before checking');
-  assert.ok(release > ps1.indexOf('$candidate.Start()'), 'releases only once the listener is up');
-  assert.doesNotMatch(ps1, /^\s*\$startLock\.ReleaseMutex\(\)/m, 'releases only a mutex it owns');
+test("the shortcut Targets for the owner's folder fit Windows' 259-character limit", () => {
+  const line = ps1.split('\r\n').find(l => l.includes('conhost.exe --headless'));
+  assert.ok(line, 'example shortcut line at the top of the script');
+  const target = line.replace(/^#\s+/, '').replace('<mappe>', 'C:\\Users\\mom\\OneDrive - Patentstyret\\Apper');
+  for (const page of ['Patentdesk\\PatentDesk.html', 'Task manager\\arbeidsoversikt.html']) {
+    const full = target.replace('Patentdesk\\PatentDesk.html', page);
+    assert.ok(full.length <= 259, `${full.length} characters: ${full}`);
+  }
 });

@@ -70,23 +70,22 @@ function Open-App {
 
 # Versjonen av dette skriptet; en kjørende server med en annen versjon byttes ut.
 $scriptStamp = (Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc.Ticks.ToString()
+# Den kjørende serveren skriver prosess-ID og versjon hit (lokalt, ikke i OneDrive).
+$stateFile = Join-Path $env:TEMP 'Start-Apper.server'
 
-# Svaret fra /__server hvis serveren kjører, ellers $null.
-function Get-RunningServer {
+# Serveren som kjører (pid, stamp), eller $null. Launcheren spør ikke serveren
+# selv: den svarer på én forespørsel om gangen, og kan være opptatt med en
+# treg dokumentmappe. En prosess-ID som er gjenbrukt av noe annet teller ikke.
+function Get-Server {
     try {
-        $request = [System.Net.WebRequest]::Create("http://localhost:$port/__server")
-        $request.Proxy = $null
-        $request.Timeout = 1500
-        $reply = $request.GetResponse()
-        try {
-            $reader = New-Object System.IO.StreamReader($reply.GetResponseStream())
-            return ($reader.ReadToEnd() | ConvertFrom-Json)
-        } finally {
-            $reply.Close()
-        }
+        $fields = ([System.IO.File]::ReadAllText($stateFile)).Trim() -split '\s+'
+        $serverPid = [int]$fields[0]
     } catch {
         return $null
     }
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
+    if (-not $proc -or $proc.CommandLine -notlike '*Start-Apper.ps1*') { return $null }
+    return @{ pid = $serverPid; stamp = $fields[1] }
 }
 
 # Dobbeltklikk på to snarveier samtidig: den andre venter til den første har
@@ -95,16 +94,19 @@ $startLock = New-Object System.Threading.Mutex($false, 'Local\PatentDeskServerSt
 $haveLock = $false
 try { $haveLock = $startLock.WaitOne(15000) } catch [System.Threading.AbandonedMutexException] { $haveLock = $true }
 
-$running = Get-RunningServer
-if ($running -and $running.app -eq 'patentdesk-server' -and $running.script -eq $scriptStamp) {
+$server = Get-Server
+if ($server -and $server.stamp -eq $scriptStamp) {
     if ($haveLock) { $startLock.ReleaseMutex() }
     Open-App
     exit
 }
 
 # Ingen server, eller en med en eldre versjon av skriptet: stopp den gamle.
+# Bare selve serveren, aldri en annen oppstart som venter på tur.
+if ($server) { Stop-Process -Id $server.pid -Force -ErrorAction SilentlyContinue }
+# En server fra før skriptet byttet navn har ingen tilstandsfil.
 Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ProcessId -ne $PID -and ($_.CommandLine -like '*Start-Apper.ps1*' -or $_.CommandLine -like '*Start-PatentDesk.ps1*') } |
+    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*Start-PatentDesk.ps1*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # Porten kan bruke litt tid på å bli ledig etter at den gamle serveren er stoppet.
@@ -119,6 +121,9 @@ for ($i = 0; $i -lt 20 -and -not $listener; $i++) {
         $candidate.Close()
         Start-Sleep -Milliseconds 250
     }
+}
+if ($listener) {
+    try { Set-Content -LiteralPath $stateFile -Value "$PID $scriptStamp" -Encoding ASCII } catch { }
 }
 if ($haveLock) { $startLock.ReleaseMutex() }
 
@@ -148,10 +153,6 @@ $appTypes = @{
     '.html' = 'text/html; charset=utf-8'
     '.json' = 'application/json'
     '.ico'  = 'image/x-icon'
-    '.css'  = 'text/css; charset=utf-8'
-    '.js'   = 'text/javascript; charset=utf-8'
-    '.svg'  = 'image/svg+xml'
-    '.png'  = 'image/png'
 }
 
 
@@ -249,10 +250,7 @@ while ($listener.IsListening) {
         $fetchSite = $context.Request.Headers['Sec-Fetch-Site']
         $fromPatentDesk = $fetchSite -eq 'same-origin' -or $fetchSite -eq 'none'
 
-        if ($segments.Count -eq 1 -and $segments[0] -eq '__server') {
-            # Svaret en ny oppstart ser etter for å koble seg til denne serveren.
-            Send-Json $response @{ app = 'patentdesk-server'; script = $scriptStamp }
-        } elseif ($segments.Count -eq 1 -and $segments[0] -eq 'docs' -and -not $fromPatentDesk) {
+        if ($segments.Count -eq 1 -and $segments[0] -eq 'docs' -and -not $fromPatentDesk) {
             Send-Message $response 403 'Ingen tilgang' 'Dokumenter kan bare åpnes fra PatentDesk.'
         } elseif ($segments.Count -eq 2 -and $segments[0] -eq 'docs' -and $segments[1] -eq 'list' -and -not $fromPatentDesk) {
             Send-Message $response 403 'Ingen tilgang' 'Mappen kan bare leses fra PatentDesk.'
