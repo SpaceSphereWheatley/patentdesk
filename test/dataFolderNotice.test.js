@@ -30,3 +30,12 @@ test('folder chosen but access not granted: warned, names the folder, asks for a
 test('folder chosen and access granted: no warning (caller shows the folder status)', () => {
   assert.strictEqual(dataFolderNotice(true, 'PatentDesk-data', true), null);
 });
+
+// «Koble fra» vises når en mappe er tilkoblet — også uten tilgang, så en mappe
+// som ikke lenger skal brukes kan fjernes uten å gi tilgang først.
+test('dataFolderCanDisconnect: only when a folder is connected', () => {
+  const { dataFolderCanDisconnect } = loadFunctions(['dataFolderCanDisconnect']);
+  assert.strictEqual(dataFolderCanDisconnect(true, 'PatentDesk-data'), true);
+  assert.strictEqual(dataFolderCanDisconnect(true, null), false);
+  assert.strictEqual(dataFolderCanDisconnect(false, 'PatentDesk-data'), false);
+});

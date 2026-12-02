@@ -837,6 +837,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 
 .settings-row           { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border); }
 .settings-row:last-child{ border-bottom: none; }
+.settings-folder-btns   { display: flex; gap: var(--space-3); flex-shrink: 0; }
 /* Datamappe uten mappe: dataene finnes bare i nettleseren — vises som varsel */
 .settings-row.is-data-risk { background: var(--notice-warn-bg); box-shadow: inset 3px 0 0 var(--color-warn); }
 .settings-row.is-data-risk .settings-label-title,
@@ -4314,9 +4315,12 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <span class="settings-label-sub" id="backup-folder-sub">Data lagres kun i nettleseren</span>
                       <span class="settings-label-sub" id="backup-folder-sub2">Velg en mappe for arbeidsfil og daglige kopier</span>
                     </div>
-                    <button class="s-btn" id="btn-backup-folder">
-                      <svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> Velg mappe
-                    </button>
+                    <div class="settings-folder-btns">
+                      <button class="s-btn" id="btn-backup-folder-disconnect" style="display:none;">Koble fra</button>
+                      <button class="s-btn" id="btn-backup-folder">
+                        <svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> Velg mappe
+                      </button>
+                    </div>
                   </div>
                   <div class="settings-row">
                     <div class="settings-label">
@@ -5614,7 +5618,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.76.0';
+var APP_VERSION    = 'v4.77.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -15485,6 +15489,12 @@ function dataFolderNotice(supported, dirName, permGranted) {
   return null;
 }
 
+// «Koble fra» vises når en mappe er tilkoblet, også uten tilgang.
+// Ren funksjon — se test/dataFolderNotice.test.js.
+function dataFolderCanDisconnect(supported, dirName) {
+  return !!(supported && dirName);
+}
+
 function _bkUpdateSettingsUI() {
   var cb = document.getElementById('backup-enabled-cb');
   if (!cb) return;
@@ -15505,6 +15515,8 @@ function _bkUpdateSettingsUI() {
   var sub1 = document.getElementById('backup-folder-sub');
   var sub2 = document.getElementById('backup-folder-sub2');
   var btn  = document.getElementById('btn-backup-folder');
+  var disc = document.getElementById('btn-backup-folder-disconnect');
+  if (disc) disc.style.display = dataFolderCanDisconnect(_bkFsaSupported(), _bkDirHandle && _bkDirHandle.name) ? '' : 'none';
   function setBtn(label) {
     if (!btn) return;
     btn.style.display = label ? '' : 'none';
@@ -15577,6 +15589,19 @@ document.getElementById('backup-enabled-cb').addEventListener('change', function
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
   else showToast('Automatisk sikkerhetskopi avslått');
+});
+
+// Kobler datamappen fra denne nettleseren. Filene i mappen røres ikke; en
+// ventende skriving fullføres først, så arbeidsfilen er à jour.
+document.getElementById('btn-backup-folder-disconnect').addEventListener('click', function() {
+  if (!_bkDirHandle) return;
+  var name = _bkDirHandle.name;
+  var pending = !!_wfTimer && _wfReady;
+  if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
+  (pending ? _wfWrite() : Promise.resolve()).then(function() {
+    wfForgetFolder();
+    showToast('Datamappen ' + name + ' er koblet fra — data lagres nå kun i nettleseren');
+  });
 });
 
 document.getElementById('btn-backup-folder').addEventListener('click', function() {
