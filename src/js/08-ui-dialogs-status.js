@@ -432,9 +432,10 @@ function editOutcome(id) {
 function runRowAction(id) {
   var c = cases.find(function(x) { return x.id === id; });
   if (!c) return;
-  var a = rowAction(c.status || 'ny', c.type === 'oppdrag');
+  var a = rowAction(c.status || 'ny', c.type === 'oppdrag', needsMedlesing(c, medlLog));
   if (!a) return;
   if      (a.type === 'confirm')           runStatusTransition(id, 'fristarkiv');
+  else if (a.type === 'medl-send')         openMedlSendModal(id);
   else if (a.type === 'response')          runStatusTransition(id, 'viderebehandling');
   else if (a.type === 'choice-videre')     openVidereChoice(id, c.caseNumber);
   else if (a.type === 'complete-oppdrag')  completeOppdrag(id);

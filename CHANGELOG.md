@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.80.0] - 2026-12-02
+En ny sak sendes til medlesing før brevet går ut, med mindre du aktivt velger noe annet.
+
+### Changed
+- **«Send til medlesing» er hovedknappen på en Ny-sak som ikke er medlest.** Knappen åpner den vanlige medlesingsdialogen. Når saken er sendt (eller kommet tilbake, eller du har ført inn en medlesing i «Rediger sak»), blir knappen «Brev sendt» igjen. Det samme gjelder neste steg i ⋯-menyen i sakslistene. Viderebehandling, oppdrag og OP-saker er uendret.
+- **«Brev sendt uten medlesing»** ligger i ⋯-menyen på saken og i sakslistene, for når du vil sende brevet uten medlesing. Det gjør det samme som «Brev sendt».
+
 ## [4.79.0] - 2026-12-02
 Motholdene kan lastes ned som AbS-fil.
 

@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.79.0';
+var APP_VERSION    = 'v4.80.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -300,14 +300,17 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
 // bringer saken videre i flyten. Gir «Brev sendt»-knappen etikett og
 // mål, slik at knappen er en avledning av statusmodellen og ikke enda en
 // hardkodet overgang. null betyr at saken ikke har noe neste steg.
-// Ren funksjon — se test/sakLayout.test.js.
-function forwardAction(status, isOppdrag) {
+// needsMedl (needsMedlesing): en Ny-sak som ikke er medlest sendes til
+// medlesing først; «Brev sendt uten medlesing» ligger i ⋯-menyen.
+// Ren funksjon — se test/sakLayout.test.js og test/medlGate.test.js.
+function forwardAction(status, isOppdrag, needsMedl) {
   if (status === 'avsluttet') return null;
   if (opPhase(status)) return opForwardAction(status);
 
   // Et oppdrag er enten aktivt eller utført — ingen mellomstasjoner.
   if (isOppdrag) return { label: 'Merk som utført', toStatus: 'avsluttet', choice: null };
 
+  if (status === 'ny' && needsMedl) return { label: 'Send til medlesing', toStatus: null, choice: 'medl' };
   if (status === 'ny') return { label: 'Brev sendt', toStatus: 'fristarkiv', choice: null };
   // Etter behandlet svar: nytt realitetsbrev, godkjenning eller avslag.
   if (status === 'viderebehandling') return { label: 'Avgjør', toStatus: null, choice: 'videre' };
@@ -339,8 +342,8 @@ function sakStatusChip(status, isOppdrag, outcome) {
 
 // Hint nederst i statusmenyen: det vanlige steget er hovedknappen.
 // Ren funksjon — se test/sakStatusMenu.test.js.
-function statusMenuHint(status, isOppdrag) {
-  var a = forwardAction(status || 'ny', isOppdrag);
+function statusMenuHint(status, isOppdrag, needsMedl) {
+  var a = forwardAction(status || 'ny', isOppdrag, needsMedl);
   return a ? 'Vanligste steg er knappen til høyre: «' + a.label.replace(/\s*…$/, '') + '».' : '';
 }
 

@@ -376,21 +376,32 @@ function _medlSinceTxt(entry) {
   return 'sendt ' + toDisplay(entry.sent) + (d > 0 ? ' (' + d + (d === 1 ? ' dag' : ' dager') + ')' : ' (i dag)');
 }
 
-// Valgene i ⋯-menyene; tomt for saker som ikke kan sendes.
-function medlMenuItemsHtml(c) {
+// Valgene i ⋯-menyene; tomt for saker som ikke kan sendes. skipSend: menyen
+// har allerede «Send til medlesing» som hovedknapp eller neste steg.
+function medlMenuItemsHtml(c, skipSend) {
   if (!canSendToMedleser(c)) return '';
   var icon = '<svg class="ti" aria-hidden="true"><use href="#ti-users"/></svg> ';
   if (openMedlFor(medlLog, c.id)) {
     return '<button class="card-dropdown-item btn-medl-send" data-id="' + c.id + '">' + icon + 'Endre medlesing…</button>' +
       '<button class="card-dropdown-item btn-medl-return" data-id="' + c.id + '"><svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> Tilbake fra medlesing</button>';
   }
-  return '<button class="card-dropdown-item btn-medl-send" data-id="' + c.id + '">' + icon + 'Send til medlesing…</button>';
+  return skipSend ? '' : '<button class="card-dropdown-item btn-medl-send" data-id="' + c.id + '">' + icon + 'Send til medlesing…</button>';
+}
+
+// «Brev sendt uten medlesing»: det aktive valget for en Ny-sak som ikke er
+// medlest. Tomt ellers. Ren funksjon — se test/medlGate.test.js.
+function sendNoMedlItemHtml(c, log) {
+  if (!needsMedlesing(c, log)) return '';
+  return '<button class="card-dropdown-item btn-send-no-medl" data-id="' + esc(c.id) + '">' +
+    '<svg class="ti" aria-hidden="true"><use href="#ti-check"/></svg> Brev sendt uten medlesing</button>';
 }
 
 // Felles for alle ⋯-menyene; true når klikket var et medlesingsvalg.
 function handleMedlMenuClick(btn) {
   if (btn.classList.contains('btn-medl-send'))   { openMedlSendModal(btn.dataset.id); return true; }
   if (btn.classList.contains('btn-medl-return')) { dispatch('MEDL_RETURN', { id: btn.dataset.id }); return true; }
+  // Valget i seg selv er bekreftelsen; stikkord og frist spørres det fortsatt om.
+  if (btn.classList.contains('btn-send-no-medl')) { runStatusTransition(btn.dataset.id, 'fristarkiv', { skipConfirm: true }); return true; }
   return false;
 }
 

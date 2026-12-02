@@ -70,6 +70,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'class:btn-home-edit': 'Hjem: Rediger',
   'class:btn-medl-return': 'Medlesing: Tilbake fra medlesing',
   'class:btn-medl-send': 'Medlesing: Send/endre medlesing',
+  'class:btn-send-no-medl': 'Kortmeny: Brev sendt uten medlesing',
   'class:btn-medleser-del': 'Medlesere: Fjern fra lista',
   'class:btn-row-action': 'Kortmeny: Statushandling (Brev sendt / Svar mottatt / Avgjør / Utført)',
   'class:btn-row-outcome': 'Kortmeny: Endre utfall',
