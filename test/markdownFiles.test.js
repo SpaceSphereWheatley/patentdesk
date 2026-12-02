@@ -12,7 +12,7 @@ const {
   ['_fileIsMd', '_fileIsDocx', '_fileIsFormatted', '_fileIsPaneDoc', '_fileIsPdf', '_fileExt', '_fileIcon', '_fileHasExt', '_fileResolvedName',
     '_fileDisplayName', 'folderEntryAccepted', 'docSlotMatch', 'docSlotAssign', 'docPaneUrl',
     '_docFileUrl', '_docServedLocally', '_docRootNormalize', '_docRootJoin'],
-  { vars: ['FOLDER_DOC_EXTS', 'DOC_PANE_MAX'] }
+  { vars: ['FOLDER_DOC_EXTS', 'DOC_PANE_MAX', 'DOC_RULE_TYPE_RANK'] }
 );
 const names = (files) => files.map((f) => ({ name: f }));
 const LOCAL = { protocol: 'http:', hostname: 'localhost', origin: 'http://localhost:8080' };
@@ -52,8 +52,8 @@ function FOLDER_DOC_EXTS_COPY() {
   return loadFunctions([], { vars: ['FOLDER_DOC_EXTS'] }).FOLDER_DOC_EXTS;
 }
 
-test('docSlotMatch: pane rules still match PDFs only, never .md', () => {
-  assert.strictEqual(docSlotMatch(names(['notater.md']), 'notater', []), -1);
+test('docSlotMatch: pane rules match .md, but a PDF of the same name wins', () => {
+  assert.strictEqual(docSlotMatch(names(['notater.md']), 'notater', []), 0);
   assert.strictEqual(docSlotMatch(names(['notater.md', 'notater.pdf']), 'notater', []), 1);
 });
 
@@ -62,7 +62,9 @@ test('docSlotAssign: a .md file can be picked by hand and is kept (AC 4, 5)', ()
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['claims', '', ''], 2, [null, 1])), [0, 1]);
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', ''], 2, [1, 2])), [1, -1], 'xlsx is not a pane file');
   assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', '', ''], 2, [3, null])), [3, -1], 'docx can be picked by hand');
-  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['beskrivelse', '', ''], 1, [])), [-1], 'rules never pick a .docx (AC 4)');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['beskrivelse', '', ''], 1, [])), [3], 'rules pick a .docx too');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['notater', 'notater', ''], 2, [])), [1, -1], 'a rule never places the same file twice');
+  assert.deepStrictEqual(Array.from(docSlotAssign(f, ['', 'notater', ''], 2, [3, null])), [3, 1], 'a rule fills a pane next to a manual .docx');
 });
 
 test('docSlotAssign: an .md picked by hand is not also placed by a rule elsewhere', () => {

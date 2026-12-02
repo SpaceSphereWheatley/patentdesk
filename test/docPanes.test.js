@@ -13,7 +13,7 @@ const {
     '_fileHasExt', '_fileResolvedName', '_fileExt', '_fileIsPdf', '_fileIsMd', '_fileIsDocx', '_fileIsFormatted', '_fileIsPaneDoc', '_fileDisplayName', 'roundTriState',
     'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter', 'normalizeWorkWindows',
     'migrateWorkWindowsToWorkdays', 'normalizeTypeBuffers', 'normalizeDeadlines'],
-  { vars: ['DOC_PANE_MAX', 'DOC_PANE_MIN', 'DOC_CLAIMS_MODES', 'DOC_CLAIMS_SIDES', 'DOC_RULE_MAX',
+  { vars: ['DOC_RULE_TYPE_RANK', 'DOC_PANE_MAX', 'DOC_PANE_MIN', 'DOC_CLAIMS_MODES', 'DOC_CLAIMS_SIDES', 'DOC_RULE_MAX',
     'DOC_CLAIMS_W_MIN', 'DOC_CLAIMS_W_MAX',
     'DEADLINE_DEFAULTS', 'DEADLINE_MAX', 'HOME_DEADLINE_KINDS', 'HOME_DEADLINE_HORIZONS',
     'WORK_WINDOW_DEFAULTS', 'WORK_WINDOW_MAX', 'TYPE_BUFFER_DEFAULTS', 'TYPE_BUFFER_MAX'] }
@@ -237,10 +237,37 @@ test('docSlotMatch: empty or blank rule never matches; no files gives -1', () =>
   assert.strictEqual(docSlotMatch(null, 'claims', []), -1);
 });
 
-test('docSlotMatch: only PDFs can be shown in a pane; a name without extension counts as pdf', () => {
-  assert.strictEqual(docSlotMatch(names(['Claims.docx', 'Claims.pdf']), 'claims', []), 1);
-  assert.strictEqual(docSlotMatch(names(['Claims.docx']), 'claims', []), -1);
+// ── docSlotMatch: .md og .docx (v4.77.1) ────────────
+test('docSlotMatch: rules match .pdf, .md and .docx; a name without extension counts as pdf (AC 1, 6)', () => {
+  assert.strictEqual(docSlotMatch(names(['Claims.docx']), 'claims', []), 0);
+  assert.strictEqual(docSlotMatch(names(['Claims.MD']), 'claims', []), 0);
   assert.strictEqual(docSlotMatch(names(['Claims']), 'claims', []), 0);
+  ['Claims.doc', 'Claims.odt', 'Claims.xlsx', 'Claims.txt'].forEach((n) =>
+    assert.strictEqual(docSlotMatch(names([n]), 'claims', []), -1, n));
+});
+
+test('docSlotMatch: the extension is never part of the name (AC 2)', () => {
+  assert.strictEqual(docSlotMatch(names(['notater.md']), 'md', []), -1);
+  assert.strictEqual(docSlotMatch(names(['notater.docx']), 'docx', []), -1);
+  assert.strictEqual(docSlotMatch(names(['Krav_v2.docx', 'krav.docx']), 'krav', []), 1, 'exact name without .docx');
+});
+
+test('docSlotMatch: equally good matches prefer PDF, then .docx, then .md (AC 4)', () => {
+  assert.strictEqual(docSlotMatch(names(['Claims.docx', 'Claims.pdf']), 'claims', []), 1);
+  assert.strictEqual(docSlotMatch(names(['rapport.md', 'rapport.docx']), 'rapport', []), 1);
+  assert.strictEqual(docSlotMatch(names(['rapport.md', 'rapport.docx', 'rapport']), 'rapport', []), 2);
+  assert.strictEqual(docSlotMatch(names(['rapport_a.md', 'rapport_b.docx']), 'rapport', []), 1, 'partial: type before list order');
+  assert.strictEqual(docSlotMatch(names(['rapport_a.md', 'rapport_b.md']), 'rapport', []), 0, 'same type: list order');
+});
+
+test('docSlotMatch: an exact .docx beats a partial PDF; an earlier word beats type (AC 3)', () => {
+  assert.strictEqual(docSlotMatch(names(['beskrivelse_endret.pdf', 'beskrivelse.docx']), 'beskrivelse', []), 1);
+  assert.strictEqual(docSlotMatch(names(['krav.pdf', 'notater.md']), 'notater, krav', []), 1);
+});
+
+test('docSlotMatch: skip applies to .md and .docx too (AC 5)', () => {
+  assert.strictEqual(docSlotMatch(names(['krav.pdf', 'krav.docx']), 'krav', [0]), 1);
+  assert.strictEqual(docSlotMatch(names(['krav.pdf', 'krav.docx']), 'krav', [0, 1]), -1);
 });
 
 test('docSlotMatch: files in the skip list are passed over', () => {
