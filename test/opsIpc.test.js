@@ -117,10 +117,12 @@ test('read view shows «CPC —» when neither is present', () => {
   assert.match(html, /CPC<\/span><span class="mh-v mh-v-wide mh-v-empty">—</);
 });
 
-test('read view shows CPC, not IPC, when both happen to be filled', () => {
-  const html = F.mhReadHtml({ cpc: 'F16L1/12', ipc: 'G01F25/00' }, 0);
-  assert.match(html, /F16L1\/12/);
-  assert.ok(!/G01F25\/00/.test(html));
+test('read view shows both rows, CPC first, when both are filled', () => {
+  const html = F.mhReadHtml({ cpc: 'F16L1/12', ipc: 'G01F25/00', title: 'T' }, 0);
+  assert.match(html, /<span class="mh-k">CPC<\/span>/);
+  assert.match(html, /<span class="mh-k">IPC<\/span>/);
+  assert.ok(html.indexOf('F16L1/12') < html.indexOf('>IPC<'), 'CPC before IPC');
+  assert.ok(html.indexOf('G01F25/00') < html.indexOf('>T<'), 'both before the title');
 });
 
 test('edit view has its own IPC field', () => {

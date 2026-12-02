@@ -18785,12 +18785,15 @@ function mhReadHtml(d, i) {
   '</div>';
 }
 
-// Klasseraden: CPC, eller IPC når dokumentet bare har IPC.
+// Klasseradene: CPC, og IPC når den er fylt. Har dokumentet bare IPC, vises
+// bare IPC-raden; har det ingen av delene, «CPC —».
 function mhClassRowHtml(d) {
-  var useIpc = !d.cpc && !!d.ipc, label = useIpc ? 'IPC' : 'CPC', text = useIpc ? d.ipc : d.cpc;
-  return '<span class="mh-k">' + label + '</span>' +
-    (text ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(text, label) + '</span>'
-          : '<span class="mh-v mh-v-wide mh-v-empty">—</span>');
+  var row = function(label, text) {
+    return '<span class="mh-k">' + label + '</span>' +
+      (text ? '<span class="mh-v-wide mh-cpc-list">' + mhCpcHtml(text, label) + '</span>'
+            : '<span class="mh-v mh-v-wide mh-v-empty">—</span>');
+  };
+  return (d.cpc || !d.ipc ? row('CPC', d.cpc) : '') + (d.ipc ? row('IPC', d.ipc) : '');
 }
 
 // Feltene, i samme rekkefølge som teksten.
