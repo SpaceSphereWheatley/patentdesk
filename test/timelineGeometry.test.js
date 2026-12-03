@@ -180,3 +180,31 @@ test('timelineDueInfo words today and overdue', () => {
   assert.strictEqual(timelineDueInfo('07.11.2026', '', 0, 0), 'frist 07.11.2026 · i dag · 0 arb.dager');
   assert.strictEqual(timelineDueInfo('07.11.2026', '', -3, null), 'frist 07.11.2026 · 3d forfalt');
 });
+
+// ── timelineViewLead / timelineTodayLabel ───────────────────────────────────
+
+const { timelineViewLead, timelineTodayLabel } = loadFunctions(
+  ['timelineViewLead', 'timelineTodayLabel'],
+  { vars: ['TL_TODAY_INSET', 'TL_MONTHS_SHORT'] },
+);
+
+test('timelineViewLead puts today 20 % into the visible width', () => {
+  assert.strictEqual(timelineViewLead(90, 0), 18);
+  assert.strictEqual(timelineViewLead(180, 0), 36);
+  assert.strictEqual(timelineViewLead(365, 0), 73);
+});
+
+test('timelineViewLead reaches further back when recently overdue cases need it', () => {
+  assert.strictEqual(timelineViewLead(90, 25), 25);
+  assert.strictEqual(timelineViewLead(365, 14), 73);
+});
+
+test('timelineViewLead handles a missing overdue lead', () => {
+  assert.strictEqual(timelineViewLead(90), 18);
+});
+
+test('timelineTodayLabel names the day and a short month', () => {
+  assert.strictEqual(timelineTodayLabel(new Date(2026, 11, 3, 14, 30)), 'I dag 3. des');
+  assert.strictEqual(timelineTodayLabel(new Date(2027, 0, 31, 0, 5)), 'I dag 31. jan');
+  assert.strictEqual(timelineTodayLabel(new Date(2026, 4, 1)), 'I dag 1. mai');
+});

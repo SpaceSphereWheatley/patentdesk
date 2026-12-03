@@ -3289,13 +3289,20 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
   color: var(--muted-text); opacity: 0.6; transform: translateX(-50%);
   white-space: nowrap; pointer-events: none;
 }
+/* Fortiden (til venstre for i dag) tones svakt, så skillet synes */
+.tl-past {
+  position: absolute; top: 0; height: 100%;
+  background: var(--muted-text); opacity: 0.07; pointer-events: none;
+}
 .tl-today-line {
-  position: absolute; top: 0; width: 2px; height: 48px;
-  background: var(--accent); opacity: 0.7; border-radius: 1px; pointer-events: none;
+  position: absolute; top: 0; width: 3px; height: 48px; margin-left: -1px;
+  background: var(--accent); border-radius: 1px; pointer-events: none; z-index: 3;
 }
 .tl-today-lbl {
-  position: absolute; top: -17px; line-height: 1.2; font-size: var(--text-xs);
-  color: var(--accent-text); font-weight: var(--weight-semibold); white-space: nowrap;
+  position: absolute; top: -19px; left: 50%; transform: translateX(-50%);
+  padding: 1px 7px; border-radius: 999px; line-height: 1.3;
+  background: var(--accent); color: var(--accent-btn-text);
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); white-space: nowrap;
 }
 /* Røde dager: ett felt per sammenhengende fri (holidayRuns), minst 3 px så
    en enkelt dag synes også på 1-årsvisningen */
@@ -5696,7 +5703,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.81.0';
+var APP_VERSION    = 'v4.82.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -11172,6 +11179,23 @@ function timelineLeadDays(ranges, maxLead) {
     lead = Math.max(lead, Math.min(maxLead, Math.ceil(-r.start) + 1));
   });
   return lead;
+}
+
+// Hvor langt inn i synsfeltet «i dag» står når tidslinjen åpnes, som andel av
+// den synlige bredden: litt fortid til venstre, mest fremtid til høyre.
+var TL_TODAY_INSET = 0.2;
+
+// timelineViewLead: dager før i dag synsfeltet starter. 20 % av horisonten,
+// eller mer når nylig forfalte saker trenger det (timelineLeadDays).
+function timelineViewLead(horizon, overdueLead) {
+  return Math.max(Math.round(horizon * TL_TODAY_INSET), overdueLead || 0);
+}
+
+var TL_MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+
+// timelineTodayLabel: etiketten på «i dag»-linja — «I dag 3. des».
+function timelineTodayLabel(now) {
+  return 'I dag ' + now.getDate() + '. ' + TL_MONTHS_SHORT[now.getMonth()];
 }
 
 // overdueLeftOf: forfalte saker som slutter til venstre for `day` (og dermed er
@@ -21843,13 +21867,20 @@ function buildTimelineDiv(opts) {
     }
   }
 
+  // Fortiden får en svak tone, så skillet ved i dag synes også uten saker
+  var pastShade = document.createElement('div');
+  pastShade.className = 'tl-past';
+  pastShade.style.left  = '0';
+  pastShade.style.width = pct(0);
+  track.insertBefore(pastShade, track.firstChild);
+
   var todayLine = document.createElement('div');
   todayLine.className = 'tl-today-line';
   todayLine.style.left   = pct(0);
   todayLine.style.height = '100%';
   var todayLbl = document.createElement('div');
   todayLbl.className = 'tl-today-lbl';
-  todayLbl.textContent = 'i dag';
+  todayLbl.textContent = timelineTodayLabel(now);
   todayLine.appendChild(todayLbl);
   track.appendChild(todayLine);
 
@@ -21933,11 +21964,11 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
   // forfalt-pinnen å følge med når man scroller forbi første skjermbredde.
   if (trackEl.parentElement) trackEl.parentElement.style.width = totalPx + 'px';
   scrollEl._tlPxPerDay = pxPerDay;
-  // Scroll så i dag er nær venstre kant — eller litt bak i dag når saker
+  // Scroll så i dag står 20 % inn i synsfeltet — eller lenger inn når saker
   // nylig har forfalt, så de synes. Resten av fortiden ligger til venstre,
   // tilgjengelig ved å scrolle bakover.
-  var lead = trackEl._tl ? trackEl._tl.lead : 0;
-  scrollEl.scrollLeft = Math.max(0, Math.round(pxPerDay * (TL_PAST_DAYS - lead)) - 20);
+  var lead = timelineViewLead(horizon, trackEl._tl ? trackEl._tl.lead : 0);
+  scrollEl.scrollLeft = Math.max(0, Math.round(pxPerDay * (TL_PAST_DAYS - lead)));
   trackEl.querySelectorAll('.tl-bar').forEach(function(bar) {
     var lbl = bar.querySelector('.tl-bar-label');
     // Den pågående saken har en markørprikk foran saksnummeret

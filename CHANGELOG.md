@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.82.0] - 2026-12-03
+«I dag» i tidslinjen er lettere å se og står lenger inn.
+
+### Changed
+- **«I dag» står 20 % inn i tidslinjen** når den åpnes, i stedet for helt i venstre kant. Litt av fortiden synes dermed alltid. Det gjelder alle horisontene (3 mnd: 18 dager, 6 mnd: 36, 1 år: 73) og forhåndsvisningen i sak-dialogen.
+- **«I dag»-linja er tydeligere.** Streken er bredere og helt dekket, og etiketten er en gullfarget pille med datoen, f.eks. «I dag 3. des».
+- Fortiden til venstre for i dag har en svak grå tone, så skillet synes også der det ikke ligger saker.
+
 ## [4.81.0] - 2026-12-03
 En egen liste for ting du vil ha endret eller lagt til i appen.
 

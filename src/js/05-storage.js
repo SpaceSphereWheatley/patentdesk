@@ -1436,6 +1436,23 @@ function timelineLeadDays(ranges, maxLead) {
   return lead;
 }
 
+// Hvor langt inn i synsfeltet «i dag» står når tidslinjen åpnes, som andel av
+// den synlige bredden: litt fortid til venstre, mest fremtid til høyre.
+var TL_TODAY_INSET = 0.2;
+
+// timelineViewLead: dager før i dag synsfeltet starter. 20 % av horisonten,
+// eller mer når nylig forfalte saker trenger det (timelineLeadDays).
+function timelineViewLead(horizon, overdueLead) {
+  return Math.max(Math.round(horizon * TL_TODAY_INSET), overdueLead || 0);
+}
+
+var TL_MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+
+// timelineTodayLabel: etiketten på «i dag»-linja — «I dag 3. des».
+function timelineTodayLabel(now) {
+  return 'I dag ' + now.getDate() + '. ' + TL_MONTHS_SHORT[now.getMonth()];
+}
+
 // overdueLeftOf: forfalte saker som slutter til venstre for `day` (og dermed er
 // skjult når synsfeltet starter der), eldste først.
 function overdueLeftOf(ranges, day) {

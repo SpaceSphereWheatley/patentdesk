@@ -620,13 +620,20 @@ function buildTimelineDiv(opts) {
     }
   }
 
+  // Fortiden får en svak tone, så skillet ved i dag synes også uten saker
+  var pastShade = document.createElement('div');
+  pastShade.className = 'tl-past';
+  pastShade.style.left  = '0';
+  pastShade.style.width = pct(0);
+  track.insertBefore(pastShade, track.firstChild);
+
   var todayLine = document.createElement('div');
   todayLine.className = 'tl-today-line';
   todayLine.style.left   = pct(0);
   todayLine.style.height = '100%';
   var todayLbl = document.createElement('div');
   todayLbl.className = 'tl-today-lbl';
-  todayLbl.textContent = 'i dag';
+  todayLbl.textContent = timelineTodayLabel(now);
   todayLine.appendChild(todayLbl);
   track.appendChild(todayLine);
 
@@ -710,11 +717,11 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
   // forfalt-pinnen å følge med når man scroller forbi første skjermbredde.
   if (trackEl.parentElement) trackEl.parentElement.style.width = totalPx + 'px';
   scrollEl._tlPxPerDay = pxPerDay;
-  // Scroll så i dag er nær venstre kant — eller litt bak i dag når saker
+  // Scroll så i dag står 20 % inn i synsfeltet — eller lenger inn når saker
   // nylig har forfalt, så de synes. Resten av fortiden ligger til venstre,
   // tilgjengelig ved å scrolle bakover.
-  var lead = trackEl._tl ? trackEl._tl.lead : 0;
-  scrollEl.scrollLeft = Math.max(0, Math.round(pxPerDay * (TL_PAST_DAYS - lead)) - 20);
+  var lead = timelineViewLead(horizon, trackEl._tl ? trackEl._tl.lead : 0);
+  scrollEl.scrollLeft = Math.max(0, Math.round(pxPerDay * (TL_PAST_DAYS - lead)));
   trackEl.querySelectorAll('.tl-bar').forEach(function(bar) {
     var lbl = bar.querySelector('.tl-bar-label');
     // Den pågående saken har en markørprikk foran saksnummeret
