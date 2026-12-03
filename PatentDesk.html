@@ -2884,10 +2884,8 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .modal-tab               { flex: 1; padding: var(--space-4) var(--space-3); font-size: var(--text-sm); text-align: center; cursor: pointer; border: none; border-bottom: 3px solid transparent; background: none; color: var(--muted-text); font-weight: var(--weight-regular); transition: background var(--dur-instant); }
 .modal-tab-sak-on        { border-bottom-color: var(--primary); color: var(--primary); font-weight: var(--weight-medium); background: rgba(99,102,241,0.07); }
 .modal-tab-bulk-on       { border-bottom-color: var(--muted); color: var(--text); font-weight: var(--weight-medium); background: var(--bg2); }
-.modal-timeline-section  { border-bottom: 1px solid var(--border); padding: var(--space-4) var(--space-7) var(--space-3); flex-shrink: 0; }
-.modal-tl-topbar         { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
-.modal-tl-label          { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
-.modal-tl-controls       { display: flex; align-items: center; gap: var(--space-4); }
+/* Forhåndsvisningen står nederst i dialogen, over knappene */
+.modal-timeline-section  { border-top: 1px solid var(--border); padding: var(--space-3) var(--space-7) var(--space-2); flex-shrink: 0; }
 .modal-body-scroll       { overflow-y: auto; flex: 1; min-height: 0; padding: var(--space-6) var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
 .modal-adv-toggle        { background: none; border: none; cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); display: flex; align-items: center; gap: var(--space-1); padding: 0; border-top: 1px solid var(--border); padding-top: var(--space-4); width: 100%; text-align: left; }
 .modal-adv-toggle .adv-arrow { transition: transform var(--dur-base); display: inline-block; }
@@ -2897,9 +2895,6 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .modal-bulk-hint         { font-size: var(--text-xs); color: var(--muted-text); margin: 0; }
 .modal-mode-pill         { padding: 2px var(--space-4); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; border: 1px solid var(--border2); background: var(--bg2); color: var(--muted-text); }
 .modal-mode-pill.on      { background: var(--s-oppdrag-bg); color: var(--s-oppdrag-text); border-color: var(--s-oppdrag-border); }
-.bulk-timeline-wrap      { margin: 0; padding-top: var(--space-8); }
-.bulk-legend             { display: flex; gap: var(--space-6); margin-top: var(--space-2); }
-.bulk-legend-item        { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--muted-text); }
 .bulk-legend-dot-exist   { display: inline-block; width: 12px; height: 10px;
                             background: rgba(99,102,241,0.65); border-radius: 2px; flex-shrink: 0; }
 .bulk-legend-dot-new     { display: inline-block; width: 12px; height: 10px;
@@ -3122,7 +3117,11 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-axis-toggle { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
 .tl-axis-lbl { font-size: var(--text-xs); color: var(--muted-text); opacity: 0.5; cursor: pointer; user-select: none; transition: opacity var(--dur-base); }
 .tl-axis-lbl.active { opacity: 1; }
-.tl-header { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.tl-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+/* Horisont, «⇄ Planlegg» og ⤢ står samlet til høyre i alle tidslinjene og
+   brytes ned som én gruppe når det er trangt. */
+.tl-header-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); flex-wrap: nowrap; }
+.tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;
   color: var(--muted-text); cursor: pointer; padding: 0 0 1px 0;
@@ -5015,34 +5014,6 @@ button.ob-del:hover { color: var(--text-on-no); }
         <button class="modal-close" id="btn-close-modal" aria-label="Lukk">✕</button>
       </div>
 
-      <!-- Tidslinje -->
-      <div class="modal-timeline-section">
-        <div class="modal-tl-topbar">
-          <span class="modal-tl-label">Arbeidsplan — forhåndsvisning</span>
-          <div class="modal-tl-controls">
-            <div class="tl-header" style="margin-bottom:0;">
-              <button class="tl-horizon-btn active" data-feature="horizon-90" data-modal-horizon="90">3 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-180" data-modal-horizon="180">6 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-365" data-modal-horizon="365">1 år</button>
-            </div>
-            <div class="tl-axis-toggle">
-              <span class="tl-axis-lbl active" id="modal-lbl-mnd">mnd</span>
-              <div class="tl-toggle-track" id="modal-axis-toggle"><div class="tl-toggle-thumb"></div></div>
-              <span class="tl-axis-lbl" id="modal-lbl-uke">uke</span>
-            </div>
-          </div>
-        </div>
-        <div class="bulk-timeline-wrap">
-          <div class="tl-scroll-wrap" id="modal-tl-scroll">
-            <div id="modal-timeline"></div>
-          </div>
-        </div>
-        <div class="bulk-legend">
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-exist"></span>Eksisterende saker</div>
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-new"></span>Nye (ikke lagret ennå)</div>
-        </div>
-      </div>
-
       <!-- Faner -->
       <div class="modal-tabs" style="flex-shrink:0;">
         <button class="modal-tab" id="modal-tab-bulk" type="button">Flere saker</button>
@@ -5216,6 +5187,9 @@ button.ob-del:hover { color: var(--text-on-no); }
         </label>
         <div class="field-error" id="modal-bulk-error"></div>
       </div>
+
+      <!-- Tidslinje: nederst, som Arbeidsplan ellers (bygges av buildTimelineWidget) -->
+      <div class="modal-timeline-section" id="modal-tl-host"></div>
 
       <div class="modal-footer" style="flex-shrink:0;">
         <span class="bulk-sel-count" id="modal-bulk-count" style="display:none;"></span>
@@ -5718,7 +5692,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.83.0';
+var APP_VERSION    = 'v4.84.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -22212,9 +22186,12 @@ document.addEventListener('scroll', function(e) {
 }, true);
 
 // ── Widget-bygger: én funksjon for alle tidslinje-widgets ──────────────────
-// opts: { tlId, scrollId, configKey, syncKeys, onHorizonChange }
+// opts: { tlId, scrollId, configKey, syncKeys, legendBufferId, planner,
+//         label, typeChips, legendItems, rerender }
 // syncKeys: andre _tlConfig-nøkler som skal følge samme horizon/axisMode
-// onHorizonChange: valgfri callback etter horizon-endring (f.eks. re-scroll)
+// label: tekst til venstre i headeren; typeChips: false skjuler sakstypefilteret
+// legendItems: [{ swatch, text }] erstatter standardforklaringen
+// rerender: tegner på nytt etter et valg i headeren (standard renderTimeline)
 // Farge og etikett per sakstype, brukt av filterchipsene i tidslinje-headeren.
 // Fargene svarer til de samme statusfargene som brukes på status-pillene
 // (STATUS_CONFIG) ellers i appen, slik at tidslinjen og saklistene stemmer
@@ -22234,20 +22211,30 @@ function buildTimelineWidget(hostEl, opts) {
   var cfgKey    = opts.configKey;
   var syncKeys  = opts.syncKeys || [];
   var lblBufId  = opts.legendBufferId || null;
+  // rerender: tegner tidslinjen på nytt etter et valg i headeren. Dialogen gir
+  // sin egen, så utkastet blir med.
+  var rerender  = opts.rerender || function() { renderTimeline({ target: tlId }); };
 
   var wrap = document.createElement('div');
   wrap.className = 'home-timeline-wrap';
 
-  // Header: sakstype-filter til venstre, horisont-valg til høyre
+  // Header: sakstype-filter (eller en etikett) til venstre; horisont,
+  // «⇄ Planlegg» og ⤢ samlet i én gruppe til høyre (.tl-header-right), så
+  // horisonten står på samme sted i alle tidslinjene og aldri midt i headeren.
   var header = document.createElement('div');
   header.className = 'tl-header';
-  header.style.justifyContent = 'space-between';
 
   var typeWrap = document.createElement('div');
   typeWrap.className = 'tl-type-toggle';
   typeWrap.setAttribute('role', 'group');
   typeWrap.setAttribute('aria-label', 'Filtrer sakstyper');
-  TIMELINE_TYPES.forEach(function(t) {
+  if (opts.label) {
+    var lbl = document.createElement('span');
+    lbl.className = 'tl-header-label';
+    lbl.textContent = opts.label;
+    header.appendChild(lbl);
+  }
+  if (opts.typeChips !== false) TIMELINE_TYPES.forEach(function(t) {
     var meta = TIMELINE_TYPE_META[t];
     var chip = document.createElement('button'); if (chip.dataset) chip.dataset.feature = 'timeline-chip';
     chip.type = 'button';
@@ -22279,7 +22266,10 @@ function buildTimelineWidget(hostEl, opts) {
     hChip.appendChild(document.createTextNode('Historikk'));
     typeWrap.appendChild(hChip);
   }
-  header.appendChild(typeWrap);
+  if (opts.typeChips !== false) header.appendChild(typeWrap);
+
+  var rightGroup = document.createElement('div');
+  rightGroup.className = 'tl-header-right';
 
   var horizonWrap = document.createElement('div');
   horizonWrap.className = 'tl-horizon-group';
@@ -22290,9 +22280,10 @@ function buildTimelineWidget(hostEl, opts) {
     btn.textContent = h === 90 ? '3 mnd' : h === 180 ? '6 mnd' : '1 år';
     horizonWrap.appendChild(btn);
   });
-  header.appendChild(horizonWrap);
-  // «⇄ Planlegg»: bare på Hjem (se planBuildControls)
-  if (opts.planner) planBuildControls(wrap, header);
+  rightGroup.appendChild(horizonWrap);
+  // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
+  if (opts.planner) planBuildControls(wrap, rightGroup);
+  header.appendChild(rightGroup);
   wrap.appendChild(header);
   if (opts.planner) planBuildStrip(wrap);
 
@@ -22311,11 +22302,16 @@ function buildTimelineWidget(hostEl, opts) {
 
   var legend = document.createElement('div');
   legend.className = 'tl-legend';
-  legend.innerHTML =
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-vac"></span>Ferie</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-buffer"></span>Fridag</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>' +
-    (opts.historyToggle ? '<span class="tl-legend-item"><span class="tl-legend-swatch tl-hist-swatch"></span>Utført</span>' : '');
+  // legendItems: egen forklaring i stedet for standarden (dialogen: utkast).
+  // Fast tekst fra koden, ikke brukerdata — escapes likevel.
+  var items = opts.legendItems || [
+    { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-buffer',  text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
+  ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
+  legend.innerHTML = items.map(function(it) {
+    return '<span class="tl-legend-item"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
+  }).join('');
   if (lblBufId) {
     var bufItem = document.createElement('span');
     bufItem.className = 'tl-legend-item';
@@ -22394,7 +22390,7 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].horizon = h; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   toggleTrack.addEventListener('click', function() {
@@ -22403,7 +22399,7 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].axisMode = mode; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   typeWrap.addEventListener('click', function(e) {
@@ -22422,7 +22418,7 @@ function buildTimelineWidget(hostEl, opts) {
     _tlConfig[tlId].typeFilter = idx === -1 ? set.concat([t]) : set.slice(0, idx).concat(set.slice(idx + 1));
     if (tlId === 'home-timeline') saveTlView();
     _syncVisual();
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   // Eksponér _syncVisual så _syncAllWidgets (og sidebytte-logikken i render())
@@ -24803,39 +24799,16 @@ document.getElementById('btn-close-modal').addEventListener('click', closeModal)
 document.getElementById('btn-cancel').addEventListener('click', closeModal);
 document.getElementById('modal-backdrop').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
-// ── Modal-tidslinje: horizon og axis ──────────────
-document.querySelectorAll('[data-modal-horizon]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    _tlConfig['modal-timeline'].horizon = parseInt(this.dataset.modalHorizon, 10);
-    saveTlView();
-    _syncModalTimelineControls();
-    renderTimeline({ target: 'modal-timeline' });
-  });
-});
-
-// Knappene i HTML-en starter på 3 mnd / mnd; vis den lagrede visningen.
-function _syncModalTimelineControls() {
-  var cfg = _tlConfig['modal-timeline'];
-  var isWeek = cfg.axisMode === 'week';
-  document.querySelectorAll('[data-modal-horizon]').forEach(function(b) {
-    b.classList.toggle('active', parseInt(b.dataset.modalHorizon, 10) === cfg.horizon);
-  });
-  var tgl = document.getElementById('modal-axis-toggle');
-  if (tgl) tgl.classList.toggle('on', isWeek);
-  var lm = document.getElementById('modal-lbl-mnd'), lu = document.getElementById('modal-lbl-uke');
-  if (lm) lm.classList.toggle('active', !isWeek);
-  if (lu) lu.classList.toggle('active', isWeek);
-}
-_syncModalTimelineControls();
-
-var modalAxisToggle = document.getElementById('modal-axis-toggle');
-if (modalAxisToggle) {
-  modalAxisToggle.addEventListener('click', function() {
-    _tlConfig['modal-timeline'].axisMode = _tlConfig['modal-timeline'].axisMode === 'month' ? 'week' : 'month';
-    saveTlView();
-    _syncModalTimelineControls();
-    renderTimeline({ target: 'modal-timeline' });
-  });
+// ── Modal-tidslinje ────────────────────────────────
+// Kontrollene (horisont, mnd/uke) bygges av buildTimelineWidget (21-bootstrap).
+// renderModalTimeline tegner forhåndsvisningen på nytt med utkastet fra den
+// fanen som er åpen, så et horisontbytte ikke mister utkastet.
+function renderModalTimeline() {
+  if (document.getElementById('modal-pane-bulk').style.display !== 'none') {
+    renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r) { return r.checked; }) });
+  } else {
+    renderModalSingleDraft();
+  }
 }
 
 // ── Bulk i modal ───────────────────────────────────
@@ -26990,6 +26963,19 @@ function init() {
     configKey:      'home-timeline',
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'cases-legend-buffer',
+  });
+  // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
+  buildTimelineWidget(document.getElementById('modal-tl-host'), {
+    tlId:        'modal-timeline',
+    scrollId:    'modal-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: [
+      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
+      { swatch: 'bulk-legend-dot-new',   text: 'Nye (ikke lagret ennå)' }
+    ],
+    rerender:    renderModalTimeline,
   });
   render();
 

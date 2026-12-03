@@ -7,6 +7,20 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.84.0] - 2026-12-04
+Arbeidsplan står på samme måte overalt, og kan åpnes i stor visning.
+
+### Added
+- **Stor visning av Arbeidsplan (⤢).** Knappen helt til høyre i tidslinjen på Hjem og på sakslistene åpner tidslinjen i et stort vindu. Radene er høyere (de fyller vinduet, mellom 28 og 48 px), så hele saksnummeret får plass i bjelkene. Er det flere rader enn plass, blar du loddrett. Visningen starter med samme horisont, mnd/uke og sakstyper som tidslinjen du åpnet den fra. Endrer du dem der, påvirker det ikke tidslinjen bak. Bjelkene kan dras og flyttes med Alt + ←/→ som ellers, og klikk på en sak åpner den. Lukk med ✕, Esc eller klikk utenfor. «⇄ Planlegg» finnes bare på Hjem, og ⤢ er sperret mens et forslag vises.
+
+### Changed
+- **Kontrollene i tidslinjen står samlet til høyre.** Valget mellom 3 mnd, 6 mnd og 1 år står nå alltid helt til høyre, ved siden av «⇄ Planlegg». Før havnet det midt i headeren på Hjem. Er vinduet smalt, flyttes kontrollene ned på en egen linje sammen.
+- **Arbeidsplan står fast nederst på sakslistene**, som på Hjem. På Ny, Viderebehandling, Fristarkiv, Oppdrag og OP-saker ligger tidslinjen nå i bunnen av vinduet og blir stående når du blar. Lista får luft nederst, så den siste saken alltid kan blas fram, og varslene løftes over feltet. «▾ Arbeidsplan» slår den sammen som før, og valget huskes for listene og Hjem hver for seg.
+- **Tidslinjen i «Legg til sak» står nederst i dialogen**, under feltene og rett over «Lagre sak», og ser ut som Arbeidsplan ellers. Horisont og mnd/uke huskes som før, uavhengig av Hjem.
+
+### Fixed
+- Bytter du horisont eller mnd/uke i «Legg til sak», blir saken du holder på å legge inn, fortsatt vist i forhåndsvisningen.
+
 ## [4.83.0] - 2026-12-04
 Tidslinjen på Hjem viser arbeidet du har gjort, bakover i tid.
 

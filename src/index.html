@@ -1450,34 +1450,6 @@
         <button class="modal-close" id="btn-close-modal" aria-label="Lukk">✕</button>
       </div>
 
-      <!-- Tidslinje -->
-      <div class="modal-timeline-section">
-        <div class="modal-tl-topbar">
-          <span class="modal-tl-label">Arbeidsplan — forhåndsvisning</span>
-          <div class="modal-tl-controls">
-            <div class="tl-header" style="margin-bottom:0;">
-              <button class="tl-horizon-btn active" data-feature="horizon-90" data-modal-horizon="90">3 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-180" data-modal-horizon="180">6 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-365" data-modal-horizon="365">1 år</button>
-            </div>
-            <div class="tl-axis-toggle">
-              <span class="tl-axis-lbl active" id="modal-lbl-mnd">mnd</span>
-              <div class="tl-toggle-track" id="modal-axis-toggle"><div class="tl-toggle-thumb"></div></div>
-              <span class="tl-axis-lbl" id="modal-lbl-uke">uke</span>
-            </div>
-          </div>
-        </div>
-        <div class="bulk-timeline-wrap">
-          <div class="tl-scroll-wrap" id="modal-tl-scroll">
-            <div id="modal-timeline"></div>
-          </div>
-        </div>
-        <div class="bulk-legend">
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-exist"></span>Eksisterende saker</div>
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-new"></span>Nye (ikke lagret ennå)</div>
-        </div>
-      </div>
-
       <!-- Faner -->
       <div class="modal-tabs" style="flex-shrink:0;">
         <button class="modal-tab" id="modal-tab-bulk" type="button">Flere saker</button>
@@ -1651,6 +1623,9 @@
         </label>
         <div class="field-error" id="modal-bulk-error"></div>
       </div>
+
+      <!-- Tidslinje: nederst, som Arbeidsplan ellers (bygges av buildTimelineWidget) -->
+      <div class="modal-timeline-section" id="modal-tl-host"></div>
 
       <div class="modal-footer" style="flex-shrink:0;">
         <span class="bulk-sel-count" id="modal-bulk-count" style="display:none;"></span>

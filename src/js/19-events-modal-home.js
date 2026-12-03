@@ -96,39 +96,16 @@ document.getElementById('btn-close-modal').addEventListener('click', closeModal)
 document.getElementById('btn-cancel').addEventListener('click', closeModal);
 document.getElementById('modal-backdrop').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
 
-// ── Modal-tidslinje: horizon og axis ──────────────
-document.querySelectorAll('[data-modal-horizon]').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    _tlConfig['modal-timeline'].horizon = parseInt(this.dataset.modalHorizon, 10);
-    saveTlView();
-    _syncModalTimelineControls();
-    renderTimeline({ target: 'modal-timeline' });
-  });
-});
-
-// Knappene i HTML-en starter på 3 mnd / mnd; vis den lagrede visningen.
-function _syncModalTimelineControls() {
-  var cfg = _tlConfig['modal-timeline'];
-  var isWeek = cfg.axisMode === 'week';
-  document.querySelectorAll('[data-modal-horizon]').forEach(function(b) {
-    b.classList.toggle('active', parseInt(b.dataset.modalHorizon, 10) === cfg.horizon);
-  });
-  var tgl = document.getElementById('modal-axis-toggle');
-  if (tgl) tgl.classList.toggle('on', isWeek);
-  var lm = document.getElementById('modal-lbl-mnd'), lu = document.getElementById('modal-lbl-uke');
-  if (lm) lm.classList.toggle('active', !isWeek);
-  if (lu) lu.classList.toggle('active', isWeek);
-}
-_syncModalTimelineControls();
-
-var modalAxisToggle = document.getElementById('modal-axis-toggle');
-if (modalAxisToggle) {
-  modalAxisToggle.addEventListener('click', function() {
-    _tlConfig['modal-timeline'].axisMode = _tlConfig['modal-timeline'].axisMode === 'month' ? 'week' : 'month';
-    saveTlView();
-    _syncModalTimelineControls();
-    renderTimeline({ target: 'modal-timeline' });
-  });
+// ── Modal-tidslinje ────────────────────────────────
+// Kontrollene (horisont, mnd/uke) bygges av buildTimelineWidget (21-bootstrap).
+// renderModalTimeline tegner forhåndsvisningen på nytt med utkastet fra den
+// fanen som er åpen, så et horisontbytte ikke mister utkastet.
+function renderModalTimeline() {
+  if (document.getElementById('modal-pane-bulk').style.display !== 'none') {
+    renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r) { return r.checked; }) });
+  } else {
+    renderModalSingleDraft();
+  }
 }
 
 // ── Bulk i modal ───────────────────────────────────

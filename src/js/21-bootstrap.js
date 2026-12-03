@@ -99,6 +99,19 @@ function init() {
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'cases-legend-buffer',
   });
+  // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
+  buildTimelineWidget(document.getElementById('modal-tl-host'), {
+    tlId:        'modal-timeline',
+    scrollId:    'modal-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: [
+      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
+      { swatch: 'bulk-legend-dot-new',   text: 'Nye (ikke lagret ennå)' }
+    ],
+    rerender:    renderModalTimeline,
+  });
   render();
 
   // ── Tidslinje-drag: per-sak-buffer via drag eller Alt + piltast ────────
