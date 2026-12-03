@@ -383,7 +383,7 @@ function _wfSync() {
 
 function _wfLoad(file, toast) {
   var data = prepareImportData(JSON.parse(JSON.stringify(file))).data;
-  dispatch('DATA_IMPORT', { data: data, mode: 'replace', toast: toast,
+  dispatch('DATA_IMPORT', { data: data, mode: 'replace', toast: toast, devTodosReplace: true,
     page: activePage === 'sak' ? 'hjem' : activePage });
 }
 

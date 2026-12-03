@@ -48,8 +48,8 @@ imports, modules, external dependencies or CDN links; the owner downloads
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 
 `pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
-opened from the left bar). Exported as `devTodos`; import merges by id (local
-items win). No `SCHEMA_VERSION` impact; touches no case data.
+opened from the left bar). Exported as `devTodos`; «Importer» merges by id (local
+items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touches no case data.
 
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`

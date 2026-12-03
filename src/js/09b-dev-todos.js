@@ -111,11 +111,13 @@ function devTodoFocusFallback(sel) {
   return m ? '[data-dt-toggle="' + m[1] + '"]' : '';
 }
 
-// Lista etter en import (alle moduser, også arbeidsfilen): flettes når filen
-// har devTodos, ellers uendret (samme array tilbake).
-function devTodosAfterImport(local, data) {
+// Lista etter en import. «Importer» og gjenoppretting fletter; arbeidsfilen
+// (replace) erstatter, så sletting og avkryssing følger med mellom PC-er.
+// En fil uten devTodos endrer ingenting (samme array tilbake).
+function devTodosAfterImport(local, data, replace) {
   var imp = readImportSettings(data || {}).devTodos;
-  return imp ? mergeDevTodos(local, imp) : local;
+  if (!imp) return local;
+  return replace ? imp : mergeDevTodos(local, imp);
 }
 
 // ── Lagring ────────────────────────────────────────

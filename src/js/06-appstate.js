@@ -1181,8 +1181,8 @@ function _dispatch(action, payload) {
         if ('medlLog' in s) { medlLog = s.medlLog; saveMedlLog(medlLog); }
         if ('caseSource' in s) { saveCaseSource(s.caseSource); renderCaseSourceLinks(); _caseSourceFillInputs(); }
       }
-      // Utviklingslista flettes i begge modusene: lokale punkter beholdes, nye fra filen legges til
-      var dtNext = devTodosAfterImport(devTodos, d);
+      // Utviklingslista: flettes ved import, erstattes når arbeidsfilen lastes inn
+      var dtNext = devTodosAfterImport(devTodos, d, payload.devTodosReplace === true);
       if (dtNext !== devTodos) { devTodos = dtNext; saveDevTodos(devTodos); renderDevTodos(); }
       // OP-saker: fristene følger planen (innstillingene kan ha kommet med importen)
       var opSynced = opResync(cases);

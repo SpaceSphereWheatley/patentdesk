@@ -229,10 +229,10 @@ test('makeExportPayload includes devTodos (AC 7)', () => {
   assert.match(extractFunctionSource(HTML, 'makeExportPayload'), /devTodos:\s*devTodos/);
 });
 
-test('DATA_IMPORT merges devTodos via devTodosAfterImport in every mode (AC 7)', () => {
+test('DATA_IMPORT applies devTodosAfterImport in every import mode (AC 7)', () => {
   const src = extractFunctionSource(HTML, '_dispatch');
   const block = src.slice(src.indexOf("case 'DATA_IMPORT'"), src.indexOf("case 'HIST_DATE_EDIT'"));
-  assert.match(block, /devTodosAfterImport\(devTodos, d\)/);
+  assert.match(block, /devTodosAfterImport\(devTodos, d, /);
   // utenfor if (mergeMode) {...} else {...}: står etter else-grenen
   assert.ok(block.indexOf('devTodosAfterImport') > block.indexOf("'caseSource' in s"));
 });
@@ -269,4 +269,22 @@ test('devTodoFocusFallback: the same item\'s checkbox, or nothing', () => {
   assert.strictEqual(devTodoFocusFallback('[data-dt-move="-1"][data-dt-id="a"]'), '[data-dt-toggle="a"]');
   assert.strictEqual(devTodoFocusFallback('[data-dt-del="b"]'), '[data-dt-toggle="b"]');
   assert.strictEqual(devTodoFocusFallback(''), '');
+});
+
+// ── Arbeidsfilen erstatter lista (eierens valg) ─────
+test('devTodosAfterImport with replace: the work file\'s list replaces the local one', () => {
+  const f = loadFunctions(['devTodosAfterImport', 'mergeDevTodos', 'readImportSettings', 'normalizeDevTodos', '_devTodoText', '_devTodoIso', 'uid',
+    'isValidChecklistTemplate', 'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter'],
+  { vars: ['DEV_TODO_MAX_LEN', 'HOME_DEADLINE_KINDS', 'HOME_DEADLINE_HORIZONS'] });
+  const local = [item('a', 'lokal'), item('b', 'slettet i fila')];
+  assert.deepStrictEqual(plain(f.devTodosAfterImport(local, { devTodos: [item('a', 'fil', true)] }, true)), plain([item('a', 'fil', true)]));
+  assert.deepStrictEqual(plain(f.devTodosAfterImport(local, { devTodos: [] }, true)), []);
+  // eldre arbeidsfil uten feltet: lista står
+  assert.strictEqual(f.devTodosAfterImport(local, { cases: [] }, true), local);
+});
+
+test('the work file load asks DATA_IMPORT to replace the list; the reducer passes it on', () => {
+  assert.match(extractFunctionSource(HTML, '_wfLoad'), /devTodosReplace:\s*true/);
+  const src = extractFunctionSource(HTML, '_dispatch');
+  assert.match(src, /devTodosAfterImport\(devTodos, d, payload\.devTodosReplace === true\)/);
 });
