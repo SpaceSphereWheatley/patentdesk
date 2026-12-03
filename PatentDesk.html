@@ -15794,8 +15794,13 @@ function renderDevTodos() {
   if (!focusSel) return;
   var target = host.querySelector(focusSel);
   if (!target || target.disabled) target = host.querySelector(devTodoFocusFallback(focusSel) || '#none');
-  if (!target) target = document.getElementById('dt-input');
   if (target) target.focus();
+  // Et avkrysset punkt havner i den lukkede «Ferdige»-lista og kan ikke få
+  // fokus: da det første åpne punktet, ellers feltet for nytt punkt
+  if (!target || document.activeElement !== target) {
+    target = host.querySelector(':scope > .dt-ul .dt-check') || document.getElementById('dt-input');
+    if (target) target.focus();
+  }
 }
 
 function _devTodoSet(next) {
@@ -15806,7 +15811,10 @@ function _devTodoSet(next) {
 function _devTodoCommitEdit(inp, nextEl) {
   var id = inp.dataset.dtEdit;
   _devTodoEditing = null;
-  _devTodoFocusNext = devTodoFocusKey(nextEl) || ('[data-dt-editbtn="' + id + '"]');
+  // Fokus flyttet ut av lista (f.eks. til feltet for nytt punkt): la det være der
+  var host = document.getElementById('dt-list');
+  _devTodoFocusNext = (nextEl && !(host && host.contains(nextEl))) ? ''
+    : (devTodoFocusKey(nextEl) || ('[data-dt-editbtn="' + id + '"]'));
   var next = devTodoEdit(devTodos, id, inp.value);
   if (next === devTodos) renderDevTodos(); else _devTodoSet(next);
 }
