@@ -18,6 +18,9 @@
 <body>
 <!-- ── Tabler Icons — inline SVG symbols (offline) ── -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ti-list-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/>
+  </symbol>
   <symbol id="ti-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>
   </symbol>
@@ -163,6 +166,11 @@
           <svg class="ti" aria-hidden="true"><use href="#ti-settings"/></svg>
           <span class="nav-label">Innstillinger</span>
         </a>
+        <button type="button" class="nav-tab dt-nav" id="nav-devtodo" data-tooltip="Utviklingsliste" data-feature="devtodo-open" aria-label="Utviklingsliste">
+          <svg class="ti" aria-hidden="true"><use href="#ti-list-check"/></svg>
+          <span class="nav-label">Utviklingsliste</span>
+          <span class="dt-nav-count" id="nav-devtodo-count" hidden></span>
+        </button>
       </div>
 
       <div class="drawer-footer">
@@ -2013,6 +2021,24 @@
     </div>
   </div>
 
+  <!-- Utviklingsliste -->
+  <div class="modal-backdrop" id="devtodo-backdrop" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="devtodo-modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="devtodo-modal-title">Utviklingsliste</h2>
+        <button class="modal-close" id="btn-devtodo-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body dt-body">
+        <div class="dt-add-row">
+          <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
+          <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
+            <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
+        </div>
+        <div id="dt-list" class="dt-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Om PatentDesk (Konami-kode) -->
   <div class="modal-backdrop" id="about-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -2123,6 +2149,7 @@
 <!-- @include js/08-ui-dialogs-status.js -->
 <!-- @include js/09-ui-backup-workfile.js -->
 <!-- @include js/09a-usage-tracker.js -->
+<!-- @include js/09b-dev-todos.js -->
 <!-- @include js/10-ui-import-export-belegg.js -->
 <!-- @include js/11-case-helpers-ops.js -->
 <!-- @include js/12-case-render.js -->

@@ -17,6 +17,12 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'devtodo-delete': 'Utviklingsliste: Slett punkt',
+  'devtodo-done': 'Utviklingsliste: Vis ferdige',
+  'devtodo-down': 'Utviklingsliste: Flytt ned',
+  'devtodo-edit': 'Utviklingsliste: Rediger punkt',
+  'devtodo-toggle': 'Utviklingsliste: Kryss av',
+  'devtodo-up': 'Utviklingsliste: Flytt opp',
   'plan-apply': 'Planlegg: Bruk forslaget',
   'plan-cancel': 'Planlegg: Avbryt',
   'plan-close': 'Planlegg: Lukk (ingenting å flytte)',

@@ -1,0 +1,211 @@
+// ── Utviklingsliste ────────────────────────────────
+// Eierens egne gjøremål for videreutvikling av appen. Påvirker ingen saker,
+// frister eller belegg. Lagres i pt_dev_todos og følger med eksportfilen som
+// devTodos; import fletter på id (lokale punkter vinner, nye legges til).
+// Element: { id, text, done, created, doneAt }.
+var DEV_TODO_KEY     = 'pt_dev_todos';
+var DEV_TODO_MAX_LEN = 500;
+
+// ── Rene funksjoner — se test/devTodos.test.js ─────
+function _devTodoText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, DEV_TODO_MAX_LEN);
+}
+
+function _devTodoIso(v) {
+  return (typeof v === 'string' && !isNaN(Date.parse(v))) ? v : null;
+}
+
+// Gyldig liste fra lagret eller importert data. Punkter uten tekst droppes;
+// manglende, ugyldige eller dupliserte id-er får ny id (idGen, standard uid).
+function normalizeDevTodos(raw, idGen) {
+  if (!Array.isArray(raw)) return [];
+  var gen = idGen || uid;
+  var seen = {};
+  var out = [];
+  raw.forEach(function(t) {
+    if (!t || typeof t !== 'object') return;
+    var text = _devTodoText(t.text);
+    if (!text) return;
+    var id = (typeof t.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(t.id)) ? t.id : '';
+    while (!id || seen[id]) id = String(gen());
+    seen[id] = true;
+    var done = t.done === true;
+    out.push({ id: id, text: text, done: done, created: _devTodoIso(t.created), doneAt: done ? _devTodoIso(t.doneAt) : null });
+  });
+  return out;
+}
+
+// Nytt punkt etter de åpne (før de ferdige). Tom tekst: samme liste tilbake.
+function devTodoAdd(list, text, now, id) {
+  var t = _devTodoText(text);
+  if (!t) return list;
+  var open = list.filter(function(x) { return !x.done; });
+  var done = list.filter(function(x) { return x.done; });
+  return open.concat([{ id: id, text: t, done: false, created: now, doneAt: null }], done);
+}
+
+// Kryss av / fjern krysset. Et punkt som åpnes igjen, havner sist blant de åpne.
+function devTodoToggle(list, id, now) {
+  var hit = list.find(function(x) { return x.id === id; });
+  if (!hit) return list;
+  if (!hit.done) {
+    return list.map(function(x) { return x.id === id ? Object.assign({}, x, { done: true, doneAt: now }) : x; });
+  }
+  var rest = list.filter(function(x) { return x.id !== id; });
+  var open = rest.filter(function(x) { return !x.done; });
+  var done = rest.filter(function(x) { return x.done; });
+  return open.concat([Object.assign({}, hit, { done: false, doneAt: null })], done);
+}
+
+function devTodoEdit(list, id, text) {
+  var t = _devTodoText(text);
+  if (!t || !list.some(function(x) { return x.id === id; })) return list;
+  return list.map(function(x) { return x.id === id ? Object.assign({}, x, { text: t }) : x; });
+}
+
+function devTodoDelete(list, id) {
+  return list.filter(function(x) { return x.id !== id; });
+}
+
+// Flytt et åpent punkt ett hakk opp (dir -1) eller ned (dir 1) blant de åpne.
+// Ferdige punkter står der de står. Ingen flytting: samme liste tilbake.
+function devTodoMove(list, id, dir) {
+  var open = list.filter(function(x) { return !x.done; });
+  var i = open.findIndex(function(x) { return x.id === id; });
+  var j = i + dir;
+  if (i === -1 || j < 0 || j >= open.length) return list;
+  var moved = open.slice();
+  moved[i] = open[j]; moved[j] = open[i];
+  var k = 0;
+  return list.map(function(x) { return x.done ? x : moved[k++]; });
+}
+
+function devTodoOpenCount(list) {
+  return list.filter(function(x) { return !x.done; }).length;
+}
+
+// Import: lokale punkter beholdes som de er; punkter fra filen med ny id legges til.
+function mergeDevTodos(local, imported) {
+  var have = {};
+  local.forEach(function(x) { have[x.id] = true; });
+  return local.concat(imported.filter(function(x) { return !have[x.id]; }));
+}
+
+// ── Lagring ────────────────────────────────────────
+function loadDevTodos() {
+  try { return normalizeDevTodos(JSON.parse(localStorage.getItem(DEV_TODO_KEY))); }
+  catch(e) { return []; }
+}
+function saveDevTodos(list) { lsSetSafe(DEV_TODO_KEY, JSON.stringify(list)); }
+
+var devTodos = loadDevTodos();
+
+// ── Visning ────────────────────────────────────────
+var _devTodoEditing = null;
+
+function _devTodoRow(t, isFirst, isLast) {
+  var id = esc(t.id);
+  var text = _devTodoEditing === t.id
+    ? '<input class="dt-edit" type="text" maxlength="' + DEV_TODO_MAX_LEN + '" data-dt-edit="' + id + '" value="' + esc(t.text) + '" aria-label="Rediger punkt" />'
+    : '<span class="dt-text">' + esc(t.text) + '</span>';
+  var tools = t.done
+    ? '<button type="button" class="dt-icon" data-feature="devtodo-delete" data-dt-del="' + id + '" title="Slett" aria-label="Slett">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>'
+    : '<button type="button" class="dt-icon" data-feature="devtodo-up" data-dt-move="-1" data-dt-id="' + id + '" title="Flytt opp" aria-label="Flytt opp"' + (isFirst ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-down" data-dt-move="1" data-dt-id="' + id + '" title="Flytt ned" aria-label="Flytt ned"' + (isLast ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-edit" data-dt-editbtn="' + id + '" title="Rediger" aria-label="Rediger">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-delete" data-dt-del="' + id + '" title="Slett" aria-label="Slett">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>';
+  return '<li class="dt-item' + (t.done ? ' is-done' : '') + '">' +
+    '<input type="checkbox" class="dt-check" data-feature="devtodo-toggle" data-dt-toggle="' + id + '"' + (t.done ? ' checked' : '') + ' aria-label="Ferdig" />' +
+    text + '<span class="dt-tools">' + tools + '</span></li>';
+}
+
+function renderDevTodoBadge() {
+  var b = document.getElementById('nav-devtodo-count');
+  if (!b) return;
+  var n = devTodoOpenCount(devTodos);
+  b.textContent = n ? String(n) : '';
+  b.hidden = !n;
+}
+
+function renderDevTodos() {
+  renderDevTodoBadge();
+  var host = document.getElementById('dt-list');
+  if (!host) return;
+  var open = devTodos.filter(function(x) { return !x.done; });
+  var done = devTodos.filter(function(x) { return x.done; });
+  var doneWrap = document.getElementById('dt-done');
+  var wasOpen = doneWrap ? doneWrap.open : false;
+  var html = open.length
+    ? '<ul class="dt-ul">' + open.map(function(t, i) { return _devTodoRow(t, i === 0, i === open.length - 1); }).join('') + '</ul>'
+    : '<p class="dt-empty">Ingen punkter</p>';
+  if (done.length) {
+    html += '<details class="dt-done" id="dt-done"' + (wasOpen ? ' open' : '') + '><summary data-feature="devtodo-done">Ferdige (' + done.length + ')</summary>' +
+      '<ul class="dt-ul">' + done.map(function(t) { return _devTodoRow(t, true, true); }).join('') + '</ul></details>';
+  }
+  host.innerHTML = html;
+  var ed = host.querySelector('.dt-edit');
+  if (ed) { ed.focus(); ed.select(); }
+}
+
+function _devTodoSet(next) {
+  if (next === devTodos) return;
+  dispatch('DEV_TODOS_SET', { list: next });
+}
+
+function _devTodoCommitEdit(inp) {
+  var id = inp.dataset.dtEdit;
+  _devTodoEditing = null;
+  var next = devTodoEdit(devTodos, id, inp.value);
+  if (next === devTodos) renderDevTodos(); else _devTodoSet(next);
+}
+
+function initDevTodos() {
+  var openBtn = document.getElementById('nav-devtodo');
+  var input = document.getElementById('dt-input');
+  var list = document.getElementById('dt-list');
+  if (!openBtn || !input || !list) return;
+  renderDevTodoBadge();
+  openBtn.addEventListener('click', function() {
+    _devTodoEditing = null;
+    renderDevTodos();
+    openBackdrop('devtodo-backdrop');
+    input.focus();
+  });
+  document.getElementById('btn-devtodo-close').addEventListener('click', function() { closeBackdrop('devtodo-backdrop'); });
+  document.getElementById('devtodo-backdrop').addEventListener('click', function(e) {
+    if (e.target === this) closeBackdrop('devtodo-backdrop');
+  });
+  function add() {
+    var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
+    if (next === devTodos) { input.focus(); return; }
+    input.value = '';
+    _devTodoSet(next);
+    input.focus();
+  }
+  document.getElementById('dt-add').addEventListener('click', add);
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+
+  list.addEventListener('change', function(e) {
+    var id = e.target.dataset && e.target.dataset.dtToggle;
+    if (id) _devTodoSet(devTodoToggle(devTodos, id, new Date().toISOString()));
+  });
+  list.addEventListener('click', function(e) {
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.dtDel) _devTodoSet(devTodoDelete(devTodos, b.dataset.dtDel));
+    else if (b.dataset.dtMove) _devTodoSet(devTodoMove(devTodos, b.dataset.dtId, Number(b.dataset.dtMove)));
+    else if (b.dataset.dtEditbtn) { _devTodoEditing = b.dataset.dtEditbtn; renderDevTodos(); }
+  });
+  list.addEventListener('keydown', function(e) {
+    if (!e.target.classList.contains('dt-edit')) return;
+    if (e.key === 'Enter') { e.preventDefault(); _devTodoCommitEdit(e.target); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _devTodoEditing = null; renderDevTodos(); }
+  });
+  list.addEventListener('focusout', function(e) {
+    if (e.target.classList.contains('dt-edit') && _devTodoEditing === e.target.dataset.dtEdit) _devTodoCommitEdit(e.target);
+  });
+}

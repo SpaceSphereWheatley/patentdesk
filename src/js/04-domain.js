@@ -259,7 +259,8 @@ function makeExportPayload() {
     unassignedReminder: unassignedReminder,
     medlesing:  medlesing,
     medlesere:  medleserList,
-    medlLog:    medlLog
+    medlLog:    medlLog,
+    devTodos:   devTodos
   };
 }
 
@@ -343,6 +344,8 @@ function readImportSettings(d) {
   if (typeof d.goal === 'number' && isFinite(d.goal) && d.goal >= 0 && Math.floor(d.goal) === d.goal) out.goal = d.goal;
   if (Array.isArray(d.medlesere)) out.medlesere = normalizeMedleserList(d.medlesere);
   if (Array.isArray(d.medlLog))   out.medlLog   = normalizeMedlLog(d.medlLog);
+  // Utviklingslista flettes inn (se DATA_IMPORT); en fil uten feltet endrer ingenting
+  if (Array.isArray(d.devTodos))  out.devTodos  = normalizeDevTodos(d.devTodos);
   // null = ingen lenke satt
   if (d.caseSource === null || (d.caseSource && typeof d.caseSource === 'object')) out.caseSource = normalizeCaseSource(d.caseSource);
   return out;

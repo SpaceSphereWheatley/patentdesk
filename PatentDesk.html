@@ -810,6 +810,49 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-modal-empty { font-size: var(--text-sm); color:var(--muted-text); padding: var(--space-3) 0; }
 .hist-modal-pill { display:inline-block; font-size:var(--text-xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); font-weight: var(--weight-medium); }
 
+
+/* ── Utviklingsliste (dt-) ────────────────────────── */
+button.dt-nav {
+  border: none; background: none; cursor: pointer; font-family: var(--font-body);
+  width: calc(100% - 2 * var(--space-2)); text-align: left;
+}
+.dt-nav-count {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.6em; padding: 0 0.4em; border-radius: var(--radius-pill);
+  background: var(--surface2); border: 1px solid var(--border2);
+  font-size: var(--text-sm); color: var(--muted-text); line-height: var(--line-normal);
+}
+.dt-nav-count[hidden] { display: none; }
+.drawer.collapsed .dt-nav-count { display: none; }
+@media (max-width: 800px) { .dt-nav-count { display: none; } }
+.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); }
+.dt-add-row   { display: flex; gap: var(--space-2); }
+.dt-input, .dt-edit {
+  flex: 1; min-width: 0; font: inherit; font-size: var(--text-sm); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+}
+.dt-list      { max-height: 60vh; overflow-y: auto; }
+.dt-ul        { list-style: none; margin: 0; padding: 0; }
+.dt-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-1); border-bottom: 1px solid var(--border);
+}
+.dt-check     { flex-shrink: 0; cursor: pointer; }
+.dt-text      { flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+.dt-item.is-done .dt-text { color: var(--muted-text); text-decoration: line-through; }
+.dt-tools     { display: flex; gap: 2px; flex-shrink: 0; opacity: 0.35; transition: opacity var(--dur-fast); }
+.dt-item:hover .dt-tools, .dt-item:focus-within .dt-tools { opacity: 1; }
+.dt-icon {
+  border: none; background: none; cursor: pointer; color: var(--muted-text);
+  width: 24px; height: 24px; border-radius: var(--radius); font-size: var(--text-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dt-icon:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.dt-icon:disabled { opacity: 0.3; cursor: default; }
+.dt-empty     { margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--muted-text); text-align: center; }
+.dt-done      { margin-top: var(--space-4); }
+.dt-done > summary { cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); padding: var(--space-2) 0; }
 /* ── 19. Innstillinger ────────────────────────────── */
 #view-innstillinger { width: 100%; max-width: 1000px; align-self: center; }
 
@@ -3519,6 +3562,9 @@ button.ob-del:hover { color: var(--text-on-no); }
 <body>
 <!-- ── Tabler Icons — inline SVG symbols (offline) ── -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ti-list-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/>
+  </symbol>
   <symbol id="ti-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>
   </symbol>
@@ -3664,6 +3710,11 @@ button.ob-del:hover { color: var(--text-on-no); }
           <svg class="ti" aria-hidden="true"><use href="#ti-settings"/></svg>
           <span class="nav-label">Innstillinger</span>
         </a>
+        <button type="button" class="nav-tab dt-nav" id="nav-devtodo" data-tooltip="Utviklingsliste" data-feature="devtodo-open" aria-label="Utviklingsliste">
+          <svg class="ti" aria-hidden="true"><use href="#ti-list-check"/></svg>
+          <span class="nav-label">Utviklingsliste</span>
+          <span class="dt-nav-count" id="nav-devtodo-count" hidden></span>
+        </button>
       </div>
 
       <div class="drawer-footer">
@@ -5514,6 +5565,24 @@ button.ob-del:hover { color: var(--text-on-no); }
     </div>
   </div>
 
+  <!-- Utviklingsliste -->
+  <div class="modal-backdrop" id="devtodo-backdrop" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="devtodo-modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="devtodo-modal-title">Utviklingsliste</h2>
+        <button class="modal-close" id="btn-devtodo-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body dt-body">
+        <div class="dt-add-row">
+          <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
+          <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
+            <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
+        </div>
+        <div id="dt-list" class="dt-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Om PatentDesk (Konami-kode) -->
   <div class="modal-backdrop" id="about-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -5628,7 +5697,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.80.0';
+var APP_VERSION    = 'v4.81.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -7563,7 +7632,8 @@ function makeExportPayload() {
     unassignedReminder: unassignedReminder,
     medlesing:  medlesing,
     medlesere:  medleserList,
-    medlLog:    medlLog
+    medlLog:    medlLog,
+    devTodos:   devTodos
   };
 }
 
@@ -7647,6 +7717,8 @@ function readImportSettings(d) {
   if (typeof d.goal === 'number' && isFinite(d.goal) && d.goal >= 0 && Math.floor(d.goal) === d.goal) out.goal = d.goal;
   if (Array.isArray(d.medlesere)) out.medlesere = normalizeMedleserList(d.medlesere);
   if (Array.isArray(d.medlLog))   out.medlLog   = normalizeMedlLog(d.medlLog);
+  // Utviklingslista flettes inn (se DATA_IMPORT); en fil uten feltet endrer ingenting
+  if (Array.isArray(d.devTodos))  out.devTodos  = normalizeDevTodos(d.devTodos);
   // null = ingen lenke satt
   if (d.caseSource === null || (d.caseSource && typeof d.caseSource === 'object')) out.caseSource = normalizeCaseSource(d.caseSource);
   return out;
@@ -12873,6 +12945,13 @@ function _dispatch(action, payload) {
       break;
     }
 
+    case 'DEV_TODOS_SET': {
+      devTodos = payload.list;
+      saveDevTodos(devTodos);
+      renderDevTodos();
+      break;
+    }
+
     case 'DATA_IMPORT': {
       var d = payload.data;
       var mergeMode = payload.mode === 'merge';
@@ -12941,6 +13020,9 @@ function _dispatch(action, payload) {
         if ('medlLog' in s) { medlLog = s.medlLog; saveMedlLog(medlLog); }
         if ('caseSource' in s) { saveCaseSource(s.caseSource); renderCaseSourceLinks(); _caseSourceFillInputs(); }
       }
+      // Utviklingslista flettes i begge modusene: lokale punkter beholdes, nye fra filen legges til
+      var dtImp = readImportSettings(d).devTodos;
+      if (dtImp) { devTodos = mergeDevTodos(devTodos, dtImp); saveDevTodos(devTodos); renderDevTodos(); }
       // OP-saker: fristene følger planen (innstillingene kan ha kommet med importen)
       var opSynced = opResync(cases);
       if (opSynced.some(function(c, i) { return c !== cases[i]; })) { cases = opSynced; saveCases(); }
@@ -12997,6 +13079,8 @@ function _dispatch(action, payload) {
       unassignedReminder = UNASSIGNED_REMINDER_DEFAULT;
       medlesing = []; activeMedlesingId = null;
       medlLog = []; medleserList = [];
+      devTodos = [];
+      if (typeof renderDevTodos === 'function') renderDevTodos();
       activeCase = null;
       typeBuffers = normalizeTypeBuffers(null);
       workWindows = normalizeWorkWindows(null);
@@ -13157,7 +13241,7 @@ function updateNav() {
     var s = c.status || 'ny';
     if (byPage[s]) byPage[s].push(c);
   });
-  document.querySelectorAll('.nav-tab').forEach(function(tab) {
+  document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
     var page = tab.dataset.page;
     tab.classList.toggle('active', page === activePage);
     var badge = tab.querySelector('.nav-count');
@@ -13948,7 +14032,8 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'videre-choice-backdrop','reset-backdrop','import-backdrop','tag-backdrop','frist-backdrop',
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
-   'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop'];
+   'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
+   'devtodo-backdrop'];
 
 function closeAllBackdrops() {
   // Esc på «Fjerne krav?» betyr behold: antall krav settes tilbake i feltet
@@ -15023,6 +15108,12 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'devtodo-delete': 'Utviklingsliste: Slett punkt',
+  'devtodo-done': 'Utviklingsliste: Vis ferdige',
+  'devtodo-down': 'Utviklingsliste: Flytt ned',
+  'devtodo-edit': 'Utviklingsliste: Rediger punkt',
+  'devtodo-toggle': 'Utviklingsliste: Kryss av',
+  'devtodo-up': 'Utviklingsliste: Flytt opp',
   'plan-apply': 'Planlegg: Bruk forslaget',
   'plan-cancel': 'Planlegg: Avbryt',
   'plan-close': 'Planlegg: Lukk (ingenting å flytte)',
@@ -15519,6 +15610,217 @@ function _usageReset() {
     _usageResetArmed = setTimeout(function() { _usageResetArmed = null; reset.textContent = 'Nullstill'; }, 4000);
   });
 })();
+// ── Utviklingsliste ────────────────────────────────
+// Eierens egne gjøremål for videreutvikling av appen. Påvirker ingen saker,
+// frister eller belegg. Lagres i pt_dev_todos og følger med eksportfilen som
+// devTodos; import fletter på id (lokale punkter vinner, nye legges til).
+// Element: { id, text, done, created, doneAt }.
+var DEV_TODO_KEY     = 'pt_dev_todos';
+var DEV_TODO_MAX_LEN = 500;
+
+// ── Rene funksjoner — se test/devTodos.test.js ─────
+function _devTodoText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, DEV_TODO_MAX_LEN);
+}
+
+function _devTodoIso(v) {
+  return (typeof v === 'string' && !isNaN(Date.parse(v))) ? v : null;
+}
+
+// Gyldig liste fra lagret eller importert data. Punkter uten tekst droppes;
+// manglende, ugyldige eller dupliserte id-er får ny id (idGen, standard uid).
+function normalizeDevTodos(raw, idGen) {
+  if (!Array.isArray(raw)) return [];
+  var gen = idGen || uid;
+  var seen = {};
+  var out = [];
+  raw.forEach(function(t) {
+    if (!t || typeof t !== 'object') return;
+    var text = _devTodoText(t.text);
+    if (!text) return;
+    var id = (typeof t.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(t.id)) ? t.id : '';
+    while (!id || seen[id]) id = String(gen());
+    seen[id] = true;
+    var done = t.done === true;
+    out.push({ id: id, text: text, done: done, created: _devTodoIso(t.created), doneAt: done ? _devTodoIso(t.doneAt) : null });
+  });
+  return out;
+}
+
+// Nytt punkt etter de åpne (før de ferdige). Tom tekst: samme liste tilbake.
+function devTodoAdd(list, text, now, id) {
+  var t = _devTodoText(text);
+  if (!t) return list;
+  var open = list.filter(function(x) { return !x.done; });
+  var done = list.filter(function(x) { return x.done; });
+  return open.concat([{ id: id, text: t, done: false, created: now, doneAt: null }], done);
+}
+
+// Kryss av / fjern krysset. Et punkt som åpnes igjen, havner sist blant de åpne.
+function devTodoToggle(list, id, now) {
+  var hit = list.find(function(x) { return x.id === id; });
+  if (!hit) return list;
+  if (!hit.done) {
+    return list.map(function(x) { return x.id === id ? Object.assign({}, x, { done: true, doneAt: now }) : x; });
+  }
+  var rest = list.filter(function(x) { return x.id !== id; });
+  var open = rest.filter(function(x) { return !x.done; });
+  var done = rest.filter(function(x) { return x.done; });
+  return open.concat([Object.assign({}, hit, { done: false, doneAt: null })], done);
+}
+
+function devTodoEdit(list, id, text) {
+  var t = _devTodoText(text);
+  if (!t || !list.some(function(x) { return x.id === id; })) return list;
+  return list.map(function(x) { return x.id === id ? Object.assign({}, x, { text: t }) : x; });
+}
+
+function devTodoDelete(list, id) {
+  return list.filter(function(x) { return x.id !== id; });
+}
+
+// Flytt et åpent punkt ett hakk opp (dir -1) eller ned (dir 1) blant de åpne.
+// Ferdige punkter står der de står. Ingen flytting: samme liste tilbake.
+function devTodoMove(list, id, dir) {
+  var open = list.filter(function(x) { return !x.done; });
+  var i = open.findIndex(function(x) { return x.id === id; });
+  var j = i + dir;
+  if (i === -1 || j < 0 || j >= open.length) return list;
+  var moved = open.slice();
+  moved[i] = open[j]; moved[j] = open[i];
+  var k = 0;
+  return list.map(function(x) { return x.done ? x : moved[k++]; });
+}
+
+function devTodoOpenCount(list) {
+  return list.filter(function(x) { return !x.done; }).length;
+}
+
+// Import: lokale punkter beholdes som de er; punkter fra filen med ny id legges til.
+function mergeDevTodos(local, imported) {
+  var have = {};
+  local.forEach(function(x) { have[x.id] = true; });
+  return local.concat(imported.filter(function(x) { return !have[x.id]; }));
+}
+
+// ── Lagring ────────────────────────────────────────
+function loadDevTodos() {
+  try { return normalizeDevTodos(JSON.parse(localStorage.getItem(DEV_TODO_KEY))); }
+  catch(e) { return []; }
+}
+function saveDevTodos(list) { lsSetSafe(DEV_TODO_KEY, JSON.stringify(list)); }
+
+var devTodos = loadDevTodos();
+
+// ── Visning ────────────────────────────────────────
+var _devTodoEditing = null;
+
+function _devTodoRow(t, isFirst, isLast) {
+  var id = esc(t.id);
+  var text = _devTodoEditing === t.id
+    ? '<input class="dt-edit" type="text" maxlength="' + DEV_TODO_MAX_LEN + '" data-dt-edit="' + id + '" value="' + esc(t.text) + '" aria-label="Rediger punkt" />'
+    : '<span class="dt-text">' + esc(t.text) + '</span>';
+  var tools = t.done
+    ? '<button type="button" class="dt-icon" data-feature="devtodo-delete" data-dt-del="' + id + '" title="Slett" aria-label="Slett">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>'
+    : '<button type="button" class="dt-icon" data-feature="devtodo-up" data-dt-move="-1" data-dt-id="' + id + '" title="Flytt opp" aria-label="Flytt opp"' + (isFirst ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-down" data-dt-move="1" data-dt-id="' + id + '" title="Flytt ned" aria-label="Flytt ned"' + (isLast ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-edit" data-dt-editbtn="' + id + '" title="Rediger" aria-label="Rediger">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button>' +
+      '<button type="button" class="dt-icon" data-feature="devtodo-delete" data-dt-del="' + id + '" title="Slett" aria-label="Slett">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>';
+  return '<li class="dt-item' + (t.done ? ' is-done' : '') + '">' +
+    '<input type="checkbox" class="dt-check" data-feature="devtodo-toggle" data-dt-toggle="' + id + '"' + (t.done ? ' checked' : '') + ' aria-label="Ferdig" />' +
+    text + '<span class="dt-tools">' + tools + '</span></li>';
+}
+
+function renderDevTodoBadge() {
+  var b = document.getElementById('nav-devtodo-count');
+  if (!b) return;
+  var n = devTodoOpenCount(devTodos);
+  b.textContent = n ? String(n) : '';
+  b.hidden = !n;
+}
+
+function renderDevTodos() {
+  renderDevTodoBadge();
+  var host = document.getElementById('dt-list');
+  if (!host) return;
+  var open = devTodos.filter(function(x) { return !x.done; });
+  var done = devTodos.filter(function(x) { return x.done; });
+  var doneWrap = document.getElementById('dt-done');
+  var wasOpen = doneWrap ? doneWrap.open : false;
+  var html = open.length
+    ? '<ul class="dt-ul">' + open.map(function(t, i) { return _devTodoRow(t, i === 0, i === open.length - 1); }).join('') + '</ul>'
+    : '<p class="dt-empty">Ingen punkter</p>';
+  if (done.length) {
+    html += '<details class="dt-done" id="dt-done"' + (wasOpen ? ' open' : '') + '><summary data-feature="devtodo-done">Ferdige (' + done.length + ')</summary>' +
+      '<ul class="dt-ul">' + done.map(function(t) { return _devTodoRow(t, true, true); }).join('') + '</ul></details>';
+  }
+  host.innerHTML = html;
+  var ed = host.querySelector('.dt-edit');
+  if (ed) { ed.focus(); ed.select(); }
+}
+
+function _devTodoSet(next) {
+  if (next === devTodos) return;
+  dispatch('DEV_TODOS_SET', { list: next });
+}
+
+function _devTodoCommitEdit(inp) {
+  var id = inp.dataset.dtEdit;
+  _devTodoEditing = null;
+  var next = devTodoEdit(devTodos, id, inp.value);
+  if (next === devTodos) renderDevTodos(); else _devTodoSet(next);
+}
+
+function initDevTodos() {
+  var openBtn = document.getElementById('nav-devtodo');
+  var input = document.getElementById('dt-input');
+  var list = document.getElementById('dt-list');
+  if (!openBtn || !input || !list) return;
+  renderDevTodoBadge();
+  openBtn.addEventListener('click', function() {
+    _devTodoEditing = null;
+    renderDevTodos();
+    openBackdrop('devtodo-backdrop');
+    input.focus();
+  });
+  document.getElementById('btn-devtodo-close').addEventListener('click', function() { closeBackdrop('devtodo-backdrop'); });
+  document.getElementById('devtodo-backdrop').addEventListener('click', function(e) {
+    if (e.target === this) closeBackdrop('devtodo-backdrop');
+  });
+  function add() {
+    var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
+    if (next === devTodos) { input.focus(); return; }
+    input.value = '';
+    _devTodoSet(next);
+    input.focus();
+  }
+  document.getElementById('dt-add').addEventListener('click', add);
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+
+  list.addEventListener('change', function(e) {
+    var id = e.target.dataset && e.target.dataset.dtToggle;
+    if (id) _devTodoSet(devTodoToggle(devTodos, id, new Date().toISOString()));
+  });
+  list.addEventListener('click', function(e) {
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.dtDel) _devTodoSet(devTodoDelete(devTodos, b.dataset.dtDel));
+    else if (b.dataset.dtMove) _devTodoSet(devTodoMove(devTodos, b.dataset.dtId, Number(b.dataset.dtMove)));
+    else if (b.dataset.dtEditbtn) { _devTodoEditing = b.dataset.dtEditbtn; renderDevTodos(); }
+  });
+  list.addEventListener('keydown', function(e) {
+    if (!e.target.classList.contains('dt-edit')) return;
+    if (e.key === 'Enter') { e.preventDefault(); _devTodoCommitEdit(e.target); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _devTodoEditing = null; renderDevTodos(); }
+  });
+  list.addEventListener('focusout', function(e) {
+    if (e.target.classList.contains('dt-edit') && _devTodoEditing === e.target.dataset.dtEdit) _devTodoCommitEdit(e.target);
+  });
+}
 // ── UI ─────────────────────────────────────────────
 function _bkFmtTime(iso) {
   var d = new Date(iso);
@@ -23646,7 +23948,7 @@ document.querySelectorAll('th.sortable').forEach(function(th) {
 });
 
 // ── Navigasjon-tabs ────────────────────────────────
-document.querySelectorAll('.nav-tab').forEach(function(tab) {
+document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
   tab.addEventListener('click', function(e) { e.preventDefault(); navigateTo(tab.dataset.page); });
 });
 
@@ -26615,6 +26917,8 @@ function init() {
       ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
+
+  initDevTodos();
 
   // Om-panel
   document.getElementById('btn-about-open').addEventListener('click', function() {

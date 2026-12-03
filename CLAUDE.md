@@ -47,6 +47,10 @@ imports, modules, external dependencies or CDN links; the owner downloads
 `pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 
+`pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
+opened from the left bar). Exported as `devTodos`; import merges by id (local
+items win). No `SCHEMA_VERSION` impact; touches no case data.
+
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),

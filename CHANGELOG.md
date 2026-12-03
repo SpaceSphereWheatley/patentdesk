@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.81.0] - 2026-12-03
+En egen liste for ting du vil ha endret eller lagt til i appen.
+
+### Added
+- **Utviklingsliste** nederst i venstremenyen. Skriv et punkt og trykk Enter. Punktene kan krysses av, redigeres, slettes og flyttes opp eller ned. Ferdige punkter samles under «Ferdige». Tallet ved ikonet viser antall åpne punkter. Lista påvirker ingen saker, frister eller belegg.
+- Lista lagres i nettleseren og følger med eksportfilen og arbeidsfilen. Ved import flettes den inn: punktene du har, beholdes som de er, og punkter fra filen som mangler, legges til. Et punkt du sletter i én nettleser, kan derfor komme tilbake når en annen nettlesers arbeidsfil lastes inn.
+
 ## [4.80.0] - 2026-12-02
 En ny sak sendes til medlesing før brevet går ut, med mindre du aktivt velger noe annet.
 
