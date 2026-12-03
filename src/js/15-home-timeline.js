@@ -70,14 +70,20 @@ var CASES_TL_KEY = 'pt_cases_tl_collapsed';
 function casesTlCollapsed() { return _lsGet(CASES_TL_KEY) === '1'; }
 function setCasesTlCollapsed(collapsed) { _lsSet(CASES_TL_KEY, collapsed ? '1' : '0'); }
 
-function applyCasesTlCollapsed() {
-  var collapsed = casesTlCollapsed();
-  var dock = document.getElementById('cases-tl-dock');
-  var btn  = document.getElementById('cases-tl-toggle');
+// applyDockCollapsed: felles for Hjem og sakslistene (.tl-dock). Skjuler
+// tidslinjen, setter aria-expanded og pilen, og løfter varslene på nytt.
+function applyDockCollapsed(dockId, toggleId, collapsed) {
+  var dock = document.getElementById(dockId);
+  var btn  = document.getElementById(toggleId);
   if (!dock || !btn) return;
   dock.classList.toggle('is-collapsed', collapsed);
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  btn.querySelector('.home-dock-chevron').textContent = collapsed ? '▸' : '▾';
+  btn.querySelector('.tl-dock-chevron').textContent = collapsed ? '▸' : '▾';
+  syncToastLift();
+}
+
+function applyCasesTlCollapsed() {
+  applyDockCollapsed('cases-tl-dock', 'cases-tl-toggle', casesTlCollapsed());
 }
 
 document.getElementById('cases-tl-toggle').addEventListener('click', function() {
@@ -87,29 +93,27 @@ document.getElementById('cases-tl-toggle').addEventListener('click', function() 
   if (!casesTlCollapsed()) renderTimeline({ target: 'cases-timeline' });
 });
 
-// Varslene nederst løftes over Arbeidsplan-feltet mens Hjem er åpen, og Hjem
-// får like mye luft nederst, så feltet ikke dekker de siste radene.
+// Varslene nederst løftes over Arbeidsplan-feltet som synes (Hjem eller en
+// saksliste), og siden får like mye luft nederst, så feltet ikke dekker de
+// siste radene. Er ingen synlig (andre sider, Alle saker), er løftet 0.
 function syncToastLift() {
-  var dock = document.getElementById('home-dock');
-  // offsetParent er alltid null for et fast element; getClientRects er tom når det er skjult.
-  var on = activePage === 'hjem' && dock && dock.getClientRects().length > 0;
-  var h = on ? dock.offsetHeight + 'px' : '0px';
+  var h = '0px';
+  document.querySelectorAll('.tl-dock').forEach(function(dock) {
+    // offsetParent er alltid null for et fast element; getClientRects er tom når det er skjult.
+    if (dock.getClientRects().length > 0) h = dock.offsetHeight + 'px';
+  });
   document.documentElement.style.setProperty('--toast-lift', h);
-  document.documentElement.style.setProperty('--home-dock-h', h);
+  document.documentElement.style.setProperty('--tl-dock-h', h);
 }
 
 function renderHomeDock(due) {
-  var dock = document.getElementById('home-dock');
-  if (!dock) return;
   var collapsed = loadHomeDockCollapsed();
-  dock.classList.toggle('is-collapsed', collapsed);
-  var btn = document.getElementById('home-dock-toggle');
-  btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  btn.querySelector('.home-dock-chevron').textContent = collapsed ? '▸' : '▾';
   var sum = document.getElementById('home-dock-summary');
-  sum.hidden = !collapsed;
-  sum.textContent = homeDockText(due);
-  syncToastLift();
+  if (sum) {
+    sum.hidden = !collapsed;
+    sum.textContent = homeDockText(due);
+  }
+  applyDockCollapsed('home-dock', 'home-dock-toggle', collapsed);
 }
 
 document.getElementById('home-dock-toggle').addEventListener('click', function() {
@@ -121,7 +125,8 @@ document.getElementById('home-dock-toggle').addEventListener('click', function()
 });
 
 if (typeof ResizeObserver === 'function') {
-  new ResizeObserver(syncToastLift).observe(document.getElementById('home-dock'));
+  var _dockObserver = new ResizeObserver(syncToastLift);
+  document.querySelectorAll('.tl-dock').forEach(function(d) { _dockObserver.observe(d); });
 }
 
 

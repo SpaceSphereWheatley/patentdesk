@@ -593,6 +593,7 @@ function render() {
   var tlHost = document.getElementById('cases-tl-host');
   var showTl = activePage !== 'avsluttet' && !isOversikt;
   if (tlDock) tlDock.hidden = !showTl;
+  if (!showTl) syncToastLift();
   if (showTl) {
     applyCasesTlCollapsed();
     if (_tlLastCasesPage !== activePage && _tlPageDefaults[activePage]) {

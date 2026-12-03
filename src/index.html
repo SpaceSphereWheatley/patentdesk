@@ -309,15 +309,15 @@
           <div id="home-upcoming-list" class="home-upcoming"></div>
         </section>
 
-        <!-- Arbeidsplan: ligger fast nederst i vinduet og kan slås sammen -->
-        <section class="home-dock" id="home-dock" aria-label="Arbeidsplan">
-          <div class="home-dock-head">
-            <button type="button" class="home-dock-toggle" id="home-dock-toggle" aria-expanded="true" aria-controls="home-tl-host">
-              <span class="home-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
+        <!-- Arbeidsplan: ligger fast nederst i vinduet og kan slås sammen (.tl-dock, som på sakslistene) -->
+        <section class="tl-dock" id="home-dock" aria-label="Arbeidsplan">
+          <div class="tl-dock-head">
+            <button type="button" class="tl-dock-toggle" id="home-dock-toggle" aria-expanded="true" aria-controls="home-tl-host">
+              <span class="tl-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
             </button>
-            <span class="home-dock-summary" id="home-dock-summary" hidden></span>
+            <span class="tl-dock-summary" id="home-dock-summary" hidden></span>
           </div>
-          <div id="home-tl-host"></div>
+          <div id="home-tl-host" class="tl-dock-host"></div>
         </section>
       </div>
 
@@ -367,18 +367,21 @@
           </div>
         </section>
 
-        <section class="cases-tl-dock" id="cases-tl-dock" aria-label="Arbeidsplan" hidden>
-          <button type="button" class="home-dock-toggle" id="cases-tl-toggle" aria-expanded="true" aria-controls="cases-tl-host">
-            <span class="home-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
-          </button>
-          <div id="cases-tl-host"></div>
-        </section>
-
         <div class="case-list-head" id="case-list-head" role="group" aria-label="Sorter sakene" hidden></div>
         <div id="case-list" class="case-list" style="display:none;"></div>
         <div class="table-empty" id="card-list-empty" style="display:none;">
           Ingen saker her. Bruk «+ Legg til saker» for å opprette en ny.
         </div>
+
+        <!-- Arbeidsplan: fast nederst, som på Hjem (.tl-dock). Skjult på Alle saker. -->
+        <section class="tl-dock" id="cases-tl-dock" aria-label="Arbeidsplan" hidden>
+          <div class="tl-dock-head">
+            <button type="button" class="tl-dock-toggle" id="cases-tl-toggle" aria-expanded="true" aria-controls="cases-tl-host">
+              <span class="tl-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
+            </button>
+          </div>
+          <div id="cases-tl-host" class="tl-dock-host"></div>
+        </section>
       </div>
 
       <!-- Statistikk -->

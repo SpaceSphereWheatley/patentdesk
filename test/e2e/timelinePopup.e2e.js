@@ -157,7 +157,10 @@ e2e('keyboard focus shows the popup at once', async () => {
   await close();
 });
 
-e2e('list page: a tall popup with no room above goes below the track', async () => {
+// Tidslinjen på lista står fast nederst (v4.82.0), så det er plass over den:
+// en høy popup går over sporet og holder seg i vinduet. Grenen «under» (ingen
+// plass over) er dekket i test/timelinePopup.test.js.
+e2e('list page: the timeline sits at the bottom, so a tall popup goes above the track', async () => {
   const { page, errors, close } = await openApp({ width: 1440, height: 900 });
   await go(page, 'ny');
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -166,8 +169,9 @@ e2e('list page: a tall popup with no room above goes below the track', async () 
   await page.clock.runFor(650);
   assert.equal(await popupShown(page), true);
   const g = await geom(page, 'cases-timeline');
-  assert.ok(g.pBottom - g.pTop > g.tTop - 16, 'the 20-line note does not fit above');
-  assert.equal(g.below, true, 'no room above → below');
+  assert.ok(g.pBottom - g.pTop <= g.tTop - 16, 'the 20-line note fits above');
+  assert.equal(g.below, false, 'room above → above');
+  assert.ok(g.pTop >= 0 && g.pBottom <= 900, 'inside the window');
   assertOutsideTrack(g);
   assert.deepEqual(errors, []);
   await close();
