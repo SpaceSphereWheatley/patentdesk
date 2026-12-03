@@ -842,9 +842,12 @@ document.addEventListener('scroll', function(e) {
 }, true);
 
 // ── Widget-bygger: én funksjon for alle tidslinje-widgets ──────────────────
-// opts: { tlId, scrollId, configKey, syncKeys, onHorizonChange }
+// opts: { tlId, scrollId, configKey, syncKeys, legendBufferId, planner,
+//         label, typeChips, legendItems, rerender }
 // syncKeys: andre _tlConfig-nøkler som skal følge samme horizon/axisMode
-// onHorizonChange: valgfri callback etter horizon-endring (f.eks. re-scroll)
+// label: tekst til venstre i headeren; typeChips: false skjuler sakstypefilteret
+// legendItems: [{ swatch, text }] erstatter standardforklaringen
+// rerender: tegner på nytt etter et valg i headeren (standard renderTimeline)
 // Farge og etikett per sakstype, brukt av filterchipsene i tidslinje-headeren.
 // Fargene svarer til de samme statusfargene som brukes på status-pillene
 // (STATUS_CONFIG) ellers i appen, slik at tidslinjen og saklistene stemmer
@@ -864,20 +867,30 @@ function buildTimelineWidget(hostEl, opts) {
   var cfgKey    = opts.configKey;
   var syncKeys  = opts.syncKeys || [];
   var lblBufId  = opts.legendBufferId || null;
+  // rerender: tegner tidslinjen på nytt etter et valg i headeren. Dialogen gir
+  // sin egen, så utkastet blir med.
+  var rerender  = opts.rerender || function() { renderTimeline({ target: tlId }); };
 
   var wrap = document.createElement('div');
   wrap.className = 'home-timeline-wrap';
 
-  // Header: sakstype-filter til venstre, horisont-valg til høyre
+  // Header: sakstype-filter (eller en etikett) til venstre; horisont,
+  // «⇄ Planlegg» og ⤢ samlet i én gruppe til høyre (.tl-header-right), så
+  // horisonten står på samme sted i alle tidslinjene og aldri midt i headeren.
   var header = document.createElement('div');
   header.className = 'tl-header';
-  header.style.justifyContent = 'space-between';
 
   var typeWrap = document.createElement('div');
   typeWrap.className = 'tl-type-toggle';
   typeWrap.setAttribute('role', 'group');
   typeWrap.setAttribute('aria-label', 'Filtrer sakstyper');
-  TIMELINE_TYPES.forEach(function(t) {
+  if (opts.label) {
+    var lbl = document.createElement('span');
+    lbl.className = 'tl-header-label';
+    lbl.textContent = opts.label;
+    header.appendChild(lbl);
+  }
+  if (opts.typeChips !== false) TIMELINE_TYPES.forEach(function(t) {
     var meta = TIMELINE_TYPE_META[t];
     var chip = document.createElement('button'); if (chip.dataset) chip.dataset.feature = 'timeline-chip';
     chip.type = 'button';
@@ -909,7 +922,10 @@ function buildTimelineWidget(hostEl, opts) {
     hChip.appendChild(document.createTextNode('Historikk'));
     typeWrap.appendChild(hChip);
   }
-  header.appendChild(typeWrap);
+  if (opts.typeChips !== false) header.appendChild(typeWrap);
+
+  var rightGroup = document.createElement('div');
+  rightGroup.className = 'tl-header-right';
 
   var horizonWrap = document.createElement('div');
   horizonWrap.className = 'tl-horizon-group';
@@ -920,9 +936,10 @@ function buildTimelineWidget(hostEl, opts) {
     btn.textContent = h === 90 ? '3 mnd' : h === 180 ? '6 mnd' : '1 år';
     horizonWrap.appendChild(btn);
   });
-  header.appendChild(horizonWrap);
-  // «⇄ Planlegg»: bare på Hjem (se planBuildControls)
-  if (opts.planner) planBuildControls(wrap, header);
+  rightGroup.appendChild(horizonWrap);
+  // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
+  if (opts.planner) planBuildControls(wrap, rightGroup);
+  header.appendChild(rightGroup);
   wrap.appendChild(header);
   if (opts.planner) planBuildStrip(wrap);
 
@@ -941,11 +958,16 @@ function buildTimelineWidget(hostEl, opts) {
 
   var legend = document.createElement('div');
   legend.className = 'tl-legend';
-  legend.innerHTML =
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-vac"></span>Ferie</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-buffer"></span>Fridag</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>' +
-    (opts.historyToggle ? '<span class="tl-legend-item"><span class="tl-legend-swatch tl-hist-swatch"></span>Utført</span>' : '');
+  // legendItems: egen forklaring i stedet for standarden (dialogen: utkast).
+  // Fast tekst fra koden, ikke brukerdata — escapes likevel.
+  var items = opts.legendItems || [
+    { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-buffer',  text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
+  ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
+  legend.innerHTML = items.map(function(it) {
+    return '<span class="tl-legend-item"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
+  }).join('');
   if (lblBufId) {
     var bufItem = document.createElement('span');
     bufItem.className = 'tl-legend-item';
@@ -1024,7 +1046,7 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].horizon = h; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   toggleTrack.addEventListener('click', function() {
@@ -1033,7 +1055,7 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].axisMode = mode; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   typeWrap.addEventListener('click', function(e) {
@@ -1052,7 +1074,7 @@ function buildTimelineWidget(hostEl, opts) {
     _tlConfig[tlId].typeFilter = idx === -1 ? set.concat([t]) : set.slice(0, idx).concat(set.slice(idx + 1));
     if (tlId === 'home-timeline') saveTlView();
     _syncVisual();
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   // Eksponér _syncVisual så _syncAllWidgets (og sidebytte-logikken i render())

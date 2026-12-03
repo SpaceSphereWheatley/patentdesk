@@ -4,7 +4,11 @@
 .tl-axis-toggle { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
 .tl-axis-lbl { font-size: var(--text-xs); color: var(--muted-text); opacity: 0.5; cursor: pointer; user-select: none; transition: opacity var(--dur-base); }
 .tl-axis-lbl.active { opacity: 1; }
-.tl-header { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.tl-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+/* Horisont, «⇄ Planlegg» og ⤢ står samlet til høyre i alle tidslinjene og
+   brytes ned som én gruppe når det er trangt. */
+.tl-header-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); flex-wrap: nowrap; }
+.tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;
   color: var(--muted-text); cursor: pointer; padding: 0 0 1px 0;
