@@ -1106,6 +1106,13 @@ function _dispatch(action, payload) {
       break;
     }
 
+    case 'DEV_TODOS_SET': {
+      devTodos = payload.list;
+      saveDevTodos(devTodos);
+      renderDevTodos();
+      break;
+    }
+
     case 'DATA_IMPORT': {
       var d = payload.data;
       var mergeMode = payload.mode === 'merge';
@@ -1174,6 +1181,9 @@ function _dispatch(action, payload) {
         if ('medlLog' in s) { medlLog = s.medlLog; saveMedlLog(medlLog); }
         if ('caseSource' in s) { saveCaseSource(s.caseSource); renderCaseSourceLinks(); _caseSourceFillInputs(); }
       }
+      // Utviklingslista: flettes ved import, erstattes når arbeidsfilen lastes inn
+      var dtNext = devTodosAfterImport(devTodos, d, payload.devTodosReplace === true);
+      if (dtNext !== devTodos) { devTodos = dtNext; saveDevTodos(devTodos); renderDevTodos(); }
       // OP-saker: fristene følger planen (innstillingene kan ha kommet med importen)
       var opSynced = opResync(cases);
       if (opSynced.some(function(c, i) { return c !== cases[i]; })) { cases = opSynced; saveCases(); }
@@ -1230,6 +1240,8 @@ function _dispatch(action, payload) {
       unassignedReminder = UNASSIGNED_REMINDER_DEFAULT;
       medlesing = []; activeMedlesingId = null;
       medlLog = []; medleserList = [];
+      devTodos = [];
+      if (typeof renderDevTodos === 'function') renderDevTodos();
       activeCase = null;
       typeBuffers = normalizeTypeBuffers(null);
       workWindows = normalizeWorkWindows(null);

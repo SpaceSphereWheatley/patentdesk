@@ -614,3 +614,45 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-modal-empty { font-size: var(--text-sm); color:var(--muted-text); padding: var(--space-3) 0; }
 .hist-modal-pill { display:inline-block; font-size:var(--text-xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); font-weight: var(--weight-medium); }
 
+
+/* ── Utviklingsliste (dt-) ────────────────────────── */
+button.dt-nav {
+  border: none; background: none; cursor: pointer; font-family: var(--font-body);
+  width: calc(100% - 2 * var(--space-2)); text-align: left;
+}
+.dt-nav-count {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.6em; padding: 0 0.4em; border-radius: var(--radius-pill);
+  background: var(--surface2); border: 1px solid var(--border2);
+  font-size: var(--text-sm); color: var(--muted-text); line-height: var(--line-normal);
+}
+.dt-nav-count[hidden] { display: none; }
+.drawer.collapsed .dt-nav-count { display: none; }
+@media (max-width: 800px) { .dt-nav-count { display: none; } }
+.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); }
+.dt-add-row   { display: flex; gap: var(--space-2); }
+.dt-input, .dt-edit {
+  flex: 1; min-width: 0; font: inherit; font-size: var(--text-sm); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+}
+.dt-list      { max-height: 60vh; overflow-y: auto; }
+.dt-ul        { list-style: none; margin: 0; padding: 0; }
+.dt-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-1); border-bottom: 1px solid var(--border);
+}
+.dt-check     { flex-shrink: 0; cursor: pointer; }
+.dt-text      { flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+.dt-item.is-done .dt-text { color: var(--muted-text); text-decoration: line-through; }
+.dt-tools     { display: flex; gap: 2px; flex-shrink: 0; }
+.dt-icon {
+  border: none; background: none; cursor: pointer; color: var(--muted-text);
+  width: 24px; height: 24px; border-radius: var(--radius); font-size: var(--text-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dt-icon:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.dt-icon:disabled { opacity: 0.3; cursor: default; }
+.dt-empty     { margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--muted-text); text-align: center; }
+.dt-done      { margin-top: var(--space-4); }
+.dt-done > summary { cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); padding: var(--space-2) 0; }

@@ -23,7 +23,7 @@ function updateNav() {
     var s = c.status || 'ny';
     if (byPage[s]) byPage[s].push(c);
   });
-  document.querySelectorAll('.nav-tab').forEach(function(tab) {
+  document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
     var page = tab.dataset.page;
     tab.classList.toggle('active', page === activePage);
     var badge = tab.querySelector('.nav-count');

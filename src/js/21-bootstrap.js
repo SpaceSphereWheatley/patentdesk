@@ -297,6 +297,8 @@ function init() {
     }, 150);
   });
 
+  initDevTodos();
+
   // Om-panel
   document.getElementById('btn-about-open').addEventListener('click', function() {
     var fact = FUN_FACTS[Math.floor(Math.random() * FUN_FACTS.length)];

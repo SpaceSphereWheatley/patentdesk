@@ -260,7 +260,7 @@ document.querySelectorAll('th.sortable').forEach(function(th) {
 });
 
 // ── Navigasjon-tabs ────────────────────────────────
-document.querySelectorAll('.nav-tab').forEach(function(tab) {
+document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
   tab.addEventListener('click', function(e) { e.preventDefault(); navigateTo(tab.dataset.page); });
 });
 
