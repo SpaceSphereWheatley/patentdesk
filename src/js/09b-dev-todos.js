@@ -21,7 +21,7 @@ function _devTodoIso(v) {
 function normalizeDevTodos(raw, idGen) {
   if (!Array.isArray(raw)) return [];
   var gen = idGen || uid;
-  var seen = {};
+  var seen = Object.create(null);
   var out = [];
   raw.forEach(function(t) {
     if (!t || typeof t !== 'object') return;
@@ -87,9 +87,35 @@ function devTodoOpenCount(list) {
 
 // Import: lokale punkter beholdes som de er; punkter fra filen med ny id legges til.
 function mergeDevTodos(local, imported) {
-  var have = {};
+  var have = Object.create(null);
   local.forEach(function(x) { have[x.id] = true; });
   return local.concat(imported.filter(function(x) { return !have[x.id]; }));
+}
+
+// Hvilken kontroll fokus skal tilbake til etter at lista er tegnet på nytt
+// (innerHTML erstatter knappene). Selektor, eller '' for alt annet.
+function devTodoFocusKey(el) {
+  var d = el && el.dataset;
+  if (!d) return '';
+  if (d.dtToggle) return '[data-dt-toggle="' + d.dtToggle + '"]';
+  if (d.dtDel) return '[data-dt-del="' + d.dtDel + '"]';
+  if (d.dtMove) return '[data-dt-move="' + d.dtMove + '"][data-dt-id="' + d.dtId + '"]';
+  if (d.dtEditbtn) return '[data-dt-editbtn="' + d.dtEditbtn + '"]';
+  if (d.dtEdit) return '[data-dt-editbtn="' + d.dtEdit + '"]';
+  return '';
+}
+
+// Først en kontroll fra samme punkt, ellers feltet for nytt punkt.
+function devTodoFocusFallback(sel) {
+  var m = /"([A-Za-z0-9_-]+)"\]$/.exec(sel || '');
+  return m ? '[data-dt-toggle="' + m[1] + '"]' : '';
+}
+
+// Lista etter en import (alle moduser, også arbeidsfilen): flettes når filen
+// har devTodos, ellers uendret (samme array tilbake).
+function devTodosAfterImport(local, data) {
+  var imp = readImportSettings(data || {}).devTodos;
+  return imp ? mergeDevTodos(local, imp) : local;
 }
 
 // ── Lagring ────────────────────────────────────────
@@ -131,10 +157,15 @@ function renderDevTodoBadge() {
   b.hidden = !n;
 }
 
+var _devTodoFocusNext = null;
+
 function renderDevTodos() {
   renderDevTodoBadge();
   var host = document.getElementById('dt-list');
   if (!host) return;
+  var focusSel = _devTodoFocusNext !== null ? _devTodoFocusNext
+    : (host.contains(document.activeElement) ? devTodoFocusKey(document.activeElement) : '');
+  _devTodoFocusNext = null;
   var open = devTodos.filter(function(x) { return !x.done; });
   var done = devTodos.filter(function(x) { return x.done; });
   var doneWrap = document.getElementById('dt-done');
@@ -148,17 +179,23 @@ function renderDevTodos() {
   }
   host.innerHTML = html;
   var ed = host.querySelector('.dt-edit');
-  if (ed) { ed.focus(); ed.select(); }
+  if (ed) { ed.focus(); ed.select(); return; }
+  if (!focusSel) return;
+  var target = host.querySelector(focusSel);
+  if (!target || target.disabled) target = host.querySelector(devTodoFocusFallback(focusSel) || '#none');
+  if (!target) target = document.getElementById('dt-input');
+  if (target) target.focus();
 }
 
 function _devTodoSet(next) {
-  if (next === devTodos) return;
+  if (next === devTodos) { renderDevTodos(); return; }
   dispatch('DEV_TODOS_SET', { list: next });
 }
 
-function _devTodoCommitEdit(inp) {
+function _devTodoCommitEdit(inp, nextEl) {
   var id = inp.dataset.dtEdit;
   _devTodoEditing = null;
+  _devTodoFocusNext = devTodoFocusKey(nextEl) || ('[data-dt-editbtn="' + id + '"]');
   var next = devTodoEdit(devTodos, id, inp.value);
   if (next === devTodos) renderDevTodos(); else _devTodoSet(next);
 }
@@ -189,16 +226,35 @@ function initDevTodos() {
   document.getElementById('dt-add').addEventListener('click', add);
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
 
+  // Under redigering: et klikk på en annen kontroll skal ikke flytte fokus
+  // (da ville lista tegnes på nytt før klikket). Endringen lagres sammen med
+  // handlingen i stedet.
+  list.addEventListener('mousedown', function(e) {
+    if (_devTodoEditing && e.target.closest('button, .dt-check')) e.preventDefault();
+  });
+  function pending() {
+    var inp = list.querySelector('.dt-edit');
+    if (!inp || _devTodoEditing === null) return devTodos;
+    _devTodoEditing = null;
+    return devTodoEdit(devTodos, inp.dataset.dtEdit, inp.value);
+  }
   list.addEventListener('change', function(e) {
     var id = e.target.dataset && e.target.dataset.dtToggle;
-    if (id) _devTodoSet(devTodoToggle(devTodos, id, new Date().toISOString()));
+    if (!id) return;
+    _devTodoFocusNext = devTodoFocusKey(e.target);
+    _devTodoSet(devTodoToggle(pending(), id, new Date().toISOString()));
   });
   list.addEventListener('click', function(e) {
     var b = e.target.closest('button');
     if (!b || b.disabled) return;
-    if (b.dataset.dtDel) _devTodoSet(devTodoDelete(devTodos, b.dataset.dtDel));
-    else if (b.dataset.dtMove) _devTodoSet(devTodoMove(devTodos, b.dataset.dtId, Number(b.dataset.dtMove)));
-    else if (b.dataset.dtEditbtn) { _devTodoEditing = b.dataset.dtEditbtn; renderDevTodos(); }
+    var key = devTodoFocusKey(b);
+    if (b.dataset.dtDel) { _devTodoFocusNext = key; _devTodoSet(devTodoDelete(pending(), b.dataset.dtDel)); }
+    else if (b.dataset.dtMove) { _devTodoFocusNext = key; _devTodoSet(devTodoMove(pending(), b.dataset.dtId, Number(b.dataset.dtMove))); }
+    else if (b.dataset.dtEditbtn) {
+      var base = pending();
+      _devTodoEditing = b.dataset.dtEditbtn;
+      if (base !== devTodos) _devTodoSet(base); else renderDevTodos();
+    }
   });
   list.addEventListener('keydown', function(e) {
     if (!e.target.classList.contains('dt-edit')) return;
@@ -206,6 +262,6 @@ function initDevTodos() {
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _devTodoEditing = null; renderDevTodos(); }
   });
   list.addEventListener('focusout', function(e) {
-    if (e.target.classList.contains('dt-edit') && _devTodoEditing === e.target.dataset.dtEdit) _devTodoCommitEdit(e.target);
+    if (e.target.classList.contains('dt-edit') && _devTodoEditing === e.target.dataset.dtEdit) _devTodoCommitEdit(e.target, e.relatedTarget);
   });
 }

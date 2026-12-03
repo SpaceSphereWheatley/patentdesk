@@ -645,8 +645,7 @@ button.dt-nav {
 .dt-check     { flex-shrink: 0; cursor: pointer; }
 .dt-text      { flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
 .dt-item.is-done .dt-text { color: var(--muted-text); text-decoration: line-through; }
-.dt-tools     { display: flex; gap: 2px; flex-shrink: 0; opacity: 0.35; transition: opacity var(--dur-fast); }
-.dt-item:hover .dt-tools, .dt-item:focus-within .dt-tools { opacity: 1; }
+.dt-tools     { display: flex; gap: 2px; flex-shrink: 0; }
 .dt-icon {
   border: none; background: none; cursor: pointer; color: var(--muted-text);
   width: 24px; height: 24px; border-radius: var(--radius); font-size: var(--text-sm);

@@ -176,3 +176,97 @@ test('readImportSettings: devTodos are read and validated', () => {
   assert.strictEqual(r.devTodos.length, 1);
   assert.strictEqual(r.devTodos[0].text, 'x');
 });
+
+// ── Gjennomgang: escaping, lagring, eksport, import i reduceren ─────
+const fs = require('fs');
+const path = require('path');
+const { extractFunctionSource } = require('./extractFunctions');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
+
+function rowFns(editing) {
+  return loadFunctions(['_devTodoRow', 'esc'], { vars: ['DEV_TODO_MAX_LEN'], globals: { _devTodoEditing: editing } });
+}
+const EVIL = '<script>alert(1)</script> & "x"';
+
+test('_devTodoRow escapes the text in the read view (AC 9)', () => {
+  const h = rowFns(null)._devTodoRow(item('a', EVIL), true, true);
+  assert.ok(!h.includes('<script>'), h);
+  assert.ok(h.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;'), h);
+});
+
+test('_devTodoRow escapes the text in the edit field value (AC 9)', () => {
+  const h = rowFns('a')._devTodoRow(item('a', EVIL), true, true);
+  assert.ok(!h.includes('<script>'), h);
+  assert.ok(h.includes('value="&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;"'), h);
+});
+
+function storageFns(raw) {
+  const store = { pt_dev_todos: raw };
+  const f = loadFunctions(['loadDevTodos', 'saveDevTodos', 'normalizeDevTodos', '_devTodoText', '_devTodoIso', 'uid'], {
+    vars: ['DEV_TODO_KEY', 'DEV_TODO_MAX_LEN'],
+    globals: {
+      localStorage: { getItem: (k) => (k in store ? store[k] : null) },
+      lsSetSafe: (k, v) => { store[k] = v; }
+    }
+  });
+  return { f, store };
+}
+
+test('loadDevTodos: missing or corrupt storage gives an empty list (AC 1)', () => {
+  assert.deepStrictEqual(plain(storageFns(undefined).f.loadDevTodos()), []);
+  assert.deepStrictEqual(plain(storageFns('{ikke json').f.loadDevTodos()), []);
+  assert.deepStrictEqual(plain(storageFns('"tekst"').f.loadDevTodos()), []);
+});
+
+test('saveDevTodos → loadDevTodos round-trips (AC 6)', () => {
+  const { f } = storageFns(undefined);
+  const list = [item('a', 'x'), item('b', 'y', true)];
+  f.saveDevTodos(list);
+  assert.deepStrictEqual(plain(f.loadDevTodos()), plain(list));
+});
+
+test('makeExportPayload includes devTodos (AC 7)', () => {
+  assert.match(extractFunctionSource(HTML, 'makeExportPayload'), /devTodos:\s*devTodos/);
+});
+
+test('DATA_IMPORT merges devTodos via devTodosAfterImport in every mode (AC 7)', () => {
+  const src = extractFunctionSource(HTML, '_dispatch');
+  const block = src.slice(src.indexOf("case 'DATA_IMPORT'"), src.indexOf("case 'HIST_DATE_EDIT'"));
+  assert.match(block, /devTodosAfterImport\(devTodos, d\)/);
+  // utenfor if (mergeMode) {...} else {...}: står etter else-grenen
+  assert.ok(block.indexOf('devTodosAfterImport') > block.indexOf("'caseSource' in s"));
+});
+
+test('devTodosAfterImport: merges when the file has devTodos, same list otherwise', () => {
+  const f = loadFunctions(['devTodosAfterImport', 'mergeDevTodos', 'readImportSettings', 'normalizeDevTodos', '_devTodoText', '_devTodoIso', 'uid',
+    'isValidChecklistTemplate', 'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter'],
+  { vars: ['DEV_TODO_MAX_LEN', 'HOME_DEADLINE_KINDS', 'HOME_DEADLINE_HORIZONS'] });
+  const local = [item('a', 'x')];
+  assert.strictEqual(f.devTodosAfterImport(local, { cases: [] }), local);
+  assert.deepStrictEqual(plain(f.devTodosAfterImport(local, { devTodos: [item('a', 'fil'), item('b', 'ny')] }).map((t) => t.text)), ['x', 'ny']);
+});
+
+test('normalizeDevTodos/mergeDevTodos: ids named like Object.prototype keys are kept (no duplicates on re-import)', () => {
+  const r = normalizeDevTodos([{ id: 'constructor', text: 'a' }, { id: 'toString', text: 'b' }], ids);
+  assert.deepStrictEqual(plain(r.map((t) => t.id)), ['constructor', 'toString']);
+  assert.strictEqual(mergeDevTodos(r, plain(r)).length, 2);
+});
+
+// ── Fokus etter ny tegning ──────────────────────────
+const { devTodoFocusKey, devTodoFocusFallback } = loadFunctions(['devTodoFocusKey', 'devTodoFocusFallback']);
+
+test('devTodoFocusKey: selector for the same control after re-render', () => {
+  assert.strictEqual(devTodoFocusKey({ dataset: { dtToggle: 'a' } }), '[data-dt-toggle="a"]');
+  assert.strictEqual(devTodoFocusKey({ dataset: { dtDel: 'a' } }), '[data-dt-del="a"]');
+  assert.strictEqual(devTodoFocusKey({ dataset: { dtMove: '-1', dtId: 'a' } }), '[data-dt-move="-1"][data-dt-id="a"]');
+  assert.strictEqual(devTodoFocusKey({ dataset: { dtEditbtn: 'a' } }), '[data-dt-editbtn="a"]');
+  assert.strictEqual(devTodoFocusKey({ dataset: { dtEdit: 'a' } }), '[data-dt-editbtn="a"]');
+  assert.strictEqual(devTodoFocusKey(null), '');
+  assert.strictEqual(devTodoFocusKey({ dataset: {} }), '');
+});
+
+test('devTodoFocusFallback: the same item\'s checkbox, or nothing', () => {
+  assert.strictEqual(devTodoFocusFallback('[data-dt-move="-1"][data-dt-id="a"]'), '[data-dt-toggle="a"]');
+  assert.strictEqual(devTodoFocusFallback('[data-dt-del="b"]'), '[data-dt-toggle="b"]');
+  assert.strictEqual(devTodoFocusFallback(''), '');
+});

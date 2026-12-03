@@ -1182,8 +1182,8 @@ function _dispatch(action, payload) {
         if ('caseSource' in s) { saveCaseSource(s.caseSource); renderCaseSourceLinks(); _caseSourceFillInputs(); }
       }
       // Utviklingslista flettes i begge modusene: lokale punkter beholdes, nye fra filen legges til
-      var dtImp = readImportSettings(d).devTodos;
-      if (dtImp) { devTodos = mergeDevTodos(devTodos, dtImp); saveDevTodos(devTodos); renderDevTodos(); }
+      var dtNext = devTodosAfterImport(devTodos, d);
+      if (dtNext !== devTodos) { devTodos = dtNext; saveDevTodos(devTodos); renderDevTodos(); }
       // OP-saker: fristene følger planen (innstillingene kan ha kommet med importen)
       var opSynced = opResync(cases);
       if (opSynced.some(function(c, i) { return c !== cases[i]; })) { cases = opSynced; saveCases(); }
