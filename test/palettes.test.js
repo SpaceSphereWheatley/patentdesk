@@ -188,16 +188,76 @@ test('Fristarkiv-etiketten i Standard er rettet til minst 4.5:1', () => {
   assert.ok(contrast(resolve(vals, '--s-frist-text'), resolve(vals, '--s-frist-bg')) >= 4.5);
 });
 
-test('forfalt, haster og ok er tydelig forskjellige i hver palett', () => {
+// Fargeavstand ΔE (CIE76 i CIELAB, D65). Rundt 2 er så vidt synlig; over 10 er
+// fargene tydelig forskjellige ved et blikk.
+function toLab(hex) {
+  const c = hexToRgb(hex).map((x) => {
+    x /= 255;
+    return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  });
+  const xyz = [
+    (c[0] * 0.4124 + c[1] * 0.3576 + c[2] * 0.1805) / 0.95047,
+    c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722,
+    (c[0] * 0.0193 + c[1] * 0.1192 + c[2] * 0.9505) / 1.08883
+  ];
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const [fx, fy, fz] = xyz.map(f);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+function deltaE(a, b) {
+  const x = toLab(a), y = toLab(b);
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
+test('deltaE: like farger gir 0, svart mot hvitt gir 100', () => {
+  assert.strictEqual(deltaE('#123456', '#123456'), 0);
+  assert.ok(Math.abs(deltaE('#000000', '#ffffff') - 100) < 0.01);
+});
+
+// Fristmerkene skilles på tekstfargen; bakgrunnene er bleke med vilje og
+// ligger nær hverandre. Kravet er ΔE ≥ 12 mellom tekstfargene i hvert par.
+const BADGE_MIN_DELTA_E = 12;
+// Beleggsfargene er heldekkende fyll og skal skille seg klart: ΔE ≥ 30.
+const BELEGG_MIN_DELTA_E = 30;
+
+function pairsBelow(vals, names, min) {
+  const out = [];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      const d = deltaE(resolve(vals, names[i]), resolve(vals, names[j]));
+      if (d < min) out.push(names[i] + ' mot ' + names[j] + ' = ΔE ' + d.toFixed(1));
+    }
+  }
+  return out;
+}
+
+test('fristmerkene (forfalt, haster, snart, ok) er tydelig forskjellige i hver palett', () => {
+  const failures = [];
   PALETTES.forEach((p) => {
     const vals = paletteValues(p.id);
-    // Standard har like «haster» og «snart» fra før og beholdes som i dag
+    // Standard har like «haster» og «snart» fra før og beholdes som i dag (eiers valg, v4.85.0)
     const kinds = p.id === 'standard' ? ['overdue', 'urgent', 'ok'] : ['overdue', 'urgent', 'soon', 'ok'];
-    const set = kinds.map((k) => resolve(vals, '--badge-' + k + '-text').toLowerCase() + '/' + resolve(vals, '--badge-' + k + '-bg').toLowerCase());
-    assert.strictEqual(new Set(set).size, kinds.length, p.id + ': fristmerkene må ha ulike farger');
-    const belegg = ['--belegg-low', '--belegg-mid', '--belegg-high'].map((k) => resolve(vals, k).toLowerCase());
-    assert.strictEqual(new Set(belegg).size, 3, p.id + ': beleggsfargene må være ulike');
+    pairsBelow(vals, kinds.map((k) => '--badge-' + k + '-text'), BADGE_MIN_DELTA_E)
+      .forEach((f) => failures.push(p.id + ': ' + f));
   });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('Standard: «haster» og «snart» er like, som før paletten kom', () => {
+  const vals = paletteValues('standard');
+  ['text', 'bg', 'border'].forEach((part) => {
+    assert.strictEqual(resolve(vals, '--badge-urgent-' + part), resolve(vals, '--badge-soon-' + part), part);
+  });
+});
+
+test('beleggsfargene (lav, middels, høy) er tydelig forskjellige i hver palett', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    pairsBelow(paletteValues(p.id), ['--belegg-low', '--belegg-mid', '--belegg-high'], BELEGG_MIN_DELTA_E)
+      .forEach((f) => failures.push(p.id + ': ' + f));
+  });
+  assert.deepStrictEqual(failures, []);
 });
 
 // ── Kriterium 9: ingen farger utenom variablene ─────
