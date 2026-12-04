@@ -243,3 +243,31 @@ e2e('AC6: forklaringen «Utsatt etter fristen» vises i stor visning som på Hje
   assert.equal(await page.locator('#big-legend-buffer-late').isVisible(), true, 'stor visning viser den');
   await close();
 });
+
+// «Historikk» (utført arbeid) hører til Hjem: stor visning åpnet fra Hjem viser
+// den når den er på der, ellers ikke.
+e2e('AC6: Historikk følger med fra Hjem, ikke fra lista', async () => {
+  const st = (date, from, to) => ({ type: 'status', date, from, to });
+  const cs = FEW.concat([
+    Object.assign(mk('h', '26/02210', 'fristarkiv', '2027-02-25'), {
+      history: [{ type: 'status', date: '2026-09-01T08:00:00.000Z', from: null, to: 'ny' }, st('2026-11-25T10:00:00.000Z', 'ny', 'fristarkiv')]
+    })
+  ]);
+  const { page, close } = await openApp(cs);
+  await go(page, 'hjem');
+  const home = await page.locator('#home-timeline .tl-bar-done').count();
+  assert.ok(home >= 1, 'Hjem viser utført arbeid');
+  await openBig(page, '#home-tl-host');
+  assert.equal(await page.locator('#big-timeline .tl-bar-done').count(), home, 'stor visning fra Hjem');
+  await page.keyboard.press('Escape');
+  // slått av på Hjem → av i stor visning
+  await page.click('#home-tl-host .tl-hist-chip');
+  await openBig(page, '#home-tl-host');
+  assert.equal(await page.locator('#big-timeline .tl-bar-done').count(), 0, 'av på Hjem');
+  await page.keyboard.press('Escape');
+  await page.click('#home-tl-host .tl-hist-chip');
+  await go(page, 'ny');
+  await openBig(page, '#cases-tl-host');
+  assert.equal(await page.locator('#big-timeline .tl-bar-done').count(), 0, 'fra lista');
+  await close();
+});

@@ -1137,6 +1137,8 @@ function openBigTimeline(srcId) {
   big.horizon    = src.horizon;
   big.axisMode   = src.axisMode;
   big.typeFilter = (src.typeFilter || []).slice();
+  // Historikk (utført arbeid) finnes bare på Hjem
+  big.showHistory = srcId === 'home-timeline' && src.showHistory !== false;
   var wrap = document.querySelector('#big-tl-host .home-timeline-wrap');
   if (wrap && wrap._syncVisual) wrap._syncVisual();
   openBackdrop('big-tl-backdrop');
@@ -1179,7 +1181,8 @@ function renderTimeline(opts) {
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
       // Utført arbeid i fortiden: bare på Hjem
-      showHistory: id === 'home-timeline' && cfg.showHistory !== false,
+      // Historikk hører til Hjem; stor visning åpnet derfra arver valget
+      showHistory: (id === 'home-timeline' || id === BIG_TL) && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting
