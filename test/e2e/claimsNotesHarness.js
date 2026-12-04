@@ -107,7 +107,10 @@ function noteInfo(page, num) {
     const b = inp.getBoundingClientRect();
     const cv = document.createElement('canvas').getContext('2d');
     cv.font = cs.font;
-    const contentW = inp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // Innholdsboksen regnes fra ytterbredden. Chromium gir clientWidth for
+    // <input> allerede uten padding, så clientWidth − padding trakk den fra to ganger.
+    const contentW = b.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+      - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     return {
       value: inp.value, placeholder: inp.placeholder,
       textOverflow: cs.textOverflow, overflowX: cs.overflowX, whiteSpace: cs.whiteSpace,
