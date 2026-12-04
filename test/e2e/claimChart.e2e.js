@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { xlsx, CLAIMS, analysis, DOCS } = require('../xlsxFixture');
+const { xlsx, CLAIMS, analysis, DOCS, bigSheets } = require('../xlsxFixture');
 
 let chromium = null, browser = null, skipReason = null;
 try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
@@ -94,41 +94,88 @@ e2e('the tab appears only for an application with an export in its folder', asyn
   await s.close();
 });
 
-e2e('the tab shows the novelty banner, the best pairs and the summary; the tool name is never shown', async () => {
-  state.files = { [EXPORT]: GOOD };
-  state.listing = { exists: true, files: [EXPORT] };
+
+const useSheets = (sheets) => { state.files = { [EXPORT]: Buffer.from(xlsx(sheets)) }; state.listing = { exists: true, files: [EXPORT] }; state.chunked = false; };
+const useGood = () => { state.files = { [EXPORT]: GOOD }; state.listing = { exists: true, files: [EXPORT] }; state.chunked = false; };
+const ready = async (page) => { await tab(page).click(); await page.waitForSelector('#kk-table .kk-cell'); };
+const pairBlock = (p) => p.locator('#kk-pair');
+
+e2e('the tab shows one muted note, suggestions with nothing chosen, and never the tool name', async () => {
+  useGood();
   const s = await open();
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-dd-btn');
+  await ready(s.page);
   const text = await s.page.locator('#sak-kk').innerText();
   assert.match(text, /Maskinforslag – ikke en vurdering/);
   assert.match(text, /Søkeeksport 04\.12\.2026 13:07 GMT · 6 dokumenter · 5 trekk/);
   assert.doesNotMatch(text, /IPRally/i);
-  assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetshinder for krav 1:\s*B2/);
-  await s.page.click('#kk-dd-btn');
-  const opts = await s.page.locator('.kk-opt').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  assert.deepEqual(opts.map((o) => o.replace(/:.*/, '')), ['1. B2 og F6', '2. B2 og A1', '3. A1 og C3', '4. C3 og E5']);
-  await s.page.keyboard.press('ArrowDown');
-  await s.page.keyboard.press('ArrowDown');
-  await s.page.keyboard.press('Enter');
-  assert.match(await s.page.locator('#kk-summary').innerText(), /Mangler i D1 \(krav 1\): F1\.1 → i D2 ✓/);
-  assert.equal(await s.page.locator('#kk-dd-pop').isHidden(), true);
+  assert.doesNotMatch(text, /Beste kombinasjon/);
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig – kontroller mot dokumentet:\s*B2\s*– klikk for å sette som D1/);
+  assert.match(await s.page.locator('#kk-sug-h').innerText(), /Størst dekning av krav 1/);
+  // The note has no filled box
+  const bg = await s.page.locator('.kk-note').evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.match(bg, /rgba\(0, 0, 0, 0\)|transparent/);
+  // Nothing is chosen: no D1/D2 chips, no pair block, an invitation instead
+  assert.equal(await s.page.locator('#kk-dd-list .kk-role').count(), 0);
+  assert.equal(await pairBlock(s.page).isHidden(), true);
+  assert.match(await s.page.locator('#kk-prompt').innerText(), /Ingenting er valgt ennå/);
+  assert.equal(await s.page.locator('#kk-d1, #kk-d2, #kk-dd-btn').count(), 0, 'the two selects and the old dropdown are gone');
+  assert.equal(await s.page.locator('#kk-table .kk-is-d1, #kk-table .kk-union').count(), 0);
+  assert.doesNotMatch(await s.page.locator('#kk-table thead').innerText(), /Rang/);
   assert.deepEqual(s.errors, []);
   await s.close();
 });
 
-e2e('a circle opens the reasoning under its row; headers show the claim and feature text', async () => {
-  state.files = { [EXPORT]: GOOD };
-  state.listing = { exists: true, files: [EXPORT] };
+e2e('three suggestions first, «Vis alle» shows the rest; a keyboard pick sets D1 and D2 and keeps focus on the list', async () => {
+  useGood();
   const s = await open();
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-table .kk-cell');
+  await ready(s.page);
+  assert.equal(await s.page.locator('.kk-opt').count(), 3);
+  await s.page.click('#kk-more');
+  const opts = await s.page.locator('.kk-opt').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  assert.deepEqual(opts.map((o) => o.replace(/:.*/, '')), ['1. B2 og F6', '2. B2 og A1', '3. A1 og C3', '4. C3 og E5']);
+  assert.equal(await s.page.locator('#kk-more').innerText(), 'Vis færre');
+  await s.page.focus('#kk-dd-list');
+  await s.page.keyboard.press('ArrowDown');
+  await s.page.keyboard.press('ArrowDown');
+  await s.page.keyboard.press('Enter');
+  assert.equal(await s.page.evaluate(() => document.activeElement.id), 'kk-dd-list', 'focus stays on the list');
+  assert.equal(await s.page.locator('.kk-opt[aria-selected="true"] .kk-role').count(), 2, 'chips only on the chosen pair');
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/);
+  assert.match(await s.page.locator('.kk-summary').innerText(), /Trekk D1 ikke har \(krav 1\): F1\.1 Spar-buoy turbine → finnes i D2/);
+  assert.match(await s.page.locator('.kk-summary').innerText(), /Avhengige krav: trekkene finnes i D1 eller D2: K2/);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('after a pick: wording list open, «D1 + D2 sammen» row right after D2, and the list stays open or closed', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
+  await s.page.click('.kk-opt >> nth=0');
+  assert.equal(await s.page.locator('.kk-feats').getAttribute('open'), '');
+  const feats = await s.page.locator('.kk-feat').allInnerTexts();
+  assert.equal(feats.length, 3);
+  assert.match(feats[0], /F1\.1\s+Spar-buoy turbine/);
+  const order = await s.page.locator('#kk-table tbody tr').evaluateAll((trs) => trs.map((t) => t.className.replace(/\s+/g, ' ').trim() + '|' + t.querySelector('.kk-pub').innerText.split('\n')[0].trim()));
+  assert.deepEqual(order.slice(0, 3).map((x) => x.replace(/\|.*$/, '')), ['kk-is-d1', 'kk-is-d2', 'kk-union']);
+  assert.match(order[2], /D1 \+ D2 sammen/);
+  assert.equal(await s.page.locator('#kk-table tr.kk-union .kk-dot.kk-y').count(), 5, 'B2 + F6 cover all five features');
+  await s.page.click('.kk-feats summary');
+  assert.equal(await s.page.locator('.kk-feats').getAttribute('open'), null);
+  await s.page.click('.kk-opt >> nth=1');
+  assert.equal(await s.page.locator('.kk-feats').getAttribute('open'), null, 'a closed list stays closed');
+  await s.close();
+});
+
+e2e('a circle opens the reasoning under its row; headers show the claim and feature text; Esc closes them', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
   const cell = s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-cell').nth(0);
   await cell.click();
   const why = s.page.locator('#kk-table tr.kk-why');
   assert.equal(await why.count(), 1);
   assert.match(await why.innerText(), /Til stede.*B2 · F1\.1/s);
-  // The reasoning row sits directly under the clicked row and fits the visible table width
   const prevIsRow = await why.evaluate((tr) => tr.previousElementSibling.classList.contains('kk-hl'));
   assert.equal(prevIsRow, true);
   const fit = await s.page.evaluate(() => {
@@ -136,30 +183,51 @@ e2e('a circle opens the reasoning under its row; headers show the claim and feat
     return box.right <= wrap.right + 1;
   });
   assert.equal(fit, true);
-  await cell.click();
-  assert.equal(await why.count(), 0);
+  await s.page.keyboard.press('Escape');
+  assert.equal(await why.count(), 0, 'Esc closes the reasoning row');
+  assert.equal(await s.page.evaluate(() => document.activeElement.classList.contains('kk-cell')), true, 'focus returns to the circle');
   await s.page.click('#kk-table [data-kk-hc="0"]');
   assert.match(await s.page.locator('#kk-info').innerText(), /Krav 1 · selvstendig\s+An anchoring system/);
+  await s.page.keyboard.press('Escape');
+  assert.doesNotMatch(await s.page.locator('#kk-info').innerText(), /selvstendig/, 'Esc closes the text box');
   await s.page.click('#kk-table [data-kk-hf="F2.1"]');
   assert.match(await s.page.locator('#kk-info').innerText(), /F2\.1 · K2\s+Chain sections/);
   await s.close();
 });
 
-e2e('picking D1 by hand ranks D2 for that D1, and D2 can never be D1', async () => {
-  state.files = { [EXPORT]: GOOD };
-  state.listing = { exists: true, files: [EXPORT] };
+e2e('choosing D1 yourself: best D2 for that D1, D2 can never be D1, focus stays in the row, and «Tilbake» clears the pick', async () => {
+  useGood();
   const s = await open();
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-d1');
-  const c3 = await s.page.locator('#kk-d1 option', { hasText: 'C3' }).getAttribute('value');
-  await s.page.selectOption('#kk-d1', c3);
-  assert.equal(await s.page.locator('#kk-dd-lbl').innerText(), 'BESTE D2 FOR VALGT D1');
-  const d2opts = await s.page.locator('#kk-d2 option').allInnerTexts();
-  assert.ok(!d2opts.some((t) => t.startsWith('C3 ')));
-  assert.match(await s.page.locator('#kk-dd-btn').innerText(), /C3[\s\S]*A1/);
-  await s.page.click('#kk-dd-btn');
+  await ready(s.page);
+  const setC3 = s.page.locator('#kk-table [aria-label="Sett C3 som D1"]');
+  await setC3.focus();
+  await s.page.keyboard.press('Enter');
+  assert.match(await s.page.locator('.kk-mode').innerText(), /Beste D2 for C3\s*Tilbake til beste kombinasjoner/);
+  assert.match(await s.page.locator('#kk-prompt').innerText(), /Velg D2 i listen/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 C3\b(?! \+)/);
+  const second = await s.page.locator('.kk-opt').evaluateAll((els) => els.map((e) => e.querySelectorAll('.kk-pn')[1].textContent));
+  assert.ok(second.length > 0 && !second.includes('C3'), 'D2 is never C3: ' + second);
+  assert.equal(await s.page.evaluate(() => document.activeElement.classList.contains('kk-cell') && document.activeElement.closest('tr').classList.contains('kk-is-d1')), true, 'focus moved to the D1 row, not to the page top');
+  assert.equal(await s.page.locator('#kk-table [aria-label="Sett C3 som D2"]').isDisabled(), true);
+  await s.page.locator('#kk-table [aria-label="Sett A1 som D2"]').click();
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 C3 \+ D2 A1/);
   await s.page.click('[data-kk-back]');
-  assert.equal(await s.page.locator('#kk-dd-lbl').innerText(), 'BESTE KOMBINASJON');
+  assert.equal(await s.page.locator('.kk-mode').count() ? await s.page.locator('.kk-mode').innerText() : '', '');
+  assert.equal(await pairBlock(s.page).isHidden(), true);
+  assert.equal(await s.page.locator('#kk-dd-list .kk-role').count(), 0);
+  assert.equal(await s.page.locator('#kk-table .kk-is-d1').count(), 0);
+  await s.close();
+});
+
+e2e('D1 and D2 survive a switch to Oversikt and back, within the same case', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
+  await s.page.click('.kk-opt >> nth=1');
+  await s.page.click('#sak-tab-overview');
+  await s.page.click('#sak-tab-kk');
+  await s.page.waitForSelector('#kk-table .kk-cell');
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 B2 \+ D2 A1/);
   await s.close();
 });
 
@@ -171,6 +239,15 @@ e2e('a file that cannot be read gives a message instead of a broken tab', async 
   await s.page.waitForSelector('.kk-msg-err');
   assert.match(await s.page.locator('.kk-msg-err').innerText(), /ikke en gyldig \.xlsx/);
   assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('a sheet without the feature columns says what is missing', async () => {
+  useSheets({ 'Claims and Features': [['x', 'y']], 'Feature Chart - Full Analysis': analysis(DOCS) });
+  const s = await open();
+  await tab(s.page).click();
+  await s.page.waitForSelector('.kk-msg-err');
+  assert.match(await s.page.locator('.kk-msg-err').innerText(), /Filen ser ikke ut som et trekkart.*kolonnen «Feature #»/);
   await s.close();
 });
 
@@ -192,13 +269,12 @@ function wideChart(nClaims) {
   return Buffer.from(xlsx({ 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows }));
 }
 
-e2e('ved 1000 px og 25 trekk har Publikasjon fortsatt plass, og trekk-overskriftene får plass', async () => {
+e2e('at 1000 px and 25 features Publikasjon keeps its room and the feature headings fit', async () => {
   state.files = { [EXPORT]: wideChart(22) };
   state.listing = { exists: true, files: [EXPORT] };
   state.chunked = false;
   const s = await open({ width: 1000 });
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-table .kk-cell');
+  await ready(s.page);
   const m = await s.page.evaluate(() => {
     const pub = document.querySelector('#kk-table tbody td.kk-s2').getBoundingClientRect();
     const pn = document.querySelector('#kk-table tbody .kk-pn').getBoundingClientRect();
@@ -207,50 +283,252 @@ e2e('ved 1000 px og 25 trekk har Publikasjon fortsatt plass, og trekk-overskrift
     return { pubW: pub.width, pnVisible: pn.width > 0 && pn.right <= pub.right + 1, scrolls: wrap.scrollWidth > wrap.clientWidth, clipped, n: document.querySelectorAll('#kk-table [data-kk-hf]').length };
   });
   assert.equal(m.n, 25);
-  assert.ok(m.pubW >= 200, 'Publikasjon er ' + m.pubW + ' px');
-  assert.ok(m.pnVisible, 'publikasjonsnummeret vises');
-  assert.ok(m.scrolls, 'tabellen ruller sidelengs');
-  assert.equal(m.clipped, 0, 'ingen trekk-overskrift er kuttet');
-  // Den faste kolonnen dekker ikke trekk-kolonnene når du ruller
+  assert.ok(m.pubW >= 280, 'Publikasjon is ' + m.pubW + ' px');
+  assert.ok(m.pnVisible, 'the publication number shows');
+  assert.ok(m.scrolls, 'the table scrolls sideways');
+  assert.equal(m.clipped, 0, 'no feature heading is cut');
   await s.page.evaluate(() => { document.getElementById('kk-wrap').scrollLeft = 300; });
   const covered = await s.page.evaluate(() => {
     const pub = document.querySelector('#kk-table tbody td.kk-s2').getBoundingClientRect();
     const wrap = document.getElementById('kk-wrap').getBoundingClientRect();
     return (wrap.right - pub.right) / wrap.width;
   });
-  assert.ok(covered > 0.4, 'minst 40 % av bredden viser trekk');
+  assert.ok(covered > 0.3, 'at least 30 % of the width shows features (was ' + covered.toFixed(2) + ')');
   assert.deepEqual(s.errors, []);
   await s.close();
 });
 
-e2e('tekst fra filen vises som tekst, aldri som HTML', async () => {
+e2e('150 documents × 30 features: the two header rows and the left columns stay put while scrolling', async () => {
+  useSheets(bigSheets(150, 30));
+  const s = await open({ width: 1440 });
+  await ready(s.page);
+  const rows = await s.page.locator('#kk-table tbody tr').count();
+  assert.ok(rows > 40, rows + ' rows');
+  await s.page.evaluate(() => { const w = document.getElementById('kk-wrap'); w.scrollTop = 1200; w.scrollLeft = 500; });
+  await s.page.waitForTimeout(100);
+  const m = await s.page.evaluate(() => {
+    const wrap = document.getElementById('kk-wrap').getBoundingClientRect();
+    const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+    const g = r('#kk-table thead tr.kk-hr1 th:last-child'), f = r('#kk-table thead tr.kk-hr2 th:last-child');
+    const sc = r('#kk-table thead tr.kk-hr2 th.kk-s1'), pub = r('#kk-table thead tr.kk-hr2 th.kk-s2');
+    const cellTop = document.querySelector('#kk-table tbody tr:not(.kk-why) .kk-cell').getBoundingClientRect().top;
+    return { wrapTop: wrap.top, wrapLeft: wrap.left, gTop: g.top, fTop: f.top, scLeft: sc.left, pubLeft: pub.left, scrolled: document.getElementById('kk-wrap').scrollTop };
+  });
+  assert.ok(m.scrolled > 500, 'the table did scroll');
+  assert.ok(Math.abs(m.gTop - m.wrapTop) <= 1, 'claim row is at the top of the area: ' + m.gTop + ' vs ' + m.wrapTop);
+  assert.ok(Math.abs(m.fTop - (m.wrapTop + 26)) <= 2, 'feature row sits under it: ' + m.fTop);
+  assert.ok(Math.abs(m.scLeft - m.wrapLeft) <= 2 && Math.abs(m.pubLeft - (m.wrapLeft + 56)) <= 2, 'the score and publication columns stay at the left');
+  const t = await s.page.evaluate(() => { const e = document.querySelector('#kk-table tbody .kk-pub-t'); return { title: e.title, h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) }; });
+  assert.match(t.title, /^Document number \d+ with a rather long title/, 'the full title is in the tooltip');
+  assert.ok(t.h <= t.lh * 2 + 2, 'the title clamps to two lines');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('hidden documents are counted with a way back, and a document with unreadable cells is never hidden', async () => {
+  useGood();
+  let s = await open();
+  await ready(s.page);
+  assert.match(await s.page.locator('#kk-count').innerText(), /^Skjuler 2 dokumenter uten treff i krav 1 · Vis alle · 2 av dem har treff i andre krav$/);
+  assert.equal(await s.page.locator('#kk-table .kk-pn', { hasText: 'D4' }).count(), 0);
+  await s.page.click('#kk-count [data-kk-hide="0"]');
+  assert.match(await s.page.locator('#kk-count').innerText(), /^Viser alle 6 dokumenter · Skjul dokumenter uten treff i krav 1$/);
+  assert.equal(await s.page.locator('#kk-table .kk-pn', { hasText: 'D4' }).count(), 1);
+  assert.equal(await s.page.locator('#kk-table .kk-pn', { hasText: 'F6' }).count(), 1);
+  await s.page.click('#kk-count [data-kk-hide="1"]');
+  assert.equal(await s.page.locator('#kk-table .kk-pn', { hasText: 'D4' }).count(), 0);
+  await s.close();
+  // D4 has no hits in claim 1 but one unreadable cell there: it stays
+  const rows = analysis(DOCS);
+  rows[5][3] = 'weird';   // D4 F1.1
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows });
+  s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-table .kk-pn', { hasText: 'D4' }).count(), 1, 'not hidden');
+  assert.match(await s.page.locator('#kk-count').innerText(), /^Skjuler 1 dokument uten treff/, 'only F6 is hidden');
+  await s.close();
+});
+
+e2e('when the filter hides every row, the table says so and offers «Vis alle»', async () => {
+  const rows = analysis([['P1', 'one', '00010'], ['P2', 'two', '00001']]);
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows });
+  const s = await open();
+  await tab(s.page).click();
+  await s.page.waitForSelector('.kk-none');
+  assert.match(await s.page.locator('.kk-none').innerText(), /Ingen dokumenter har treff i krav 1\. Vis alle dokumentene/);
+  await s.page.click('.kk-none [data-kk-hide="0"]');
+  assert.equal(await s.page.locator('#kk-table .kk-cell').count() > 0, true);
+  await s.close();
+});
+
+e2e('cell shapes: filled, half-filled (utledet), ring, ring with ? (unknown); absent is quiet, not red', async () => {
+  const rows = analysis(DOCS);
+  rows[3][3] = '[Present] The lines inherently form a catenary.';   // B2 F1.1 utledet
+  rows[3][7] = 'weird';                                              // B2 F3.1 unknown
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows });
+  const s = await open();
+  await ready(s.page);
+  assert.match(await s.page.locator('.kk-note').innerText(), /1 celle uten kjent status/);
+  const cls = async (a) => s.page.locator('#kk-table .kk-cell[aria-label="' + a + '"] .kk-dot').getAttribute('class');
+  assert.match(await cls('B2, F1.2: finnes'), /kk-y/);
+  assert.match(await cls('B2, F1.1: finnes (utledet)'), /kk-h/);
+  assert.match(await cls('B2, F2.1: ikke funnet'), /kk-n/);
+  assert.match(await cls('B2, F3.1: ukjent status'), /kk-u/);
+  const colors = await s.page.evaluate(() => {
+    const col = (v) => { const e = document.createElement('i'); e.style.color = v; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    const ring = getComputedStyle(document.querySelector('#kk-table .kk-dot.kk-n')).borderTopColor;
+    return { ring, muted: col('var(--muted-text)'), red: col('var(--text-on-no)'), legend: document.querySelectorAll('.kk-legend .kk-dot').length };
+  });
+  assert.equal(colors.ring, colors.muted, 'absent is the muted ring');
+  assert.notEqual(colors.ring, colors.red, 'not red');
+  assert.equal(colors.legend, 3, 'three legend entries; unknown has none');
+  await s.page.locator('#kk-table .kk-cell[aria-label="B2, F3.1: ukjent status"]').click();
+  assert.match(await s.page.locator('.kk-why').innerText(), /Ukjent status[\s\S]*kunne ikke leses/);
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig/);
+  await s.close();
+});
+
+e2e('the banner counts «utledet» cells in the document with all the features', async () => {
+  const rows = analysis(DOCS);
+  rows[3][3] = '[Present] This inherently forms it.';   // B2 F1.1
+  rows[3][4] = '[Present] It is implicitly there.';     // B2 F1.2
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows });
+  const s = await open();
+  await ready(s.page);
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /B2\s*\(2 utledet\)/);
+  await s.page.click('.kk-x-btn');
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /B2 er valgt som D1/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 B2/);
+  await s.close();
+});
+
+const TWO = [
+  ['Claim #', 'Claim Text', 'Feature #', 'Feature Description'],
+  ['Claim 1', 'An apparatus comprising a and b.', 'F1.1', 'a'], ['', '', 'F1.2', 'b'],
+  ['Claim 2', 'The apparatus of claim 1, wherein c.', 'F2.1', 'c'],
+  ['Claim 3', 'A method of using an apparatus, comprising d and e.', 'F3.1', 'd'], ['', '', 'F3.2', 'e']
+];
+const TWODOCS = [['#', 'Publication Number', 'Title', 'F1.1', 'F1.2', 'F2.1', 'F3.1', 'F3.2'],
+  ['1.0', 'P1', 'one', '[Present] x', '[Present] x', '[Absent] x', '[Absent] x', '[Absent] x'],
+  ['2.0', 'P2', 'two', '[Absent] x', '[Absent] x', '[Absent] x', '[Present] x', '[Present] x'],
+  ['3.0', 'P3', 'three', '[Present] x', '[Absent] x', '[Present] x', '[Present] x', '[Absent] x']];
+
+e2e('«Rangér på» appears only with several independent claims and re-ranks on the chosen claim', async () => {
+  useGood();
+  let s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-target').count(), 0);
+  await s.close();
+  useSheets({ 'Claims and Features': TWO, 'Feature Chart - Full Analysis': TWODOCS });
+  s = await open();
+  await ready(s.page);
+  assert.deepEqual(await s.page.locator('#kk-target option').allInnerTexts(), ['K1', 'K3']);
+  assert.match(await s.page.locator('#kk-sug-h').innerText(), /krav 1/);
+  const first = async () => (await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-pn').innerText());
+  assert.equal(await first(), 'P1');
+  await s.page.click('.kk-opt >> nth=0');
+  await s.page.selectOption('#kk-target', '2');
+  assert.match(await s.page.locator('#kk-sug-h').innerText(), /Størst dekning av krav 3/);
+  assert.match(await s.page.locator('#kk-table thead tr.kk-hr2 th.kk-s1').innerText(), /Krav 3/);
+  assert.equal(await first(), 'P2', 'the document with most of claim 3 comes first');
+  assert.equal(await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-sc').innerText(), '2/2');
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /P2/);
+  assert.equal(await pairBlock(s.page).isHidden(), true, 'a chosen pair belongs to one claim, so the pick is cleared');
+  assert.equal(await s.page.evaluate(() => document.activeElement.id), 'kk-target');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('«Kopier som tekst» shows the text in a field, selected, and says whether it was copied', async () => {
+  useGood();
+  const s = await open();
+  await s.page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base }).catch(() => {});
+  await ready(s.page);
+  await s.page.click('.kk-opt >> nth=0');
+  assert.equal(await s.page.locator('#kk-copy').isHidden(), true);
+  await s.page.click('#kk-copy-btn');
+  await s.page.waitForFunction(() => document.getElementById('kk-copy-msg').textContent.length > 0);
+  const m = await s.page.evaluate(() => { const t = document.getElementById('kk-copy-text'); return { v: t.value, a: t.selectionStart, b: t.selectionEnd, msg: document.getElementById('kk-copy-msg').textContent, focus: document.activeElement.id }; });
+  assert.ok(m.v.startsWith('Maskinutkast – ikke en vurdering.'));
+  assert.match(m.v, /D1: B2, Offshore wind turbine\nD2: F6, Chain and ballast/);
+  assert.match(m.v, /F1\.1 Spar-buoy turbine:\n {2}D1: finnes – has 0\n {2}D2: ikke funnet – lacks 0/);
+  assert.match(m.v, /Trekk D1 ikke har: ingen/);
+  assert.doesNotMatch(m.v, /iprally|nærmeste teknikk|åpenbart/i);
+  assert.equal(m.a, 0);
+  assert.equal(m.b, m.v.length, 'all text is selected, so Ctrl+C works even when the clipboard is blocked');
+  assert.match(m.msg, /Kopiert til utklippstavlen|Marker teksten og kopier med Ctrl\+C/);
+  assert.equal(m.focus, 'kk-copy-btn');
+  // Only D1 chosen: no D2 lines
+  await s.page.locator('#kk-table [aria-label="Sett A1 som D1"]').click();
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1\b(?! \+)/, 'a new D1 starts a new pair, D2 is cleared');
+  await s.page.click('#kk-copy-btn');
+  const v = await s.page.inputValue('#kk-copy-text');
+  assert.doesNotMatch(v, /D2:/);
+  assert.match(v, /^Maskinutkast/);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('the buttons «D1»/«D2» in the table are at least 24 px high and D2 waits for a D1', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
+  const h = await s.page.locator('#kk-table .kk-btn').first().evaluate((b) => b.getBoundingClientRect().height);
+  assert.ok(h >= 24, 'height ' + h);
+  assert.equal(await s.page.locator('#kk-table [aria-label="Sett A1 som D2"]').isDisabled(), true);
+  assert.equal(await s.page.locator('#kk-table [aria-label="Sett A1 som D1"]').isDisabled(), false);
+  await s.close();
+});
+
+e2e('the «Tilbake» button is there on the Dokumenter tab, also in focus mode, and leaves the case', async () => {
+  useGood();
+  const s = await open();
+  await s.page.click('#sak-tab-docs');
+  await s.page.waitForTimeout(200);
+  const back = s.page.locator('#btn-sak-back');
+  assert.equal(await back.isVisible(), true, 'visible on the Dokumenter tab');
+  const focusBtn = s.page.locator('#dp-focus-toggle');
+  assert.equal(await focusBtn.isVisible(), true);
+  await focusBtn.click();
+  await s.page.waitForTimeout(200);
+  assert.equal(await s.page.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'focus mode is on');
+  assert.equal(await back.isVisible(), true, 'visible in focus mode');
+  assert.equal(await back.getAttribute('aria-label'), 'Tilbake');
+  const box = await back.boundingBox();
+  assert.ok(box && box.width >= 28 && box.width < 80, 'a compact button: ' + (box && box.width));
+  await back.click();
+  await s.page.waitForTimeout(300);
+  assert.notEqual(await s.page.evaluate(() => document.body.dataset.page), 'sak', 'left the case');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('text from the file is shown as text, never as HTML', async () => {
   const evil = '<img src=x onerror="window.__xss=1">';
   const claims = CLAIMS.map((r, i) => i === 1 ? [r[0], r[1] + evil, r[2], r[3] + evil] : r);
   const rows = analysis([['"><b id="pwn">A1</b>' + evil, 'Title ' + evil, '11111'], ['B2', 'Plain', '00011']]);
   rows[2][3] = '[Present] inherently ' + evil;
-  state.files = { [EXPORT]: Buffer.from(xlsx({ 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows })) };
-  state.listing = { exists: true, files: [EXPORT] };
-  state.chunked = false;
+  useSheets({ 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows });
   const s = await open();
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-table .kk-cell');
-  await s.page.click('#kk-dd-btn');
-  await s.page.keyboard.press('Escape');
+  await ready(s.page);
+  await s.page.locator('#kk-table [data-kk-set="d1"]').first().click();
+  await s.page.click('#kk-copy-btn');
   await s.page.click('#kk-table [data-kk-hc="0"]');
   await s.page.click('#kk-table [data-kk-hf="F1.1"]');
   await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-cell').nth(0).click();
   await s.page.waitForTimeout(200);
   const r = await s.page.evaluate(() => ({ xss: window.__xss || 0, imgs: document.querySelectorAll('#sak-kk img').length, pwn: !!document.getElementById('pwn'),
-    why: document.querySelector('.kk-why-text').innerHTML }));
+    why: document.querySelector('.kk-why-text').innerHTML, copy: document.getElementById('kk-copy-text').value }));
   assert.equal(r.xss, 0);
   assert.equal(r.imgs, 0);
   assert.equal(r.pwn, false);
   assert.match(r.why, /<mark>inherently<\/mark> &lt;img/);
   assert.match(await s.page.locator('.kk-why-text').innerText(), /<img src=x/);
+  assert.match(r.copy, /<img src=x/, 'the copied text is plain text, not escaped');
   await s.close();
 });
 
-e2e('en for stor fil uten oppgitt størrelse stoppes med en melding', async () => {
+e2e('a file too big and without a stated size is stopped with a message', async () => {
   const big = Buffer.alloc(21 * 1024 * 1024, 1);
   state.files = { [EXPORT]: big };
   state.listing = { exists: true, files: [EXPORT] };
@@ -264,22 +542,24 @@ e2e('en for stor fil uten oppgitt størrelse stoppes med en melding', async () =
   await s.close();
 });
 
-e2e('«utledet»-uthevingen vises ikke på «Ikke funnet» eller nektet tekst', async () => {
+e2e('«utledet» shows only on a positive, un-negated hit', async () => {
   const rows = analysis(DOCS);
-  rows[2][3] = '[Absent] The document does not inherently disclose this; it is implicitly different.';
-  rows[2][4] = '[Present] It does not inherently show this.';
-  state.files = { [EXPORT]: Buffer.from(xlsx({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows })) };
-  state.listing = { exists: true, files: [EXPORT] };
-  state.chunked = false;
+  rows[2][3] = '[Absent] The document does not inherently disclose this; it is implicitly different.';   // A1 F1.1
+  rows[2][4] = '[Present] It does not inherently show this.';                                           // A1 F1.2
+  rows[2][5] = '[Present] This inherently forms it.';                                                    // A1 F1.3
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows });
   const s = await open();
-  await tab(s.page).click();
-  await s.page.waitForSelector('#kk-table .kk-cell');
-  await s.page.evaluate(() => { document.querySelector('#kk-hide') && (document.querySelector('#kk-hide').checked = false); });
+  await ready(s.page);
   const a1 = (i) => s.page.locator('#kk-table .kk-cell[aria-label^="A1, F1.' + i + ':"]');
   await a1(1).click();
-  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'Ikke funnet: ingen utheving');
-  await a1(2).click();
-  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'nektet: ingen utheving');
+  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'absent: no highlight');
   assert.equal(await s.page.locator('.kk-why .kk-tag').count(), 0);
+  await a1(2).click();
+  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'negated: no highlight');
+  assert.equal(await s.page.locator('.kk-why .kk-tag').count(), 0);
+  assert.match(await a1(2).getAttribute('aria-label'), /: finnes$/);
+  await a1(3).click();
+  assert.equal(await s.page.locator('.kk-why .kk-tag').count(), 1);
+  assert.match(await a1(3).getAttribute('aria-label'), /finnes \(utledet\)/);
   await s.close();
 });

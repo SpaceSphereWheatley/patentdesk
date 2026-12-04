@@ -724,9 +724,11 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 #view-sak.is-focus .top-bar { grid-column: 1; margin: 0; }
 #view-sak.is-focus .dp-bar { grid-column: 2; margin: 0; }
 #view-sak.is-focus .dp-viewer { grid-column: 1 / -1; }
-#view-sak.is-focus #btn-sak-back,
 #view-sak.is-focus .sak-meta-line,
 #view-sak.is-focus .sak-topbar-right { display: none !important; }
+/* «Tilbake» blir en liten pil i fokusstripen: veien ut av saken må alltid finnes */
+#view-sak.is-focus #btn-sak-back { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-3); }
+#view-sak.is-focus #btn-sak-back .btn-back-label { display: none; }
 #view-sak.is-focus .dp-toolbar { padding-bottom: 0; }
 #view-sak.is-focus .dp-tab { padding: var(--space-1) var(--space-5); }
 

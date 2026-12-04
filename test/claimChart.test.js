@@ -6,6 +6,7 @@ const assert = require('node:assert');
 const zlib = require('zlib');
 const { Duplex } = require('stream');
 const { loadFunctions } = require('./extractFunctions');
+const { bigSheets } = require('./xlsxFixture');
 
 class SandboxTextDecoder {
   constructor(enc) { this.d = new TextDecoder(enc); }
@@ -21,13 +22,15 @@ function NodeDecompressionStream(format) {
 const F = loadFunctions([
   'kkChartFileInfo', 'kkPickChartFile', 'kkTabAvailable', 'sakTabsVisible',
   'xlsxColIndex', '_xlsxRichText', '_xlsxTextOf', 'xlsxSharedStrings', 'xlsxSheetRows', 'xlsxSheetPaths', '_kkErr', 'xlsxReadSheets',
-  '_kkCell', '_kkHeaderRow', '_kkCol', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
+  '_kkCell', '_kkHeaderRow', '_kkCol', '_kkColIndex', '_kkFormatErr', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
+  'kkIndependentClaims', 'kkApplyTarget',
   '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestD2For', 'kkNoveltyDocs', 'kkPairSummary', 'kkTableDocs',
+  'kkHiddenInfo', 'kkUnion', 'kkReportText', '_kkCap',
   '_kkNegated', 'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
   'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxRels', '_docxResolve', '_docxRelTarget',
   'docxZipEntries', 'docxInflate', '_docxDecodeText'
 ], {
-  vars: ['KK_MAX_BYTES', 'KK_MAX_UNPACKED', 'KK_MAX_DOCS', 'KK_MAX_FEATURES', 'KK_MAX_COLS', 'KK_MAX_CELLS', 'KK_COL', 'KK_TOP', 'KK_PER_D1', 'KK_ERR', 'KK_SHEETS', 'KK_INFER_RE', 'DOCX_ERR'],
+  vars: ['KK_MAX_BYTES', 'KK_MAX_UNPACKED', 'KK_MAX_DOCS', 'KK_MAX_FEATURES', 'KK_MAX_COLS', 'KK_MAX_CELLS', 'KK_COL', 'KK_PASSAGE_MAX', 'KK_TOP', 'KK_PER_D1', 'KK_ERR', 'KK_SHEETS', 'KK_INFER_RE', 'DOCX_ERR'],
   globals: { Response, DecompressionStream: NodeDecompressionStream, TextDecoder: SandboxTextDecoder }
 });
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -199,12 +202,14 @@ test('samme publikasjonsnummer to ganger telles én gang; tomme rader hoppes ove
   assert.strictEqual(chartOf([]).docs.length, 0);
 });
 
-test('mangler arket med krav eller analysen, er det ikke et trekkart', () => {
-  assert.throws(() => F.kkParseChart({ 'Feature Chart - Full Analysis': analysis(DOCS) }), { message: F.KK_ERR.format });
-  assert.throws(() => F.kkParseChart({ 'Claims and Features': CLAIMS }), { message: F.KK_ERR.format });
-  assert.throws(() => F.kkParseChart({ 'Claims and Features': [['x']], 'Feature Chart - Full Analysis': analysis(DOCS) }), { message: F.KK_ERR.format });
-  assert.throws(() => F.kkParseChart({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': [['a'], ['b']] }), { message: F.KK_ERR.format });
-  assert.throws(() => F.kkParseChart(null), { message: F.KK_ERR.format });
+test('mangler arket med krav eller analysen, er det ikke et trekkart, og meldingen sier hva som mangler', () => {
+  const starts = (e) => e.message.startsWith(F.KK_ERR.format);
+  assert.throws(() => F.kkParseChart({ 'Feature Chart - Full Analysis': analysis(DOCS) }), (e) => starts(e) && /«Claims and Features»/.test(e.message));
+  assert.throws(() => F.kkParseChart({ 'Claims and Features': CLAIMS }), (e) => starts(e) && /«Feature Chart - Full Analysis»/.test(e.message));
+  assert.throws(() => F.kkParseChart({ 'Claims and Features': [['x']], 'Feature Chart - Full Analysis': analysis(DOCS) }), (e) => starts(e) && /kolonnen «Feature #»/.test(e.message));
+  assert.throws(() => F.kkParseChart({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': [['a'], ['b']] }), (e) => starts(e) && /kolonnen «Publication Number»/.test(e.message));
+  assert.throws(() => F.kkParseChart(null), (e) => starts(e));
+  assert.doesNotMatch(F.KK_ERR.format + '', /iprally/i);
 });
 
 // ── Rangering ───────────────────────────────────────
@@ -245,8 +250,8 @@ test('mulig nyhetshinder: dokumenter med alle trekk i krav 1', () => {
 test('oppsummeringen: krav 1-trekk D1 mangler, og øvrige krav dekket av D1+D2', () => {
   const c = chartOf(), d = byPn(c);
   deq(plain(F.kkPairSummary(c, d.C3, d.A1)),
-    { missing: [{ id: 'F1.3', inD2: true }], covered: ['K2'], coveredLabel: 'Avhengige krav' });
-  deq(plain(F.kkPairSummary(c, d.C3, d.D4)).missing, [{ id: 'F1.3', inD2: false }]);
+    { missing: [{ id: 'F1.3', text: 'Suction anchor', inD2: true }], covered: ['K2'], coveredLabel: 'Avhengige krav' });
+  deq(plain(F.kkPairSummary(c, d.C3, d.D4)).missing, [{ id: 'F1.3', text: 'Suction anchor', inD2: false }]);
   deq(plain(F.kkPairSummary(c, d.B2, d.F6)), { missing: [], covered: ['K2', 'K3'], coveredLabel: 'Avhengige krav' });
 });
 
@@ -300,18 +305,226 @@ test('tabellbredden: Publikasjon har alltid fast plass, trekk-kolonnene får pla
   const feats = (n, id) => Array.from({ length: n }, (_, i) => ({ id: id ? id(i) : 'F1.' + (i + 1) }));
   const few = F.kkTableLayout(feats(5));
   const many = F.kkTableLayout(feats(40, (i) => 'F' + (i + 1) + '.' + (i + 10)));
-  assert.ok(few.pub >= 220 && few.pub === many.pub, 'samme faste bredde uansett antall trekk');
-  assert.strictEqual(few.width, 44 + few.pub + 74 + 5 * few.fw + 52, 'tabellen er nøyaktig summen av kolonnene');
-  assert.strictEqual(many.width, 44 + many.pub + 74 + 40 * many.fw + 52);
+  assert.ok(few.pub >= 280 && few.pub === many.pub, 'samme faste bredde uansett antall trekk');
+  assert.strictEqual(few.width, F.KK_COL.sc + few.pub + F.KK_COL.set + 5 * few.fw, 'tabellen er nøyaktig summen av kolonnene');
+  assert.strictEqual(many.width, F.KK_COL.sc + many.pub + F.KK_COL.set + 40 * many.fw);
   assert.ok(few.fw >= 32);
   assert.ok(many.fw > few.fw, 'lengre trekk-id («F40.49») gir bredere kolonner');
   assert.ok(many.fw >= 6 * 6 + 8, 'plass til seks tegn («F40.49»)');
   const empty = F.kkTableLayout([]);
-  assert.strictEqual(empty.width, 44 + empty.pub + 74 + 52);
+  assert.strictEqual(empty.width, F.KK_COL.sc + empty.pub + F.KK_COL.set);
+  assert.strictEqual(F.KK_COL.rank, undefined, 'kolonnen «Rang» er borte');
 });
 
 test('samme tittel er bare et hint, og tomme titler grupperes ikke', () => {
   const c = chartOf([['A', 'Rov installed  suction piles', '10000'], ['B', 'ROV installed suction piles', '01000'], ['C', '', '0'], ['D', '', '0'], ['E', 'Other', '0']]);
   const s = F.kkSameTitle(c);
   deq(plain(s), { A: ['B'], B: ['A'] });
+});
+
+
+// ═══ v4.87.0 ═══════════════════════════════════════════════════════════
+
+// Kravet som rangeringen gjelder: kravet med nummer 1, ellers det første i arket.
+const claimsFrom = (names) => {
+  const rows = [['Claim #', 'Claim Text', 'Feature #', 'Feature Description']];
+  names.forEach((n, i) => rows.push([n, i ? 'The system according to claim 1, wherein x.' : 'A system comprising a.', 'F' + (i + 1) + '.1', 'Wording ' + (i + 1)]));
+  return rows;
+};
+const sheetsOf = (claimRows, docRows) => ({ 'Claims and Features': claimRows, 'Feature Chart - Full Analysis': docRows });
+
+test('målkravet er kravet med nummer 1, også når arket starter et annet sted', () => {
+  const rows = (ids) => [['#', 'Publication Number', 'Title'].concat(ids), ['1.0', 'X1', 't'].concat(ids.map(() => '[Present] a'))];
+  const a = F.kkParseChart(sheetsOf(claimsFrom(['Claim 3', 'Claim 1', 'Claim 2']), rows(['F1.1', 'F2.1', 'F3.1'])));
+  assert.strictEqual(a.target, 1, 'K1 står som nummer to i arket');
+  assert.strictEqual(a.claims[a.target].label, 'K1');
+  deq(plain(a.ind), [1]);
+  const b = F.kkParseChart(sheetsOf(claimsFrom(['Claim 2', 'Claim 4']), rows(['F1.1', 'F2.1'])));
+  assert.strictEqual(b.target, 0, 'uten krav 1 brukes det første kravet');
+  assert.strictEqual(b.claims[0].label, 'K2');
+  assert.strictEqual(chartOf().target, 0);
+});
+
+// To selvstendige krav: K1 (F1.1, F1.2), K2 uselvstendig, K3 selvstendig (F3.1, F3.2).
+const TWO = [
+  ['Claim #', 'Claim Text', 'Feature #', 'Feature Description'],
+  ['Claim 1', 'An apparatus comprising a and b.', 'F1.1', 'a'], ['', '', 'F1.2', 'b'],
+  ['Claim 2', 'The apparatus of claim 1, wherein c.', 'F2.1', 'c'],
+  ['Claim 3', 'A method of using an apparatus, comprising d and e.', 'F3.1', 'd'], ['', '', 'F3.2', 'e']
+];
+const twoDocs = [['#', 'Publication Number', 'Title', 'F1.1', 'F1.2', 'F2.1', 'F3.1', 'F3.2'],
+  ['1.0', 'P1', 'one', '[Present] x', '[Present] x', '[Absent] x', '[Absent] x', '[Absent] x'],
+  ['2.0', 'P2', 'two', '[Absent] x', '[Absent] x', '[Absent] x', '[Present] x', '[Present] x'],
+  ['3.0', 'P3', 'three', '[Present] x', '[Absent] x', '[Present] x', '[Present] x', '[Absent] x']];
+const twoChart = () => F.kkParseChart(sheetsOf(TWO, twoDocs));
+
+test('selvstendige krav listes, og rangeringen kan byttes til et annet selvstendig krav', () => {
+  const c = twoChart();
+  deq(plain(F.kkIndependentClaims(c)), [0, 2]);
+  deq(plain(F.kkIndependentClaims(chartOf())), [0]);
+  assert.strictEqual(F.kkNoveltyDocs(c).map((d) => d.pn).join(), 'P1');
+  deq(pairs(F.kkRankPairs(c)).slice(0, 1), ['P1+P2']);
+  F.kkApplyTarget(c, 2);
+  assert.strictEqual(c.target, 2);
+  deq(plain(c.ind), [3, 4]);
+  assert.strictEqual(byPn(c).P2.c1, 2);
+  assert.strictEqual(byPn(c).P1.c1, 0);
+  assert.strictEqual(F.kkNoveltyDocs(c).map((d) => d.pn).join(), 'P2', 'nyhetshinder følger målkravet');
+  assert.strictEqual(F.kkGain(c, byPn(c).P2, byPn(c).P1), 2, 'P2 har alt i K3, så D2 vurderes på de øvrige trekkene (F1.1, F1.2)');
+  assert.strictEqual(F.kkGain(c, byPn(c).P1, byPn(c).P2), 2);
+  const sum = F.kkPairSummary(c, byPn(c).P1, byPn(c).P2);
+  deq(plain(sum.missing.map((m) => m.id)), ['F3.1', 'F3.2']);
+  F.kkApplyTarget(c, 99);
+  assert.strictEqual(c.target, 2, 'ugyldig plass endrer ingenting');
+  F.kkApplyTarget(c, 0);
+  assert.strictEqual(byPn(c).P1.c1, 2);
+});
+
+test('overskriftene matches uten hensyn til mellomrom og store/små bokstaver; manglende kolonne blir «ukjent»', () => {
+  assert.strictEqual(F._kkColIndex(['a', ' F1.1 ', 'f1.2'], 'F1.1'), 1);
+  assert.strictEqual(F._kkColIndex(['a', ' F1.1 ', 'f1.2'], 'F1.2'), 2);
+  assert.strictEqual(F._kkColIndex(['a'], 'F1.1'), -1);
+  const docs = analysis(DOCS);
+  docs[1][3] = 'F1.1 ';   // avsluttende mellomrom
+  docs[1][4] = 'f1.2';    // små bokstaver
+  docs[1][5] = 'Annet';   // F1.3 finnes ikke som kolonne
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  deq(plain(byPn(c).B2.has.slice(0, 2)), [true, true], 'til stede-trekk blir ikke «ikke funnet»');
+  deq(plain(c.missingCols), ['F1.3']);
+  assert.strictEqual(byPn(c).B2.unk[2], true);
+  assert.strictEqual(byPn(c).B2.has[2], false);
+  assert.strictEqual(c.unknown, DOCS.length, 'én ukjent celle per dokument');
+  deq(plain(chartOf().missingCols), []);
+});
+
+test('utledet: flagget settes ved lesing, og cellen teller fortsatt som til stede', () => {
+  const docs = analysis(DOCS);
+  docs[2][3] = '[Present] The lines inherently form a catenary.';   // A1 F1.1
+  docs[2][4] = '[Present] Shown in fig. 2.';                         // A1 F1.2
+  docs[2][5] = '[Absent] This is not inherently disclosed.';          // A1 F1.3: ikke til stede, ikke utledet
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const a = byPn(c).A1;
+  deq(plain(a.inf.slice(0, 3)), [true, false, false]);
+  assert.strictEqual(a.has[0], true);
+  assert.strictEqual(a.inf[2], false);
+  assert.strictEqual(a.c1, 2, 'rangeringen er uendret: utledet teller som til stede');
+  assert.strictEqual(a.c1inf, 1, 'antall utledede blant krav 1-trekkene');
+  assert.strictEqual(byPn(c).B2.c1inf, 0);
+});
+
+test('celler uten kjent status flagges per celle og telles i målkravet', () => {
+  const docs = analysis(DOCS);
+  docs[2][3] = 'weird';    // A1 F1.1 (krav 1)
+  docs[3][6] = 'weird';    // B2 F2.1 (ikke krav 1)
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  assert.strictEqual(byPn(c).A1.unk[0], true);
+  assert.strictEqual(byPn(c).A1.unkInd, 1);
+  assert.strictEqual(byPn(c).B2.unk[3], true);
+  assert.strictEqual(byPn(c).B2.unkInd, 0);
+  assert.strictEqual(byPn(c).C3.unkInd, 0);
+});
+
+test('skjulte dokumenter: et dokument med ukjente celler i målkravet skjules aldri', () => {
+  const docs = analysis([['H1', 'hit', '10000'], ['N1', 'none', '00000'], ['N2', 'none but unknown', '00000'], ['O1', 'other claim only', '00011']]);
+  docs[4][3] = '???';   // N2 F1.1 ukjent
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const d = byPn(c);
+  deq(F.kkTableDocs(c, null, null, true).map((x) => x.pn), ['H1', 'N2']);
+  deq(F.kkTableDocs(c, null, null, false).map((x) => x.pn), ['H1', 'N1', 'N2', 'O1']);
+  deq(plain(F.kkHiddenInfo(c, null, null)), { hidden: 2, otherClaims: 1 });
+  deq(plain(F.kkHiddenInfo(c, d.N1, null)), { hidden: 1, otherClaims: 1 }, 'D1 og D2 vises alltid, så de er ikke skjult');
+  deq(plain(F.kkHiddenInfo(chartOf([]), null, null)), { hidden: 0, otherClaims: 0 });
+});
+
+test('D1 + D2 sammen: en rad som forener de to, og utledet bare når ingen av dem har trekket direkte', () => {
+  const docs = analysis([['A', 'a', '10000'], ['B', 'b', '01000']]);
+  docs[2][3] = '[Present] it inherently has this';   // A F1.1 utledet
+  docs[3][3] = '[Present] explicit';                 // B F1.1 direkte
+  docs[3][5] = '[Present] it implicitly has this';   // B F1.3 utledet
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const u = F.kkUnion(c, byPn(c).A, byPn(c).B);
+  assert.strictEqual(u.has[0], true);
+  assert.strictEqual(u.inf[0], false, 'B har F1.1 direkte');
+  assert.strictEqual(u.has[2], true);
+  assert.strictEqual(u.inf[2], true, 'bare B har F1.3, og det er utledet');
+  assert.strictEqual(u.has[3], false);
+  assert.strictEqual(u.c1, 3);
+  const one = F.kkUnion(c, byPn(c).A, null);
+  assert.strictEqual(one.c1, byPn(c).A.c1);
+});
+
+test('oppsummeringen virker uten D2, og trekkene har ordlyd', () => {
+  const c = chartOf(), d = byPn(c);
+  const s = F.kkPairSummary(c, d.C3, null);
+  deq(plain(s.missing), [{ id: 'F1.3', text: 'Suction anchor', inD2: false }]);
+  deq(plain(s.covered), []);
+});
+
+// ── Kopier som tekst ────────────────────────────────
+
+test('kopitekst: maskinutkast, bare fakta, tomme linjer for effekt og problem', () => {
+  const docs = analysis([['EP1A1', 'First & <b>title</b>', '11000'], ['EP2B1', 'Second', '00111']]);
+  docs[2][4] = '[Present] The lines inherently form a catenary.';
+  docs[3][3] = '[Absent] Not mentioned.';
+  docs[3][5] = 'no marker';
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const t = F.kkReportText(c, byPn(c).EP1A1, byPn(c).EP2B1);
+  assert.ok(t.startsWith('Maskinutkast – ikke en vurdering.'), t);
+  assert.match(t, /D1: EP1A1, First & <b>title<\/b>/, 'ren tekst, ikke escapet');
+  assert.match(t, /D2: EP2B1, Second/);
+  assert.match(t, /Trekk i krav 1:/);
+  assert.match(t, /F1\.1 Spar-buoy turbine:\n\s+D1: finnes – has 0\n\s+D2: ikke funnet – Not mentioned\./);
+  assert.match(t, /F1\.2 Three catenary lines:\n\s+D1: finnes \(utledet\) – The lines inherently form a catenary\./);
+  assert.match(t, /F1\.3 Suction anchor:[\s\S]*D2: ukjent status/);
+  assert.match(t, /Trekk D1 ikke har: .*F1\.3 Suction anchor/);
+  assert.match(t, /\nTeknisk effekt:\n/);
+  assert.match(t, /\nObjektivt teknisk problem:\n?/);
+  ['nærmeste teknikk', 'mangler nyhet', 'nyhet mangler', 'åpenbart', 'iprally'].forEach((w) => assert.ok(!t.toLowerCase().includes(w), 'skal ikke inneholde «' + w + '»'));
+});
+
+test('kopitekst uten D2, med D1 som har alle trekk, og kuttede passasjer', () => {
+  const docs = analysis([['EP1A1', 'First', '11100']]);
+  docs[2][3] = '[Present] ' + 'x'.repeat(500);
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const t = F.kkReportText(c, byPn(c).EP1A1, null);
+  assert.ok(!/D2:/.test(t));
+  assert.match(t, /Trekk D1 ikke har: ingen/);
+  const line = t.split('\n').find((l) => /D1: finnes – x/.test(l));
+  assert.ok(line.length < 400 && line.endsWith('…'), 'passasjen er kuttet på 300 tegn: ' + line.length);
+  assert.strictEqual(F._kkCap('a  b\n c', 300), 'a b c', 'linjeskift og doble mellomrom blir ett mellomrom');
+  assert.strictEqual(F._kkCap('x'.repeat(301), 300), 'x'.repeat(300) + '…');
+  assert.strictEqual(F._kkCap('', 300), '');
+});
+
+test('kopitekst bruker navnet på målkravet', () => {
+  const c = twoChart();
+  F.kkApplyTarget(c, 2);
+  const t = F.kkReportText(c, byPn(c).P1, byPn(c).P2);
+  assert.match(t, /Trekk i krav 3:/);
+  assert.match(t, /F3\.1 d:/);
+  assert.ok(!/F1\.1/.test(t));
+});
+
+// ── Stort kart ──────────────────────────────────────
+
+test('et kart med 150 dokumenter og 30 trekk (kolonner forbi Z) leses og rangeres raskt', () => {
+  const sheets = bigSheets(150, 30);
+  const t0 = Date.now();
+  const c = F.kkParseChart(sheets);
+  assert.strictEqual(c.docs.length, 150);
+  assert.strictEqual(c.features.length, 30);
+  assert.strictEqual(c.unknown, 0);
+  assert.strictEqual(F.kkRankPairs(c).length, 10);
+  assert.ok(Date.now() - t0 < 3000, 'tok ' + (Date.now() - t0) + ' ms');
+});
+
+test('xlsx-fixturen skriver kolonnebokstaver forbi Z, og leseren finner dem igjen', async () => {
+  const { xlsx, col } = require('./xlsxFixture');
+  assert.deepStrictEqual([0, 25, 26, 27, 51, 52, 701, 702].map(col), ['A', 'Z', 'AA', 'AB', 'AZ', 'BA', 'ZZ', 'AAA']);
+  const bytes = xlsx(bigSheets(3, 30));
+  const sheets = await F.xlsxReadSheets(bytes, [F.KK_SHEETS.claims, F.KK_SHEETS.full]);
+  const c = F.kkParseChart(sheets);
+  assert.strictEqual(c.features.length, 30);
+  assert.strictEqual(c.docs[2].has.length, 30);
+  assert.strictEqual(c.unknown, 0);
 });

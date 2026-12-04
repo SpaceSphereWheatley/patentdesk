@@ -211,6 +211,16 @@ function _kkHeaderRow(rows, test) {
   }
   return -1;
 }
+// Kolonnen for et trekk: overskriften matches uten hensyn til mellomrom og store/små bokstaver.
+function _kkColIndex(row, id) {
+  var want = String(id || '').trim().toLowerCase();
+  for (var i = 0; i < (row || []).length; i++) if (String(row[i] == null ? '' : row[i]).trim().toLowerCase() === want) return i;
+  return -1;
+}
+// Samme melding som før, med en tilføyelse om hva som mangler.
+function _kkFormatErr(detail) {
+  return new Error(KK_ERR.format + (detail ? ' ' + detail : ''));
+}
 function _kkCol(row, re) {
   for (var i = 0; i < (row || []).length; i++) if (re.test(String(row[i] || '').trim())) return i;
   return -1;
@@ -230,21 +240,24 @@ function _kkPlain(text) {
   return t === 'present' ? true : (t === 'absent' ? false : null);
 }
 
-// Arkene → { claims, features, ind, docs, unknown, truncated }. Kaster
-// KK_ERR.format når trekkene eller analysen ikke finnes.
+// Arkene → { claims, features, target, ind, docs, unknown, missingCols, truncated }. Kaster
+// KK_ERR.format (med en tilføyelse om hva som mangler) når trekkene eller analysen ikke finnes.
 //   claims:   [{ label: 'K1', name, text, indep, ids: ['F1.1', …] }]
 //   features: [{ id, claim (plass i claims), text }]
-//   ind:      plassene i features for krav 1 (rangeringen gjelder krav 1)
-//   docs:     [{ rank, pn, title, has: [bool per trekk], why: [tekst per trekk], c1 }]
-//   unknown:  celler uten gjenkjent status (regnes som «ikke funnet»)
+//   target:   plassen i claims for kravet rangeringen gjelder: kravet med nummer 1, ellers det første
+//   ind:      plassene i features for målkravet
+//   docs:     [{ rank, pn, title, has, why, unk, inf: [per trekk], c1, c1inf, unkInd }]
+//             unk: statusen kunne ikke leses (har da has = false); inf: «utledet» (har da has = true)
+//   unknown:  celler uten gjenkjent status; missingCols: trekk uten kolonne i analysen
 function kkParseChart(sheets) {
   sheets = sheets || {};
   var cr = sheets[KK_SHEETS.claims];
   var src = sheets[KK_SHEETS.full] || sheets[KK_SHEETS.summary];
-  if (!cr || !src) throw new Error(KK_ERR.format);
+  if (!cr) throw _kkFormatErr('Fant ikke arket «' + KK_SHEETS.claims + '».');
+  if (!src) throw _kkFormatErr('Fant ikke arket «' + KK_SHEETS.full + '».');
   // Krav og trekk
   var h = _kkHeaderRow(cr, function(v) { return /^feature\s*#?$/i.test(v); });
-  if (h < 0) throw new Error(KK_ERR.format);
+  if (h < 0) throw _kkFormatErr('Fant ikke kolonnen «Feature #» i arket «' + KK_SHEETS.claims + '».');
   var cClaim = _kkCol(cr[h], /^claim\s*#?$/i), cText = _kkCol(cr[h], /^claim\s*text$/i);
   var cFeat = _kkCol(cr[h], /^feature\s*#?$/i), cDesc = _kkCol(cr[h], /^feature\s*desc/i);
   var claims = [], features = [], seen = Object.create(null), cur = null, truncated = false;
@@ -266,25 +279,27 @@ function kkParseChart(sheets) {
   }
   claims = claims.filter(function(c) { return c.ids.length; });
   features.forEach(function(f) { f.claim = claims.findIndex(function(c) { return c.ids.indexOf(f.id) >= 0; }); });
-  if (!features.length) throw new Error(KK_ERR.format);
-  var ind = [];
-  features.forEach(function(f, i) { if (f.claim === 0) ind.push(i); });
+  if (!features.length) throw _kkFormatErr('Fant ingen trekk i arket «' + KK_SHEETS.claims + '».');
+  var target = claims.findIndex(function(c) { return c.label === 'K1'; });
+  if (target < 0) target = 0;
   // Dokumentene: analysen (med begrunnelse), og sammendraget som reserve for status
   var isPn = function(v) { return /^publication\s*number$/i.test(v); };
   var sh = _kkHeaderRow(src, isPn);
-  if (sh < 0) throw new Error(KK_ERR.format);
+  if (sh < 0) throw _kkFormatErr('Fant ikke kolonnen «Publication Number» i analysearket.');
   var head = src[sh];
   var cPn = _kkCol(head, /^publication\s*number$/i), cTitle = _kkCol(head, /^title$/i), cRank = _kkCol(head, /^#$/);
-  var fcol = features.map(function(f) { return head.indexOf(f.id); });
+  var fcol = features.map(function(f) { return _kkColIndex(head, f.id); });
   var sum = sheets[KK_SHEETS.summary], sumRows = Object.create(null), sumCols = null;
   if (sum && sum !== src) {
     var s2 = _kkHeaderRow(sum, isPn);
     if (s2 >= 0) {
       var sPn = _kkCol(sum[s2], /^publication\s*number$/i);
-      sumCols = features.map(function(f) { return sum[s2].indexOf(f.id); });
+      sumCols = features.map(function(f) { return _kkColIndex(sum[s2], f.id); });
       for (var q = s2 + 1; q < sum.length; q++) { var p = _kkCell(sum[q], sPn); if (p && !sumRows[p]) sumRows[p] = sum[q]; }
     }
   }
+  var missingCols = [];
+  features.forEach(function(f, i) { if (fcol[i] < 0 && !(sumCols && sumCols[i] >= 0)) missingCols.push(f.id); });
   var docs = [], pnSeen = Object.create(null), unknown = 0;
   for (var k = sh + 1; k < src.length; k++) {
     var drow = src[k] || [];
@@ -293,20 +308,46 @@ function kkParseChart(sheets) {
     if (docs.length >= KK_MAX_DOCS) { truncated = true; break; }
     pnSeen[pn] = true;
     var rank = parseFloat(_kkCell(drow, cRank));
-    var d = { rank: isFinite(rank) ? rank : docs.length + 1, pn: pn, title: _kkCell(drow, cTitle), has: [], why: [], c1: 0 };
+    var d = { rank: isFinite(rank) ? rank : docs.length + 1, pn: pn, title: _kkCell(drow, cTitle), has: [], why: [], unk: [], inf: [], c1: 0, c1inf: 0, unkInd: 0 };
     features.forEach(function(f, i) {
       var st = _kkStatus(_kkCell(drow, fcol[i]));
       var has = st.has;
-      if (has === null && sumCols && sumRows[pn]) has = _kkPlain(_kkCell(sumRows[pn], sumCols[i]));
+      if (has === null && sumCols && sumCols[i] >= 0 && sumRows[pn]) has = _kkPlain(_kkCell(sumRows[pn], sumCols[i]));
       if (has === null) has = _kkPlain(st.why);
-      if (has === null) { unknown++; has = false; }
+      var unk = has === null;
+      if (unk) { unknown++; has = false; }
+      var why = /^(present|absent)$/i.test(st.why) ? '' : st.why;
       d.has.push(has);
-      d.why.push(/^(present|absent)$/i.test(st.why) ? '' : st.why);
+      d.why.push(why);
+      d.unk.push(unk);
+      d.inf.push(has && kkInferred(why));
     });
-    d.c1 = ind.filter(function(i) { return d.has[i]; }).length;
     docs.push(d);
   }
-  return { claims: claims, features: features, ind: ind, docs: docs, unknown: unknown, truncated: truncated };
+  var chart = { claims: claims, features: features, target: 0, ind: [], docs: docs, unknown: unknown, missingCols: missingCols, truncated: truncated };
+  kkApplyTarget(chart, target);
+  return chart;
+}
+
+// Plassene i claims for de selvstendige kravene.
+function kkIndependentClaims(chart) {
+  var out = [];
+  chart.claims.forEach(function(c, i) { if (c.indep) out.push(i); });
+  return out;
+}
+// Velger kravet rangeringen gjelder og regner om det som hører til det (ind, c1, c1inf, unkInd).
+function kkApplyTarget(chart, ti) {
+  if (!Number.isInteger(ti) || ti < 0 || ti >= chart.claims.length) return;
+  chart.target = ti;
+  chart.ind = [];
+  chart.features.forEach(function(f, i) { if (f.claim === ti) chart.ind.push(i); });
+  chart.docs.forEach(function(d) {
+    d.c1 = 0; d.c1inf = 0; d.unkInd = 0;
+    chart.ind.forEach(function(i) {
+      if (d.has[i]) { d.c1++; if (d.inf[i]) d.c1inf++; }
+      if (d.unk[i]) d.unkInd++;
+    });
+  });
 }
 
 // ── Rangering ───────────────────────────────────────
@@ -315,7 +356,7 @@ function _kkAllInd(chart, d) { return chart.ind.length > 0 && d.c1 === chart.ind
 function kkGain(chart, d1, d2) {
   var all = _kkAllInd(chart, d1), n = 0;
   for (var i = 0; i < chart.features.length; i++) {
-    var inInd = chart.features[i].claim === 0;
+    var inInd = chart.features[i].claim === chart.target;
     if ((all ? !inInd : inInd) && !d1.has[i] && d2.has[i]) n++;
   }
   return n;
@@ -323,7 +364,7 @@ function kkGain(chart, d1, d2) {
 function _kkPair(chart, d1, d2) {
   var u1 = 0, ua = 0;
   for (var i = 0; i < chart.features.length; i++) {
-    if (d1.has[i] || d2.has[i]) { ua++; if (chart.features[i].claim === 0) u1++; }
+    if (d1.has[i] || d2.has[i]) { ua++; if (chart.features[i].claim === chart.target) u1++; }
   }
   return { d1: d1, d2: d2, u1: u1, ua: ua };
 }
@@ -367,29 +408,85 @@ function kkNoveltyDocs(chart) {
   return chart.docs.filter(function(d) { return _kkAllInd(chart, d); });
 }
 
-// Linjen under det valgte paret: krav 1-trekkene D1 mangler (og om D2 har
-// dem), og de øvrige kravene der D1+D2 har alle trekkene.
+// Linjen under det valgte paret: målkravets trekk D1 mangler (med ordlyd, og om D2 har
+// dem), og de øvrige kravene der D1 + D2 har alle trekkene. D2 kan mangle.
 function kkPairSummary(chart, d1, d2) {
   var missing = [];
-  chart.ind.forEach(function(i) { if (!d1.has[i]) missing.push({ id: chart.features[i].id, inD2: !!d2.has[i] }); });
+  chart.ind.forEach(function(i) {
+    if (!d1.has[i]) missing.push({ id: chart.features[i].id, text: chart.features[i].text, inD2: !!(d2 && d2.has[i]) });
+  });
   var covered = [];
   chart.claims.forEach(function(c, ci) {
-    if (ci === 0) return;
+    if (ci === chart.target) return;
     var ok = c.ids.every(function(id) {
       var i = chart.features.findIndex(function(f) { return f.id === id; });
-      return i >= 0 && (d1.has[i] || d2.has[i]);
+      return i >= 0 && (d1.has[i] || (d2 && d2.has[i]));
     });
     if (ok) covered.push(c.label);
   });
-  var allDep = chart.claims.slice(1).every(function(c) { return !c.indep; });
+  var allDep = chart.claims.every(function(c, ci) { return ci === chart.target || !c.indep; });
   return { missing: missing, covered: covered, coveredLabel: allDep ? 'Avhengige krav' : 'Øvrige krav' };
 }
 
-// Dokumentene i tabellen: D1 og D2 øverst, så flest krav 1-trekk, så eksportens rekkefølge.
+// D1 og D2 samlet, én rad: til stede i et av dem. «Utledet» bare når ingen av dem har trekket direkte.
+function kkUnion(chart, d1, d2) {
+  var u = { has: [], inf: [], c1: 0 };
+  chart.features.forEach(function(f, i) {
+    var h1 = !!d1.has[i], h2 = !!(d2 && d2.has[i]);
+    var has = h1 || h2;
+    u.has.push(has);
+    u.inf.push(has && !((h1 && !d1.inf[i]) || (h2 && !d2.inf[i])));
+  });
+  chart.ind.forEach(function(i) { if (u.has[i]) u.c1++; });
+  return u;
+}
+
+// Dokumentene i tabellen: D1 og D2 øverst, så flest treff i målkravet, så eksportens rekkefølge.
+// Et dokument uten treff skjules bare når alle cellene i målkravet er lest (ukjente celler skjules aldri).
 function kkTableDocs(chart, d1, d2, hideNoHits) {
-  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0); });
+  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0); });
   rest.sort(function(a, b) { return b.c1 - a.c1 || a.rank - b.rank; });
   return [d1, d2].filter(Boolean).concat(rest);
+}
+// Hvor mange dokumenter filteret skjuler, og hvor mange av dem som har treff i andre krav.
+function kkHiddenInfo(chart, d1, d2) {
+  var hidden = 0, other = 0;
+  chart.docs.forEach(function(d) {
+    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0) return;
+    hidden++;
+    if (chart.features.some(function(f, i) { return f.claim !== chart.target && d.has[i]; })) other++;
+  });
+  return { hidden: hidden, otherClaims: other };
+}
+
+// ── Kopier som tekst ────────────────────────────────
+// Linjeskift og dobbelt mellomrom blir ett mellomrom; lengre tekst kuttes med «…».
+function _kkCap(text, n) {
+  var t = String(text || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, n) + '…' : t;
+}
+// Ren tekst til rapporten: bare fakta fra eksporten, ingen konklusjon. D2 kan mangle.
+var KK_PASSAGE_MAX = 300;
+function kkReportText(chart, d1, d2) {
+  var cl = chart.claims[chart.target];
+  var st = function(d, i) {
+    if (d.unk[i]) return 'ukjent status';
+    var s = d.has[i] ? (d.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet';
+    var why = _kkCap(d.why[i], KK_PASSAGE_MAX);
+    return why ? s + ' – ' + why : s;
+  };
+  var L = ['Maskinutkast – ikke en vurdering. Ikke kontrollert mot dokumentene.', '', 'Dokumenter:',
+    'D1: ' + d1.pn + ', ' + d1.title];
+  if (d2) L.push('D2: ' + d2.pn + ', ' + d2.title);
+  L.push('', 'Trekk i krav ' + cl.label.replace(/^K/, '') + ':');
+  chart.ind.forEach(function(i) {
+    L.push(chart.features[i].id + ' ' + chart.features[i].text + ':');
+    L.push('  D1: ' + st(d1, i));
+    if (d2) L.push('  D2: ' + st(d2, i));
+  });
+  var miss = chart.ind.filter(function(i) { return !d1.has[i]; }).map(function(i) { return chart.features[i].id + ' ' + chart.features[i].text; });
+  L.push('', 'Trekk D1 ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
+  return L.join('\n');
 }
 
 // ── Hint ────────────────────────────────────────────
@@ -421,13 +518,13 @@ function kkMarkInferred(escaped) {
   return out;
 }
 
-// Kolonnebreddene i tabellen (px). Publikasjon har fast bredde, og tabellen er
-// nøyaktig summen, så ingen kolonne presses til null når det er mange trekk.
-var KK_COL = { rank: 44, pub: 240, set: 74, sum: 52 };
+// Kolonnebreddene i tabellen (px). Treff-tallet og Publikasjon ligger fast til venstre; tabellen
+// er nøyaktig summen av kolonnene, så ingen kolonne presses til null når det er mange trekk.
+var KK_COL = { sc: 56, pub: 300, set: 84 };
 function kkTableLayout(features) {
   var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
   var fw = Math.max(32, len * 6 + 10);
-  return { fw: fw, pub: KK_COL.pub, width: KK_COL.rank + KK_COL.pub + KK_COL.set + KK_COL.sum + (features || []).length * fw };
+  return { fw: fw, pub: KK_COL.pub, width: KK_COL.sc + KK_COL.pub + KK_COL.set + (features || []).length * fw };
 }
 
 // Dokumenter med samme tittel (store/små bokstaver og mellomrom likt): mulig

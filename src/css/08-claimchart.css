@@ -1,16 +1,18 @@
 /* ── Kravkart (kk-): trekkartet fra søkeeksporten ───
    Fanen «Kravkart» på saksiden (20b-claimchart-tab.js). Bare palettfarger:
-   til stede / ikke funnet bruker --text-on-ok / --text-on-no (4.5:1 mot
-   flaten i hver palett), D1 og D2 primærfargen og Viderebehandling-fargen. */
+   til stede bruker --text-on-ok, «ikke funnet» en tynn ring i --muted-text (rolig, det er
+   normaltilstanden), rødt (--text-on-no) bare i parlinjene og i «ikke funnet i D2». D1 og D2
+   bruker primærfargen og Viderebehandling-fargen. Tre former: fylt, ring, halvfylt (utledet). */
 .kk-panel {
   --kk-yes: var(--text-on-ok);
   --kk-no: var(--text-on-no);
+  --kk-ring: var(--muted-text);
   --kk-d1: var(--primary);
   --kk-d2: var(--s-videre-text);
   --kk-d1-bg: color-mix(in srgb, var(--primary) 9%, var(--surface));
   --kk-d2-bg: var(--s-videre-bg);
   --kk-hl: var(--notice-warn-bg);
-  display: flex; flex-direction: column; gap: var(--space-5);
+  display: flex; flex-direction: column; gap: var(--space-6);
 }
 .kk-panel[hidden] { display: none; }
 #view-sak.is-kk-tab .sak-unassigned,
@@ -23,114 +25,138 @@
 #view-sak.is-kk-tab .sak-phase,
 #view-sak.is-kk-tab #sak-sticky-bar { display: none !important; }
 
-.kk-note { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; padding: var(--space-3) var(--space-5);
-           border-radius: var(--radius); background: var(--notice-warn-bg); color: var(--notice-warn-text); font-size: var(--text-xs); }
+/* Én rolig linje øverst (ingen farget boks) */
+.kk-note { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
+.kk-note b { color: var(--text); font-weight: 600; }
 .kk-msg { margin: 0; font-size: var(--text-sm); color: var(--muted-text); }
 .kk-msg-err { color: var(--badge-overdue-text); background: var(--badge-overdue-bg); border: 1px solid var(--badge-overdue-border);
               border-radius: var(--radius); padding: var(--space-3) var(--space-5); }
 .kk-msg-warn { color: var(--notice-warn-text); }
-.kk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-5) var(--space-6); min-width: 0; }
-.kk-h { margin: 0 0 var(--space-4); font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.kk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-6) var(--space-7); min-width: 0; }
+.kk-h { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.kk-sub { margin: var(--space-1) 0 0; font-size: var(--text-xs); color: var(--muted-text); }
 .kk-lbl { font-size: var(--text-2xs); font-weight: 600; color: var(--muted-text); text-transform: uppercase; letter-spacing: .03em; }
 .kk-muted { color: var(--muted-text); }
+.kk-link { appearance: none; border: 0; background: none; font: inherit; color: var(--primary); cursor: pointer; padding: 0; text-decoration: underline; }
+.kk-link:focus-visible, .kk-fbtn:focus-visible, .kk-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
 
-/* Nyhetsbanner */
-.kk-x-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); padding: var(--space-3) var(--space-5);
-               border-radius: var(--radius-sm); font-size: var(--text-sm); background: var(--badge-soon-bg); color: var(--badge-soon-text);
-               border: 1px solid var(--badge-soon-border); }
+/* Nyhetsbanner: nøytral farge. Trekkartet er ikke en vurdering, så ingen varselfarge. */
+.kk-x-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5);
+               border-radius: var(--radius); font-size: var(--text-sm); background: var(--surface2); color: var(--text);
+               border: 1px solid var(--border2); box-shadow: inset 3px 0 0 var(--muted-text); }
 .kk-x-btn { appearance: none; font: inherit; font-size: var(--text-xs); font-family: ui-monospace, Consolas, monospace; padding: 1px var(--space-3);
-            border-radius: var(--radius-sm); border: 1px solid var(--badge-soon-border); background: var(--surface); color: var(--badge-soon-text); cursor: pointer; }
+            border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text); cursor: pointer; }
 .kk-x-btn:hover, .kk-x-btn:focus-visible { border-color: var(--kk-d1); color: var(--kk-d1); }
 
-/* Valg: nedtrekksliste og manuelle valg */
-.kk-pick { display: flex; gap: var(--space-6); align-items: flex-start; flex-wrap: wrap; }
-.kk-ddw { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 520px; min-width: 0; max-width: 720px; }
-.kk-manual { display: flex; flex-direction: column; gap: var(--space-3); flex: 0 1 300px; min-width: 220px; }
-.kk-manual label { display: flex; flex-direction: column; gap: var(--space-1); }
-.kk-manual select { font: inherit; font-size: var(--text-sm); padding: var(--space-2) var(--space-3); border: 1px solid var(--border2);
-                    border-radius: var(--radius-sm); background: var(--surface); color: var(--text); width: 100%; }
-.kk-dd { position: relative; }
-.kk-dd-btn { appearance: none; width: 100%; text-align: left; font: inherit; padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
-             border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer;
-             position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
-.kk-dd-btn::after { content: "\25BE"; position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--muted-text); }
-.kk-dd-btn:focus-visible, .kk-dd-list:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.kk-dd-pop { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 100%; background: var(--surface);
-             border: 1px solid var(--border2); border-radius: var(--radius-sm); box-shadow: var(--shadow-dropdown); }
-.kk-dd-pop[hidden] { display: none; }
-.kk-dd-head { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 var(--space-3); padding: var(--space-2) var(--space-5) var(--space-1);
-              border-bottom: 1px solid var(--border2); background: var(--surface2); }
-.kk-dd-mode { grid-column: 1 / 3; display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); font-weight: 600; margin-bottom: var(--space-1); }
-.kk-line-head { grid-column: 2; }
+/* Forslag */
+.kk-sug-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-5); margin-bottom: var(--space-5); }
+.kk-target { display: inline-flex; gap: var(--space-3); align-items: center; font-size: var(--text-xs); color: var(--muted-text); }
+.kk-target select { font: inherit; font-size: var(--text-sm); padding: var(--space-1) var(--space-3); border: 1px solid var(--border2);
+                    border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.kk-mode { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-sm); margin-bottom: var(--space-3); }
 .kk-back { appearance: none; border: 0; background: none; font: inherit; color: var(--primary); cursor: pointer; padding: 0; text-decoration: underline; }
-.kk-dd-list { max-height: 470px; overflow: auto; padding: var(--space-1); margin: 0; list-style: none; }
-.kk-opt { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3) var(--space-4);
-          border-radius: var(--radius-sm); cursor: pointer; }
-.kk-opt + .kk-opt { border-top: 2px solid var(--border2); margin-top: var(--space-1); padding-top: var(--space-4); }
+.kk-line-head { padding: 0 var(--space-5) var(--space-1) 38px; }
+.kk-dd-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
+.kk-dd-list:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.kk-opt { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-4) var(--space-5); cursor: pointer; }
+.kk-opt + .kk-opt { border-top: 1px solid var(--border); }
 .kk-opt:hover, .kk-opt.is-active { background: var(--surface2); }
 .kk-opt[aria-selected="true"] { background: var(--kk-d1-bg); }
+.kk-opt-n { font-weight: 700; color: var(--muted-text); font-size: var(--text-xs); padding-top: 2px; }
 .kk-empty { padding: var(--space-4); color: var(--muted-text); font-size: var(--text-sm); }
-.kk-opt-n { grid-row: 1 / 3; font-weight: 700; color: var(--muted-text); font-size: var(--text-xs); padding-top: 2px; }
-.kk-own { display: block; color: var(--muted-text); font-size: var(--text-2xs); }
+#kk-more { margin-top: var(--space-3); font-size: var(--text-xs); }
+#kk-more[hidden] { display: none; }
+.kk-prompt { margin: var(--space-5) 0 0; font-size: var(--text-sm); color: var(--muted-text); }
+.kk-prompt[hidden], .kk-pair[hidden] { display: none; }
 .kk-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); font-size: var(--text-xs); }
 .kk-doc { display: flex; align-items: center; gap: var(--space-2); min-width: 0; white-space: nowrap; }
 .kk-t { overflow: hidden; text-overflow: ellipsis; color: var(--muted-text); min-width: 0; }
 .kk-pn { font-family: ui-monospace, Consolas, monospace; font-size: var(--text-xs); }
+a.kk-pn { color: var(--primary); }
 .kk-row { display: flex; align-items: center; gap: 3px; }
 .kk-gsep { width: 7px; flex: none; }
 .kk-mini { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid; flex: none; box-sizing: border-box; }
-.kk-klab { display: inline-block; width: 12px; font-size: 9px; color: var(--muted-text); flex: none; white-space: nowrap; overflow: visible; }
+.kk-klab { display: inline-block; width: 12px; font-size: 10px; color: var(--muted-text); flex: none; white-space: nowrap; overflow: visible; }
 .kk-role { font-size: var(--text-2xs); font-weight: 700; padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--on-primary); flex: none; }
 .kk-role-d1 { background: var(--kk-d1); }
 .kk-role-d2 { background: var(--kk-d2); }
-.kk-x1 { display: inline-block; font-size: var(--text-2xs); font-weight: 700; padding: 0 var(--space-2); border-radius: var(--radius-pill); flex: none;
-         color: var(--badge-soon-text); background: var(--badge-soon-bg); border: 1px solid var(--badge-soon-border); white-space: nowrap; }
 
-/* Til stede / ikke funnet */
+/* Formene: fylt = finnes, halvfylt = utledet, ring = ikke funnet, ring med ? = ukjent status */
 .kk-mini.kk-y, .kk-dot.kk-y { background: var(--kk-yes); border-color: var(--kk-yes); }
-.kk-mini.kk-n, .kk-dot.kk-n { background: transparent; border-color: var(--kk-no); }
+.kk-mini.kk-n, .kk-dot.kk-n, .kk-mini.kk-u, .kk-dot.kk-u { background: transparent; border-color: var(--kk-ring); border-width: 1.5px; }
+.kk-mini.kk-h, .kk-dot.kk-h { border-color: var(--kk-yes); background: linear-gradient(90deg, var(--kk-yes) 50%, transparent 50%); }
+.kk-dot.kk-u, .kk-mini.kk-u { position: relative; }
+.kk-dot.kk-u::after, .kk-mini.kk-u::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 700; line-height: 1; color: var(--muted-text); font-style: normal; }
 .kk-ok { color: var(--kk-yes); font-weight: 700; }
 .kk-no { color: var(--kk-no); font-weight: 700; }
 
-/* Oppsummering under paret */
-.kk-summary { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); font-size: var(--text-sm);
-              display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-7); }
+/* Valgt par */
+.kk-pair { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--border); }
+.kk-pair-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-5); margin-bottom: var(--space-4); font-size: var(--text-sm); }
+.kk-copy-btn { appearance: none; font: inherit; font-size: var(--text-xs); font-weight: 600; padding: var(--space-2) var(--space-5); border: 1px solid var(--primary);
+               border-radius: var(--radius-sm); background: var(--primary); color: var(--on-primary); cursor: pointer; }
+.kk-copy-btn:hover { background: var(--primary-dim); }
+.kk-copy-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.kk-summary { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
+.kk-miss { display: inline-block; margin-right: var(--space-5); }
 .kk-fbtn { appearance: none; border: 0; background: none; font: inherit; font-family: ui-monospace, Consolas, monospace; font-size: var(--text-xs);
            color: var(--primary); cursor: pointer; padding: 0 2px; text-decoration: underline dotted; text-underline-offset: 3px; }
+.kk-feats { margin-top: var(--space-5); font-size: var(--text-sm); }
+.kk-feats summary { cursor: pointer; font-weight: 600; }
+.kk-feat { max-width: 780px; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-2) 0; }
+.kk-fid { font-family: ui-monospace, Consolas, monospace; font-size: var(--text-xs); color: var(--muted-text); }
+.kk-fd { display: inline-flex; gap: var(--space-2); align-items: center; }
+.kk-fd .kk-role + .kk-dot { margin-right: var(--space-3); }
+.kk-copy { margin-top: var(--space-5); }
+.kk-copy textarea { width: 100%; font: inherit; font-size: var(--text-xs); font-family: ui-monospace, Consolas, monospace; padding: var(--space-3) var(--space-4);
+                    border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); resize: vertical; box-sizing: border-box; }
 
 /* Alle dokumenter */
-.kk-tools { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: center; margin-bottom: var(--space-3); font-size: var(--text-xs); color: var(--muted-text); }
-.kk-tools label { display: inline-flex; gap: var(--space-2); align-items: center; }
+.kk-tools { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); align-items: center; margin: var(--space-3) 0; font-size: var(--text-xs); color: var(--muted-text); }
 .kk-legend { display: flex; gap: var(--space-5); align-items: center; margin-left: auto; }
 .kk-legend > span { display: inline-flex; gap: var(--space-2); align-items: center; }
-.kk-info { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--surface2); border: 1px solid var(--border);
-           box-shadow: inset 3px 0 0 var(--accent-text); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--muted-text); min-height: 44px; }
-.kk-info-has { color: var(--text); }
+/* Hjelpeteksten er én rolig linje; først når du har klikket noe får den boks */
+.kk-info { margin-bottom: var(--space-3); font-size: var(--text-xs); color: var(--muted-text); }
+.kk-info-has { padding: var(--space-3) var(--space-5); background: var(--surface2); border: 1px solid var(--border);
+               box-shadow: inset 3px 0 0 var(--accent-text); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text); }
 .kk-info-text { margin-top: var(--space-1); white-space: pre-wrap; user-select: text; }
 .kk-close { float: right; margin-left: var(--space-4); appearance: none; font: inherit; font-size: var(--text-2xs); padding: 1px var(--space-2);
             border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted-text); cursor: pointer; }
-.kk-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); container-type: inline-size; }
+.kk-wrap { max-height: 72vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); container-type: inline-size; }
+.kk-wrap:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 /* Bredden settes fra kkTableLayout: summen av kolonnene, så Publikasjon aldri presses bort */
 .kk-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.kk-table th { background: var(--surface2); font-size: var(--text-2xs); color: var(--muted-text); font-weight: 600; padding: var(--space-1) 2px;
-               border-bottom: 1px solid var(--border); white-space: nowrap; text-align: left; }
-.kk-table td { padding: 2px; border-bottom: 1px solid var(--border); font-size: var(--text-xs); white-space: nowrap; background: var(--surface); }
+.kk-table th { background: var(--surface2); font-size: var(--text-2xs); color: var(--muted-text); font-weight: 600; padding: 0 2px;
+               border-bottom: 1px solid var(--border); white-space: nowrap; text-align: left; box-sizing: border-box; }
+.kk-table td { padding: 2px; border-bottom: 1px solid var(--border); font-size: var(--text-xs); background: var(--surface); }
 .kk-table .kk-c { text-align: center; }
 .kk-table .kk-g { border-left: 1px solid var(--border2); }
-.kk-table .kk-s1 { position: sticky; left: 0; z-index: 2; text-align: right; padding-right: var(--space-3); color: var(--muted-text); }
-.kk-table .kk-s2 { position: sticky; left: 44px; z-index: 2; overflow: hidden; box-shadow: 1px 0 0 var(--border2); }
-.kk-table th.kk-s1, .kk-table th.kk-s2 { z-index: 3; }
-.kk-table th.kk-s1 { text-align: right; }
+/* To faste overskriftsrader øverst (krav, trekk), og treff-tallet og publikasjonen fast til venstre */
+.kk-table thead th { position: sticky; z-index: 4; }
+.kk-table thead tr.kk-hr1 th { top: 0; height: 26px; }
+.kk-table thead tr.kk-hr2 th { top: 26px; height: 28px; border-bottom-color: var(--border2); }
+.kk-table .kk-s1 { position: sticky; left: 0; z-index: 2; text-align: right; padding-right: var(--space-4); }
+.kk-table .kk-s2 { position: sticky; left: 56px; z-index: 2; overflow: hidden; box-shadow: 1px 0 0 var(--border2); }
+.kk-table th.kk-s1, .kk-table th.kk-s2 { z-index: 6; }
+.kk-table th.kk-s2 { padding-left: var(--space-3); }
+.kk-table td.kk-s2 { padding: var(--space-2) var(--space-3); }
+.kk-table td.kk-sc { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.kk-pub { display: flex; flex-direction: column; gap: 1px; white-space: normal; min-width: 0; }
+.kk-pub-l1 { display: flex; align-items: center; gap: var(--space-2); }
+.kk-pub-t { color: var(--muted-text); font-size: var(--text-xs); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 .kk-table tr.kk-is-d1 td { background: var(--kk-d1-bg); }
-.kk-table tr.kk-is-d2 td { background: var(--kk-d2-bg); border-bottom: 2px solid var(--border2); }
+.kk-table tr.kk-is-d2 td { background: var(--kk-d2-bg); }
+.kk-table tr.kk-union .kk-dot { margin: 0 auto; }
+.kk-table tr.kk-union td { background: var(--surface2); font-weight: 600; border-bottom: 2px solid var(--border2); }
 .kk-table tr.kk-hl td { background: var(--kk-hl); }
 .kk-table th.kk-hl .kk-hbtn { color: var(--primary); background: var(--kk-d1-bg); }
+.kk-table td.kk-none { padding: var(--space-6); color: var(--muted-text); text-align: left; white-space: normal; }
 .kk-fam { display: block; font-size: var(--text-2xs); color: var(--muted-text); font-style: italic; overflow: hidden; text-overflow: ellipsis; }
 .kk-set { white-space: nowrap; }
-.kk-btn { appearance: none; font: inherit; font-size: var(--text-2xs); padding: 1px var(--space-2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
-          background: var(--surface); color: var(--muted-text); cursor: pointer; }
+.kk-btn { appearance: none; font: inherit; font-size: var(--text-xs); min-height: 24px; padding: 2px var(--space-3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+          background: var(--surface); color: var(--text); cursor: pointer; }
 .kk-btn:hover:not(:disabled), .kk-btn:focus-visible { color: var(--primary); border-color: var(--primary); }
-.kk-btn:disabled { opacity: .4; cursor: default; }
+.kk-btn:disabled { opacity: .45; cursor: default; }
 .kk-hbtn { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 1px 3px; border-radius: var(--radius-sm);
            text-decoration: underline dotted; text-underline-offset: 3px; }
 .kk-hbtn:hover, .kk-hbtn.is-on { color: var(--primary); background: var(--kk-d1-bg); }
@@ -139,6 +165,9 @@
 .kk-cell.is-sel { outline: 2px solid var(--primary); }
 .kk-dot { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid; box-sizing: border-box; }
 .kk-legend .kk-dot { display: inline-block; }
+.kk-table tbody tr:not(.kk-why):not(.kk-union):hover td { background: color-mix(in srgb, var(--primary) 5%, var(--surface)); }
+.kk-table tbody tr.kk-is-d1:hover td { background: var(--kk-d1-bg); }
+.kk-table tbody tr.kk-is-d2:hover td { background: var(--kk-d2-bg); }
 .kk-why td { padding: 0; background: var(--surface) !important; white-space: normal; }
 .kk-why-box { position: sticky; left: 0; width: min(100cqw, var(--kk-tw, 100cqw)); max-height: 240px; overflow: auto; box-sizing: border-box; padding: var(--space-4) var(--space-5);
               font-size: var(--text-sm); background: var(--surface2); box-shadow: inset 3px 0 0 var(--primary); user-select: text; }
