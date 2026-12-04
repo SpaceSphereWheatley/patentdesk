@@ -241,3 +241,15 @@ test('historyNowText says where the case is now, but not «avsluttet» twice', (
   assert.strictEqual(F.historyNowText({ type: 'op', status: 'op_skrift' }, 'phase'), ' · nå i Skriftveksling');
   assert.strictEqual(F.historyNowText(null, 'sent'), '');
 });
+
+test('a window dated after today (a mistyped date) is left out', () => {
+  const c = { id: 'a', caseNumber: '26/1', type: 'sak', status: 'fristarkiv', history: [
+    st('2027-11-25T10:00:00.000Z', 'ny', 'fristarkiv'),
+  ] };
+  same(F.timelineHistoryRanges([c], NOW, 180), []);
+  // I dag teller med
+  const t = { id: 'b', caseNumber: '26/2', type: 'sak', status: 'fristarkiv', history: [
+    st('2026-12-03T08:00:00.000Z', 'ny', 'fristarkiv'),
+  ] };
+  assert.strictEqual(F.timelineHistoryRanges([t], NOW, 180).length, 1);
+});

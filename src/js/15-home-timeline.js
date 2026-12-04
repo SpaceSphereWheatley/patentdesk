@@ -335,7 +335,8 @@ function buildTimelineDiv(opts) {
   // Utført arbeid i fortiden (Historikk på Hjem): alle saker, også avsluttede,
   // uavhengig av sakstypevalget. Bare til visning — ikke i forfalt-pinnen,
   // utsnittet, belegget eller planen.
-  if (opts.showHistory) busyRanges = busyRanges.concat(timelineHistoryRanges(cases, now, PAST));
+  var historyRanges = opts.showHistory ? timelineHistoryRanges(cases, now, PAST) : [];
+  busyRanges = busyRanges.concat(historyRanges);
 
   var holidays = [];
   var holidayByDay = {}; // dag → helligdagen, for popupen
@@ -651,7 +652,8 @@ function buildTimelineDiv(opts) {
   todayLine.appendChild(todayLbl);
   track.appendChild(todayLine);
 
-  if (!typeFilter.length) {
+  // Uten sakstyper, men med historikk, er sporet ikke tomt
+  if (!typeFilter.length && !historyRanges.length) {
     var emptyMsg = document.createElement('div');
     emptyMsg.className = 'tl-empty-msg';
     emptyMsg.textContent = 'Ingen sakstyper valgt';

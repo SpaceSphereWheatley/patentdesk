@@ -122,6 +122,8 @@ e2e('history follows no type chip: it shows even with no types selected', async 
   const { page, close } = await openApp({ home: { horizon: 90, axisMode: 'month', typeFilter: [] } });
   assert.equal(await done(page).count(), 5);
   assert.equal(await page.locator('#home-timeline .tl-bar:not(.tl-bar-done)').count(), 0);
+  // «Ingen sakstyper valgt» skal ikke stå over bjelker som faktisk vises
+  assert.equal(await page.locator('#home-timeline .tl-empty-msg').count(), 0);
   await close();
 });
 
