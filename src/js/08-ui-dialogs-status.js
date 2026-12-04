@@ -58,7 +58,7 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
    'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
-   'devtodo-backdrop'];
+   'devtodo-backdrop','big-tl-backdrop'];
 
 function closeAllBackdrops() {
   // Esc på «Fjerne krav?» betyr behold: antall krav settes tilbake i feltet

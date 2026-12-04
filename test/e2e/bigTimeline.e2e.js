@@ -1,0 +1,232 @@
+'use strict';
+// Browser tests: stor visning av Arbeidsplan (⤢).
+// NOT part of `npm test`; run with: node --test test/e2e/*.e2e.js
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+let chromium = null, browser = null, skipReason = null;
+try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
+before(async () => {
+  if (skipReason) return;
+  try { browser = await chromium.launch(); }
+  catch (e) { skipReason = 'Chromium could not be launched: ' + String(e.message || e).split('\n')[0]; }
+});
+after(async () => { if (browser) await browser.close(); });
+function e2e(name, fn) {
+  test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
+}
+
+const mk = (id, n, status, due, type) => ({
+  id, caseNumber: n, status, dueDate: due, title: 'Sak ' + n, notes: '', tags: '',
+  createdAt: '2026-10-01T08:00:00.000Z', history: [{ status: 'ny', date: '2026-10-01T08:00:00.000Z' }],
+  type: type || 'sak', duration: type === 'oppdrag' ? 3 : null, caseBuffer: null
+});
+const FEW = [
+  mk('a', '20261235', 'ny', '2027-01-20'),
+  mk('b', '20250871', 'ny', '2026-11-25'),            // forfalt
+  mk('c', '20240412', 'viderebehandling', '2027-01-10'),
+  mk('d', '20231120', 'fristarkiv', '2027-01-30'),
+  mk('e', 'OPP-1', 'ny', '2026-12-18', 'oppdrag')
+];
+// Mange saker med samme frist: mange rader i utsnittet
+const MANY = [];
+for (let i = 0; i < 30; i++) MANY.push(mk('m' + i, '2025' + String(2000 + i), 'ny', '2027-01-15'));
+
+async function openApp(cases, opts) {
+  const ctx = await browser.newContext({ viewport: { width: (opts && opts.width) || 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(APP_URL);
+  await page.evaluate((cs) => {
+    localStorage.clear();
+    localStorage.setItem('pt_onboarding_completed', '1');
+    localStorage.setItem('pt_schema_version', '7');
+    localStorage.setItem('pt_cases', cs);
+  }, JSON.stringify(cases));
+  await page.reload();
+  await page.waitForTimeout(200);
+  return { page, errors, close: () => ctx.close() };
+}
+const go = (p, name) => p.evaluate((n) => navigateTo(n), name).then(() => p.waitForTimeout(150));
+const isOpen = (p) => p.locator('#big-tl-backdrop').evaluate((el) => el.classList.contains('open'));
+async function openBig(page, host) {
+  await page.click(host + ' .tl-expand-btn');
+  await page.waitForTimeout(200);
+}
+
+e2e('AC6: ⤢ står sist i høyregruppen på Hjem og lista, ikke i dialogen', async () => {
+  const { page, close } = await openApp(FEW);
+  for (const [name, host] of [['hjem', '#home-tl-host'], ['ny', '#cases-tl-host']]) {
+    await go(page, name);
+    const last = await page.evaluate((h) => {
+      const kids = document.querySelectorAll(h + ' .tl-header-right > *');
+      return kids[kids.length - 1].className;
+    }, host);
+    assert.match(last, /tl-expand-btn/, name);
+    assert.ok(await page.locator(host + ' .tl-expand-btn').getAttribute('aria-label'), 'har aria-label');
+  }
+  await page.evaluate(() => openModal());
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#modal-tl-host .tl-expand-btn').count(), 0);
+  await close();
+});
+
+e2e('AC6: ⤢ åpner stor visning med samme horisont, akse og sakstyper; endringer der rører ikke Hjem', async () => {
+  const { page, errors, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await page.click('#home-tl-host [data-tl-horizon="180"]');
+  await page.click('#home-tl-host .tl-toggle-track');           // uke
+  await page.click('#home-tl-host .tl-type-chip[data-type="fristarkiv"]');
+  const home = await page.evaluate(() => JSON.parse(JSON.stringify(_tlConfig['home-timeline'])));
+  await openBig(page, '#home-tl-host');
+  assert.equal(await isOpen(page), true);
+  const big = await page.evaluate(() => JSON.parse(JSON.stringify(_tlConfig['big-timeline'])));
+  assert.equal(big.horizon, 180);
+  assert.equal(big.axisMode, 'week');
+  assert.deepEqual([...big.typeFilter].sort(), [...home.typeFilter].sort());
+  assert.match(await page.locator('#big-tl-host [data-tl-horizon="180"]').getAttribute('class'), /\bactive\b/);
+  assert.equal(await page.locator('#big-timeline .tl-track').count(), 1);
+  // valg i stor visning endrer ikke Hjem
+  await page.click('#big-tl-host [data-tl-horizon="365"]');
+  await page.click('#big-tl-host .tl-type-chip[data-type="oppdrag"]');
+  const after = await page.evaluate(() => JSON.parse(JSON.stringify(_tlConfig['home-timeline'])));
+  assert.deepEqual(after, home);
+  assert.equal(await page.locator('#big-tl-host .tl-plan-ctl').count(), 0, 'ingen «Planlegg» i stor visning');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+e2e('AC6: fra lista følger stor visning listens sakstyper', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'viderebehandling');
+  await openBig(page, '#cases-tl-host');
+  const tf = await page.evaluate(() => _tlConfig['big-timeline'].typeFilter.slice().sort());
+  assert.deepEqual(tf, ['viderebehandling']);
+  await close();
+});
+
+e2e('AC6: få saker → radene strekkes til 48 px og hele saksnummeret står i bjelken', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  const h = await page.locator('#big-timeline .tl-bar[data-id="a"]').evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(Math.round(h), 48);
+  assert.equal(await page.locator('#big-timeline .tl-bar[data-id="a"] .tl-bar-label').innerText(), '20261235');
+  // vanlig tidslinje er uendret
+  const hh = await page.locator('#home-timeline .tl-bar[data-id="a"]').evaluate((el) => el.getBoundingClientRect().height);
+  assert.ok(hh <= 40, 'Hjem: ' + hh);
+  await close();
+});
+
+e2e('AC6: mange rader → minst 28 px per rad, og visningen scroller loddrett', async () => {
+  const { page, close } = await openApp(MANY);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  const h = await page.locator('#big-timeline .tl-bar').first().evaluate((el) => el.getBoundingClientRect().height);
+  assert.equal(Math.round(h), 28);
+  const sc = await page.locator('#big-tl-scroll').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, oy: getComputedStyle(el).overflowY }));
+  assert.ok(sc.sh > sc.ch, 'høyere enn plassen: ' + sc.sh + ' > ' + sc.ch);
+  assert.equal(sc.oy, 'auto');
+  await close();
+});
+
+e2e('AC6: forfalt, ferie/fridag og milepæler tegnes som i vanlig visning', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await page.click('#home-tl-host .tl-type-chip[data-type="fristarkiv"]');
+  const count = (host, sel) => page.locator(host + ' ' + sel).count();
+  const sels = ['.tl-bar', '.tl-bar-milestone', '.tl-bar-overdue', '.tl-overdue-band'];
+  const before = [];
+  for (const s of sels) before.push(await count('#home-timeline', s));
+  await openBig(page, '#home-tl-host');
+  for (let i = 0; i < sels.length; i++) {
+    assert.equal(await count('#big-timeline', sels[i]), before[i], sels[i]);
+  }
+  assert.ok(before[2] >= 1 && before[3] >= 1, 'testdata har forfalt sak og bånd');
+  await close();
+});
+
+e2e('AC8: Alt + ← i stor visning lagrer bufferen, og Hjem oppdateres', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.locator('#big-timeline .tl-bar[data-id="a"]').focus();
+  await page.keyboard.press('Alt+ArrowLeft');
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => cases.find((c) => c.id === 'a').caseBuffer), 1);
+  assert.equal(await isOpen(page), true, 'blir stående åpen');
+  const focused = await page.evaluate(() => document.activeElement && document.activeElement.closest('#big-timeline') && document.activeElement.dataset.id);
+  assert.equal(focused, 'a', 'fokus blir på bjelken i stor visning');
+  // Hjem bak følger med
+  const homeBar = await page.evaluate(() => {
+    const el = document.querySelector('#home-timeline .tl-bar[data-id="a"]');
+    return el && el.style.left;
+  });
+  const bigBar = await page.evaluate(() => document.querySelector('#big-timeline .tl-bar[data-id="a"]').style.left);
+  assert.equal(homeBar, bigBar, 'samme plassering på Hjem');
+  // Flytting har ingen «Angre» i appen; Alt + → flytter tilbake, som ellers
+  await page.keyboard.press('Alt+ArrowRight');
+  await page.waitForTimeout(100);
+  const buf = await page.evaluate(() => cases.find((c) => c.id === 'a').caseBuffer);
+  assert.ok(buf === null || buf === 0, 'tilbake: ' + buf);
+  await close();
+});
+
+e2e('AC6: lukkes med ✕, Esc og klikk utenfor; klikk på en bjelke åpner saken', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.click('#big-tl-close');
+  assert.equal(await isOpen(page), false, '✕');
+  await openBig(page, '#home-tl-host');
+  await page.keyboard.press('Escape');
+  assert.equal(await isOpen(page), false, 'Esc');
+  await openBig(page, '#home-tl-host');
+  await page.mouse.click(5, 5);
+  assert.equal(await isOpen(page), false, 'klikk utenfor');
+  await page.click('#home-tl-host .tl-type-chip[data-type="fristarkiv"]');
+  await openBig(page, '#home-tl-host');
+  await page.click('#big-timeline .tl-bar[data-id="d"]');
+  await page.waitForTimeout(150);
+  assert.equal(await isOpen(page), false);
+  assert.equal(await page.evaluate(() => activePage), 'sak');
+  await close();
+});
+
+e2e('AC10: ⤢ er sperret mens et «Planlegg»-forslag vises', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await page.evaluate(() => planStart());
+  await page.waitForTimeout(150);
+  const preview = await page.evaluate(() => !!_planPreview);
+  if (preview) assert.equal(await page.locator('#home-tl-host .tl-expand-btn').isDisabled(), true);
+  await page.evaluate(() => planEnd());
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#home-tl-host .tl-expand-btn').isDisabled(), false);
+  await close();
+});
+
+e2e('AC9: uten saker åpner stor visning et tomt spor uten feil', async () => {
+  const { page, errors, close } = await openApp([]);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  assert.equal(await isOpen(page), true);
+  assert.equal(await page.locator('#big-timeline .tl-track').count(), 1);
+  assert.equal(await page.locator('#big-timeline .tl-bar').count(), 0);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+e2e('AC11: smalt vindu — stor visning holder seg innenfor vinduet', async () => {
+  const { page, close } = await openApp(FEW, { width: 820 });
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  const r = await page.locator('#big-tl-backdrop .modal').evaluate((el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
+  assert.ok(r.l >= 0 && r.r <= 820 && r.t >= 0 && r.b <= 900, JSON.stringify(r));
+  await close();
+});

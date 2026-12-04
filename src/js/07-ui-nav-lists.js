@@ -573,6 +573,8 @@ function render() {
   renderActiveCaseChip();
   showView(activePage);
   if (activePage !== 'sak' && _roundDrawer.open) closeRoundDrawer();
+  // Stor visning følger endringer (f.eks. en bjelke dratt der) mens den er åpen
+  if (bigTimelineOpen()) renderTimeline({ target: BIG_TL });
   if (activePage === 'hjem')          { renderHjem();          return; }
   if (activePage === 'statistikk')    { renderStats();         return; }
   if (activePage === 'innstillinger') { renderInnstillinger(); return; }

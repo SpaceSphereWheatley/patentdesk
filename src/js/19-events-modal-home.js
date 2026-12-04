@@ -759,7 +759,7 @@ function applyTimelineLink(id, force) {
     openBar(el);
   }
 
-  var TL_IDS = ['home-timeline', 'modal-timeline', 'cases-timeline'];
+  var TL_IDS = ['home-timeline', 'modal-timeline', 'cases-timeline', 'big-timeline'];
   function inTimeline(target) {
     return TL_IDS.some(function(id) {
       var wrap = document.getElementById(id);

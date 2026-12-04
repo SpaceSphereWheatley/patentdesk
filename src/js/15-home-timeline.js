@@ -672,7 +672,9 @@ function buildTimelineDiv(opts) {
     now: now, past: PAST, horizon: HORIZON, pct: pct, pctW: pctW,
     overdue: overdue,
     lead: timelineLeadDays(overdue, TL_OVERDUE_LEAD_MAX),
-    ranges: busyRanges, bands: bands.length, lanes: null
+    ranges: busyRanges, bands: bands.length, lanes: null,
+    // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
+    fill: !!opts.fill, fillH: 0, laneH: null
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -685,9 +687,12 @@ function buildTimelineDiv(opts) {
 // ligger utenfor utsnittet og synes ikke.
 function _setTimelineLanes(track, lanes) {
   var g = track._tl;
-  if (!g || g.lanes === lanes) return;
+  if (!g) return;
+  var laneH = g.fill ? timelineFillLaneH(lanes, g.bands, g.fillH) : null;
+  if (g.lanes === lanes && g.laneH === laneH) return;
   g.lanes = lanes;
-  var geo = timelineLaneGeometry(lanes, g.bands);
+  g.laneH = laneH;
+  var geo = timelineLaneGeometry(lanes, g.bands, laneH);
   track.style.height = geo.trackH + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
     var top = TL_LANE.pad + parseInt(el.dataset.row, 10) * (geo.barH + TL_LANE.gap);
@@ -716,7 +721,17 @@ function _layoutTimelineLanes(scrollEl) {
   if (!track || !track._tl || !ppd) return;
   var from = timelineDayAtPx(scrollEl.scrollLeft, ppd, track._tl.past);
   var to   = timelineDayAtPx(scrollEl.scrollLeft + scrollEl.clientWidth, ppd, track._tl.past);
+  if (track._tl.fill) track._tl.fillH = _timelineFillHeight(scrollEl, track);
   _setTimelineLanes(track, visibleLaneCount(track._tl.ranges, from, to));
+}
+
+// _timelineFillHeight: høyden sporet kan bruke i scrollboksen (stor visning):
+// boksens indre høyde minus luft over (i dag-etiketten) og under (aksen).
+// Sporet er border-box, så rammen er med i høyden det får.
+function _timelineFillHeight(scrollEl, track) {
+  var cs = getComputedStyle(scrollEl), ts = getComputedStyle(track);
+  return scrollEl.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) -
+    (parseFloat(ts.marginBottom) || 0);
 }
 
 function _applyTimelineScroll(scrollEl, trackEl, horizon) {
@@ -944,6 +959,19 @@ function buildTimelineWidget(hostEl, opts) {
   rightGroup.appendChild(horizonWrap);
   // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
   if (opts.planner) planBuildControls(wrap, rightGroup);
+  // ⤢: åpner stor visning med samme horisont, akse og sakstyper (sist i gruppen)
+  var expandBtn = null;
+  if (opts.expandable) {
+    expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'tl-expand-btn';
+    expandBtn.dataset.feature = 'timeline-expand';
+    expandBtn.setAttribute('aria-label', 'Stor visning av Arbeidsplan');
+    expandBtn.title = 'Stor visning';
+    expandBtn.textContent = '⤢';
+    expandBtn.addEventListener('click', function() { openBigTimeline(tlId); });
+    rightGroup.appendChild(expandBtn);
+  }
   header.appendChild(rightGroup);
   wrap.appendChild(header);
   if (opts.planner) planBuildStrip(wrap);
@@ -1040,6 +1068,8 @@ function buildTimelineWidget(hostEl, opts) {
     var locked = !!opts.planner && !!_planPreview;
     typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) { c.disabled = locked; });
     horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) { b.disabled = locked; });
+    // Forslaget fra «Planlegg» gjelder tidslinjen på Hjem; stor visning venter
+    if (expandBtn) expandBtn.disabled = !!_planPreview;
     if (opts.planner) planSyncControls(wrap);
   }
 
@@ -1091,6 +1121,32 @@ function buildTimelineWidget(hostEl, opts) {
   return wrap;
 }
 
+// ── Stor visning (⤢) ─────────────────────────────────────────────────────
+// Åpnes fra tidslinjen på Hjem eller en saksliste, med samme horisont, akse og
+// sakstyper. Valg i stor visning endrer ikke tidslinjen den ble åpnet fra.
+// Mens et «Planlegg»-forslag vises, åpnes den ikke.
+var BIG_TL = 'big-timeline';
+function bigTimelineOpen() {
+  var el = document.getElementById('big-tl-backdrop');
+  return !!(el && el.classList.contains('open'));
+}
+function openBigTimeline(srcId) {
+  if (_planPreview) return;
+  var src = _tlConfig[srcId] || _tlConfig['home-timeline'];
+  var big = _tlConfig[BIG_TL];
+  big.horizon    = src.horizon;
+  big.axisMode   = src.axisMode;
+  big.typeFilter = (src.typeFilter || []).slice();
+  var wrap = document.querySelector('#big-tl-host .home-timeline-wrap');
+  if (wrap && wrap._syncVisual) wrap._syncVisual();
+  openBackdrop('big-tl-backdrop');
+  renderTimeline({ target: BIG_TL });
+}
+document.getElementById('big-tl-close').addEventListener('click', closeAllBackdrops);
+document.getElementById('big-tl-backdrop').addEventListener('click', function(e) {
+  if (e.target === this) closeAllBackdrops();
+});
+
 // Oppdater alle widget-wrappers som deler minst én av de oppgitte nøklene
 function _syncAllWidgets(keys) {
   document.querySelectorAll('.home-timeline-wrap').forEach(function(w) {
@@ -1133,6 +1189,7 @@ function renderTimeline(opts) {
       interactive: id !== 'modal-timeline',
       // Datovelgeren i sak-dialogen trenger ikke markeringen
       activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
+      fill:        id === 'big-timeline',
     });
     var existing = wrap.querySelector('.tl-track');
     if (existing) wrap.replaceChild(track, existing);

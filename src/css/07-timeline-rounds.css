@@ -8,6 +8,21 @@
 /* Horisont, «⇄ Planlegg» og ⤢ står samlet til høyre i alle tidslinjene og
    brytes ned som én gruppe når det er trangt. */
 .tl-header-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); flex-wrap: nowrap; }
+.tl-expand-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px;
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+  color: var(--text); font-size: var(--text-sm); line-height: 1; cursor: pointer;
+}
+.tl-expand-btn:hover:not(:disabled) { background: var(--surface2); }
+.tl-expand-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tl-expand-btn:disabled { opacity: 0.4; cursor: default; }
+/* Stor visning: dialogen fyller det meste av vinduet, og sporet fyller
+   dialogen (radene strekkes, se timelineFillLaneH). Flere rader enn plassen
+   → loddrett scroll. */
+.modal-tl-big { width: 95vw; max-width: none; height: 90vh; display: flex; flex-direction: column; }
+.big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
+.big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
 .tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;
