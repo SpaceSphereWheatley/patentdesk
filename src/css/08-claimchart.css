@@ -110,8 +110,8 @@
 .kk-close { float: right; margin-left: var(--space-4); appearance: none; font: inherit; font-size: var(--text-2xs); padding: 1px var(--space-2);
             border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted-text); cursor: pointer; }
 .kk-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); container-type: inline-size; }
-.kk-table { width: 100%; min-width: 880px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.kk-c-rank { width: 44px; } .kk-c-set { width: 74px; } .kk-c-f { width: 32px; } .kk-c-sum { width: 52px; }
+/* Bredden settes fra kkTableLayout: summen av kolonnene, så Publikasjon aldri presses bort */
+.kk-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .kk-table th { background: var(--surface2); font-size: var(--text-2xs); color: var(--muted-text); font-weight: 600; padding: var(--space-1) 2px;
                border-bottom: 1px solid var(--border); white-space: nowrap; text-align: left; }
 .kk-table td { padding: 2px; border-bottom: 1px solid var(--border); font-size: var(--text-xs); white-space: nowrap; background: var(--surface); }
@@ -140,7 +140,7 @@
 .kk-dot { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid; box-sizing: border-box; }
 .kk-legend .kk-dot { display: inline-block; }
 .kk-why td { padding: 0; background: var(--surface) !important; white-space: normal; }
-.kk-why-box { position: sticky; left: 0; width: 100cqw; max-height: 240px; overflow: auto; box-sizing: border-box; padding: var(--space-4) var(--space-5);
+.kk-why-box { position: sticky; left: 0; width: min(100cqw, var(--kk-tw, 100cqw)); max-height: 240px; overflow: auto; box-sizing: border-box; padding: var(--space-4) var(--space-5);
               font-size: var(--text-sm); background: var(--surface2); box-shadow: inset 3px 0 0 var(--primary); user-select: text; }
 .kk-why-st { font-weight: 700; margin-right: var(--space-2); }
 .kk-why-f { margin-top: 2px; }

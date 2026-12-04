@@ -10,6 +10,10 @@ var KK_MAX_BYTES = 20 * 1024 * 1024;
 var KK_MAX_UNPACKED = 40 * 1024 * 1024;
 var KK_MAX_DOCS = 1000;
 var KK_MAX_FEATURES = 300;
+// Glisne ark: kolonner lenger til høyre enn et trekkart bruker hoppes over, og
+// et ark med flere celler enn dette (tomme medregnet) avvises.
+var KK_MAX_COLS = KK_MAX_FEATURES + 50;
+var KK_MAX_CELLS = 2000000;
 var KK_TOP = 10;      // forslag i nedtrekkslisten
 var KK_PER_D1 = 2;    // høyst så mange forslag med samme D1
 var KK_ERR = {
@@ -103,7 +107,7 @@ function xlsxSheetRows(xml, shared) {
   var root = xml ? docxParseXml(xml) : null;
   var data = _docxKid(root, 'sheetData');
   var rows = [];
-  var nextRow = 0;
+  var nextRow = 0, total = 0;
   _docxKids(data, 'row').forEach(function(row) {
     var rn = parseInt(_docxAttr(row, 'r'), 10);
     var ri = rn > 0 ? rn - 1 : nextRow;
@@ -113,15 +117,21 @@ function xlsxSheetRows(xml, shared) {
     _docxKids(row, 'c').forEach(function(c) {
       var ci = xlsxColIndex(_docxAttr(c, 'r'));
       if (ci < 0) ci = nextCol;
-      if (ci > 16383) return;
+      if (ci >= KK_MAX_COLS) return;
       nextCol = ci + 1;
       var t = _docxAttr(c, 't'), v = _docxKid(c, 'v'), val = '';
       if (t === 'inlineStr') val = _xlsxRichText(_docxKid(c, 'is'));
       else if (t === 's') { var k = parseInt(_xlsxTextOf(v), 10); val = (shared && k >= 0 && k < shared.length) ? shared[k] : ''; }
       else val = _xlsxTextOf(v);
+      if (ci >= cells.length) {
+        total += ci + 1 - cells.length;
+        if (total > KK_MAX_CELLS) throw new Error(KK_ERR.tooBig);
+      }
       while (cells.length < ci) cells.push('');
       cells[ci] = val;
     });
+    total += Math.max(0, ri - rows.length) + 1;
+    if (total > KK_MAX_CELLS) throw new Error(KK_ERR.tooBig);
     while (rows.length < ri) rows.push([]);
     rows[ri] = cells;
   });
@@ -395,9 +405,24 @@ function kkInferred(text) {
   KK_INFER_RE.lastIndex = 0;
   return false;
 }
-// Uthever ordene i tekst som allerede er escapet (esc), aldri omvendt.
+// Uthever ordene i tekst som allerede er escapet (esc), aldri omvendt; et
+// nektet ord («not inherently») utheves ikke.
 function kkMarkInferred(escaped) {
-  return String(escaped || '').replace(KK_INFER_RE, '<mark>$1</mark>');
+  var t = String(escaped || '');
+  var out = t.replace(KK_INFER_RE, function(w, g, i) {
+    return /\bnot\s+(?:\w+\s+)?$/i.test(t.slice(Math.max(0, i - 16), i)) ? w : '<mark>' + w + '</mark>';
+  });
+  KK_INFER_RE.lastIndex = 0;
+  return out;
+}
+
+// Kolonnebreddene i tabellen (px). Publikasjon har fast bredde, og tabellen er
+// nøyaktig summen, så ingen kolonne presses til null når det er mange trekk.
+var KK_COL = { rank: 44, pub: 240, set: 74, sum: 52 };
+function kkTableLayout(features) {
+  var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
+  var fw = Math.max(32, len * 6 + 10);
+  return { fw: fw, pub: KK_COL.pub, width: KK_COL.rank + KK_COL.pub + KK_COL.set + KK_COL.sum + (features || []).length * fw };
 }
 
 // Dokumenter med samme tittel (store/små bokstaver og mellomrom likt): mulig

@@ -23,11 +23,11 @@ const F = loadFunctions([
   'xlsxColIndex', '_xlsxRichText', '_xlsxTextOf', 'xlsxSharedStrings', 'xlsxSheetRows', 'xlsxSheetPaths', '_kkErr', 'xlsxReadSheets',
   '_kkCell', '_kkHeaderRow', '_kkCol', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
   '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestD2For', 'kkNoveltyDocs', 'kkPairSummary', 'kkTableDocs',
-  'kkInferred', 'kkMarkInferred', 'kkSameTitle',
+  'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
   'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxRels', '_docxResolve', '_docxRelTarget',
   'docxZipEntries', 'docxInflate', '_docxDecodeText'
 ], {
-  vars: ['KK_MAX_BYTES', 'KK_MAX_UNPACKED', 'KK_MAX_DOCS', 'KK_MAX_FEATURES', 'KK_TOP', 'KK_PER_D1', 'KK_ERR', 'KK_SHEETS', 'KK_INFER_RE', 'DOCX_ERR'],
+  vars: ['KK_MAX_BYTES', 'KK_MAX_UNPACKED', 'KK_MAX_DOCS', 'KK_MAX_FEATURES', 'KK_MAX_COLS', 'KK_MAX_CELLS', 'KK_COL', 'KK_TOP', 'KK_PER_D1', 'KK_ERR', 'KK_SHEETS', 'KK_INFER_RE', 'DOCX_ERR'],
   globals: { Response, DecompressionStream: NodeDecompressionStream, TextDecoder: SandboxTextDecoder }
 });
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -116,6 +116,28 @@ test('ødelagte filer gir regnearkmeldinger, ikke .docx-meldinger', async () => 
   await assert.rejects(F.xlsxReadSheets(xlsx({ 'Claims and Features': CLAIMS }, { encrypted: true }), ['Claims and Features']), { message: F.KK_ERR.locked });
   await assert.rejects(F.xlsxReadSheets(zip({ 'a.txt': 'x' }), []), { message: F.KK_ERR.invalid });
   Object.values(F.KK_ERR).forEach((m) => assert.ok(!/docx/i.test(m), m));
+});
+
+test('for store filer gir en melding: filstørrelse, utpakket størrelse og glisne ark', async () => {
+  const big = new Uint8Array(F.KK_MAX_BYTES + 1);
+  await assert.rejects(F.xlsxReadSheets(big, []), { message: F.KK_ERR.tooBig });
+  // Et ark som pakkes ut til mer enn grensen
+  const huge = '<worksheet ' + NS + '><sheetData>' + '<row><c><v>1</v></c></row>'.repeat(Math.ceil((F.KK_MAX_UNPACKED + 1) / 26)) + '</sheetData></worksheet>';
+  await assert.rejects(F.xlsxReadSheets(xlsx({ 'Claims and Features': CLAIMS }, { raw: { 'Claims and Features': huge } }), ['Claims and Features']), { message: F.KK_ERR.tooBig });
+  // Mange rader med én celle helt til høyre: lite XML, men milliarder av tomme celler
+  const colName = (n) => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  const last = colName(F.KK_MAX_COLS - 1);
+  assert.strictEqual(F.xlsxColIndex(last), F.KK_MAX_COLS - 1);
+  let rows = '';
+  const n = Math.ceil(F.KK_MAX_CELLS / F.KK_MAX_COLS) + 1;
+  for (let r = 1; r <= n; r++) rows += '<row r="' + r + '"><c r="' + last + r + '"><v>1</v></c></row>';
+  const t0 = Date.now();
+  assert.throws(() => F.xlsxSheetRows('<worksheet ' + NS + '><sheetData>' + rows + '</sheetData></worksheet>', []), { message: F.KK_ERR.tooBig });
+  assert.ok(Date.now() - t0 < 300, 'avvises raskt');
+  // Kolonner langt til høyre for det et trekkart bruker, hoppes over
+  const one = F.xlsxSheetRows('<worksheet ' + NS + '><sheetData><row r="1"><c r="A1"><v>a</v></c><c r="XFD1"><v>z</v></c></row></sheetData></worksheet>', []);
+  deq(one, [['a']]);
+  assert.ok(F.KK_MAX_COLS > F.KK_MAX_FEATURES + 10);
 });
 
 // ── Trekkartet ──────────────────────────────────────
@@ -259,6 +281,27 @@ test('«utledet»: maskinen slutter seg til trekket, men ikke når det nektes', 
 test('uthevingen legges på escapet tekst og lager bare <mark>', () => {
   assert.strictEqual(F.kkMarkInferred('a &amp; inherently &lt;b&gt;'), 'a &amp; <mark>inherently</mark> &lt;b&gt;');
   assert.strictEqual(F.kkMarkInferred(''), '');
+});
+
+test('et nektet ord («not inherently») utheves ikke', () => {
+  assert.strictEqual(F.kkMarkInferred('does not inherently disclose'), 'does not inherently disclose');
+  assert.strictEqual(F.kkMarkInferred('not implicitly, but inherently'), 'not implicitly, but <mark>inherently</mark>');
+});
+
+// ── Tabellbredden ───────────────────────────────────
+
+test('tabellbredden: Publikasjon har alltid fast plass, trekk-kolonnene får plass til overskriften', () => {
+  const feats = (n, id) => Array.from({ length: n }, (_, i) => ({ id: id ? id(i) : 'F1.' + (i + 1) }));
+  const few = F.kkTableLayout(feats(5));
+  const many = F.kkTableLayout(feats(40, (i) => 'F' + (i + 1) + '.' + (i + 10)));
+  assert.ok(few.pub >= 220 && few.pub === many.pub, 'samme faste bredde uansett antall trekk');
+  assert.strictEqual(few.width, 44 + few.pub + 74 + 5 * few.fw + 52, 'tabellen er nøyaktig summen av kolonnene');
+  assert.strictEqual(many.width, 44 + many.pub + 74 + 40 * many.fw + 52);
+  assert.ok(few.fw >= 32);
+  assert.ok(many.fw > few.fw, 'lengre trekk-id («F40.49») gir bredere kolonner');
+  assert.ok(many.fw >= 6 * 6 + 8, 'plass til seks tegn («F40.49»)');
+  const empty = F.kkTableLayout([]);
+  assert.strictEqual(empty.width, 44 + empty.pub + 74 + 52);
 });
 
 test('samme tittel er bare et hint, og tomme titler grupperes ikke', () => {

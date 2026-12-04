@@ -33,9 +33,8 @@ function _kkReadBytes(cas, name) {
     return fetch(url, { cache: 'no-store' }).then(function(res) {
       if (!res.ok) throw new Error('Kunne ikke lese filen (' + res.status + ').');
       if ((Number(res.headers.get('Content-Length')) || 0) > KK_MAX_BYTES) throw new Error(KK_ERR.tooBig);
-      return res.arrayBuffer();
-    }, function() { throw new Error('Kunne ikke lese filen (ingen kontakt med serveren).'); })
-      .then(function(buf) { return new Uint8Array(buf); });
+      return _kkReadLimited(res);
+    }, function() { throw new Error('Kunne ikke lese filen (ingen kontakt med serveren).'); });
   }
   if (_folderHandle) {
     return readCaseFile(_folderHandle, cas.caseNumber, name, KK_MAX_BYTES).catch(function(e) {
@@ -45,6 +44,32 @@ function _kkReadBytes(cas, name) {
   return Promise.reject(new Error('Saksmappen kan ikke leses.'));
 }
 
+// Leser svaret bit for bit og stopper så snart det blir større enn KK_MAX_BYTES
+// (også når serveren ikke oppgir størrelsen).
+function _kkReadLimited(res) {
+  if (!res.body || !res.body.getReader) {
+    return res.arrayBuffer().then(function(buf) {
+      if (buf.byteLength > KK_MAX_BYTES) throw new Error(KK_ERR.tooBig);
+      return new Uint8Array(buf);
+    });
+  }
+  var reader = res.body.getReader(), parts = [], total = 0;
+  function pump() {
+    return reader.read().then(function(r) {
+      if (r.done) {
+        var out = new Uint8Array(total), at = 0;
+        parts.forEach(function(p) { out.set(p, at); at += p.length; });
+        return out;
+      }
+      total += r.value.length;
+      if (total > KK_MAX_BYTES) { reader.cancel(); throw new Error(KK_ERR.tooBig); }
+      parts.push(r.value);
+      return pump();
+    });
+  }
+  return pump();
+}
+
 function _kkLoad(cas, info) {
   var token = ++_kk.token;
   _kk.caseId = cas.id;
@@ -52,6 +77,8 @@ function _kkLoad(cas, info) {
   _kk.label = info.label;
   _kk.status = 'loading';
   _kk.chart = null;
+  _kk.info = null;
+  _kk.why = null;
   kkRender();
   _kkReadBytes(cas, info.name).then(function(bytes) {
     return xlsxReadSheets(bytes, [KK_SHEETS.claims, KK_SHEETS.full, KK_SHEETS.summary]);
@@ -269,8 +296,12 @@ function _kkRenderTable() {
   var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide);
   var groups = _kkGroups(), first = {};
   groups.forEach(function(g) { first[g.idx[0]] = true; });
-  var h = '<colgroup><col class="kk-c-rank"><col><col class="kk-c-set">' + c.features.map(function() { return '<col class="kk-c-f">'; }).join('') +
-    '<col class="kk-c-sum"></colgroup><thead><tr><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th></th>' +
+  var L = kkTableLayout(c.features);
+  t.style.width = L.width + 'px';
+  t.style.setProperty('--kk-tw', L.width + 'px');
+  var h = '<colgroup><col style="width:' + KK_COL.rank + 'px"><col style="width:' + L.pub + 'px"><col style="width:' + KK_COL.set + 'px">' +
+    c.features.map(function() { return '<col style="width:' + L.fw + 'px">'; }).join('') +
+    '<col style="width:' + KK_COL.sum + 'px"></colgroup><thead><tr><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
     }).join('') + '<th class="kk-g"></th></tr><tr><th class="kk-s1" scope="col">Rang</th><th class="kk-s2" scope="col">Publikasjon</th><th scope="col">Sett som</th>' +
@@ -305,15 +336,16 @@ function _kkRenderTable() {
 function _kkRenderInfo() {
   var el = document.getElementById('kk-info');
   if (!el) return;
-  var c = _kk.chart, i = _kk.info;
+  var c = _kk.chart, i = c ? _kk.info : null;
   if (!i) { el.className = 'kk-info'; el.textContent = 'Klikk en krav- eller trekkoverskrift for teksten, eller en sirkel for begrunnelsen.'; }
   else {
     var h = '<button type="button" class="kk-close" data-kk-iclose="1" data-feature="kk-info-close">Lukk</button>';
-    if (i.k === 'c') {
-      var cl = c.claims[i.v];
+    var cl = i.k === 'c' ? c.claims[i.v] : null;
+    var f = i.k === 'c' ? null : c.features.filter(function(x) { return x.id === i.v; })[0];
+    if (!cl && !f) { _kk.info = null; _kkRenderInfo(); return; }
+    if (cl) {
       h += '<b>' + esc(cl.name.replace(/^claim/i, 'Krav')) + '</b> · ' + (cl.indep ? 'selvstendig' : 'uselvstendig') + '<div class="kk-info-text">' + esc(cl.text) + '</div>';
     } else {
-      var f = c.features.filter(function(x) { return x.id === i.v; })[0];
       h += '<b>' + esc(f.id) + '</b> · ' + esc(c.claims[f.claim].label) + '<div class="kk-info-text">' + esc(f.text) + '</div>';
     }
     el.className = 'kk-info kk-info-has';
@@ -364,7 +396,7 @@ function _kkOpenWhy(btn) {
     (y && kkInferred(why) ? '<span class="kk-tag" title="Maskinen slutter seg til trekket – det er ikke beskrevet direkte">utledet</span>' : '') +
     '<b>' + esc(d.pn) + ' · ' + esc(f.id) + '</b> <span class="kk-muted">' + esc(d.title) + '</span>' +
     '<div class="kk-muted kk-why-f">' + esc(f.text) + '</div>' +
-    '<div class="kk-why-text">' + (why ? kkMarkInferred(esc(why)) : '<span class="kk-muted">Ingen begrunnelse i eksporten.</span>') + '</div></div></td>';
+    '<div class="kk-why-text">' + (why ? (y ? kkMarkInferred(esc(why)) : esc(why)) : '<span class="kk-muted">Ingen begrunnelse i eksporten.</span>') + '</div></div></td>';
   tr.after(row);
 }
 

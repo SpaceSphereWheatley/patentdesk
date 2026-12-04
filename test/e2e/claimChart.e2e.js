@@ -17,7 +17,7 @@ const APP_FILE = process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'P
 const EXPORT = 'IPRally_Test_case_2026-12-04_1307_GMT.xlsx';
 const GOOD = Buffer.from(xlsx({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': analysis(DOCS) }));
 let server = null, base = '';
-const state = { listing: null, files: {} };
+const state = { listing: null, files: {}, chunked: false };
 
 before(async () => {
   if (skipReason) return;
@@ -32,8 +32,16 @@ before(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(state.listing));
     } else if (url.pathname === '/docs' && state.files[url.searchParams.get('file')]) {
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
-      res.end(state.files[url.searchParams.get('file')]);
+      const body = state.files[url.searchParams.get('file')];
+      if (state.chunked) {
+        // Uten Content-Length: størrelsen er ukjent til alt er sendt
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Transfer-Encoding': 'chunked' });
+        for (let i = 0; i < body.length; i += 1 << 20) res.write(body.subarray(i, i + (1 << 20)));
+        res.end();
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+        res.end(body);
+      }
     } else { res.writeHead(404); res.end(); }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -163,5 +171,115 @@ e2e('a file that cannot be read gives a message instead of a broken tab', async 
   await s.page.waitForSelector('.kk-msg-err');
   assert.match(await s.page.locator('.kk-msg-err').innerText(), /ikke en gyldig \.xlsx/);
   assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+// Et trekkart med mange trekk: krav 1 med fire trekk, krav 2–22 med ett hver (F4.10-lange id-er).
+function wideChart(nClaims) {
+  const claims = [['Claim #', 'Claim Text', 'Feature #', 'Feature Description']];
+  const ids = [];
+  for (let k = 1; k <= nClaims; k++) {
+    const n = k === 1 ? 4 : 1;
+    for (let j = 1; j <= n; j++) {
+      const id = 'F' + k + '.' + (k === 1 ? j : j + 9);
+      ids.push(id);
+      claims.push([j === 1 ? 'Claim ' + k : '', j === 1 ? (k === 1 ? 'A system.' : 'The system of claim 1.') : '', id, 'Feature ' + id]);
+    }
+  }
+  const head = ['#', 'Publication Number', 'Title'].concat(ids, ['Relevance']);
+  const rows = [head.map(() => ''), head];
+  for (let d = 0; d < 8; d++) rows.push([String(d + 1), 'EP' + (1000000 + d) + 'A1', 'Document number ' + d + ' with a fairly long title text'].concat(ids.map((_, i) => ((i + d) % 3 ? '[Present] yes' : '[Absent] no')), ['Low']));
+  return Buffer.from(xlsx({ 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows }));
+}
+
+e2e('ved 1000 px og 25 trekk har Publikasjon fortsatt plass, og trekk-overskriftene får plass', async () => {
+  state.files = { [EXPORT]: wideChart(22) };
+  state.listing = { exists: true, files: [EXPORT] };
+  state.chunked = false;
+  const s = await open({ width: 1000 });
+  await tab(s.page).click();
+  await s.page.waitForSelector('#kk-table .kk-cell');
+  const m = await s.page.evaluate(() => {
+    const pub = document.querySelector('#kk-table tbody td.kk-s2').getBoundingClientRect();
+    const pn = document.querySelector('#kk-table tbody .kk-pn').getBoundingClientRect();
+    const wrap = document.getElementById('kk-wrap');
+    const clipped = [].filter.call(document.querySelectorAll('#kk-table [data-kk-hf]'), (b) => b.scrollWidth > b.parentElement.clientWidth + 1).length;
+    return { pubW: pub.width, pnVisible: pn.width > 0 && pn.right <= pub.right + 1, scrolls: wrap.scrollWidth > wrap.clientWidth, clipped, n: document.querySelectorAll('#kk-table [data-kk-hf]').length };
+  });
+  assert.equal(m.n, 25);
+  assert.ok(m.pubW >= 200, 'Publikasjon er ' + m.pubW + ' px');
+  assert.ok(m.pnVisible, 'publikasjonsnummeret vises');
+  assert.ok(m.scrolls, 'tabellen ruller sidelengs');
+  assert.equal(m.clipped, 0, 'ingen trekk-overskrift er kuttet');
+  // Den faste kolonnen dekker ikke trekk-kolonnene når du ruller
+  await s.page.evaluate(() => { document.getElementById('kk-wrap').scrollLeft = 300; });
+  const covered = await s.page.evaluate(() => {
+    const pub = document.querySelector('#kk-table tbody td.kk-s2').getBoundingClientRect();
+    const wrap = document.getElementById('kk-wrap').getBoundingClientRect();
+    return (wrap.right - pub.right) / wrap.width;
+  });
+  assert.ok(covered > 0.4, 'minst 40 % av bredden viser trekk');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('tekst fra filen vises som tekst, aldri som HTML', async () => {
+  const evil = '<img src=x onerror="window.__xss=1">';
+  const claims = CLAIMS.map((r, i) => i === 1 ? [r[0], r[1] + evil, r[2], r[3] + evil] : r);
+  const rows = analysis([['"><b id="pwn">A1</b>' + evil, 'Title ' + evil, '11111'], ['B2', 'Plain', '00011']]);
+  rows[2][3] = '[Present] inherently ' + evil;
+  state.files = { [EXPORT]: Buffer.from(xlsx({ 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows })) };
+  state.listing = { exists: true, files: [EXPORT] };
+  state.chunked = false;
+  const s = await open();
+  await tab(s.page).click();
+  await s.page.waitForSelector('#kk-table .kk-cell');
+  await s.page.click('#kk-dd-btn');
+  await s.page.keyboard.press('Escape');
+  await s.page.click('#kk-table [data-kk-hc="0"]');
+  await s.page.click('#kk-table [data-kk-hf="F1.1"]');
+  await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-cell').nth(0).click();
+  await s.page.waitForTimeout(200);
+  const r = await s.page.evaluate(() => ({ xss: window.__xss || 0, imgs: document.querySelectorAll('#sak-kk img').length, pwn: !!document.getElementById('pwn'),
+    why: document.querySelector('.kk-why-text').innerHTML }));
+  assert.equal(r.xss, 0);
+  assert.equal(r.imgs, 0);
+  assert.equal(r.pwn, false);
+  assert.match(r.why, /<mark>inherently<\/mark> &lt;img/);
+  assert.match(await s.page.locator('.kk-why-text').innerText(), /<img src=x/);
+  await s.close();
+});
+
+e2e('en for stor fil uten oppgitt størrelse stoppes med en melding', async () => {
+  const big = Buffer.alloc(21 * 1024 * 1024, 1);
+  state.files = { [EXPORT]: big };
+  state.listing = { exists: true, files: [EXPORT] };
+  state.chunked = true;
+  const s = await open();
+  await tab(s.page).click();
+  await s.page.waitForSelector('.kk-msg-err');
+  assert.match(await s.page.locator('.kk-msg-err').innerText(), /for stor/);
+  assert.deepEqual(s.errors, []);
+  state.chunked = false;
+  await s.close();
+});
+
+e2e('«utledet»-uthevingen vises ikke på «Ikke funnet» eller nektet tekst', async () => {
+  const rows = analysis(DOCS);
+  rows[2][3] = '[Absent] The document does not inherently disclose this; it is implicitly different.';
+  rows[2][4] = '[Present] It does not inherently show this.';
+  state.files = { [EXPORT]: Buffer.from(xlsx({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': rows })) };
+  state.listing = { exists: true, files: [EXPORT] };
+  state.chunked = false;
+  const s = await open();
+  await tab(s.page).click();
+  await s.page.waitForSelector('#kk-table .kk-cell');
+  await s.page.evaluate(() => { document.querySelector('#kk-hide') && (document.querySelector('#kk-hide').checked = false); });
+  const a1 = (i) => s.page.locator('#kk-table .kk-cell[aria-label^="A1, F1.' + i + ':"]');
+  await a1(1).click();
+  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'Ikke funnet: ingen utheving');
+  await a1(2).click();
+  assert.equal(await s.page.locator('.kk-why-text mark').count(), 0, 'nektet: ingen utheving');
+  assert.equal(await s.page.locator('.kk-why .kk-tag').count(), 0);
   await s.close();
 });

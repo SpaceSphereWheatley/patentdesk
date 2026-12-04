@@ -51,7 +51,7 @@ function xlsx(sheets, opts) {
       names.map((n, i) => '<sheet name="' + x(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 10) + '"/>').join('') + '</sheets></workbook>'
   };
   // Arkfilene i omvendt rekkefølge, så navnet (ikke plassen) må styre
-  names.forEach((n, i) => { files['xl/worksheets/s' + (names.length - i) + '.xml'] = sheetXml(sheets[n], shared); });
+  names.forEach((n, i) => { files['xl/worksheets/s' + (names.length - i) + '.xml'] = (opts.raw && opts.raw[n]) || sheetXml(sheets[n], shared); });
   let rels = names.map((n, i) => '<Relationship Id="rId' + (i + 10) + '" Type="' + REL + 'worksheet" Target="worksheets/s' + (names.length - i) + '.xml"/>').join('');
   if (shared) {
     files['xl/sharedStrings.xml'] = '<sst ' + NS + '>' + strings.map((s) => '<si><t>' + x(s) + '</t></si>').join('') + '</sst>';

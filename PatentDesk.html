@@ -4522,8 +4522,8 @@ button.ob-del:hover { color: var(--text-on-no); }
 .kk-close { float: right; margin-left: var(--space-4); appearance: none; font: inherit; font-size: var(--text-2xs); padding: 1px var(--space-2);
             border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted-text); cursor: pointer; }
 .kk-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); container-type: inline-size; }
-.kk-table { width: 100%; min-width: 880px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.kk-c-rank { width: 44px; } .kk-c-set { width: 74px; } .kk-c-f { width: 32px; } .kk-c-sum { width: 52px; }
+/* Bredden settes fra kkTableLayout: summen av kolonnene, så Publikasjon aldri presses bort */
+.kk-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .kk-table th { background: var(--surface2); font-size: var(--text-2xs); color: var(--muted-text); font-weight: 600; padding: var(--space-1) 2px;
                border-bottom: 1px solid var(--border); white-space: nowrap; text-align: left; }
 .kk-table td { padding: 2px; border-bottom: 1px solid var(--border); font-size: var(--text-xs); white-space: nowrap; background: var(--surface); }
@@ -4552,7 +4552,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .kk-dot { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid; box-sizing: border-box; }
 .kk-legend .kk-dot { display: inline-block; }
 .kk-why td { padding: 0; background: var(--surface) !important; white-space: normal; }
-.kk-why-box { position: sticky; left: 0; width: 100cqw; max-height: 240px; overflow: auto; box-sizing: border-box; padding: var(--space-4) var(--space-5);
+.kk-why-box { position: sticky; left: 0; width: min(100cqw, var(--kk-tw, 100cqw)); max-height: 240px; overflow: auto; box-sizing: border-box; padding: var(--space-4) var(--space-5);
               font-size: var(--text-sm); background: var(--surface2); box-shadow: inset 3px 0 0 var(--primary); user-select: text; }
 .kk-why-st { font-weight: 700; margin-right: var(--space-2); }
 .kk-why-f { margin-top: 2px; }
@@ -10776,6 +10776,10 @@ var KK_MAX_BYTES = 20 * 1024 * 1024;
 var KK_MAX_UNPACKED = 40 * 1024 * 1024;
 var KK_MAX_DOCS = 1000;
 var KK_MAX_FEATURES = 300;
+// Glisne ark: kolonner lenger til høyre enn et trekkart bruker hoppes over, og
+// et ark med flere celler enn dette (tomme medregnet) avvises.
+var KK_MAX_COLS = KK_MAX_FEATURES + 50;
+var KK_MAX_CELLS = 2000000;
 var KK_TOP = 10;      // forslag i nedtrekkslisten
 var KK_PER_D1 = 2;    // høyst så mange forslag med samme D1
 var KK_ERR = {
@@ -10869,7 +10873,7 @@ function xlsxSheetRows(xml, shared) {
   var root = xml ? docxParseXml(xml) : null;
   var data = _docxKid(root, 'sheetData');
   var rows = [];
-  var nextRow = 0;
+  var nextRow = 0, total = 0;
   _docxKids(data, 'row').forEach(function(row) {
     var rn = parseInt(_docxAttr(row, 'r'), 10);
     var ri = rn > 0 ? rn - 1 : nextRow;
@@ -10879,15 +10883,21 @@ function xlsxSheetRows(xml, shared) {
     _docxKids(row, 'c').forEach(function(c) {
       var ci = xlsxColIndex(_docxAttr(c, 'r'));
       if (ci < 0) ci = nextCol;
-      if (ci > 16383) return;
+      if (ci >= KK_MAX_COLS) return;
       nextCol = ci + 1;
       var t = _docxAttr(c, 't'), v = _docxKid(c, 'v'), val = '';
       if (t === 'inlineStr') val = _xlsxRichText(_docxKid(c, 'is'));
       else if (t === 's') { var k = parseInt(_xlsxTextOf(v), 10); val = (shared && k >= 0 && k < shared.length) ? shared[k] : ''; }
       else val = _xlsxTextOf(v);
+      if (ci >= cells.length) {
+        total += ci + 1 - cells.length;
+        if (total > KK_MAX_CELLS) throw new Error(KK_ERR.tooBig);
+      }
       while (cells.length < ci) cells.push('');
       cells[ci] = val;
     });
+    total += Math.max(0, ri - rows.length) + 1;
+    if (total > KK_MAX_CELLS) throw new Error(KK_ERR.tooBig);
     while (rows.length < ri) rows.push([]);
     rows[ri] = cells;
   });
@@ -11161,9 +11171,24 @@ function kkInferred(text) {
   KK_INFER_RE.lastIndex = 0;
   return false;
 }
-// Uthever ordene i tekst som allerede er escapet (esc), aldri omvendt.
+// Uthever ordene i tekst som allerede er escapet (esc), aldri omvendt; et
+// nektet ord («not inherently») utheves ikke.
 function kkMarkInferred(escaped) {
-  return String(escaped || '').replace(KK_INFER_RE, '<mark>$1</mark>');
+  var t = String(escaped || '');
+  var out = t.replace(KK_INFER_RE, function(w, g, i) {
+    return /\bnot\s+(?:\w+\s+)?$/i.test(t.slice(Math.max(0, i - 16), i)) ? w : '<mark>' + w + '</mark>';
+  });
+  KK_INFER_RE.lastIndex = 0;
+  return out;
+}
+
+// Kolonnebreddene i tabellen (px). Publikasjon har fast bredde, og tabellen er
+// nøyaktig summen, så ingen kolonne presses til null når det er mange trekk.
+var KK_COL = { rank: 44, pub: 240, set: 74, sum: 52 };
+function kkTableLayout(features) {
+  var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
+  var fw = Math.max(32, len * 6 + 10);
+  return { fw: fw, pub: KK_COL.pub, width: KK_COL.rank + KK_COL.pub + KK_COL.set + KK_COL.sum + (features || []).length * fw };
 }
 
 // Dokumenter med samme tittel (store/små bokstaver og mellomrom likt): mulig
@@ -28583,9 +28608,8 @@ function _kkReadBytes(cas, name) {
     return fetch(url, { cache: 'no-store' }).then(function(res) {
       if (!res.ok) throw new Error('Kunne ikke lese filen (' + res.status + ').');
       if ((Number(res.headers.get('Content-Length')) || 0) > KK_MAX_BYTES) throw new Error(KK_ERR.tooBig);
-      return res.arrayBuffer();
-    }, function() { throw new Error('Kunne ikke lese filen (ingen kontakt med serveren).'); })
-      .then(function(buf) { return new Uint8Array(buf); });
+      return _kkReadLimited(res);
+    }, function() { throw new Error('Kunne ikke lese filen (ingen kontakt med serveren).'); });
   }
   if (_folderHandle) {
     return readCaseFile(_folderHandle, cas.caseNumber, name, KK_MAX_BYTES).catch(function(e) {
@@ -28595,6 +28619,32 @@ function _kkReadBytes(cas, name) {
   return Promise.reject(new Error('Saksmappen kan ikke leses.'));
 }
 
+// Leser svaret bit for bit og stopper så snart det blir større enn KK_MAX_BYTES
+// (også når serveren ikke oppgir størrelsen).
+function _kkReadLimited(res) {
+  if (!res.body || !res.body.getReader) {
+    return res.arrayBuffer().then(function(buf) {
+      if (buf.byteLength > KK_MAX_BYTES) throw new Error(KK_ERR.tooBig);
+      return new Uint8Array(buf);
+    });
+  }
+  var reader = res.body.getReader(), parts = [], total = 0;
+  function pump() {
+    return reader.read().then(function(r) {
+      if (r.done) {
+        var out = new Uint8Array(total), at = 0;
+        parts.forEach(function(p) { out.set(p, at); at += p.length; });
+        return out;
+      }
+      total += r.value.length;
+      if (total > KK_MAX_BYTES) { reader.cancel(); throw new Error(KK_ERR.tooBig); }
+      parts.push(r.value);
+      return pump();
+    });
+  }
+  return pump();
+}
+
 function _kkLoad(cas, info) {
   var token = ++_kk.token;
   _kk.caseId = cas.id;
@@ -28602,6 +28652,8 @@ function _kkLoad(cas, info) {
   _kk.label = info.label;
   _kk.status = 'loading';
   _kk.chart = null;
+  _kk.info = null;
+  _kk.why = null;
   kkRender();
   _kkReadBytes(cas, info.name).then(function(bytes) {
     return xlsxReadSheets(bytes, [KK_SHEETS.claims, KK_SHEETS.full, KK_SHEETS.summary]);
@@ -28819,8 +28871,12 @@ function _kkRenderTable() {
   var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide);
   var groups = _kkGroups(), first = {};
   groups.forEach(function(g) { first[g.idx[0]] = true; });
-  var h = '<colgroup><col class="kk-c-rank"><col><col class="kk-c-set">' + c.features.map(function() { return '<col class="kk-c-f">'; }).join('') +
-    '<col class="kk-c-sum"></colgroup><thead><tr><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th></th>' +
+  var L = kkTableLayout(c.features);
+  t.style.width = L.width + 'px';
+  t.style.setProperty('--kk-tw', L.width + 'px');
+  var h = '<colgroup><col style="width:' + KK_COL.rank + 'px"><col style="width:' + L.pub + 'px"><col style="width:' + KK_COL.set + 'px">' +
+    c.features.map(function() { return '<col style="width:' + L.fw + 'px">'; }).join('') +
+    '<col style="width:' + KK_COL.sum + 'px"></colgroup><thead><tr><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
     }).join('') + '<th class="kk-g"></th></tr><tr><th class="kk-s1" scope="col">Rang</th><th class="kk-s2" scope="col">Publikasjon</th><th scope="col">Sett som</th>' +
@@ -28855,15 +28911,16 @@ function _kkRenderTable() {
 function _kkRenderInfo() {
   var el = document.getElementById('kk-info');
   if (!el) return;
-  var c = _kk.chart, i = _kk.info;
+  var c = _kk.chart, i = c ? _kk.info : null;
   if (!i) { el.className = 'kk-info'; el.textContent = 'Klikk en krav- eller trekkoverskrift for teksten, eller en sirkel for begrunnelsen.'; }
   else {
     var h = '<button type="button" class="kk-close" data-kk-iclose="1" data-feature="kk-info-close">Lukk</button>';
-    if (i.k === 'c') {
-      var cl = c.claims[i.v];
+    var cl = i.k === 'c' ? c.claims[i.v] : null;
+    var f = i.k === 'c' ? null : c.features.filter(function(x) { return x.id === i.v; })[0];
+    if (!cl && !f) { _kk.info = null; _kkRenderInfo(); return; }
+    if (cl) {
       h += '<b>' + esc(cl.name.replace(/^claim/i, 'Krav')) + '</b> · ' + (cl.indep ? 'selvstendig' : 'uselvstendig') + '<div class="kk-info-text">' + esc(cl.text) + '</div>';
     } else {
-      var f = c.features.filter(function(x) { return x.id === i.v; })[0];
       h += '<b>' + esc(f.id) + '</b> · ' + esc(c.claims[f.claim].label) + '<div class="kk-info-text">' + esc(f.text) + '</div>';
     }
     el.className = 'kk-info kk-info-has';
@@ -28914,7 +28971,7 @@ function _kkOpenWhy(btn) {
     (y && kkInferred(why) ? '<span class="kk-tag" title="Maskinen slutter seg til trekket – det er ikke beskrevet direkte">utledet</span>' : '') +
     '<b>' + esc(d.pn) + ' · ' + esc(f.id) + '</b> <span class="kk-muted">' + esc(d.title) + '</span>' +
     '<div class="kk-muted kk-why-f">' + esc(f.text) + '</div>' +
-    '<div class="kk-why-text">' + (why ? kkMarkInferred(esc(why)) : '<span class="kk-muted">Ingen begrunnelse i eksporten.</span>') + '</div></div></td>';
+    '<div class="kk-why-text">' + (why ? (y ? kkMarkInferred(esc(why)) : esc(why)) : '<span class="kk-muted">Ingen begrunnelse i eksporten.</span>') + '</div></div></td>';
   tr.after(row);
 }
 
