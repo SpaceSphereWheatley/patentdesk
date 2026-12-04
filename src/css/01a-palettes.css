@@ -115,7 +115,7 @@
   --text-on-no:         #a52121;
   --text-on-ok:         #047857;
   --cpc-loaded:   #1D9E75;
-  --dp-sel-text:  #000000;
+  --dp-sel-text:  #ffffff;
   --accent-btn-text: #000000;
 
   /* Forløpsspor (trk-): fire faste steg per sak */
@@ -193,9 +193,9 @@
   --badge-ok-bg: #f2f2f2;
   --badge-ok-text: #333333;
   --badge-ok-border: #cccccc;
-  --badge-soon-bg: #f6f2dc;
-  --badge-soon-text: #5e5424;
-  --badge-soon-border: #ddd3a3;
+  --badge-soon-bg: #fbf9ef;
+  --badge-soon-text: #49442c;
+  --badge-soon-border: #ece7cc;
   /* Semantiske farger */
   --color-ok: #009e6e;
   --color-formal: #c9a400;
@@ -319,9 +319,9 @@
   --badge-ok-bg: #eef1f5;
   --badge-ok-text: #334155;
   --badge-ok-border: #cdd5df;
-  --badge-soon-bg: #f7eedf;
-  --badge-soon-text: #7c4f10;
-  --badge-soon-border: #ead3ac;
+  --badge-soon-bg: #fbf7f1;
+  --badge-soon-text: #584833;
+  --badge-soon-border: #f3e7d1;
   /* Semantiske farger */
   --color-ok: #2f8a7a;
   --color-formal: #eab308;
@@ -439,9 +439,9 @@
   --badge-ok-bg: #eff2ef;
   --badge-ok-text: #34423a;
   --badge-ok-border: #d0d9d2;
-  --badge-soon-bg: #f6efdc;
-  --badge-soon-text: #76530c;
-  --badge-soon-border: #e6d3a5;
+  --badge-soon-bg: #fbf8ef;
+  --badge-soon-text: #554b23;
+  --badge-soon-border: #f1e7ce;
   /* Semantiske farger */
   --color-ok: #3f9a6a;
   --color-formal: #eab308;
@@ -559,9 +559,9 @@
   --badge-ok-bg: #f2ede5;
   --badge-ok-text: #45392c;
   --badge-ok-border: #dccfbd;
-  --badge-soon-bg: #f8eedb;
-  --badge-soon-text: #7a4f08;
-  --badge-soon-border: #e9d2a3;
+  --badge-soon-bg: #fcf6ec;
+  --badge-soon-text: #60441a;
+  --badge-soon-border: #f3e5ca;
   /* Semantiske farger */
   --color-ok: #6f8f3a;
   --color-formal: #eab308;
@@ -630,13 +630,13 @@
   --border2: #cfcae4;
   --text: #1e1b2e;
   --muted-text: #615c7a;
-  --accent: #9b6dd6;
+  --accent: #8b5cc8;
   --accent-text: #6d3fb0;
   --primary: #5b4bc4;
   --primary-dim: #4a3ba6;
   --on-primary: #ffffff;
   --muted: #938eaa;
-  --accent-dim: #7654a4;
+  --accent-dim: #6a499a;
   --danger: #a3243f;
   --on-danger: #ffffff;
   --vacation-color: #18545b;
@@ -679,9 +679,9 @@
   --badge-ok-bg: #f1f0f6;
   --badge-ok-text: #3a3650;
   --badge-ok-border: #d8d5e6;
-  --badge-soon-bg: #faefdf;
-  --badge-soon-text: #7f4d0c;
-  --badge-soon-border: #efd3aa;
+  --badge-soon-bg: #fdf8f1;
+  --badge-soon-text: #5d422e;
+  --badge-soon-border: #f6e7d0;
   /* Semantiske farger */
   --color-ok: #2f9a8c;
   --color-formal: #eab308;
@@ -703,7 +703,7 @@
   --text-on-ok: #18545b;
   --cpc-loaded: #18545b;
   --dp-sel-text: #ffffff;
-  --accent-btn-text: #1e1b2e;
+  --accent-btn-text: #ffffff;
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #1f6870;
   --tl-op: #9a2766;
@@ -799,9 +799,9 @@
   --badge-ok-bg: #f0f0f0;
   --badge-ok-text: #333333;
   --badge-ok-border: #d6d6d6;
-  --badge-soon-bg: #f5eedf;
-  --badge-soon-text: #6f4e10;
-  --badge-soon-border: #e2d3ae;
+  --badge-soon-bg: #fbf7f1;
+  --badge-soon-text: #514122;
+  --badge-soon-border: #efe7d2;
   /* Semantiske farger */
   --color-ok: #5f8a84;
   --color-formal: #eab308;

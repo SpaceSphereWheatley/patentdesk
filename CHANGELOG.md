@@ -17,7 +17,8 @@ Du kan velge mellom sju fargepaletter.
 - Valget lagres i nettleseren og følger med eksportfilen og arbeidsfilen. En eldre fil uten palett endrer ikke valget. «Slett alle data» setter Standard tilbake.
 
 ### Changed
-- All lesbar tekst har minst 4.5:1 kontrast mot bakgrunnen i alle palettene. I Standard er Fristarkiv- og Avsluttet-etikettene derfor litt mørkere grå.
+- All lesbar tekst har minst 4.5:1 kontrast mot bakgrunnen i alle palettene. I Standard er Fristarkiv- og Avsluttet-etikettene derfor litt mørkere grå, og valgt dag i datovelgeren har hvit tekst i stedet for svart.
+- I de nye palettene har «snart» (4–14 dager) en svakere farge enn «haster» (3 dager eller mindre). I Standard er de like, som før.
 - Tellerne for forfalte og snart forfalte saker i venstremenyen og «forfalt»-merket under Frister på Oversikt bruker de samme fargene som fristmerkene ellers i appen.
 
 ## [4.82.0] - 2026-12-03

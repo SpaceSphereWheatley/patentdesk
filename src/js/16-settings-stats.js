@@ -76,6 +76,8 @@ function choosePalette(id, focus) {
   id = normalizePalette(id);
   savePalette(id);
   applyPalette(id);
+  // Paletten står i arbeidsfilen; skriv den, så filen og nettleseren er like
+  if (typeof scheduleWorkFileWrite === 'function') scheduleWorkFileWrite();
   if (focus) {
     var btn = document.querySelector('#palette-picker [data-palette-id="' + id + '"]');
     if (btn) btn.focus();

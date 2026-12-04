@@ -145,3 +145,24 @@ e2e('grafen får nye farger når paletten byttes mens statistikken vises', async
   assert.deepEqual(errors, []);
   await close();
 });
+
+e2e('«Slett alle data» setter Standard tilbake med en gang', async () => {
+  const { page, errors, close } = await openApp('skifer');
+  assert.equal(await page.getAttribute('html', 'data-palette'), 'skifer');
+  await page.evaluate(() => { dispatch('DATA_DELETE_ALL', { scope: 'browser' }); });
+  await page.waitForTimeout(150);
+  assert.equal(await page.getAttribute('html', 'data-palette'), null);
+  assert.equal(await bodyBg(page), 'rgb(245, 246, 248)');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pt_palette')), null);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+e2e('valg av palett ber om at arbeidsfilen skrives', async () => {
+  const { page, close } = await openApp();
+  await openUtseende(page);
+  await page.evaluate(() => { window.__wfCalls = 0; scheduleWorkFileWrite = function() { window.__wfCalls++; }; });
+  await page.click('[data-palette-id="skog"]');
+  assert.equal(await page.evaluate(() => window.__wfCalls), 1);
+  await close();
+});

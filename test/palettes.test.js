@@ -118,6 +118,7 @@ const TEXT_PAIRS = [
   ['--accent-text', '--bg'], ['--accent-text', '--surface'],
   ['--text-subtle', '--surface'],
   ['--on-primary', '--primary'], ['--on-danger', '--danger'],
+  ['--accent-btn-text', '--accent'], ['--dp-sel-text', '--primary'],
   ['--drawer-text', '--drawer-bg'], ['--drawer-muted', '--drawer-bg'],
   ['--drawer-text', '--drawer-active-bg'], ['--drawer-logo', '--drawer-bg'],
   ['--s-ny-text', '--s-ny-bg'], ['--s-frist-text', '--s-frist-bg'],
@@ -189,9 +190,10 @@ test('Fristarkiv-etiketten i Standard er rettet til minst 4.5:1', () => {
 test('forfalt, haster og ok er tydelig forskjellige i hver palett', () => {
   PALETTES.forEach((p) => {
     const vals = paletteValues(p.id);
-    const set = ['--badge-overdue-text', '--badge-urgent-text', '--badge-ok-text']
-      .map((k) => resolve(vals, k).toLowerCase());
-    assert.strictEqual(new Set(set).size, 3, p.id + ': fristmerkene må ha ulike farger');
+    // Standard har like «haster» og «snart» fra før og beholdes som i dag
+    const kinds = p.id === 'standard' ? ['overdue', 'urgent', 'ok'] : ['overdue', 'urgent', 'soon', 'ok'];
+    const set = kinds.map((k) => resolve(vals, '--badge-' + k + '-text').toLowerCase() + '/' + resolve(vals, '--badge-' + k + '-bg').toLowerCase());
+    assert.strictEqual(new Set(set).size, kinds.length, p.id + ': fristmerkene må ha ulike farger');
     const belegg = ['--belegg-low', '--belegg-mid', '--belegg-high'].map((k) => resolve(vals, k).toLowerCase());
     assert.strictEqual(new Set(belegg).size, 3, p.id + ': beleggsfargene må være ulike');
   });
