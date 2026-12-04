@@ -157,7 +157,7 @@ e2e('keyboard focus shows the popup at once', async () => {
   await close();
 });
 
-// Tidslinjen på lista står fast nederst (v4.82.0), så det er plass over den:
+// Tidslinjen på lista står fast nederst (v4.83.0), så det er plass over den:
 // en høy popup går over sporet og holder seg i vinduet. Grenen «under» (ingen
 // plass over) er dekket i test/timelinePopup.test.js.
 e2e('list page: the timeline sits at the bottom, so a tall popup goes above the track', async () => {

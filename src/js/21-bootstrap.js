@@ -103,9 +103,10 @@ function init() {
   });
   // Stor visning (⤢): egen horisont, akse og sakstyper, kopiert når den åpnes
   buildTimelineWidget(document.getElementById('big-tl-host'), {
-    tlId:      'big-timeline',
-    scrollId:  'big-tl-scroll',
-    configKey: 'big-timeline',
+    tlId:           'big-timeline',
+    scrollId:       'big-tl-scroll',
+    configKey:      'big-timeline',
+    legendBufferId: 'big-legend-buffer',
   });
   // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
   buildTimelineWidget(document.getElementById('modal-tl-host'), {

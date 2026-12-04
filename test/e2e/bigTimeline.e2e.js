@@ -16,6 +16,7 @@ before(async () => {
   catch (e) { skipReason = 'Chromium could not be launched: ' + String(e.message || e).split('\n')[0]; }
 });
 after(async () => { if (browser) await browser.close(); });
+const TODAY = new Date('2026-12-04T09:00:00');
 function e2e(name, fn) {
   test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
 }
@@ -41,6 +42,8 @@ async function openApp(cases, opts) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fast «i dag», så fiksturens datoer ikke driver med kalenderen
+  await page.clock.setFixedTime(TODAY);
   await page.goto(APP_URL);
   await page.evaluate((cs) => {
     localStorage.clear();
@@ -203,8 +206,8 @@ e2e('AC10: ⤢ er sperret mens et «Planlegg»-forslag vises', async () => {
   await go(page, 'hjem');
   await page.evaluate(() => planStart());
   await page.waitForTimeout(150);
-  const preview = await page.evaluate(() => !!_planPreview);
-  if (preview) assert.equal(await page.locator('#home-tl-host .tl-expand-btn').isDisabled(), true);
+  assert.equal(await page.evaluate(() => !!_planPreview), true, 'forslaget vises');
+  assert.equal(await page.locator('#home-tl-host .tl-expand-btn').isDisabled(), true);
   await page.evaluate(() => planEnd());
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#home-tl-host .tl-expand-btn').isDisabled(), false);
@@ -228,5 +231,15 @@ e2e('AC11: smalt vindu — stor visning holder seg innenfor vinduet', async () =
   await openBig(page, '#home-tl-host');
   const r = await page.locator('#big-tl-backdrop .modal').evaluate((el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
   assert.ok(r.l >= 0 && r.r <= 820 && r.t >= 0 && r.b <= 900, JSON.stringify(r));
+  await close();
+});
+
+e2e('AC6: forklaringen «Utsatt etter fristen» vises i stor visning som på Hjem', async () => {
+  const cs = FEW.map((c) => c.id === 'c' ? Object.assign({}, c, { caseBuffer: -5 }) : c);
+  const { page, close } = await openApp(cs);
+  await go(page, 'hjem');
+  assert.equal(await page.locator('#home-legend-buffer-late').isVisible(), true, 'Hjem viser den');
+  await openBig(page, '#home-tl-host');
+  assert.equal(await page.locator('#big-legend-buffer-late').isVisible(), true, 'stor visning viser den');
   await close();
 });
