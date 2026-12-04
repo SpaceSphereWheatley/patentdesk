@@ -90,6 +90,7 @@ function init() {
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
     planner:        true,
+    historyToggle:  true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',

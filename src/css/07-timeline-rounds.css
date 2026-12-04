@@ -76,6 +76,21 @@
 .tl-bar-ny               { background: rgba(24,95,165,0.65); }
 .tl-bar-fristarkiv       { background: rgba(107,114,128,0.55); }
 .tl-bar-viderebehandling { background: rgba(67,56,202,0.68); }
+/* Utført arbeid (Historikk): grått, skravert, stiplet kant og en hake — skal
+   ikke forveksles med forfalt (rød) eller planlagt arbeid (farget) */
+.tl-bar.tl-bar-done {
+  border: 1px dashed rgba(104,112,128,0.75);
+  background: repeating-linear-gradient(135deg, rgba(104,112,128,0.26) 0 3px, rgba(104,112,128,0.08) 3px 7px);
+}
+.tl-bar-done .tl-bar-label { color: #4b5563; }
+.tl-bar-done .tl-bar-label:not(:empty)::before { content: '✓ '; opacity: 0.8; }
+.tl-hist-swatch {
+  display: inline-block; width: 12px; height: 9px; border-radius: 2px; flex-shrink: 0;
+  border: 1px dashed rgba(104,112,128,0.8);
+  background: repeating-linear-gradient(135deg, rgba(104,112,128,0.28) 0 2px, rgba(104,112,128,0.08) 2px 5px);
+}
+.tl-type-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; align-self: center; }
+.tl-type-chip:not(.active) .tl-hist-swatch { opacity: 0.45; }
 .tl-bar-overdue { background: rgba(220,38,38,0.35) !important; border: 1px solid rgba(220,38,38,0.7) !important; }
 /* Pågående sak: bjelken beholder sakstypens farge og får en ring i
    aksentfargen, så du fortsatt ser hva slags sak det er. */

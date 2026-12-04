@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.83.0] - 2026-12-04
+Tidslinjen på Hjem viser arbeidet du har gjort, bakover i tid.
+
+### Added
+- **Historikk i tidslinjen.** Utført arbeid tegnes som grå, skraverte bjelker med ✓ i fortiden: brev sendt (med runde når saken har flere, «· R2»), saker avsluttet rett fra Ny eller Viderebehandling, fullførte oppdrag og utførte OP-faser. Avsluttede saker er med. Vinduet slutter den dagen statusen ble endret og regnes bakover i arbeidsdager med sakens varighet, så helger, røde dager og ferie hoppes over.
+- Popupen viser hva som ble gjort og når, og hvor saken står nå, f.eks. «✓ Brev sendt 25.11.2026 (runde 1) · nå i Fristarkiv». Et klikk åpner saken.
+- Bryteren «Historikk» ved sakstypene slår visningen av og på. Den er på som standard, gjelder uansett hvilke sakstyper som er valgt, og huskes til neste gang. «Utført» er lagt til i fargeforklaringen.
+- Bjelkene er bare til å se på: de kan ikke dras, teller ikke i belegget, er ikke med i «Planlegg» og er aldri forfalt.
+- Datoen er den i Historikk (når du endret status i appen); rett den der hvis den ikke stemmer. Varigheten er dagens innstilling per sakstype. Saker uten statusoverganger i historikken viser ingenting, og bare de siste 180 dagene vises.
+
 ## [4.82.0] - 2026-12-03
 «I dag» i tidslinjen er lettere å se og står lenger inn.
 
