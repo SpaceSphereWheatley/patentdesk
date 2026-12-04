@@ -23,6 +23,7 @@
 <!-- @include css/05-cards-track-medlesing.css -->
 <!-- @include css/06-case-detail.css -->
 <!-- @include css/07-timeline-rounds.css -->
+<!-- @include css/08-claimchart.css -->
 </style>
 </head>
 <body>
@@ -1060,11 +1061,12 @@
           </div>
         </section>
 
-        <!-- Faner: Oversikt (hele saksiden) | Dokumenter (paneler side om side) -->
+        <!-- Faner: Oversikt (hele saksiden) | Dokumenter (paneler side om side) | Kravkart (søkeeksporten) -->
         <div class="dp-bar" id="dp-bar">
           <div class="dp-tabstrip" id="sak-tabs" role="tablist" aria-label="Visning">
             <button type="button" class="dp-tab is-on" role="tab" id="sak-tab-overview" data-sak-tab="overview" aria-selected="true">Oversikt</button>
             <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
+            <button type="button" class="dp-tab" role="tab" id="sak-tab-kk" data-sak-tab="kk" aria-selected="false" aria-controls="sak-kk" data-feature="sak-tab-kravkart" hidden>Kravkart</button>
           </div>
           <div class="dp-toolbar" id="dp-toolbar" hidden>
             <div class="dp-seg" role="group" aria-label="Antall paneler">
@@ -1090,6 +1092,8 @@
             <div class="dp-panes" id="dp-panes"></div>
           </div>
         </div>
+        <!-- Kravkart: trekkartet fra søkeeksporten i saksmappen (20b-claimchart-tab.js) -->
+        <section class="kk-panel" id="sak-kk" role="tabpanel" aria-labelledby="sak-tab-kk" hidden></section>
 
         <!-- Ikke fordelt: saken venter på fordeling -->
         <div class="sak-unassigned" id="sak-unassigned" hidden>
@@ -2157,6 +2161,7 @@
 <!-- @include js/04a-op-cases.js -->
 <!-- @include js/04b-markdown.js -->
 <!-- @include js/04c-docx.js -->
+<!-- @include js/04d-claimchart.js -->
 <!-- @include js/05-storage.js -->
 <!-- @include js/05a-autoplan.js -->
 <!-- @include js/06-appstate.js -->
@@ -2178,6 +2183,7 @@
 <!-- @include js/19a-modal-resize.js -->
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
+<!-- @include js/20b-claimchart-tab.js -->
 <!-- @include js/21-bootstrap.js -->
   </script>
 

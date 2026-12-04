@@ -3,7 +3,7 @@
 // hvor, avgjøres av de rene funksjonene docSlotAssign og docPaneUrl
 // (test/docPanes.test.js); her er bare DOM og hendelser. Oppsettet (antall,
 // kravpanelets side og bredde, plassregler, panelbredder) ligger i docLayout.
-var _dpTab    = 'overview';        // 'overview' | 'docs'
+var _dpTab    = 'overview';        // 'overview' | 'docs' | 'kk'
 var _dpCaseId = null;
 var _dpManual = _dpNoPicks(); // filnavn valgt for hånd, per panel; gjelder bare denne saken (navn, ikke plass i listen, så slette/legge til filer ikke flytter valget)
 var _dpBuilt  = false;
@@ -22,6 +22,7 @@ function dpOnSakRendered(id) {
     _dpManual = _dpNoPicks();
     _dpTab = 'overview';
     _dpResetFrames();
+    kkResetCase();
   }
   dpApplyTab();
   dpUpdateFolderButton();
@@ -37,6 +38,7 @@ function dpReset() {
   _dpManual = _dpNoPicks();
   _dpTab = 'overview';
   _dpResetFrames();
+  kkResetCase();
   dpApplyTab();
   _dpFillRuleInputs();
 }
@@ -116,13 +118,21 @@ function dpOnPageChange(page) {
 }
 
 // Uten den lokale serveren finnes ikke fanen Dokumenter (panelene kan ikke
-// vise filer fra disk), og heller ikke innstillingene for den. Kjøres også ved
+// vise filer fra disk), og heller ikke innstillingene for den. Fanen Kravkart
+// finnes når saksmappen har en søkeeksport (sakTabsVisible). Kjøres også ved
 // oppstart, så innstillingene er skjult før noen sak er åpnet.
 function dpApplyServerChrome() {
   var served = _docServedLocally(window.location);
+  var kk = !!kkCurrentFile();
   if (!served && _dpTab === 'docs') _dpTab = 'overview';
+  if (!kk && _dpTab === 'kk') _dpTab = 'overview';
+  var tabs = sakTabsVisible(served, kk);
   var bar = document.getElementById('dp-bar');
-  if (bar) bar.hidden = !served;
+  if (bar) bar.hidden = tabs.length < 2;
+  var docsTab = document.getElementById('sak-tab-docs');
+  if (docsTab) docsTab.hidden = !served;
+  var kkTab = document.getElementById('sak-tab-kk');
+  if (kkTab) kkTab.hidden = !kk;
   var rulesRow = document.getElementById('settings-dp-rules');
   if (rulesRow) rulesRow.hidden = !served;
   return served;
@@ -158,7 +168,11 @@ function dpApplyTab() {
   if (tb) tb.hidden = !docs || !served;
   var viewer = document.getElementById('sak-viewer');
   if (viewer) viewer.hidden = !docs;
-  [['overview', 'sak-tab-overview'], ['docs', 'sak-tab-docs']].forEach(function(t) {
+  var kk = _dpTab === 'kk';
+  if (view) view.classList.toggle('is-kk-tab', kk);
+  var kkPanel = document.getElementById('sak-kk');
+  if (kkPanel) kkPanel.hidden = !kk;
+  [['overview', 'sak-tab-overview'], ['docs', 'sak-tab-docs'], ['kk', 'sak-tab-kk']].forEach(function(t) {
     var b = document.getElementById(t[1]);
     if (!b) return;
     var on = _dpTab === t[0];
@@ -169,10 +183,11 @@ function dpApplyTab() {
 }
 
 function setSakTab(tab) {
-  _dpTab = tab === 'docs' ? 'docs' : 'overview';
+  _dpTab = (tab === 'docs' || tab === 'kk') ? tab : 'overview';
   dpApplyTab();
   if (_dpTab === 'docs') renderDocPanes();
   else window.scrollTo(0, 0);
+  if (_dpTab === 'kk') kkRender();
 }
 
 // Byggeklossene (fem paneler, fire skillelinjer) lages én gang og vises/skjules
@@ -452,6 +467,11 @@ function _dpApplyListing(id, key, raw) {
     renderSakFileList(Object.assign({}, data, { files: current }));
     renderDocPanes();
   }
+  // En ny søkeeksport i mappen gir (eller fjerner) fanen Kravkart.
+  if (activeSakId === id) {
+    dpApplyTab();
+    if (_dpTab === 'kk') kkRender();
+  }
 }
 
 // ── Mappevelger uten server ────────────────────────
@@ -577,8 +597,11 @@ document.getElementById('sak-tabs').addEventListener('click', function(e) {
 });
 document.getElementById('sak-tabs').addEventListener('keydown', function(e) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  setSakTab(_dpTab === 'docs' ? 'overview' : 'docs');
-  var b = document.getElementById(_dpTab === 'docs' ? 'sak-tab-docs' : 'sak-tab-overview');
+  var tabs = sakTabsVisible(_docServedLocally(window.location), !!kkCurrentFile());
+  var i = tabs.indexOf(_dpTab);
+  var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+  setSakTab(next);
+  var b = document.getElementById({ overview: 'sak-tab-overview', docs: 'sak-tab-docs', kk: 'sak-tab-kk' }[_dpTab]);
   if (b) b.focus();
 });
 

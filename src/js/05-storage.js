@@ -504,6 +504,28 @@ function readCaseFolder(rootHandle, caseNumber) {
   });
 }
 
+// Én fil i saksmappen (relName som i listen: «fil.xlsx» eller «undermappe/fil.xlsx»)
+// som Uint8Array. Avviser når navnet er utrygt, filen mangler eller er større
+// enn maxBytes (melding 'tooBig'), så ingenting stort leses inn ved en feil.
+function readCaseFile(rootHandle, caseNumber, relName, maxBytes) {
+  var parts = folderCaseParts(caseNumber);
+  var segs = String(relName == null ? '' : relName).split('/');
+  var bad = segs.length > 2 || segs.some(function(s) { return !s || s === '.' || s === '..' || s.indexOf('\\') !== -1; });
+  if (!rootHandle || !parts || bad) return Promise.reject(new Error('invalid'));
+  var dirs = parts.concat(segs.slice(0, -1));
+  function walk(h, i) {
+    if (i >= dirs.length) return Promise.resolve(h);
+    return Promise.resolve().then(function() { return h.getDirectoryHandle(dirs[i]); })
+      .then(function(next) { return walk(next, i + 1); });
+  }
+  return walk(rootHandle, 0).then(function(d) { return d.getFileHandle(segs[segs.length - 1]); })
+    .then(function(fh) { return fh.getFile(); })
+    .then(function(f) {
+      if (maxBytes && f.size > maxBytes) throw new Error('tooBig');
+      return f.arrayBuffer();
+    }).then(function(buf) { return new Uint8Array(buf); });
+}
+
 // Har vi lesetilgang til den lagrede mappen? ask = true åpner nettleserens
 // tillatelsesdialog (må skje i et klikk); ellers spørres det bare stille.
 function folderPermissionGranted(handle, ask) {

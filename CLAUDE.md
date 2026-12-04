@@ -58,6 +58,11 @@ must be set in every palette, and component CSS/JS uses only `var(--…)` colour
 opened from the left bar). Exported as `devTodos`; «Importer» merges by id (local
 items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touches no case data.
 
+The «Kravkart» tab (`src/js/04d-claimchart.js` pure logic, `src/js/20b-claimchart-tab.js`
+UI) reads the newest `IPRally_*_YYYY-MM-DD_HHMM*.xlsx` search export from the case
+folder and suggests D1 + D2. It stores nothing (no `SCHEMA_VERSION` impact); the
+search tool's name must never appear in the UI.
+
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),

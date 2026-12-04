@@ -7,6 +7,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.86.0] - 2026-12-04
+Ny fane «Kravkart» viser trekkartet fra et nyhetssøk og foreslår hvilke to dokumenter som sammen dekker kravene best.
+
+### Added
+- **Fanen «Kravkart»** på saksiden. Legger du eksporten fra nyhetssøket (et regneark som heter `IPRally_…_ÅÅÅÅ-MM-DD_TTMM_GMT.xlsx`) i saksmappen, får patentsøknaden en ny fane ved siden av Oversikt og Dokumenter. Ligger det flere eksporter i mappen, brukes den nyeste (tidspunktet i filnavnet). Fanen finnes ikke for oppdrag og OP-saker. Den virker både via den lokale serveren og med mappen du har valgt i nettleseren.
+- **Kombinasjon:** «Beste kombinasjon» viser de ti beste parene D1 + D2, hver med en rad sirkler per dokument (grønn fylt = til stede, rød ring = ikke funnet), gruppert per krav med K1–K10 over. Rangert på krav 1: flest trekk i krav 1 til sammen, så flest i D1 alene, så flest trekk i alt. Bare par der D2 tilfører noe D1 mangler er med, og høyst to forslag har samme D1. Har D1 alle trekkene i krav 1, vurderes D2 på de øvrige kravene.
+- Velger du D1 selv, viser listen «Beste D2 for valgt D1», med «Tilbake til beste kombinasjoner». D2 kan aldri være samme dokument som D1.
+- **Mulig nyhetshinder for krav 1:** dokumenter som har alle trekkene i krav 1 alene vises øverst og merkes «alle trekk i krav 1». Et klikk setter dokumentet som D1.
+- Under paret står hvilke trekk i krav 1 D1 mangler (og om D2 har dem), og hvilke avhengige krav D1 + D2 dekker.
+- **Alle dokumenter:** en tabell med én sirkel per trekk, D1 og D2 øverst. Klikk en krav- eller trekkoverskrift for teksten, og en sirkel for begrunnelsen, som åpnes rett under raden og kan merkes og kopieres. Står det at trekket er «inherently»/«implicitly» beskrevet, vises «utledet» og ordet utheves. Dokumenter med samme tittel får hintet «samme tittel som …». Piltastene flytter mellom sirklene.
+- Fanen er merket «Maskinforslag – ikke en vurdering». Søkeverktøyets navn vises ikke, lenkene går til Espacenet, og ingenting lagres: valget av D1 og D2 gjelder til du bytter sak.
+
 ## [4.85.1] - 2026-12-04
 
 ### Changed

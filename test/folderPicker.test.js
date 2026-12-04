@@ -217,3 +217,35 @@ test('folderPermissionGranted: asks for read access only', async () => {
   await folderPermissionGranted(h, true);
   assert.deepStrictEqual(modes, ['read', 'read']);
 });
+
+// ── Én fil fra saksmappen (Kravkart uten server) ────
+const { readCaseFile } = loadFunctions(['readCaseFile', 'folderCaseParts'], {});
+function fileWith(name, bytes) {
+  return { kind: 'file', name, getFile() { return Promise.resolve({ size: bytes.length, arrayBuffer() { return Promise.resolve(new Uint8Array(bytes).buffer); } }); } };
+}
+function dirWithFiles(name, children) {
+  const d = dir(name, children);
+  d.getFileHandle = (n) => {
+    const k = children.find((c) => c.name === n);
+    if (!k || k.kind !== 'file') return Promise.reject(Object.assign(new Error('nf'), { name: 'NotFoundError' }));
+    return Promise.resolve(k);
+  };
+  return d;
+}
+
+test('readCaseFile: reads a file in the case folder or one subfolder down', async () => {
+  const root = dirWithFiles('root', [dirWithFiles('2024001', [fileWith('a.xlsx', [1, 2, 3]), dirWithFiles('Søk', [fileWith('b.xlsx', [4])])])]);
+  assert.deepStrictEqual(arr(await readCaseFile(root, '2024001', 'a.xlsx', 100)), [1, 2, 3]);
+  assert.deepStrictEqual(arr(await readCaseFile(root, '2024001', 'Søk/b.xlsx', 100)), [4]);
+});
+
+test('readCaseFile: unsafe names, missing files and files over the limit are refused', async () => {
+  const root = dirWithFiles('root', [dirWithFiles('2024001', [fileWith('a.xlsx', [1, 2, 3])])]);
+  for (const n of ['../a.xlsx', 'x/y/a.xlsx', '', '/a.xlsx', 'a\\b.xlsx', null]) {
+    await assert.rejects(readCaseFile(root, '2024001', n, 100), undefined, String(n));
+  }
+  await assert.rejects(readCaseFile(root, '..', 'a.xlsx', 100));
+  await assert.rejects(readCaseFile(root, '2024001', 'b.xlsx', 100));
+  await assert.rejects(readCaseFile(root, '2024001', 'a.xlsx', 2), { message: 'tooBig' });
+  await assert.rejects(readCaseFile(null, '2024001', 'a.xlsx', 100));
+});
