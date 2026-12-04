@@ -341,3 +341,18 @@ test('«Slett alle data» fjerner paletten (tilbake til Standard)', () => {
   assert.deepStrictEqual(Array.from(keysForDeleteAll(['pt_palette', 'pt_cases'], 'all')), ['pt_palette', 'pt_cases']);
   assert.deepStrictEqual(Array.from(keysForDeleteAll(['pt_palette'], 'file')), ['pt_palette']);
 });
+
+// Røde dager i tidslinjen: samme grønne familie som ferie (fri = ikke arbeid),
+// skilt fra ferien med striper. Aldri varselsfargen.
+test('røde dager følger feriegrønt (--color-ok) i alle paletter, med striper', () => {
+  assert.strictEqual(standardTokens()['--tl-holiday'], 'var(--color-ok)');
+  for (const [id, block] of Object.entries(paletteBlocks())) {
+    assert.ok(!('--tl-holiday' in block), id + ' skal ikke overstyre --tl-holiday');
+  }
+  const css = read('css/07-timeline-rounds.css');
+  const rule = css.slice(css.indexOf('.tl-holiday {'), css.indexOf('}', css.indexOf('.tl-holiday {')));
+  assert.match(rule, /repeating-linear-gradient/);
+  assert.match(rule, /var\(--tl-holiday\)/);
+  const legend = css.slice(css.indexOf('.tl-legend-swatch-holiday'));
+  assert.match(legend.slice(0, legend.indexOf('}')), /repeating-linear-gradient/);
+});

@@ -195,7 +195,7 @@ body {
   --tl-done:       var(--muted-text); /* utført arbeid (Historikk) */
   --tl-done-text:  #4b5563;
   --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
-  --tl-holiday:    #f59e0b; /* offentlige fridager */
+  --tl-holiday:    var(--color-ok); /* røde dager: feriegrønt, med striper */
   --tl-bar-label: #ffffff;
   /* Log badges */
   --log-ny-text:    #1d4ed8;
@@ -337,7 +337,6 @@ body {
   --tl-op: #a34d66;
   --tl-done-text: #444444;
   --tl-actual-due: #7a5f99;
-  --tl-holiday: #e08a2e;
   --tl-bar-label: #ffffff;
   --chart-ny: #1f70a6;
   --chart-videre: #7a5f99;
@@ -462,7 +461,6 @@ body {
   --tl-op: #8a2f52;
   --tl-done-text: #333d50;
   --tl-actual-due: #4c3f8a;
-  --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
   --chart-ny: #2d4f80;
   --chart-videre: #4c3f8a;
@@ -583,7 +581,6 @@ body {
   --tl-op: #8a4320;
   --tl-done-text: #35473b;
   --tl-actual-due: #5b6618;
-  --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
   --chart-ny: #256045;
   --chart-videre: #5b6618;
@@ -704,7 +701,6 @@ body {
   --tl-op: #86325e;
   --tl-done-text: #4d4135;
   --tl-actual-due: #94401c;
-  --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
   --chart-ny: #33597d;
   --chart-videre: #94401c;
@@ -825,7 +821,6 @@ body {
   --tl-op: #9a2766;
   --tl-done-text: #403c54;
   --tl-actual-due: #5f34a8;
-  --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
   --chart-ny: #3550a8;
   --chart-videre: #5f34a8;
@@ -946,7 +941,6 @@ body {
   --tl-op: #6a3c4a;
   --tl-done-text: #3c3c3c;
   --tl-actual-due: #4f4362;
-  --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
   --chart-ny: #3b4a5e;
   --chart-videre: #4f4362;
@@ -4154,7 +4148,10 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
    en enkelt dag synes også på 1-årsvisningen */
 .tl-holiday {
   position: absolute; top: 0; min-width: 3px; height: 48px;
-  background: var(--tl-holiday); opacity: 0.3; border-radius: 1px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--tl-holiday) 40%, transparent) 0 2px,
+    color-mix(in srgb, var(--tl-holiday) 12%, transparent) 2px 5px);
 }
 .tl-bar-vacation {
   position: absolute; top: 0; height: 48px;
@@ -4335,7 +4332,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                      margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .sak-status-hint:empty { display: none; }
 .tl-legend-swatch-vac    { background: color-mix(in srgb, var(--color-ok) 30%, transparent); }
-.tl-legend-swatch-buffer { background: var(--tl-holiday); opacity: 0.4; }
+.tl-legend-swatch-holiday {
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--tl-holiday) 40%, transparent) 0 2px,
+    color-mix(in srgb, var(--tl-holiday) 12%, transparent) 2px 5px);
+}
 .tl-legend-today-line    { width: 10px; border-top: 1px dashed var(--tl-actual-due); display: inline-block; }
 .tl-legend-swatch-postponed {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-videre) 35%, transparent) 0 2px, color-mix(in srgb, var(--tl-videre) 75%, transparent) 2px 4px);
@@ -6554,7 +6555,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.85.0';
+var APP_VERSION    = 'v4.85.1';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -23255,7 +23256,7 @@ function buildTimelineWidget(hostEl, opts) {
   // Fast tekst fra koden, ikke brukerdata — escapes likevel.
   var items = opts.legendItems || [
     { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
-    { swatch: 'tl-legend-swatch tl-legend-swatch-buffer',  text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-holiday',  text: 'Fridag' },
     { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
   ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
   legend.innerHTML = items.map(function(it) {

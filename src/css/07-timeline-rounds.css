@@ -224,7 +224,10 @@
    en enkelt dag synes også på 1-årsvisningen */
 .tl-holiday {
   position: absolute; top: 0; min-width: 3px; height: 48px;
-  background: var(--tl-holiday); opacity: 0.3; border-radius: 1px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--tl-holiday) 40%, transparent) 0 2px,
+    color-mix(in srgb, var(--tl-holiday) 12%, transparent) 2px 5px);
 }
 .tl-bar-vacation {
   position: absolute; top: 0; height: 48px;
@@ -405,7 +408,11 @@ button.ob-del:hover { color: var(--text-on-no); }
                      margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .sak-status-hint:empty { display: none; }
 .tl-legend-swatch-vac    { background: color-mix(in srgb, var(--color-ok) 30%, transparent); }
-.tl-legend-swatch-buffer { background: var(--tl-holiday); opacity: 0.4; }
+.tl-legend-swatch-holiday {
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--tl-holiday) 40%, transparent) 0 2px,
+    color-mix(in srgb, var(--tl-holiday) 12%, transparent) 2px 5px);
+}
 .tl-legend-today-line    { width: 10px; border-top: 1px dashed var(--tl-actual-due); display: inline-block; }
 .tl-legend-swatch-postponed {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-videre) 35%, transparent) 0 2px, color-mix(in srgb, var(--tl-videre) 75%, transparent) 2px 4px);
