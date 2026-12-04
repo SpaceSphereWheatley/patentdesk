@@ -223,7 +223,9 @@ function spillReport(page) {
     const cv = document.createElement('canvas').getContext('2d');
     cv.font = cs.font;
     const textW = cv.measureText('12').width;
-    const contentW = dep.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // Fra ytterbredden: Chromium gir clientWidth for <input> allerede uten padding.
+    const contentW = dep.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+      - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (textW > contentW + 0.5) bad.push('dep input too narrow for "12": text ' + textW.toFixed(1) + 'px > content ' + contentW.toFixed(1) + 'px');
     if (!inside(dep.getBoundingClientRect(), dep.closest('td').getBoundingClientRect())) bad.push('dep input spills its td');
     // Header cells and progress labels not clipped (wrapping allowed)
@@ -371,7 +373,9 @@ e2e('C8 @960: 200 claims -> "200" fits in Krav and dep "199" fits in Avh. av', a
       const cv = document.createElement('canvas').getContext('2d');
       cv.font = cs.font;
       const textW = cv.measureText('199').width;
-      const contentW = dep.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // Fra ytterbredden: Chromium gir clientWidth for <input> allerede uten padding.
+      const contentW = dep.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+        - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       if (textW > contentW + 0.5) out.push('dep input too narrow for "199": text ' + textW.toFixed(1) + 'px > content ' + contentW.toFixed(1) + 'px');
       const d = dep.getBoundingClientRect(), td = dep.closest('td').getBoundingClientRect();
       if (d.left < td.left - 0.5 || d.right > td.right + 0.5) out.push('dep input spills Avh. av cell');
