@@ -23,7 +23,7 @@ const F = loadFunctions([
   'xlsxColIndex', '_xlsxRichText', '_xlsxTextOf', 'xlsxSharedStrings', 'xlsxSheetRows', 'xlsxSheetPaths', '_kkErr', 'xlsxReadSheets',
   '_kkCell', '_kkHeaderRow', '_kkCol', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
   '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestD2For', 'kkNoveltyDocs', 'kkPairSummary', 'kkTableDocs',
-  'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
+  '_kkNegated', 'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
   'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxRels', '_docxResolve', '_docxRelTarget',
   'docxZipEntries', 'docxInflate', '_docxDecodeText'
 ], {
@@ -281,6 +281,12 @@ test('«utledet»: maskinen slutter seg til trekket, men ikke når det nektes', 
 test('uthevingen legges på escapet tekst og lager bare <mark>', () => {
   assert.strictEqual(F.kkMarkInferred('a &amp; inherently &lt;b&gt;'), 'a &amp; <mark>inherently</mark> &lt;b&gt;');
   assert.strictEqual(F.kkMarkInferred(''), '');
+});
+
+test("også «cannot», «isn't» og «not explicitly or inherently» nekter", () => {
+  ['It cannot inherently form a catenary.', "It isn't inherently disclosed.", 'Not explicitly or inherently disclosed.', 'does not necessarily imply this']
+    .forEach((t) => { assert.ok(!F.kkInferred(t), t); assert.ok(!/<mark>/.test(F.kkMarkInferred(t)), t); });
+  assert.ok(F.kkInferred('Nothing is said, but it inherently forms a catenary.'), 'et «not» langt unna teller ikke');
 });
 
 test('et nektet ord («not inherently») utheves ikke', () => {

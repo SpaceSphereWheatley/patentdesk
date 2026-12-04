@@ -11162,11 +11162,16 @@ function kkTableDocs(chart, d1, d2, hideNoHits) {
 // Maskinen slutter seg til trekket («inherently», «implicitly» …) i stedet for å
 // finne det beskrevet. Et nektende «not» rett foran teller ikke.
 var KK_INFER_RE = /\b(inherent(?:ly)?|implicit(?:ly)?|implie[sd]|corresponds? to|necessarily)\b/gi;
+// Står det en nekting (not, cannot, isn't, never) høyst tre ord før posisjonen?
+// Teksten kan være escapet («isn&#39;t»).
+function _kkNegated(text, at) {
+  return /(?:\bnot|\bcannot|\bnever|n(?:'|’|&#39;|&#x27;)t)\s+(?:\w+\s+){0,3}$/i.test(text.slice(Math.max(0, at - 48), at));
+}
 function kkInferred(text) {
   var t = String(text || ''), m;
   KK_INFER_RE.lastIndex = 0;
   while ((m = KK_INFER_RE.exec(t))) {
-    if (!/\bnot\s+(?:\w+\s+)?$/i.test(t.slice(Math.max(0, m.index - 16), m.index))) { KK_INFER_RE.lastIndex = 0; return true; }
+    if (!_kkNegated(t, m.index)) { KK_INFER_RE.lastIndex = 0; return true; }
   }
   KK_INFER_RE.lastIndex = 0;
   return false;
@@ -11176,7 +11181,7 @@ function kkInferred(text) {
 function kkMarkInferred(escaped) {
   var t = String(escaped || '');
   var out = t.replace(KK_INFER_RE, function(w, g, i) {
-    return /\bnot\s+(?:\w+\s+)?$/i.test(t.slice(Math.max(0, i - 16), i)) ? w : '<mark>' + w + '</mark>';
+    return _kkNegated(t, i) ? w : '<mark>' + w + '</mark>';
   });
   KK_INFER_RE.lastIndex = 0;
   return out;
