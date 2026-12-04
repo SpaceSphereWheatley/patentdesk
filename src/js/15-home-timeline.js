@@ -993,7 +993,7 @@ function buildTimelineWidget(hostEl, opts) {
   // Fast tekst fra koden, ikke brukerdata — escapes likevel.
   var items = opts.legendItems || [
     { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
-    { swatch: 'tl-legend-swatch tl-legend-swatch-buffer',  text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-holiday',  text: 'Fridag' },
     { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
   ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
   legend.innerHTML = items.map(function(it) {

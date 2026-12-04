@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.85.1] - 2026-12-04
+
+### Changed
+- **Røde dager i tidslinjen** vises nå med grønne striper i samme farge som ferie, i stedet for gult. Gult betyr ellers varsel i appen, og en fridag er ikke et problem. Stripene skiller røde dager fra ferie, som er helt grønn. Forklaringen under tidslinjen viser det samme.
+
 ## [4.85.0] - 2026-12-04
 Du kan velge mellom sju fargepaletter.
 
