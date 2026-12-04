@@ -14,7 +14,7 @@ Kravkart tåler en ekte eksport (flere hundre dokumenter og mange trekk), lover 
 - **«Kopier som tekst»** under det valgte paret: en ren tekst med «Maskinutkast – ikke en vurdering», D1 og D2, hvert trekk i målkravet med ordlyd, status og passasjen fra eksporten (kuttet etter 300 tegn), «Trekk D1 ikke har», og tomme linjer for «Teknisk effekt» og «Objektivt teknisk problem». Teksten står alltid i et felt med alt markert, så Ctrl+C virker også når nettleseren ikke tillater kopiering.
 - **«Trekk i krav N»:** under paret står hvert trekk med full ordlyd og en sirkel for D1 og D2. «Trekk D1 ikke har» viser nå ordlyden og ikke bare F1.1.
 - **«D1 + D2 sammen»:** en rad rett under D2 i tabellen som viser hva de to dekker til sammen.
-- **«Rangér på K1 / K3»** vises når saken har flere selvstendige krav. Forslagene, nyhetsbanneret og treff-tallet følger det valgte kravet. Et valgt par hører til ett krav og nullstilles når du bytter.
+- **«Rangér på K1 / K3»** vises når saken har flere selvstendige krav. Forslagene, nyhetsbanneret og treff-tallet følger det valgte kravet; et valgt D1/D2 beholdes, så du kan sammenligne krav.
 - **Tre former på sirklene:** fylt = finnes, halvfylt = utledet (maskinen slutter seg til trekket, og dokumentet teller fortsatt som å ha det), ring = ikke funnet. En celle uten gjenkjent status vises som en ring med «?» og telles i linjen øverst.
 - **Skjulte dokumenter:** linjen over tabellen sier hvor mange dokumenter uten treff som er skjult, hvor mange av dem som har treff i andre krav, og har «Vis alle». Et dokument med celler uten kjent status skjules aldri. Skjuler filteret alt, står det en melding med «Vis alle dokumentene».
 - «Tilbake» finnes også i **fokusmodus** på fanen Dokumenter, som en liten pil først i stripen.

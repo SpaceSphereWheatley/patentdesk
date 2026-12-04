@@ -183,6 +183,20 @@ test('all lesbar tekst har minst 4.5:1 kontrast i hver palett', () => {
   assert.deepStrictEqual(failures, []);
 });
 
+// Kravkart: «ikke funnet» er en tynn ring i --muted-text (--kk-ring). Grafikk skal ha minst 3:1.
+test('ringen for «ikke funnet» i Kravkart har minst 3:1 mot flatene i hver palett', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    ['--surface', '--surface2', '--bg'].forEach((bg) => {
+      const r = contrast(resolve(vals, '--muted-text'), resolve(vals, bg));
+      if (r < 3) failures.push(p.id + ': --muted-text mot ' + bg + ' = ' + r.toFixed(2));
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'css', '08-claimchart.css'), 'utf8'), /--kk-ring:\s*var\(--muted-text\)/);
+});
+
 test('Fristarkiv-etiketten i Standard er rettet til minst 4.5:1', () => {
   const vals = paletteValues('standard');
   assert.ok(contrast(resolve(vals, '--s-frist-text'), resolve(vals, '--s-frist-bg')) >= 4.5);

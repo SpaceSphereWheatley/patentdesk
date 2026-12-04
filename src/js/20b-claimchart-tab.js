@@ -129,7 +129,7 @@ function kkRender() {
     '<section class="kk-card" aria-label="Forslag">' +
     '<div class="kk-sug-head"><div><h3 class="kk-h" id="kk-sug-h"></h3><p class="kk-sub" id="kk-sug-sub"></p></div><span id="kk-target-w"></span></div>' +
     '<div id="kk-mode"></div>' +
-    '<div class="kk-line kk-line-head" id="kk-dd-head"><span></span><span id="kk-labels"></span></div>' +
+    '<div class="kk-line kk-line-head" id="kk-dd-head"><span class="kk-lbl">Forslag</span><span id="kk-labels"></span></div>' +
     '<ul class="kk-dd-list" id="kk-dd-list" role="listbox" tabindex="0" aria-labelledby="kk-sug-h"></ul>' +
     '<button type="button" class="kk-link" id="kk-more" data-kk-more="1" data-feature="kk-show-all"></button>' +
     '<p class="kk-prompt" id="kk-prompt"></p><div class="kk-pair" id="kk-pair"></div></section>' +
@@ -285,24 +285,25 @@ function _kkSetD1(d) {
   _kk.mode = 'd1';
   _kk.d1 = d;
   _kk.d2 = null;   // en ny D1 starter et nytt par
+  _kk.active = 0;
   _kkAfterPick(fk, _kk.chart.docs.indexOf(d));
 }
 function _kkSetD2(d) {
   if (!d || !_kk.d1 || d === _kk.d1) return;
   var fk = _kkFocusKey();
   _kk.d2 = d;
+  _kk.active = 0;
   _kkAfterPick(fk, _kk.chart.docs.indexOf(d));
 }
 function _kkAfterPick(fk, doc) {
   _kk.why = null;
-  _kk.active = 0;
   _kkRenderPick();
   _kkRenderTable();
   _kkRefocus(fk, doc);
 }
 function _kkBackToBest() {
   var fk = _kkFocusKey();
-  _kk.mode = 'best'; _kk.d1 = null; _kk.d2 = null;
+  _kk.mode = 'best'; _kk.d1 = null; _kk.d2 = null; _kk.active = 0;
   _kkAfterPick(fk && fk.indexOf('kk-back') >= 0 ? '#kk-dd-list' : fk);
 }
 
@@ -322,6 +323,7 @@ function _kkDdPick(i) {
   var fk = _kkFocusKey();
   _kk.d1 = p.d1;
   _kk.d2 = p.d2;
+  _kk.active = i;
   _kkAfterPick(fk && fk.indexOf('kk-dd-list') >= 0 ? fk : '#kk-dd-list');
 }
 
@@ -330,15 +332,13 @@ function _kkCopy() {
   if (!_kk.chart || !_kk.d1) return;
   var text = kkReportText(_kk.chart, _kk.d1, _kk.d2);
   var box = document.getElementById('kk-copy'), ta = document.getElementById('kk-copy-text'), msg = document.getElementById('kk-copy-msg');
-  var btn = document.getElementById('kk-copy-btn');
   if (!box || !ta || !msg) return;
   box.hidden = false;
   ta.value = text;
   ta.focus();
   ta.select();
   var done = function(ok) {
-    msg.textContent = ok ? 'Kopiert til utklippstavlen.' : 'Marker teksten og kopier med Ctrl+C.';
-    if (btn) btn.focus();
+    msg.textContent = ok ? 'Kopiert til utklippstavlen.' : 'Teksten er markert. Kopier med Ctrl+C.';
   };
   var legacy = function() {
     var ok = false;
@@ -441,6 +441,14 @@ function _kkRenderInfo() {
     b.classList.toggle('is-on', on);
   });
 }
+// Lukker tekstboksen; fokus går til overskriften som åpnet den (knappen i boksen er borte).
+function _kkCloseInfo() {
+  var hb = document.querySelector('#kk-table .kk-hbtn.is-on');
+  _kk.info = null;
+  _kkRenderInfo();
+  var el = hb && document.querySelector('#kk-table .kk-hbtn[' + (hb.dataset.kkHc != null ? 'data-kk-hc="' + hb.dataset.kkHc : 'data-kk-hf="' + hb.dataset.kkHf) + '"]');
+  if (el) el.focus();
+}
 function _kkShowInfo(i) {
   _kk.info = (_kk.info && i && _kk.info.k === i.k && _kk.info.v === i.v) ? null : i;
   _kkRenderInfo();
@@ -475,7 +483,7 @@ function _kkOpenWhy(btn) {
   row.className = 'kk-why';
   row.innerHTML = '<td colspan="' + (c.features.length + 3) + '"><div class="kk-why-box" role="region" aria-label="Begrunnelse for ' + esc(d.pn + ', ' + f.id) + '">' +
     '<button type="button" class="kk-close" data-kk-wclose="1" data-feature="kk-reasoning-close">Lukk</button>' +
-    '<span class="kk-why-st ' + (y ? 'kk-ok' : 'kk-no') + '">' + (d.unk[fi] ? 'Ukjent status' : (y ? 'Til stede' : 'Ikke funnet')) + '</span>' +
+    '<span class="kk-why-st ' + (y ? 'kk-ok' : 'kk-neutral') + '">' + (d.unk[fi] ? 'Ukjent status' : (y ? 'Til stede' : 'Ikke funnet')) + '</span>' +
     (d.inf[fi] ? '<span class="kk-tag" title="Maskinen slutter seg til trekket – det er ikke beskrevet direkte">utledet</span>' : '') +
     '<b>' + esc(d.pn) + ' · ' + esc(f.id) + '</b> <span class="kk-muted">' + esc(d.title) + '</span>' +
     '<div class="kk-muted kk-why-f">' + esc(f.text) + '</div>' +
@@ -506,7 +514,7 @@ function _kkOpenWhy(btn) {
     if (ds.kkX != null) { _kkSetD1(c.docs[+ds.kkX]); return; }
     if (ds.kkHc != null) { _kkShowInfo({ k: 'c', v: +ds.kkHc }); return; }
     if (ds.kkHf != null) { _kkShowInfo({ k: 'f', v: ds.kkHf }); return; }
-    if (ds.kkIclose) { _kk.info = null; _kkRenderInfo(); return; }
+    if (ds.kkIclose) { _kkCloseInfo(); return; }
     if (ds.kkWclose) { _kkCloseWhy(); return; }
     if (b.classList.contains('kk-cell')) { _kkOpenWhy(b); return; }
     if (ds.kkSet === 'd1') { _kkSetD1(c.docs[+ds.kkDoc]); return; }
@@ -518,7 +526,6 @@ function _kkOpenWhy(btn) {
       kkApplyTarget(_kk.chart, +e.target.value);
       _kk.best = kkRankPairs(_kk.chart);
       _kk.info = null; _kk.showAll = false; _kk.active = 0;
-      if (_kk.mode === 'best') { _kk.d1 = null; _kk.d2 = null; }   // et valgt forslag hører til et bestemt krav
       _kkRenderPick();
       _kkRenderTable();
       var sel = document.getElementById('kk-target');
@@ -546,7 +553,7 @@ function _kkOpenWhy(btn) {
     }
     if (e.key === 'Escape' && (_kk.why || _kk.info)) {
       var cell = _kk.why ? document.querySelector('#kk-table .kk-cell.is-sel') : null;
-      if (_kk.why) _kkCloseWhy(); else { _kk.info = null; _kkRenderInfo(); }
+      if (_kk.why) _kkCloseWhy(); else _kkCloseInfo();
       if (cell) cell.focus();
       e.preventDefault();
       return;

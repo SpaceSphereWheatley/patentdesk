@@ -384,6 +384,11 @@ e2e('cell shapes: filled, half-filled (utledet), ring, ring with ? (unknown); ab
   assert.equal(colors.legend, 3, 'three legend entries; unknown has none');
   await s.page.locator('#kk-table .kk-cell[aria-label="B2, F3.1: ukjent status"]').click();
   assert.match(await s.page.locator('.kk-why').innerText(), /Ukjent status[\s\S]*kunne ikke leses/);
+  const st = await s.page.evaluate(() => {
+    const col = (v) => { const e = document.createElement('i'); e.style.color = v; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    return { st: getComputedStyle(document.querySelector('.kk-why-st')).color, red: col('var(--text-on-no)') };
+  });
+  assert.notEqual(st.st, st.red, 'an unreadable status is not shown as a negative finding');
   assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig/);
   await s.close();
 });
@@ -426,15 +431,21 @@ e2e('«Rangér på» appears only with several independent claims and re-ranks o
   assert.match(await s.page.locator('#kk-sug-h').innerText(), /krav 1/);
   const first = async () => (await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-pn').innerText());
   assert.equal(await first(), 'P1');
-  await s.page.click('.kk-opt >> nth=0');
   await s.page.selectOption('#kk-target', '2');
   assert.match(await s.page.locator('#kk-sug-h').innerText(), /Størst dekning av krav 3/);
   assert.match(await s.page.locator('#kk-table thead tr.kk-hr2 th.kk-s1').innerText(), /Krav 3/);
   assert.equal(await first(), 'P2', 'the document with most of claim 3 comes first');
   assert.equal(await s.page.locator('#kk-table tbody tr').nth(0).locator('.kk-sc').innerText(), '2/2');
   assert.match(await s.page.locator('.kk-x-banner').innerText(), /P2/);
-  assert.equal(await pairBlock(s.page).isHidden(), true, 'a chosen pair belongs to one claim, so the pick is cleared');
   assert.equal(await s.page.evaluate(() => document.activeElement.id), 'kk-target');
+  // A chosen pair is kept when the claim changes, so the two claims can be compared
+  await s.page.click('.kk-opt >> nth=0');
+  const picked = await pairBlock(s.page).locator('.kk-pair-head b').innerText();
+  await s.page.selectOption('#kk-target', '0');
+  assert.equal(await pairBlock(s.page).locator('.kk-pair-head b').innerText(), picked);
+  assert.match(await s.page.locator('.kk-summary').innerText(), /krav 1/);
+  await s.page.selectOption('#kk-target', '2');
+  assert.match(await s.page.locator('.kk-summary').innerText(), /krav 3/);
   assert.deepEqual(s.errors, []);
   await s.close();
 });
@@ -456,8 +467,8 @@ e2e('«Kopier som tekst» shows the text in a field, selected, and says whether 
   assert.doesNotMatch(m.v, /iprally|nærmeste teknikk|åpenbart/i);
   assert.equal(m.a, 0);
   assert.equal(m.b, m.v.length, 'all text is selected, so Ctrl+C works even when the clipboard is blocked');
-  assert.match(m.msg, /Kopiert til utklippstavlen|Marker teksten og kopier med Ctrl\+C/);
-  assert.equal(m.focus, 'kk-copy-btn');
+  assert.match(m.msg, /Kopiert til utklippstavlen|Teksten er markert\. Kopier med Ctrl\+C/);
+  assert.equal(m.focus, 'kk-copy-text', 'focus stays in the field, so the selection is what Ctrl+C copies');
   // Only D1 chosen: no D2 lines
   await s.page.locator('#kk-table [aria-label="Sett A1 som D1"]').click();
   assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1\b(?! \+)/, 'a new D1 starts a new pair, D2 is cleared');
@@ -561,5 +572,52 @@ e2e('«utledet» shows only on a positive, un-negated hit', async () => {
   await a1(3).click();
   assert.equal(await s.page.locator('.kk-why .kk-tag').count(), 1);
   assert.match(await a1(3).getAttribute('aria-label'), /finnes \(utledet\)/);
+  await s.close();
+});
+
+e2e('the active suggestion follows a pick, so a second Enter does not replace the pair', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
+  await s.page.focus('#kk-dd-list');
+  await s.page.keyboard.press('ArrowDown');
+  await s.page.keyboard.press('ArrowDown');
+  await s.page.keyboard.press('Enter');
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/);
+  await s.page.keyboard.press('Enter');
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/, 'still the same pair');
+  assert.equal(await s.page.locator('#kk-dd-list').getAttribute('aria-activedescendant'), 'kk-opt-2');
+  await s.close();
+});
+
+e2e('focus returns to the novelty button after it is used, and to the header after Esc in the text box', async () => {
+  useGood();
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('.kk-x-btn').focus();
+  await s.page.keyboard.press('Enter');
+  assert.equal(await s.page.evaluate(() => document.activeElement.classList.contains('kk-x-btn')), true, 'focus stays on the novelty button');
+  await s.page.click('#kk-table [data-kk-hf="F1.2"]');
+  await s.page.locator('.kk-close[data-kk-iclose]').focus();
+  await s.page.keyboard.press('Escape');
+  assert.equal(await s.page.evaluate(() => document.activeElement.dataset.kkHf), 'F1.2', 'focus goes to the heading that opened the box');
+  await s.close();
+});
+
+e2e('the chosen target claim and the link colour survive: tab switch keeps «Rangér på», links use the primary colour', async () => {
+  useSheets({ 'Claims and Features': TWO, 'Feature Chart - Full Analysis': TWODOCS });
+  const s = await open();
+  await ready(s.page);
+  await s.page.selectOption('#kk-target', '2');
+  await s.page.click('#sak-tab-overview');
+  await s.page.click('#sak-tab-kk');
+  await s.page.waitForSelector('#kk-table .kk-cell');
+  assert.equal(await s.page.inputValue('#kk-target'), '2');
+  assert.match(await s.page.locator('#kk-sug-h').innerText(), /krav 3/);
+  const c = await s.page.evaluate(() => {
+    const col = (v) => { const e = document.createElement('i'); e.style.color = v; document.body.appendChild(e); const x = getComputedStyle(e).color; e.remove(); return x; };
+    return { link: getComputedStyle(document.querySelector('#kk-table a.kk-pn')).color, primary: col('var(--primary)') };
+  });
+  assert.equal(c.link, c.primary, 'Espacenet links use var(--primary), not the browser blue');
   await s.close();
 });
