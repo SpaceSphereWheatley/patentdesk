@@ -20,13 +20,35 @@
 .settings-section       { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-8); }
 .settings-section-title { font-family: var(--font-head); font-size: var(--text-sm); font-weight: normal; color: var(--muted-text); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .settings-group         { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-.settings-group-danger  { border-color: rgba(224,85,85,0.3); }
-.settings-group-danger .settings-row { border-bottom-color: rgba(224,85,85,0.2); }
+.settings-group-danger  { border-color: color-mix(in srgb, var(--tone-no-base) 30%, transparent); }
+.settings-group-danger .settings-row { border-bottom-color: color-mix(in srgb, var(--tone-no-base) 20%, transparent); }
 
 .settings-row           { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border); }
 .settings-row:last-child{ border-bottom: none; }
 .settings-folder-btns   { display: flex; gap: var(--space-3); flex-shrink: 0; }
 /* Datamappe uten mappe: dataene finnes bare i nettleseren — vises som varsel */
+/* Utseende: fargepalett. Prøvene får palettens farger fra .pal-prev i 01a-palettes.css */
+.settings-row.pal-row { flex-direction: column; align-items: stretch; gap: var(--space-5); }
+.pal-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); }
+.pal-opt   { display: flex; flex-direction: column; gap: var(--space-2); text-align: left; cursor: pointer;
+             font-family: var(--font-body); background: var(--surface); color: var(--text);
+             border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: var(--space-3);
+             transition: border-color var(--dur-base), box-shadow var(--dur-base); }
+.pal-opt:hover { border-color: var(--primary-dim); }
+.pal-opt[aria-checked="true"] { border-color: var(--primary); box-shadow: var(--shadow-ring) var(--primary); }
+.pal-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pal-prev  { display: flex; height: 38px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.pal-sw    { flex: 1; }
+.pal-sw-drawer-bg          { flex: 0 0 26%; background: var(--drawer-bg); }
+.pal-sw-bg                 { background: var(--bg); }
+.pal-sw-accent             { background: var(--accent); }
+.pal-sw-primary            { background: var(--primary); }
+.pal-sw-s-ny-text          { background: var(--s-ny-text); }
+.pal-sw-s-videre-text      { background: var(--s-videre-text); }
+.pal-sw-badge-overdue-text { background: var(--badge-overdue-text); }
+.pal-name  { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.pal-note  { font-size: var(--text-2xs); color: var(--muted-text); }
+
 .settings-row.is-data-risk { background: var(--notice-warn-bg); box-shadow: inset 3px 0 0 var(--color-warn); }
 .settings-row.is-data-risk .settings-label-title,
 .settings-row.is-data-risk .settings-label-sub { color: var(--notice-warn-text); }
@@ -71,9 +93,9 @@
 .s-btn:disabled { opacity: .55; cursor: not-allowed; }
 /* Navnet er historisk: knappen er nå blå, som alle handlinger. */
 .s-btn-accent  { color: var(--primary); border-color: var(--primary-dim); }
-.s-btn-accent:hover  { background: rgba(37,99,235,0.08); border-color: var(--primary); }
-.s-btn-danger  { color: var(--danger); border-color: rgba(224,85,85,0.4); }
-.s-btn-danger:hover  { background: rgba(224,85,85,0.08); border-color: var(--danger); }
+.s-btn-accent:hover  { background: color-mix(in srgb, var(--primary) 8%, transparent); border-color: var(--primary); }
+.s-btn-danger  { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 40%, transparent); }
+.s-btn-danger:hover  { background: color-mix(in srgb, var(--tone-no-base) 8%, transparent); border-color: var(--danger); }
 .s-inp { width: 110px; text-align: right; }
 .s-inp:focus, .s-sel:focus { outline: none; border-color: var(--primary); }
 .s-unit { font-size: var(--text-sm); color: var(--muted-text); }
@@ -108,24 +130,24 @@
   padding: var(--space-1) var(--space-4); border-radius: 5px;
   border: 1px solid var(--border); font-size: var(--text-sm);
 }
-.vac-status-row.vac-done     { background: rgba(5,150,105,0.07); border-color: rgba(5,150,105,0.2); }
-.vac-status-row.vac-active   { background: rgba(217,119,6,0.08); border-color: rgba(217,119,6,0.25); }
+.vac-status-row.vac-done     { background: color-mix(in srgb, var(--vacation-color) 7%, transparent); border-color: color-mix(in srgb, var(--vacation-color) 20%, transparent); }
+.vac-status-row.vac-active   { background: color-mix(in srgb, var(--vac-active) 8%, transparent); border-color: color-mix(in srgb, var(--vac-active) 25%, transparent); }
 .vac-status-row.vac-upcoming { background: var(--surface2); }
 .vac-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.vac-status-dot.done     { background: #059669; }
-.vac-status-dot.active   { background: #d97706; }
+.vac-status-dot.done     { background: var(--vacation-color); }
+.vac-status-dot.active   { background: var(--vac-active); }
 .vac-status-dot.upcoming { background: var(--border2); }
 .vac-status-name { font-weight: var(--weight-semibold); flex-shrink: 0; }
-.vac-status-name.done   { color: #065f46; }
-.vac-status-name.active { color: #92400e; }
+.vac-status-name.done   { color: var(--text-on-ok); }
+.vac-status-name.active { color: var(--badge-urgent-text); }
 .vac-status-dates { flex: 1; color: var(--muted-text); }
-.vac-status-dates.done   { color: #059669; }
-.vac-status-dates.active { color: #d97706; }
+.vac-status-dates.done   { color: var(--vacation-color); }
+.vac-status-dates.active { color: var(--vac-active); }
 .vac-status-badge {
   font-size: var(--text-2xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); flex-shrink: 0; font-weight: var(--weight-medium);
 }
-.vac-status-badge.done   { background: #dcfce7; color: #166534; }
-.vac-status-badge.active { background: #fef3c7; color: #92400e; }
+.vac-status-badge.done   { background: var(--tone-ok-strong); color: var(--text-on-ok); }
+.vac-status-badge.active { background: var(--badge-urgent-bg); color: var(--badge-urgent-text); }
 
 /* Sjekkliste-editor i innstillinger */
 .cle-phases             { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6) var(--space-7); }
@@ -159,11 +181,11 @@
 .cle-btn-save           { background: var(--primary-dim); border: 1px solid var(--primary); color: var(--primary);
                           border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
                           padding: var(--space-2) var(--space-6); cursor: pointer; transition: background var(--dur-base); }
-.cle-btn-save:hover     { background: rgba(200,169,110,0.2); }
+.cle-btn-save:hover     { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .cle-btn-reset          { background: none; border: 1px solid var(--border2); color: var(--muted-text);
                           border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
                           padding: var(--space-2) var(--space-6); cursor: pointer; transition: color var(--dur-base); }
-.cle-btn-reset:hover    { color: var(--danger); border-color: rgba(224,85,85,0.5); }
+.cle-btn-reset:hover    { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); }
 .cle-status             { font-size: var(--text-xs); color: var(--muted-text); margin-left: auto; }
 
 /* ── 20. Toast og angre ───────────────────────────── */
@@ -240,7 +262,7 @@
 
 /* Bruksstatistikk (Innstillinger → Bruk) */
 .us-range   { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); align-items: center; }
-.us-range .s-btn.is-active { color: var(--primary); border-color: var(--primary); background: rgba(37,99,235,0.08); }
+.us-range .s-btn.is-active { color: var(--primary); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .us-spacer  { flex: 1; }
 .us-view    { margin-top: var(--space-6); }
 .us-note    { font-size: var(--text-sm); color: var(--muted-text); margin-bottom: var(--space-4); }

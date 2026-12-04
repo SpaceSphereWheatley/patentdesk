@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
-const root = /:root\s*\{([\s\S]*?)\n\}/.exec(html)[1];
+// Fargene i paletten «Standard» (src/css/01a-palettes.css). Alle palettene
+// sjekkes i test/palettes.test.js.
+const root = /:root, \.pal-prev\[data-palette="standard"\]\s*\{([\s\S]*?)\n\}/.exec(html)[1];
 function token(name) {
   const m = new RegExp('--' + name + ':\\s*(#[0-9a-fA-F]{6})').exec(root);
   assert.ok(m, 'token --' + name + ' not found in :root');

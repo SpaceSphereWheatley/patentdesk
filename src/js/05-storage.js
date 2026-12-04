@@ -734,6 +734,19 @@ function loadHomeDeadlineFilter() {
   try { return normalizeHomeDeadlineFilter(JSON.parse(localStorage.getItem(HOME_DEADLINE_KEY))); }
   catch(e) { return defaultHomeDeadlineFilter(); }
 }
+// ── Fargepalett ───────────────────────────────────
+// Ren funksjon — se test/palettes.test.js. Ukjente verdier gir Standard.
+function normalizePalette(id) {
+  for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return id;
+  return 'standard';
+}
+function loadPalette() {
+  try { return normalizePalette(localStorage.getItem(PALETTE_KEY)); } catch(e) { return 'standard'; }
+}
+function savePalette(id) {
+  lsSetSafe(PALETTE_KEY, normalizePalette(id));
+}
+
 function saveHomeDeadlineFilter(f) {
   lsSetSafe(HOME_DEADLINE_KEY, JSON.stringify(f));
 }

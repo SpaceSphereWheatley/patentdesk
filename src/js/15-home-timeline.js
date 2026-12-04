@@ -869,16 +869,14 @@ document.addEventListener('scroll', function(e) {
 // legendItems: [{ swatch, text }] erstatter standardforklaringen
 // rerender: tegner på nytt etter et valg i headeren (standard renderTimeline)
 // Farge og etikett per sakstype, brukt av filterchipsene i tidslinje-headeren.
-// Fargene svarer til de samme statusfargene som brukes på status-pillene
-// (STATUS_CONFIG) ellers i appen, slik at tidslinjen og saklistene stemmer
-// visuelt overens. Oppdrag beholder appens etablerte cyan-farge (samme som
-// .tl-bar-oppdrag, .case-card-oppdrag og .oppdrag-duration-pill).
+// Fargene er de samme variablene som tidslinjestolpene (--tl-*), så chipsene
+// og stolpene følger fargepaletten sammen.
 var TIMELINE_TYPE_META = {
-  ny:               { label: 'Ny',               color: '#185fa5' },
-  fristarkiv:       { label: 'Fristarkiv',        color: '#6b7280' },
-  viderebehandling: { label: 'Viderebehandling',  color: '#4338ca' },
-  oppdrag:          { label: 'Oppdrag',           color: '#06b6d4' },
-  op:               { label: 'OP-sak',            color: '#be185d' }
+  ny:               { label: 'Ny',               color: 'var(--tl-ny)' },
+  fristarkiv:       { label: 'Fristarkiv',        color: 'var(--tl-fristarkiv)' },
+  viderebehandling: { label: 'Viderebehandling',  color: 'var(--tl-videre)' },
+  oppdrag:          { label: 'Oppdrag',           color: 'var(--tl-oppdrag)' },
+  op:               { label: 'OP-sak',            color: 'var(--tl-op)' }
 };
 
 function buildTimelineWidget(hostEl, opts) {

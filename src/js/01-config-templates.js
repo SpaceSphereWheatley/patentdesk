@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.84.0';
+var APP_VERSION    = 'v4.85.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -27,6 +27,19 @@ var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
 var MEDLESERE_KEY     = 'pt_medlesere';
 var MEDL_LOG_KEY      = 'pt_medl_log';
 var SETTINGS_TAB_KEY  = 'pt_settings_tab';
+var PALETTE_KEY       = 'pt_palette';   // fargepaletten (Innstillinger › Utseende); i eksport som palette
+// Fargepalettene. Fargene står i src/css/01a-palettes.css, og id-en settes som
+// data-palette på <html>. Standard først. Bare a–z i id-en: skriptet i <head>
+// setter paletten før siden tegnes, og godtar bare det.
+var PALETTES = [
+  { id: 'standard',     name: 'Standard',     note: 'Gull og blått' },
+  { id: 'patentstyret', name: 'Patentstyret', note: 'Grønt fra patentstyret.no' },
+  { id: 'skifer',       name: 'Skifer',       note: 'Blågrå, mørkt sidepanel' },
+  { id: 'skog',         name: 'Skog',         note: 'Grønn' },
+  { id: 'sand',         name: 'Sand',         note: 'Varm beige og terrakotta' },
+  { id: 'lavendel',     name: 'Lavendel',     note: 'Lilla' },
+  { id: 'noytral',      name: 'Nøytral',      note: 'Gråtoner, lite farge' }
+];
 var TL_VIEW_KEY       = 'pt_tl_view';
 var MH_VIEW_KEY       = 'pt_mh_view';   // Detaljer | Rapport under Mothold
 var CASE_SOURCE_KEY   = 'pt_case_source';

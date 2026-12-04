@@ -2,6 +2,18 @@
 .app-shell { display: flex; min-height: 100vh; }
 
 .drawer {
+  /* Alt i sidepanelet bruker sidepanelets farger, så en palett kan gjøre det
+     mørkt uten egne regler for hver del. Fristmerkene beholder sine farger. */
+  --surface:     var(--drawer-bg);
+  --surface2:    var(--drawer-active-bg);
+  --bg2:         var(--drawer-active-bg);
+  --border:      var(--drawer-border);
+  --border2:     var(--drawer-border2);
+  --text:        var(--drawer-text);
+  --muted-text:  var(--drawer-muted);
+  --accent-text: var(--drawer-logo);
+  --primary:     var(--drawer-link);
+  --primary-dim: var(--drawer-link);
   width: 260px; flex-shrink: 0;
   background: var(--surface); border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
@@ -19,6 +31,9 @@
   transition: opacity var(--dur-base);
 }
 .logo-mark    { font-size: 1.25rem; }
+.logo-hex-a   { fill: var(--logo-a); }
+.logo-hex-b   { fill: var(--logo-b); }
+.logo-letter  { fill: var(--logo-letter); }
 .logo-text    { letter-spacing: var(--tracking-normal); }
 .logo-version {
   font-size: var(--text-2xs); color: var(--muted-text); letter-spacing: var(--tracking-wide);
@@ -88,12 +103,12 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
   background: var(--surface2); border-color: var(--border2); color: var(--text);
 }
 .nav-count-urgent {
-  background: rgba(220,38,38,0.12) !important; border-color: rgba(220,38,38,0.4) !important;
-  color: var(--danger) !important;
+  background: var(--badge-overdue-bg) !important; border-color: var(--badge-overdue-border) !important;
+  color: var(--badge-overdue-text) !important;
 }
 .nav-count-soon {
-  background: rgba(245,158,11,0.12) !important; border-color: rgba(245,158,11,0.4) !important;
-  color: var(--s-frist-text) !important;
+  background: var(--badge-soon-bg) !important; border-color: var(--badge-soon-border) !important;
+  color: var(--badge-soon-text) !important;
 }
 
 /* ── 5. Hovedinnhold og topplinje ─────────────────── */
@@ -261,7 +276,7 @@ a:focus-visible,
   font-weight: var(--weight-semibold); color: var(--text); line-height: 1;
 }
 .card-sub           { font-size: var(--text-2xs); color: var(--muted-text); letter-spacing: var(--tracking-wide); margin-top: var(--space-2); }
-.card-highlight-purple{ border-color: rgba(154,117,234,0.4); }
+.card-highlight-purple{ border-color: color-mix(in srgb, var(--chart-videre) 40%, transparent); }
 .card-highlight-purple .card-value{ color: var(--chart-videre); }
 
 /* ── 8. Tabell ────────────────────────────────────── */
@@ -283,7 +298,7 @@ a:focus-visible,
 
 .case-table td           { padding: var(--space-4) 14px; border-top: 1px solid var(--border); vertical-align: middle; }
 .case-table tbody tr     { transition: background var(--dur-fast); }
-.case-table tbody tr:hover { background: rgba(200,169,110,0.04); }
+.case-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
 
 .case-table tfoot td {
   border-top: 2px solid var(--border2); font-family: var(--font-head);
@@ -440,8 +455,8 @@ body.mr-dragging *        { cursor: inherit !important; }
   cursor: pointer; text-align: left;
   transition: border-color var(--dur-base), background var(--dur-base);
 }
-.choice-btn:hover        { border-color: var(--primary-dim); background: rgba(37,99,235,0.06); }
-.choice-btn-danger:hover { border-color: rgba(220,60,60,0.5); background: rgba(220,60,60,0.07); }
+.choice-btn:hover        { border-color: var(--primary-dim); background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.choice-btn-danger:hover { border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); background: color-mix(in srgb, var(--tone-no-base) 7%, transparent); }
 .choice-icon  { font-size: var(--text-lg); flex-shrink: 0; line-height: 1; }
 .choice-label { font-size: var(--text-base); color: var(--text); }
 .choice-sub   { font-size: var(--text-xs); color: var(--muted-text); margin-top: 0.1rem; }
@@ -513,7 +528,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .tag-pill-list      { display: contents; }
 .tag-pill-item      { display: inline-flex; align-items: center; gap: 0;
                       padding: 2px var(--space-2) 2px var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs);
-                      background: rgba(100,116,139,0.12); border: 1px solid rgba(100,116,139,0.4);
+                      background: color-mix(in srgb, var(--tag-color) 12%, transparent); border: 1px solid color-mix(in srgb, var(--tag-color) 40%, transparent);
                       color: var(--tag-color); white-space: nowrap; }
 .tag-pill-del       { -webkit-appearance: none; appearance: none; background: none; border: none;
                       outline: none; box-shadow: none; cursor: pointer; padding: 0; margin-left: var(--space-1);
@@ -527,7 +542,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .tag-pill-input::placeholder { color: var(--muted-text); }
 
 .tag-chip {
-  background: rgba(100,116,139,0.1); border: 1px solid var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 10%, transparent); border: 1px solid var(--tag-color);
   border-radius: var(--radius-pill); color: var(--muted-text);
 }
 .tag-chip {
@@ -546,7 +561,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 }
 .tag-suggestion-item { padding: var(--space-3) var(--space-5); font-size: var(--text-sm); color: var(--muted-text); cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
 .tag-suggestion-item:hover,
-.tag-suggestion-item.active { background: rgba(200,169,110,0.08); color: var(--text); }
+.tag-suggestion-item.active { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); }
 .tag-suggestion-item mark   { background: none; color: var(--accent-text); font-style: normal; }
 
 /* ── 16. Filter ───────────────────────────────────── */
@@ -571,10 +586,10 @@ body.mr-dragging *        { cursor: inherit !important; }
 /* ── 17. Hendelseslogg ────────────────────────────── */
 
 .log-badge            { display: inline-block; padding: 0.15rem var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs); white-space: nowrap; }
-.log-badge.log-ny         { background:rgba(59,130,246,0.1);   color:var(--log-ny-text); border:1px solid rgba(59,130,246,0.3); }
-.log-badge.log-videre     { background:rgba(139,92,246,0.1);   color:var(--log-videre-text); border:1px solid rgba(139,92,246,0.3); }
-.log-badge.log-avsluttet  { background:rgba(107,114,128,0.12); color:var(--log-avsl-text); border:1px solid rgba(107,114,128,0.3); }
-.log-badge.log-oppdrag    { background:rgba(6,182,212,0.12); color:var(--color-info); border:1px solid rgba(6,182,212,0.35); }
+.log-badge.log-ny         { background:color-mix(in srgb, var(--log-ny-text) 10%, transparent);   color:var(--log-ny-text); border:1px solid color-mix(in srgb, var(--log-ny-text) 30%, transparent); }
+.log-badge.log-videre     { background:color-mix(in srgb, var(--log-videre-text) 10%, transparent);   color:var(--log-videre-text); border:1px solid color-mix(in srgb, var(--log-videre-text) 30%, transparent); }
+.log-badge.log-avsluttet  { background:color-mix(in srgb, var(--s-frist-text) 12%, transparent); color:var(--log-avsl-text); border:1px solid color-mix(in srgb, var(--s-frist-text) 30%, transparent); }
+.log-badge.log-oppdrag    { background:color-mix(in srgb, var(--tl-oppdrag) 12%, transparent); color:var(--color-info); border:1px solid color-mix(in srgb, var(--tl-oppdrag) 35%, transparent); }
 .log-badge.log-op         { background:var(--s-op-bg); color:var(--s-op-text); border:1px solid var(--s-op-border); }
 
 .btn-log-edit {
@@ -602,7 +617,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-modal-item { display:flex; align-items:flex-start; gap: var(--space-5); padding: var(--space-4) 0; border-bottom:1px solid var(--border); }
 .hist-modal-item:last-child { border-bottom:none; }
 .hist-modal-icon { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; margin-top: 2px; background:var(--surface2); }
-.hist-modal-icon-frist { background:rgba(245,158,11,0.15); }
+.hist-modal-icon-frist { background:color-mix(in srgb, var(--color-warn) 15%, transparent); }
 .hist-modal-text { flex:1; min-width:0; }
 .hist-modal-main { font-size: var(--text-sm); font-weight: var(--weight-medium); color:var(--text); line-height: var(--line-snug); }
 .hist-modal-arrow { color:var(--muted-text); font-weight: var(--weight-regular); }

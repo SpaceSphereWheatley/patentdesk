@@ -1,0 +1,869 @@
+/* ── Fargepaletter ─────────────────────────────────
+   Velges under Innstillinger › Utseende (pt_palette, se PALETTES i
+   01-config-templates.js). «Standard» er :root; de andre overstyrer den
+   på <html data-palette="…">. Samme blokk gjelder .pal-prev, fargeprøvene
+   i velgeren, så de viser palettens egne farger.
+   Hver palett må angi alle farger som har en fast verdi i Standard, og
+   all lesbar tekst skal ha minst 4.5:1 kontrast (test/palettes.test.js).
+   Farger avledet med var() eller color-mix() følger paletten av seg selv. */
+
+/* Standard — gull og blått */
+:root, .pal-prev[data-palette="standard"] {
+  --bg:          #f5f6f8;
+  --surface:     #ffffff;
+  --surface2:    #f9fafb;
+  --bg2:         var(--surface2);
+  --border:      #e5e7eb;
+  --border2:     #d1d5db;
+  --text:        #111827;
+  --muted:       #9ca3af; /* kun dekor: kanter, ikoner, fyll — ikke tekst */
+  --muted-text:  #687080; /* dempet tekst som skal leses (4.5:1 mot --bg) */
+  --accent:      #b08040; /* identitet: logo, saksnummer, CPC, aktiv sak. Handlinger er --primary. */
+  --accent-dim:  #8a6030;
+  --accent-text: #8f6430; /* aksent som tekst, f.eks. saksnummer (4.5:1 mot --bg) */
+  --primary:     #2563eb;
+  --primary-dim: #1d4ed8;
+  --danger:      #dc2626;
+  --vacation-color: #059669;
+  --vac-active:  #d97706; /* ferie som pågår */
+  --tag-color:   #64748b;
+  /* Sidepanelet. Avledet fra flatene, men en palett kan gi det egne farger
+     (f.eks. mørkt). .drawer gjør dem om til --surface, --text osv. */
+  --drawer-bg:        var(--surface);
+  --drawer-active-bg: var(--surface2);
+  --drawer-border:    var(--border);
+  --drawer-border2:   var(--border2);
+  --drawer-text:      var(--text);
+  --drawer-muted:     var(--muted-text);
+  --drawer-logo:      var(--accent-text);
+  --drawer-link:      var(--primary);
+  /* Logoen (to sekskanter og en bokstav) */
+  --logo-a:      var(--primary);
+  --logo-b:      var(--accent);
+  --logo-letter: var(--on-primary);
+  /* Status tokens */
+  --s-ny-bg:        #e6f1fb; --s-ny-text:    #185fa5; --s-ny-border:    #b5d4f4;
+  --s-frist-bg:     #f3f4f6; --s-frist-text: #667080; --s-frist-border: #d1d5db;
+  --s-videre-bg:    #eef2ff; --s-videre-text:#4338ca; --s-videre-border:#c7d2fe;
+  --s-avsl-bg:      #f3f4f6; --s-avsl-text:  #667080; --s-avsl-border:  #d1d5db;
+  --s-oppdrag-bg:   #ecfeff; --s-oppdrag-text:#0e7490; --s-oppdrag-border:#a5f3fc;
+  --s-op-bg:        #fdf2f8; --s-op-text:     #9d174d; --s-op-border:     #fbcfe8;
+  /* Farge-on-primary/danger */
+  --on-primary:  #ffffff;
+  --on-danger:   #ffffff;
+  /* Urgency / badge */
+  --badge-overdue-bg: #fcebeb; --badge-overdue-text: #a32d2d; --badge-overdue-border: #f5c2c2;
+  --badge-urgent-bg:  #faeeda; --badge-urgent-text:  #854f0b; --badge-urgent-border:  #f5d5a0;
+  --badge-soon-bg:    #faeeda; --badge-soon-text:    #854f0b; --badge-soon-border:    #f5d5a0;
+  --badge-ok-bg:      #f3f4f6; --badge-ok-text:      #374151; --badge-ok-border:      #d1d5db;
+  /* Semantiske farger */
+  --color-ok:      #10b981;
+  --color-formal:  #eab308;
+  --color-warn:    #f59e0b;
+  --color-error:   #f87171;
+  --color-info:    #0891b2;
+  --color-urgent:  #fb923c;
+  /* Varsel og dempet tekst som skal leses (4.5:1 mot hvitt) */
+  --notice-warn-bg:     #fffbeb;
+  --notice-warn-text:   #78350f;
+  --dup-tag-bg:         #fef3c7;
+  --dup-tag-text:       #92400e;
+  --text-subtle:        #6b7280;
+  /* Chart/graf (Chart.js leser disse; de må være vanlige farger, ikke color-mix) */
+  --chart-ny:     #63b3ed;
+  --chart-videre: #b794f4;
+  --chart-fill:   rgba(99,179,237,0.10);
+  --chart-grid:   rgba(0,0,0,0.06);
+  --chart-tick:   rgba(0,0,0,0.45);
+  --chart-trend:  rgba(0,0,0,0.15);
+  /* Tidslinje: én farge per sakstype (stolper og filterchips) */
+  --tl-ny:         var(--s-ny-text);
+  --tl-fristarkiv: var(--s-frist-text);
+  --tl-videre:     var(--s-videre-text);
+  --tl-oppdrag:    #06b6d4;
+  --tl-op:         #be185d;
+  --tl-done:       var(--muted-text); /* utført arbeid (Historikk) */
+  --tl-done-text:  #4b5563;
+  --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
+  --tl-holiday:    #f59e0b; /* offentlige fridager */
+  --tl-bar-label: #ffffff;
+  /* Log badges */
+  --log-ny-text:    #1d4ed8;
+  --log-videre-text:#4c1d95;
+  --log-avsl-text:  #374151;
+  /* Belegg */
+  --belegg-low:  #22c55e;
+  --belegg-mid:  #f59e0b;
+  --belegg-high: #ef4444;
+  /* Misc */
+  --color-warning-text: #f6ad55;
+  --phase-bg:     #eef0f3;
+  --phase-border: #dfe3e8;
+  --doc-frame-bg: color-mix(in srgb, var(--text) 70%, var(--bg)); /* bak PDF-visningen */
+  /* Semantiske flater i saksvisningen, avledet fra tre grunnfarger. */
+  --tone-no-base:       #e05555;
+  --tone-ok-strong:     color-mix(in srgb, var(--color-ok) 18%, transparent);
+  --tone-ok-soft:       color-mix(in srgb, var(--color-ok) 10%, transparent);
+  --tone-ok-faint:      color-mix(in srgb, var(--color-ok) 7%, transparent);
+  --tone-no-strong:     color-mix(in srgb, var(--tone-no-base) 18%, transparent);
+  --tone-no-soft:       color-mix(in srgb, var(--tone-no-base) 10%, transparent);
+  --tone-no-faint:      color-mix(in srgb, var(--tone-no-base) 7%, transparent);
+  --tone-formal-strong: color-mix(in srgb, var(--color-formal) 18%, transparent);
+  --tone-formal-soft:   color-mix(in srgb, var(--color-formal) 14%, transparent);
+  --tone-formal-faint:  color-mix(in srgb, var(--color-formal) 9%, transparent);
+  --edge-no:            color-mix(in srgb, var(--tone-no-base) 35%, transparent);
+  --edge-formal:        color-mix(in srgb, var(--color-formal) 45%, transparent);
+  --text-on-formal:     #8a6708;
+  --text-on-no:         #a52121;
+  --text-on-ok:         #047857;
+  --cpc-loaded:   #1D9E75;
+  --dp-sel-text:  #ffffff;
+  --accent-btn-text: #000000;
+
+  /* Forløpsspor (trk-): fire faste steg per sak */
+  --trk-done-bg:    #e2ede7; --trk-done-text:   #22573f; --trk-done-mini: #8fbea4;
+  --trk-future-bg:  #f1f2f4; --trk-future-text: #5f6672; --trk-future-mini: #dfe2e6;
+  --trk-active:     var(--primary);
+  --trk-videre:     var(--s-videre-text);
+  --trk-wait-a:     #eceff3; --trk-wait-b:      #e1e5ea; --trk-wait-text: #374151; --trk-wait-mini: #c3c9d1;
+  --trk-caution:    #b45309;
+  --trk-granted:    #15803d;
+  --trk-refused:    #b91c1c;
+  --trk-closed:     #6b7280;
+}
+
+/* Patentstyret — fargene fra patentstyret.no: mosegrønn #00342e, spirelime #cef261, bakgrunn #fffef5, og deres lyse/mørke fargepar for status */
+:root[data-palette="patentstyret"], .pal-prev[data-palette="patentstyret"] {
+  /* Flater og tekst */
+  --bg: #fffef5;
+  --surface: #ffffff;
+  --surface2: #faf9ec;
+  --border: #e8e6d6;
+  --border2: #cccccc;
+  --text: #212121;
+  --muted-text: #666666;
+  --accent: #cef261;
+  --accent-text: #004934;
+  --primary: #00342e;
+  --primary-dim: #004934;
+  --on-primary: #ffffff;
+  --muted: #949494;
+  --accent-dim: #9ab34e;
+  --danger: #a8321f;
+  --on-danger: #ffffff;
+  --vacation-color: #004934;
+  --vac-active: #5e5424;
+  --tag-color: #666666;
+  /* Sidepanel og logo */
+  --drawer-bg: #00342e;
+  --drawer-active-bg: #004934;
+  --drawer-border: #004934;
+  --drawer-text: #fffef5;
+  --drawer-muted: #b0eec0;
+  --drawer-logo: #cef261;
+  --drawer-border2: #cccccc;
+  --drawer-link: #cef261;
+  --logo-a: #009e6e;
+  --logo-b: #cef261;
+  --logo-letter: #00342e;
+  /* Status */
+  --s-ny-bg: #e8f7ff;
+  --s-ny-text: #00234b;
+  --s-ny-border: #aee5ff;
+  --s-frist-bg: #f2f2f2;
+  --s-frist-text: #666666;
+  --s-frist-border: #cccccc;
+  --s-videre-bg: #f1edfc;
+  --s-videre-text: #311255;
+  --s-videre-border: #dfd7f9;
+  --s-oppdrag-bg: #e6faf6;
+  --s-oppdrag-text: #003c46;
+  --s-oppdrag-border: #b1f2e6;
+  --s-op-bg: #fbe9ee;
+  --s-op-text: #520033;
+  --s-op-border: #f5cccb;
+  --s-avsl-bg: #f2f2f2;
+  --s-avsl-text: #666666;
+  --s-avsl-border: #cccccc;
+  /* Frister */
+  --badge-overdue-bg: #ffe9dc;
+  --badge-overdue-text: #630608;
+  --badge-overdue-border: #ffd6ac;
+  --badge-urgent-bg: #f6f2dc;
+  --badge-urgent-text: #5e5424;
+  --badge-urgent-border: #ddd3a3;
+  --badge-ok-bg: #f2f2f2;
+  --badge-ok-text: #333333;
+  --badge-ok-border: #cccccc;
+  --badge-soon-bg: #fbf9ef;
+  --badge-soon-text: #49442c;
+  --badge-soon-border: #ece7cc;
+  /* Semantiske farger */
+  --color-ok: #009e6e;
+  --color-formal: #c9a400;
+  --color-warn: #e08a2e;
+  --color-error: #c67a6d;
+  --color-info: #003c46;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f6f2dc;
+  --notice-warn-text: #5e5424;
+  --dup-tag-bg: #f6f2dc;
+  --dup-tag-text: #5e5424;
+  --text-subtle: #666666;
+  --color-warning-text: #5e5424;
+  --phase-bg: #f1f0e1;
+  --phase-border: #e8e6d6;
+  --tone-no-base: #cf4c3b;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #630608;
+  --text-on-ok: #004934;
+  --cpc-loaded: #004934;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #212121;
+  /* Tidslinje, graf og logg */
+  --tl-ny: #1f70a6;
+  --tl-videre: #7a5f99;
+  --tl-oppdrag: #08808d;
+  --tl-op: #a34d66;
+  --tl-done-text: #444444;
+  --tl-actual-due: #7a5f99;
+  --tl-holiday: #e08a2e;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #1f70a6;
+  --chart-videre: #7a5f99;
+  --chart-fill: rgba(31,112,166,0.1);
+  --chart-grid: rgba(33,33,33,0.06);
+  --chart-tick: rgba(33,33,33,0.55);
+  --chart-trend: rgba(33,33,33,0.15);
+  --log-ny-text: #00234b;
+  --log-videre-text: #311255;
+  --log-avsl-text: #333333;
+  /* Belegg */
+  --belegg-low: #009e6e;
+  --belegg-mid: #e08a2e;
+  --belegg-high: #cf4c3b;
+  /* Forløpsspor */
+  --trk-done-bg: #dbf1eb;
+  --trk-done-text: #004934;
+  --trk-done-mini: #80cfb7;
+  --trk-future-bg: #f5f4ed;
+  --trk-future-text: #666666;
+  --trk-future-mini: #e8e6d6;
+  --trk-wait-a: #f1f0e6;
+  --trk-wait-b: #e8e6d6;
+  --trk-wait-text: #333333;
+  --trk-wait-mini: #cccccc;
+  --trk-caution: #5e5424;
+  --trk-granted: #004934;
+  --trk-refused: #a8321f;
+  --trk-closed: #666666;
+}
+
+/* Skifer — blågrå, mørkt sidepanel */
+:root[data-palette="skifer"], .pal-prev[data-palette="skifer"] {
+  /* Flater og tekst */
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface2: #f4f6f9;
+  --border: #d9dfe7;
+  --border2: #c3ccd8;
+  --text: #0f172a;
+  --muted-text: #566275;
+  --accent: #64748b;
+  --accent-text: #3d4b5f;
+  --primary: #3b5b8c;
+  --primary-dim: #2d4870;
+  --on-primary: #ffffff;
+  --muted: #8792a2;
+  --accent-dim: #4b586e;
+  --danger: #9b2c2c;
+  --on-danger: #ffffff;
+  --vacation-color: #1d5555;
+  --vac-active: #7c4f10;
+  --tag-color: #566275;
+  /* Sidepanel og logo */
+  --drawer-bg: #1e293b;
+  --drawer-active-bg: #334155;
+  --drawer-border: #334155;
+  --drawer-text: #f1f5f9;
+  --drawer-muted: #a8b3c4;
+  --drawer-logo: #e2e8f0;
+  --drawer-border2: #c3ccd8;
+  --drawer-link: #9db8e0;
+  --logo-a: #7c93b8;
+  --logo-b: #cbd5e1;
+  --logo-letter: #1e293b;
+  /* Status */
+  --s-ny-bg: #e7eef7;
+  --s-ny-text: #2d4f80;
+  --s-ny-border: #bccde3;
+  --s-frist-bg: #eef1f5;
+  --s-frist-text: #5b6779;
+  --s-frist-border: #cdd5df;
+  --s-videre-bg: #ece9f5;
+  --s-videre-text: #4c3f8a;
+  --s-videre-border: #cec6ea;
+  --s-oppdrag-bg: #e5f2f2;
+  --s-oppdrag-text: #246767;
+  --s-oppdrag-border: #b4d9d9;
+  --s-op-bg: #f5ebef;
+  --s-op-text: #8a2f52;
+  --s-op-border: #e5c3d1;
+  --s-avsl-bg: #eef1f5;
+  --s-avsl-text: #5b6779;
+  --s-avsl-border: #cdd5df;
+  /* Frister */
+  --badge-overdue-bg: #f8e8e8;
+  --badge-overdue-text: #9b2c2c;
+  --badge-overdue-border: #ecc3c3;
+  --badge-urgent-bg: #f7eedf;
+  --badge-urgent-text: #7c4f10;
+  --badge-urgent-border: #ead3ac;
+  --badge-ok-bg: #eef1f5;
+  --badge-ok-text: #334155;
+  --badge-ok-border: #cdd5df;
+  --badge-soon-bg: #fbf7f1;
+  --badge-soon-text: #584833;
+  --badge-soon-border: #f3e7d1;
+  /* Semantiske farger */
+  --color-ok: #2f8a7a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #be7676;
+  --color-info: #246767;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f7eedf;
+  --notice-warn-text: #7c4f10;
+  --dup-tag-bg: #f7eedf;
+  --dup-tag-text: #7c4f10;
+  --text-subtle: #566275;
+  --color-warning-text: #7c4f10;
+  --phase-bg: #e7ebf0;
+  --phase-border: #d9dfe7;
+  --tone-no-base: #c24848;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9b2c2c;
+  --text-on-ok: #1d5555;
+  --cpc-loaded: #1d5555;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #ffffff;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #246767;
+  --tl-op: #8a2f52;
+  --tl-done-text: #333d50;
+  --tl-actual-due: #4c3f8a;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #2d4f80;
+  --chart-videre: #4c3f8a;
+  --chart-fill: rgba(45,79,128,0.1);
+  --chart-grid: rgba(15,23,42,0.06);
+  --chart-tick: rgba(15,23,42,0.55);
+  --chart-trend: rgba(15,23,42,0.15);
+  --log-ny-text: #2d4f80;
+  --log-videre-text: #4c3f8a;
+  --log-avsl-text: #334155;
+  /* Belegg */
+  --belegg-low: #2f8a7a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #aa4c4c;
+  /* Forløpsspor */
+  --trk-done-bg: #e2efec;
+  --trk-done-text: #1d5555;
+  --trk-done-mini: #97c5bd;
+  --trk-future-bg: #eef1f4;
+  --trk-future-text: #566275;
+  --trk-future-mini: #d9dfe7;
+  --trk-wait-a: #e8ecf1;
+  --trk-wait-b: #d9dfe7;
+  --trk-wait-text: #334155;
+  --trk-wait-mini: #c3ccd8;
+  --trk-caution: #7c4f10;
+  --trk-granted: #1d5555;
+  --trk-refused: #9b2c2c;
+  --trk-closed: #5b6779;
+}
+
+/* Skog — grønn */
+:root[data-palette="skog"], .pal-prev[data-palette="skog"] {
+  /* Flater og tekst */
+  --bg: #f1f5f1;
+  --surface: #ffffff;
+  --surface2: #f6f9f6;
+  --border: #dbe5dc;
+  --border2: #c4d3c6;
+  --text: #13231a;
+  --muted-text: #566a5c;
+  --accent: #7a8f2e;
+  --accent-text: #55661c;
+  --primary: #2f6f4f;
+  --primary-dim: #245a3f;
+  --on-primary: #ffffff;
+  --muted: #88998c;
+  --accent-dim: #5b6f28;
+  --danger: #9a2f1f;
+  --on-danger: #ffffff;
+  --vacation-color: #1f4f37;
+  --vac-active: #76530c;
+  --tag-color: #566a5c;
+  /* Sidepanel og logo */
+  --drawer-bg: #f6f9f6;
+  --drawer-active-bg: #e3ece4;
+  --drawer-border: #dbe5dc;
+  --drawer-text: #13231a;
+  --drawer-muted: #566a5c;
+  --drawer-logo: #2f6f4f;
+  --drawer-border2: #c4d3c6;
+  /* Status */
+  --s-ny-bg: #e4f0e8;
+  --s-ny-text: #256045;
+  --s-ny-border: #b7d6c2;
+  --s-frist-bg: #eff2ef;
+  --s-frist-text: #5f6b62;
+  --s-frist-border: #d0d9d2;
+  --s-videre-bg: #eef0e0;
+  --s-videre-text: #5b6618;
+  --s-videre-border: #d6dcae;
+  --s-oppdrag-bg: #e4eff2;
+  --s-oppdrag-text: #285f6e;
+  --s-oppdrag-border: #b7d3db;
+  --s-op-bg: #f5ece6;
+  --s-op-text: #8a4320;
+  --s-op-border: #e7cbb9;
+  --s-avsl-bg: #eff2ef;
+  --s-avsl-text: #5f6b62;
+  --s-avsl-border: #d0d9d2;
+  /* Frister */
+  --badge-overdue-bg: #f8e9e6;
+  --badge-overdue-text: #9a2f1f;
+  --badge-overdue-border: #ecc5bd;
+  --badge-urgent-bg: #f6efdc;
+  --badge-urgent-text: #76530c;
+  --badge-urgent-border: #e6d3a5;
+  --badge-ok-bg: #eff2ef;
+  --badge-ok-text: #34423a;
+  --badge-ok-border: #d0d9d2;
+  --badge-soon-bg: #fbf8ef;
+  --badge-soon-text: #554b23;
+  --badge-soon-border: #f1e7ce;
+  /* Semantiske farger */
+  --color-ok: #3f9a6a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #bd786d;
+  --color-info: #285f6e;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f6efdc;
+  --notice-warn-text: #76530c;
+  --dup-tag-bg: #f6efdc;
+  --dup-tag-text: #76530c;
+  --text-subtle: #566a5c;
+  --color-warning-text: #76530c;
+  --phase-bg: #e9efe9;
+  --phase-border: #dbe5dc;
+  --tone-no-base: #c4553f;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9a2f1f;
+  --text-on-ok: #1f4f37;
+  --cpc-loaded: #1f4f37;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #13231a;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #285f6e;
+  --tl-op: #8a4320;
+  --tl-done-text: #35473b;
+  --tl-actual-due: #5b6618;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #256045;
+  --chart-videre: #5b6618;
+  --chart-fill: rgba(37,96,69,0.1);
+  --chart-grid: rgba(19,35,26,0.06);
+  --chart-tick: rgba(19,35,26,0.55);
+  --chart-trend: rgba(19,35,26,0.15);
+  --log-ny-text: #256045;
+  --log-videre-text: #5b6618;
+  --log-avsl-text: #34423a;
+  /* Belegg */
+  --belegg-low: #3f9a6a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #a94e41;
+  /* Forløpsspor */
+  --trk-done-bg: #e4f1ea;
+  --trk-done-text: #1f4f37;
+  --trk-done-mini: #9fcdb5;
+  --trk-future-bg: #eff3ef;
+  --trk-future-text: #566a5c;
+  --trk-future-mini: #dbe5dc;
+  --trk-wait-a: #e9efea;
+  --trk-wait-b: #dbe5dc;
+  --trk-wait-text: #34423a;
+  --trk-wait-mini: #c4d3c6;
+  --trk-caution: #76530c;
+  --trk-granted: #1f4f37;
+  --trk-refused: #9a2f1f;
+  --trk-closed: #5f6b62;
+}
+
+/* Sand — varm beige og terrakotta */
+:root[data-palette="sand"], .pal-prev[data-palette="sand"] {
+  /* Flater og tekst */
+  --bg: #f7f3ec;
+  --surface: #fffdf9;
+  --surface2: #faf6ef;
+  --border: #e8dfd0;
+  --border2: #d7c9b3;
+  --text: #2a2118;
+  --muted-text: #6f6151;
+  --accent: #c0783a;
+  --accent-text: #94551f;
+  --primary: #a4502c;
+  --primary-dim: #863f21;
+  --on-primary: #ffffff;
+  --muted: #9e907d;
+  --accent-dim: #935e30;
+  --danger: #9c2a1a;
+  --on-danger: #ffffff;
+  --vacation-color: #3b501c;
+  --vac-active: #7a4f08;
+  --tag-color: #6f6151;
+  /* Sidepanel og logo */
+  --drawer-bg: #f1eade;
+  --drawer-active-bg: #e8dcc8;
+  --drawer-border: #e3d7c4;
+  --drawer-text: #2a2118;
+  --drawer-muted: #6f6151;
+  --drawer-logo: #94551f;
+  --drawer-border2: #d7c9b3;
+  /* Status */
+  --s-ny-bg: #e9eef3;
+  --s-ny-text: #33597d;
+  --s-ny-border: #c3d1de;
+  --s-frist-bg: #f2ede5;
+  --s-frist-text: #6a5c4c;
+  --s-frist-border: #dccfbd;
+  --s-videre-bg: #f8e9df;
+  --s-videre-text: #94401c;
+  --s-videre-border: #ecc7b2;
+  --s-oppdrag-bg: #eaf0e4;
+  --s-oppdrag-text: #4a6424;
+  --s-oppdrag-border: #cbd9b8;
+  --s-op-bg: #f3e7ee;
+  --s-op-text: #86325e;
+  --s-op-border: #e2c2d4;
+  --s-avsl-bg: #f2ede5;
+  --s-avsl-text: #6a5c4c;
+  --s-avsl-border: #dccfbd;
+  /* Frister */
+  --badge-overdue-bg: #f8e6e1;
+  --badge-overdue-text: #9c2a1a;
+  --badge-overdue-border: #ebbfb5;
+  --badge-urgent-bg: #f8eedb;
+  --badge-urgent-text: #7a4f08;
+  --badge-urgent-border: #e9d2a3;
+  --badge-ok-bg: #f2ede5;
+  --badge-ok-text: #45392c;
+  --badge-ok-border: #dccfbd;
+  --badge-soon-bg: #fcf6ec;
+  --badge-soon-text: #60441a;
+  --badge-soon-border: #f3e5ca;
+  /* Semantiske farger */
+  --color-ok: #6f8f3a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #bf756a;
+  --color-info: #4a6424;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f8eedb;
+  --notice-warn-text: #7a4f08;
+  --dup-tag-bg: #f8eedb;
+  --dup-tag-text: #7a4f08;
+  --text-subtle: #6f6151;
+  --color-warning-text: #7a4f08;
+  --phase-bg: #f1ebe0;
+  --phase-border: #e8dfd0;
+  --tone-no-base: #c4523a;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9c2a1a;
+  --text-on-ok: #3b501c;
+  --cpc-loaded: #3b501c;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #2a2118;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #4a6424;
+  --tl-op: #86325e;
+  --tl-done-text: #4d4135;
+  --tl-actual-due: #94401c;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #33597d;
+  --chart-videre: #94401c;
+  --chart-fill: rgba(51,89,125,0.1);
+  --chart-grid: rgba(42,33,24,0.06);
+  --chart-tick: rgba(42,33,24,0.55);
+  --chart-trend: rgba(42,33,24,0.15);
+  --log-ny-text: #33597d;
+  --log-videre-text: #94401c;
+  --log-avsl-text: #45392c;
+  /* Belegg */
+  --belegg-low: #6f8f3a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #ab4a3c;
+  /* Forløpsspor */
+  --trk-done-bg: #ebeede;
+  --trk-done-text: #3b501c;
+  --trk-done-mini: #b7c69a;
+  --trk-future-bg: #f5f0e7;
+  --trk-future-text: #6f6151;
+  --trk-future-mini: #e8dfd0;
+  --trk-wait-a: #f1ebe0;
+  --trk-wait-b: #e8dfd0;
+  --trk-wait-text: #45392c;
+  --trk-wait-mini: #d7c9b3;
+  --trk-caution: #7a4f08;
+  --trk-granted: #3b501c;
+  --trk-refused: #9c2a1a;
+  --trk-closed: #6a5c4c;
+}
+
+/* Lavendel — lilla */
+:root[data-palette="lavendel"], .pal-prev[data-palette="lavendel"] {
+  /* Flater og tekst */
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --surface2: #f9f8fd;
+  --border: #e4e1f0;
+  --border2: #cfcae4;
+  --text: #1e1b2e;
+  --muted-text: #615c7a;
+  --accent: #8b5cc8;
+  --accent-text: #6d3fb0;
+  --primary: #5b4bc4;
+  --primary-dim: #4a3ba6;
+  --on-primary: #ffffff;
+  --muted: #938eaa;
+  --accent-dim: #6a499a;
+  --danger: #a3243f;
+  --on-danger: #ffffff;
+  --vacation-color: #18545b;
+  --vac-active: #7f4d0c;
+  --tag-color: #615c7a;
+  /* Sidepanel og logo */
+  --drawer-bg: #f1eff9;
+  --drawer-active-bg: #e4e0f4;
+  --drawer-border: #e0dcef;
+  --drawer-text: #1e1b2e;
+  --drawer-muted: #5d5876;
+  --drawer-logo: #6d3fb0;
+  --drawer-border2: #cfcae4;
+  /* Status */
+  --s-ny-bg: #e8edfa;
+  --s-ny-text: #3550a8;
+  --s-ny-border: #c2cdf0;
+  --s-frist-bg: #f1f0f6;
+  --s-frist-text: #67637d;
+  --s-frist-border: #d8d5e6;
+  --s-videre-bg: #efe8fa;
+  --s-videre-text: #5f34a8;
+  --s-videre-border: #d6c6f0;
+  --s-oppdrag-bg: #e5f3f4;
+  --s-oppdrag-text: #1f6870;
+  --s-oppdrag-border: #b6dbdf;
+  --s-op-bg: #fae9f3;
+  --s-op-text: #9a2766;
+  --s-op-border: #f0c3dc;
+  --s-avsl-bg: #f1f0f6;
+  --s-avsl-text: #67637d;
+  --s-avsl-border: #d8d5e6;
+  /* Frister */
+  --badge-overdue-bg: #fbe8ec;
+  --badge-overdue-text: #a3243f;
+  --badge-overdue-border: #f1c0cb;
+  --badge-urgent-bg: #faefdf;
+  --badge-urgent-text: #7f4d0c;
+  --badge-urgent-border: #efd3aa;
+  --badge-ok-bg: #f1f0f6;
+  --badge-ok-text: #3a3650;
+  --badge-ok-border: #d8d5e6;
+  --badge-soon-bg: #fdf8f1;
+  --badge-soon-text: #5d422e;
+  --badge-soon-border: #f6e7d0;
+  /* Semantiske farger */
+  --color-ok: #2f9a8c;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #c37182;
+  --color-info: #1f6870;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #faefdf;
+  --notice-warn-text: #7f4d0c;
+  --dup-tag-bg: #faefdf;
+  --dup-tag-text: #7f4d0c;
+  --text-subtle: #615c7a;
+  --color-warning-text: #7f4d0c;
+  --phase-bg: #efedf7;
+  --phase-border: #e4e1f0;
+  --tone-no-base: #c9435f;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #a3243f;
+  --text-on-ok: #18545b;
+  --cpc-loaded: #18545b;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #ffffff;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #1f6870;
+  --tl-op: #9a2766;
+  --tl-done-text: #403c54;
+  --tl-actual-due: #5f34a8;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #3550a8;
+  --chart-videre: #5f34a8;
+  --chart-fill: rgba(53,80,168,0.1);
+  --chart-grid: rgba(30,27,46,0.06);
+  --chart-tick: rgba(30,27,46,0.55);
+  --chart-trend: rgba(30,27,46,0.15);
+  --log-ny-text: #3550a8;
+  --log-videre-text: #5f34a8;
+  --log-avsl-text: #3a3650;
+  /* Belegg */
+  --belegg-low: #2f9a8c;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #b1455c;
+  /* Forløpsspor */
+  --trk-done-bg: #e2f1ef;
+  --trk-done-text: #18545b;
+  --trk-done-mini: #97cdc6;
+  --trk-future-bg: #f3f2f8;
+  --trk-future-text: #615c7a;
+  --trk-future-mini: #e4e1f0;
+  --trk-wait-a: #efedf6;
+  --trk-wait-b: #e4e1f0;
+  --trk-wait-text: #3a3650;
+  --trk-wait-mini: #cfcae4;
+  --trk-caution: #7f4d0c;
+  --trk-granted: #18545b;
+  --trk-refused: #a3243f;
+  --trk-closed: #67637d;
+}
+
+/* Nøytral — gråtoner, lite farge */
+:root[data-palette="noytral"], .pal-prev[data-palette="noytral"] {
+  /* Flater og tekst */
+  --bg: #f4f4f4;
+  --surface: #ffffff;
+  --surface2: #f8f8f8;
+  --border: #e2e2e2;
+  --border2: #cccccc;
+  --text: #151515;
+  --muted-text: #626262;
+  --accent: #3a3a3a;
+  --accent-text: #2a2a2a;
+  --primary: #2b2b2b;
+  --primary-dim: #000000;
+  --on-primary: #ffffff;
+  --muted: #929292;
+  --accent-dim: #2f2f2f;
+  --danger: #a02a2a;
+  --on-danger: #ffffff;
+  --vacation-color: #2f4a46;
+  --vac-active: #6f4e10;
+  --tag-color: #626262;
+  /* Sidepanel og logo */
+  --drawer-bg: #fafafa;
+  --drawer-active-bg: #ececec;
+  --drawer-border: #e2e2e2;
+  --drawer-text: #151515;
+  --drawer-muted: #626262;
+  --drawer-logo: #151515;
+  --drawer-border2: #cccccc;
+  /* Status */
+  --s-ny-bg: #eaedf1;
+  --s-ny-text: #3b4a5e;
+  --s-ny-border: #cdd3db;
+  --s-frist-bg: #f0f0f0;
+  --s-frist-text: #5e5e5e;
+  --s-frist-border: #d6d6d6;
+  --s-videre-bg: #eeebf1;
+  --s-videre-text: #4f4362;
+  --s-videre-border: #d4cede;
+  --s-oppdrag-bg: #e9efee;
+  --s-oppdrag-text: #3b5b57;
+  --s-oppdrag-border: #ccd9d7;
+  --s-op-bg: #f1eaec;
+  --s-op-text: #6a3c4a;
+  --s-op-border: #dccbd1;
+  --s-avsl-bg: #f0f0f0;
+  --s-avsl-text: #5e5e5e;
+  --s-avsl-border: #d6d6d6;
+  /* Frister */
+  --badge-overdue-bg: #f7e7e7;
+  --badge-overdue-text: #a02a2a;
+  --badge-overdue-border: #e8c3c3;
+  --badge-urgent-bg: #f5eedf;
+  --badge-urgent-text: #6f4e10;
+  --badge-urgent-border: #e2d3ae;
+  --badge-ok-bg: #f0f0f0;
+  --badge-ok-text: #333333;
+  --badge-ok-border: #d6d6d6;
+  --badge-soon-bg: #fbf7f1;
+  --badge-soon-text: #514122;
+  --badge-soon-border: #efe7d2;
+  /* Semantiske farger */
+  --color-ok: #5f8a84;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #c17575;
+  --color-info: #3b5b57;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f5eedf;
+  --notice-warn-text: #6f4e10;
+  --dup-tag-bg: #f5eedf;
+  --dup-tag-text: #6f4e10;
+  --text-subtle: #626262;
+  --color-warning-text: #6f4e10;
+  --phase-bg: #ededed;
+  --phase-border: #e2e2e2;
+  --tone-no-base: #b84a4a;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #a02a2a;
+  --text-on-ok: #2f4a46;
+  --cpc-loaded: #2f4a46;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #ffffff;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #3b5b57;
+  --tl-op: #6a3c4a;
+  --tl-done-text: #3c3c3c;
+  --tl-actual-due: #4f4362;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #3b4a5e;
+  --chart-videre: #4f4362;
+  --chart-fill: rgba(59,74,94,0.1);
+  --chart-grid: rgba(21,21,21,0.06);
+  --chart-tick: rgba(21,21,21,0.55);
+  --chart-trend: rgba(21,21,21,0.15);
+  --log-ny-text: #3b4a5e;
+  --log-videre-text: #4f4362;
+  --log-avsl-text: #333333;
+  /* Belegg */
+  --belegg-low: #5f8a84;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #ae4a4a;
+  /* Forløpsspor */
+  --trk-done-bg: #e9efee;
+  --trk-done-text: #2f4a46;
+  --trk-done-mini: #afc5c2;
+  --trk-future-bg: #f2f2f2;
+  --trk-future-text: #626262;
+  --trk-future-mini: #e2e2e2;
+  --trk-wait-a: #eeeeee;
+  --trk-wait-b: #e2e2e2;
+  --trk-wait-text: #333333;
+  --trk-wait-mini: #cccccc;
+  --trk-caution: #6f4e10;
+  --trk-granted: #2f4a46;
+  --trk-refused: #a02a2a;
+  --trk-closed: #5e5e5e;
+}
