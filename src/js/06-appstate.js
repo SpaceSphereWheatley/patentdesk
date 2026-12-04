@@ -1172,6 +1172,7 @@ function _dispatch(action, payload) {
         if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
         if ('opPlan' in s) { opPlan = s.opPlan; saveOpPlan(opPlan); }
         if ('planRules' in s) { planRules = s.planRules; savePlanRules(planRules); }
+        if ('palette' in s) { savePalette(s.palette); applyPalette(s.palette); }
         if ('medlesing' in s) { medlesing = s.medlesing; saveMedlesing(medlesing); }
         if ('homeDeadlineFilter' in s) { homeDeadlineFilter = s.homeDeadlineFilter; saveHomeDeadlineFilter(homeDeadlineFilter); }
         if ('docLayout' in s) { docLayout = s.docLayout; saveDocLayout(docLayout); if (typeof renderDocPanes === 'function') renderDocPanes(); }
@@ -1247,6 +1248,7 @@ function _dispatch(action, payload) {
       workWindows = normalizeWorkWindows(null);
       deadlines = normalizeDeadlines(null);
       planRules = normalizePlanRules(null);
+      applyPalette('standard'); // pt_palette er slettet
       homeDeadlineFilter = defaultHomeDeadlineFilter();
       docLayout = defaultDocLayout();
       if (typeof dpReset === 'function') dpReset();

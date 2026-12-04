@@ -8,7 +8,7 @@
   cursor: pointer; transition: background var(--dur-fast), border-color var(--dur-fast);
   position: relative;
 }
-.case-card:hover { background: rgba(200,169,110,0.05); border-color: var(--border2); }
+.case-card:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); border-color: var(--border2); }
 .case-card:hover .case-card-menu { opacity: 1; pointer-events: auto; }
 
 .case-card .days-badge  { width: 76px; flex-shrink: 0; text-align: center; }
@@ -44,18 +44,18 @@
 .case-note svg.ti       { width: 12px; height: 12px; flex-shrink: 0; font-style: normal; }
 .case-note-text         { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .case-card-notes        { font-size: var(--text-xs); color: var(--muted-text); width: 180px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.case-card-oppdrag      { background: rgba(6,182,212,0.06); border-color: rgba(6,182,212,0.3); }
+.case-card-oppdrag      { background: color-mix(in srgb, var(--tl-oppdrag) 6%, transparent); border-color: color-mix(in srgb, var(--tl-oppdrag) 30%, transparent); }
 .case-card-cn-oppdrag   { color: var(--color-info) !important; font-weight: var(--weight-medium); }
 .oppdrag-duration-pill  { display:inline-flex;align-items:center;gap: var(--space-1);font-size: var(--text-xs);padding: 1px var(--space-2);border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--border);color:var(--muted-text);flex-shrink:0; }
-.tl-bar-oppdrag         { background: rgba(6,182,212,0.45) !important; border-color: var(--s-oppdrag-border) !important; }
+.tl-bar-oppdrag         { background: color-mix(in srgb, var(--tl-oppdrag) 45%, transparent) !important; border-color: var(--s-oppdrag-border) !important; }
 /* OP-saker (innsigelser): rosa. Ventefasene er milepæler i nøytral grå. */
-.case-card-op           { background: rgba(236,72,153,0.04); border-color: rgba(236,72,153,0.25); }
+.case-card-op           { background: color-mix(in srgb, var(--tl-op) 4%, transparent); border-color: color-mix(in srgb, var(--tl-op) 25%, transparent); }
 .case-card-cn-op        { color: var(--s-op-text) !important; font-weight: var(--weight-medium); }
-.tl-bar-op              { background: rgba(190,24,93,0.45) !important; border-color: var(--s-op-border) !important; }
-.tl-bar-op.tl-bar-op-wait { background: rgba(107,114,128,0.45) !important; border-color: var(--s-frist-border) !important; }
+.tl-bar-op              { background: color-mix(in srgb, var(--tl-op) 45%, transparent) !important; border-color: var(--s-op-border) !important; }
+.tl-bar-op.tl-bar-op-wait { background: color-mix(in srgb, var(--tl-fristarkiv) 45%, transparent) !important; border-color: var(--s-frist-border) !important; }
 /* Anslag (fra inndatoen) og den anslåtte Avgjørelse-blokken: stiplet og lysere */
-.tl-bar-op.tl-bar-est   { background: rgba(190,24,93,0.18) !important; border: 1.5px dashed rgba(190,24,93,0.7) !important; }
-.tl-bar-op.tl-bar-op-wait.tl-bar-est { background: rgba(107,114,128,0.25) !important; border-color: rgba(107,114,128,0.7) !important; }
+.tl-bar-op.tl-bar-est   { background: color-mix(in srgb, var(--tl-op) 18%, transparent) !important; border: 1.5px dashed color-mix(in srgb, var(--tl-op) 70%, transparent) !important; }
+.tl-bar-op.tl-bar-op-wait.tl-bar-est { background: color-mix(in srgb, var(--tl-fristarkiv) 25%, transparent) !important; border-color: color-mix(in srgb, var(--tl-fristarkiv) 70%, transparent) !important; }
 .tl-bar-op.tl-bar-est .tl-bar-label { color: var(--s-op-text); }
 
 /* ── Forløpsspor ─────────────────────────────────
@@ -559,7 +559,7 @@
 .claim-row-formal     { background: var(--tone-formal-faint); }
 /* ikke-vurdert: ingen bakgrunn */
 
-.sak-claim-active-row { background: rgba(200,169,110,0.06) !important; }
+.sak-claim-active-row { background: color-mix(in srgb, var(--accent) 6%, transparent) !important; }
 /* Rammen viser at kravtabellen eier tastene, så den vises bare mens fokus er
    i tabellen. Det uthevede kravet (raden) blir stående etter klikk utenfor. */
 #sak-claims-tbody:focus-within .sak-claim-active-cell { box-shadow: inset 0 0 0 2px var(--primary-dim); border-radius: var(--radius-sm); }

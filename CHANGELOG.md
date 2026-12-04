@@ -7,6 +7,19 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.83.0] - 2026-12-04
+Du kan velge mellom sju fargepaletter.
+
+### Added
+- **Innstillinger › Utseende** har en ny fane med fargepaletter: Standard (dagens farger), Patentstyret, Skifer, Skog, Sand, Lavendel og Nøytral. Hver palett vises som en liten fargeprøve. Et klikk bytter farger i hele appen med en gang, også i sidepanelet, logoen, statusfargene, fristmerkene, belegget, tidslinjen og grafen. Piltastene flytter valget.
+- **Patentstyret-paletten** bruker fargene fra patentstyret.no: mosegrønt sidepanel, spirelime som aksent og en kremhvit bakgrunn.
+- Skifer og Patentstyret har mørkt sidepanel; de andre er lyse.
+- Valget lagres i nettleseren og følger med eksportfilen og arbeidsfilen. En eldre fil uten palett endrer ikke valget. «Slett alle data» setter Standard tilbake.
+
+### Changed
+- All lesbar tekst har minst 4.5:1 kontrast mot bakgrunnen i alle palettene. I Standard er Fristarkiv- og Avsluttet-etikettene derfor litt mørkere grå.
+- Tellerne for forfalte og snart forfalte saker i venstremenyen og «forfalt»-merket under Frister på Oversikt bruker de samme fargene som fristmerkene ellers i appen.
+
 ## [4.82.0] - 2026-12-03
 «I dag» i tidslinjen er lettere å se og står lenger inn.
 

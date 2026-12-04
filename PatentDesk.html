@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatentDesk — Sakslogg</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15 5 80 95'%3E%3Cpolygon points='50,10 80,27 80,62 50,78 20,62 20,27' fill='%232563eb' opacity='.9'/%3E%3Cpolygon points='60,26 90,43 90,78 60,94 30,78 30,43' fill='%23b08040'/%3E%3Ctext x='60' y='80' font-family='system-ui,sans-serif' font-size='50' font-weight='500' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" sizes="any">
+  <script>
+    // Fargepaletten (Innstillinger › Utseende) settes før siden tegnes.
+    // Bare a–z: verdien havner i et attributt. Ukjente id-er treffer ingen
+    // CSS-blokk og gir Standard.
+    try {
+      var _pal = localStorage.getItem('pt_palette');
+      if (_pal && _pal !== 'standard' && /^[a-z]+$/.test(_pal)) document.documentElement.setAttribute('data-palette', _pal);
+    } catch (e) {}
+  </script>
   <style>
 /* ══════════════════════════════════════════════════
    PatentDesk — innholdsoversikt for hele filen
@@ -45,101 +54,16 @@
 
 /* ── 1. Variabler ─────────────────────────────────── */
 :root {
-  /* ── Lys modus (standard) ── */
-  --bg:          #f5f6f8;
-  --surface:     #ffffff;
-  --surface2:    #f9fafb;
-  --bg2:         var(--surface2);
-  --border:      #e5e7eb;
-  --border2:     #d1d5db;
-  --text:        #111827;
-  --muted:       #9ca3af; /* kun dekor: kanter, ikoner, fyll — ikke tekst */
-  --muted-text:  #687080; /* dempet tekst som skal leses (4.5:1 mot --bg) */
-  --accent:      #b08040; /* gull = identitet: logo, saksnummer, CPC, aktiv sak. Handlinger er --primary (blått). */
-  --accent-dim:  #8a6030;
-  --accent-text: #8f6430; /* gull som tekst, f.eks. saksnummer (4.5:1 mot --bg) */
-  --primary:     #2563eb;
-  --primary-dim: #1d4ed8;
-  --danger:      #dc2626;
-  --vacation-color: #059669;
-  --tag-color:   #64748b;
+  /* Fargene står i 01a-palettes.css (paletten «Standard» og de andre). */
   --font-head: 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --radius:    6px;
-  /* Status tokens */
-  --s-ny-bg:        #e6f1fb; --s-ny-text:    #185fa5; --s-ny-border:    #b5d4f4;
-  --s-frist-bg:     #f3f4f6; --s-frist-text: #6b7280; --s-frist-border: #d1d5db;
-  --s-videre-bg:    #eef2ff; --s-videre-text:#4338ca; --s-videre-border:#c7d2fe;
-  --s-avsl-bg:      #f3f4f6; --s-avsl-text:  #6b7280; --s-avsl-border:  #d1d5db;
-  --s-oppdrag-bg:   #ecfeff; --s-oppdrag-text:#0e7490; --s-oppdrag-border:#a5f3fc;
-  --s-op-bg:        #fdf2f8; --s-op-text:     #9d174d; --s-op-border:     #fbcfe8;
-  /* Farge-on-primary/danger */
-  --on-primary:  #ffffff;
-  --on-danger:   #ffffff;
-  /* Urgency / badge */
-  --badge-overdue-bg: #fcebeb; --badge-overdue-text: #a32d2d; --badge-overdue-border: #f5c2c2;
-  --badge-urgent-bg:  #faeeda; --badge-urgent-text:  #854f0b; --badge-urgent-border:  #f5d5a0;
-  --badge-soon-bg:    #faeeda; --badge-soon-text:    #854f0b; --badge-soon-border:    #f5d5a0;
-  --badge-ok-bg:      #f3f4f6; --badge-ok-text:      #374151; --badge-ok-border:      #d1d5db;
-  /* Semantiske farger */
-  --color-ok:      #10b981;
-  --color-formal:  #eab308;
-  --color-warn:    #f59e0b;
-  --color-error:   #f87171;
-  --color-info:    #0891b2;
-  --color-urgent:  #fb923c;
-  /* Varsel og dempet tekst som skal leses (4.5:1 mot hvitt) */
-  --notice-warn-bg:     #fffbeb;
-  --notice-warn-text:   #78350f;
-  --dup-tag-bg:         #fef3c7;
-  --dup-tag-text:       #92400e;
-  --text-subtle:        #6b7280;
-  /* Chart/graf */
-  --chart-ny:     #63b3ed;
-  --chart-videre: #b794f4;
-  /* Tidslinje */
-  --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
-  --tl-holiday:    #f59e0b; /* offentlige fridager */
-  --tl-bar-label: #ffffff;
-  /* Log badges */
-  --log-ny-text:    #1d4ed8;
-  --log-videre-text:#4c1d95;
-  --log-avsl-text:  #374151;
-  --log-opp-text:   #0891b2;
-  /* Belegg */
-  --belegg-low:  #22c55e;
-  --belegg-mid:  #f59e0b;
-  --belegg-high: #ef4444;
-  /* Misc */
-  --color-warning-text: #f6ad55;
-  --phase-bg:     #eef0f3;
-  --phase-border: #dfe3e8;
-  /* Semantiske flater i saksvisningen. Fargene fantes fra før, hardkodet på
-     hvert brukssted; her er de samlet ett sted. */
-  --tone-ok-strong:     rgba(16,185,129,0.18);
-  --tone-ok-soft:       rgba(16,185,129,0.10);
-  --tone-ok-faint:      rgba(16,185,129,0.07);
-  --tone-no-strong:     rgba(224,85,85,0.18);
-  --tone-no-soft:       rgba(224,85,85,0.10);
-  --tone-no-faint:      rgba(224,85,85,0.07);
-  --tone-formal-strong: rgba(234,179,8,0.18);
-  --tone-formal-soft:   rgba(234,179,8,0.14);
-  --tone-formal-faint:  rgba(234,179,8,0.09);
-  --edge-no:            rgba(224,85,85,0.35);
-  --edge-formal:        rgba(234,179,8,0.45);
-  --text-on-formal:     #8a6708;
-  --text-on-no:         #a52121;
-  --soon-nav-dark: #fcd34d;
-  --cpc-loaded:   #1D9E75;
-  --dp-sel-text:  #000000;
-  --accent-btn-text: #000000;
 
   /* ── PatentDesk Design System — token layer ──────────
      Additive only: systematizes the values above onto a
      named scale (spacing/type/radius/shadow/motion) plus
      design-system-convention aliases, without changing any
      existing value. See PatentDesk Design System / readme.md. */
-  --on-accent:   #000000;
   /* Spacing scale (4px base) */
   --space-1: 4px;  --space-2: 6px;  --space-3: 8px;  --space-4: 10px; --space-5: 12px;
   --space-6: 16px; --space-7: 20px; --space-8: 24px; --space-9: 32px; --space-10: 40px;
@@ -163,7 +87,7 @@
   --dur-fast: .12s; --dur-base: .15s; --dur-slow: .2s;
   --dur-instant: .1s; --dur-slower: .3s; --dur-slowest: .4s;
   /* Design-system-convention aliases (same colors, new names) */
-  --white: #ffffff; --gray-50: #f9fafb; --gray-100: var(--bg); --gray-200: var(--border);
+  --gray-50: var(--surface2); --gray-100: var(--bg); --gray-200: var(--border);
   --gray-300: var(--border2); --gray-400: var(--muted); --gray-900: var(--text);
   --status-ny-bg: var(--s-ny-bg); --status-ny-text: var(--s-ny-text); --status-ny-border: var(--s-ny-border);
   --status-fristarkiv-bg: var(--s-frist-bg); --status-fristarkiv-text: var(--s-frist-text); --status-fristarkiv-border: var(--s-frist-border);
@@ -171,16 +95,6 @@
   --status-avsluttet-bg: var(--s-avsl-bg); --status-avsluttet-text: var(--s-avsl-text); --status-avsluttet-border: var(--s-avsl-border);
   --status-oppdrag-bg: var(--s-oppdrag-bg); --status-oppdrag-text: var(--s-oppdrag-text); --status-oppdrag-border: var(--s-oppdrag-border);
   --chart-track-a: var(--chart-ny); --chart-track-b: var(--chart-videre);
-  /* Forløpsspor (trk-): fire faste steg per sak */
-  --trk-done-bg:    #e2ede7; --trk-done-text:   #22573f; --trk-done-mini: #8fbea4;
-  --trk-future-bg:  #f1f2f4; --trk-future-text: #5f6672; --trk-future-mini: #dfe2e6;
-  --trk-active:     var(--primary);
-  --trk-videre:     var(--s-videre-text);
-  --trk-wait-a:     #eceff3; --trk-wait-b:      #e1e5ea; --trk-wait-text: #374151; --trk-wait-mini: #c3c9d1;
-  --trk-caution:    #b45309;
-  --trk-granted:    #15803d;
-  --trk-refused:    #b91c1c;
-  --trk-closed:     #6b7280;
 }
 
 /* ── 2. Reset ─────────────────────────────────────── */
@@ -194,10 +108,883 @@ body {
   line-height: var(--line-normal);
 }
 
+/* ── Fargepaletter ─────────────────────────────────
+   Velges under Innstillinger › Utseende (pt_palette, se PALETTES i
+   01-config-templates.js). «Standard» er :root; de andre overstyrer den
+   på <html data-palette="…">. Samme blokk gjelder .pal-prev, fargeprøvene
+   i velgeren, så de viser palettens egne farger.
+   Hver palett må angi alle farger som har en fast verdi i Standard, og
+   all lesbar tekst skal ha minst 4.5:1 kontrast (test/palettes.test.js).
+   Farger avledet med var() eller color-mix() følger paletten av seg selv. */
+
+/* Standard — gull og blått */
+:root, .pal-prev[data-palette="standard"] {
+  --bg:          #f5f6f8;
+  --surface:     #ffffff;
+  --surface2:    #f9fafb;
+  --bg2:         var(--surface2);
+  --border:      #e5e7eb;
+  --border2:     #d1d5db;
+  --text:        #111827;
+  --muted:       #9ca3af; /* kun dekor: kanter, ikoner, fyll — ikke tekst */
+  --muted-text:  #687080; /* dempet tekst som skal leses (4.5:1 mot --bg) */
+  --accent:      #b08040; /* identitet: logo, saksnummer, CPC, aktiv sak. Handlinger er --primary. */
+  --accent-dim:  #8a6030;
+  --accent-text: #8f6430; /* aksent som tekst, f.eks. saksnummer (4.5:1 mot --bg) */
+  --primary:     #2563eb;
+  --primary-dim: #1d4ed8;
+  --danger:      #dc2626;
+  --vacation-color: #059669;
+  --vac-active:  #d97706; /* ferie som pågår */
+  --tag-color:   #64748b;
+  /* Sidepanelet. Avledet fra flatene, men en palett kan gi det egne farger
+     (f.eks. mørkt). .drawer gjør dem om til --surface, --text osv. */
+  --drawer-bg:        var(--surface);
+  --drawer-active-bg: var(--surface2);
+  --drawer-border:    var(--border);
+  --drawer-border2:   var(--border2);
+  --drawer-text:      var(--text);
+  --drawer-muted:     var(--muted-text);
+  --drawer-logo:      var(--accent-text);
+  --drawer-link:      var(--primary);
+  /* Logoen (to sekskanter og en bokstav) */
+  --logo-a:      var(--primary);
+  --logo-b:      var(--accent);
+  --logo-letter: var(--on-primary);
+  /* Status tokens */
+  --s-ny-bg:        #e6f1fb; --s-ny-text:    #185fa5; --s-ny-border:    #b5d4f4;
+  --s-frist-bg:     #f3f4f6; --s-frist-text: #667080; --s-frist-border: #d1d5db;
+  --s-videre-bg:    #eef2ff; --s-videre-text:#4338ca; --s-videre-border:#c7d2fe;
+  --s-avsl-bg:      #f3f4f6; --s-avsl-text:  #667080; --s-avsl-border:  #d1d5db;
+  --s-oppdrag-bg:   #ecfeff; --s-oppdrag-text:#0e7490; --s-oppdrag-border:#a5f3fc;
+  --s-op-bg:        #fdf2f8; --s-op-text:     #9d174d; --s-op-border:     #fbcfe8;
+  /* Farge-on-primary/danger */
+  --on-primary:  #ffffff;
+  --on-danger:   #ffffff;
+  /* Urgency / badge */
+  --badge-overdue-bg: #fcebeb; --badge-overdue-text: #a32d2d; --badge-overdue-border: #f5c2c2;
+  --badge-urgent-bg:  #faeeda; --badge-urgent-text:  #854f0b; --badge-urgent-border:  #f5d5a0;
+  --badge-soon-bg:    #faeeda; --badge-soon-text:    #854f0b; --badge-soon-border:    #f5d5a0;
+  --badge-ok-bg:      #f3f4f6; --badge-ok-text:      #374151; --badge-ok-border:      #d1d5db;
+  /* Semantiske farger */
+  --color-ok:      #10b981;
+  --color-formal:  #eab308;
+  --color-warn:    #f59e0b;
+  --color-error:   #f87171;
+  --color-info:    #0891b2;
+  --color-urgent:  #fb923c;
+  /* Varsel og dempet tekst som skal leses (4.5:1 mot hvitt) */
+  --notice-warn-bg:     #fffbeb;
+  --notice-warn-text:   #78350f;
+  --dup-tag-bg:         #fef3c7;
+  --dup-tag-text:       #92400e;
+  --text-subtle:        #6b7280;
+  /* Chart/graf (Chart.js leser disse; de må være vanlige farger, ikke color-mix) */
+  --chart-ny:     #63b3ed;
+  --chart-videre: #b794f4;
+  --chart-fill:   rgba(99,179,237,0.10);
+  --chart-grid:   rgba(0,0,0,0.06);
+  --chart-tick:   rgba(0,0,0,0.45);
+  --chart-trend:  rgba(0,0,0,0.15);
+  /* Tidslinje: én farge per sakstype (stolper og filterchips) */
+  --tl-ny:         var(--s-ny-text);
+  --tl-fristarkiv: var(--s-frist-text);
+  --tl-videre:     var(--s-videre-text);
+  --tl-oppdrag:    #06b6d4;
+  --tl-op:         #be185d;
+  --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
+  --tl-holiday:    #f59e0b; /* offentlige fridager */
+  --tl-bar-label: #ffffff;
+  /* Log badges */
+  --log-ny-text:    #1d4ed8;
+  --log-videre-text:#4c1d95;
+  --log-avsl-text:  #374151;
+  /* Belegg */
+  --belegg-low:  #22c55e;
+  --belegg-mid:  #f59e0b;
+  --belegg-high: #ef4444;
+  /* Misc */
+  --color-warning-text: #f6ad55;
+  --phase-bg:     #eef0f3;
+  --phase-border: #dfe3e8;
+  --doc-frame-bg: color-mix(in srgb, var(--text) 70%, var(--bg)); /* bak PDF-visningen */
+  /* Semantiske flater i saksvisningen, avledet fra tre grunnfarger. */
+  --tone-no-base:       #e05555;
+  --tone-ok-strong:     color-mix(in srgb, var(--color-ok) 18%, transparent);
+  --tone-ok-soft:       color-mix(in srgb, var(--color-ok) 10%, transparent);
+  --tone-ok-faint:      color-mix(in srgb, var(--color-ok) 7%, transparent);
+  --tone-no-strong:     color-mix(in srgb, var(--tone-no-base) 18%, transparent);
+  --tone-no-soft:       color-mix(in srgb, var(--tone-no-base) 10%, transparent);
+  --tone-no-faint:      color-mix(in srgb, var(--tone-no-base) 7%, transparent);
+  --tone-formal-strong: color-mix(in srgb, var(--color-formal) 18%, transparent);
+  --tone-formal-soft:   color-mix(in srgb, var(--color-formal) 14%, transparent);
+  --tone-formal-faint:  color-mix(in srgb, var(--color-formal) 9%, transparent);
+  --edge-no:            color-mix(in srgb, var(--tone-no-base) 35%, transparent);
+  --edge-formal:        color-mix(in srgb, var(--color-formal) 45%, transparent);
+  --text-on-formal:     #8a6708;
+  --text-on-no:         #a52121;
+  --text-on-ok:         #047857;
+  --cpc-loaded:   #1D9E75;
+  --dp-sel-text:  #000000;
+  --accent-btn-text: #000000;
+
+  /* Forløpsspor (trk-): fire faste steg per sak */
+  --trk-done-bg:    #e2ede7; --trk-done-text:   #22573f; --trk-done-mini: #8fbea4;
+  --trk-future-bg:  #f1f2f4; --trk-future-text: #5f6672; --trk-future-mini: #dfe2e6;
+  --trk-active:     var(--primary);
+  --trk-videre:     var(--s-videre-text);
+  --trk-wait-a:     #eceff3; --trk-wait-b:      #e1e5ea; --trk-wait-text: #374151; --trk-wait-mini: #c3c9d1;
+  --trk-caution:    #b45309;
+  --trk-granted:    #15803d;
+  --trk-refused:    #b91c1c;
+  --trk-closed:     #6b7280;
+}
+
+/* Patentstyret — fargene fra patentstyret.no: mosegrønn #00342e, spirelime #cef261, bakgrunn #fffef5, og deres lyse/mørke fargepar for status */
+:root[data-palette="patentstyret"], .pal-prev[data-palette="patentstyret"] {
+  /* Flater og tekst */
+  --bg: #fffef5;
+  --surface: #ffffff;
+  --surface2: #faf9ec;
+  --border: #e8e6d6;
+  --border2: #cccccc;
+  --text: #212121;
+  --muted-text: #666666;
+  --accent: #cef261;
+  --accent-text: #004934;
+  --primary: #00342e;
+  --primary-dim: #004934;
+  --on-primary: #ffffff;
+  --muted: #949494;
+  --accent-dim: #9ab34e;
+  --danger: #a8321f;
+  --on-danger: #ffffff;
+  --vacation-color: #004934;
+  --vac-active: #5e5424;
+  --tag-color: #666666;
+  /* Sidepanel og logo */
+  --drawer-bg: #00342e;
+  --drawer-active-bg: #004934;
+  --drawer-border: #004934;
+  --drawer-text: #fffef5;
+  --drawer-muted: #b0eec0;
+  --drawer-logo: #cef261;
+  --drawer-border2: #cccccc;
+  --drawer-link: #cef261;
+  --logo-a: #009e6e;
+  --logo-b: #cef261;
+  --logo-letter: #00342e;
+  /* Status */
+  --s-ny-bg: #e8f7ff;
+  --s-ny-text: #00234b;
+  --s-ny-border: #aee5ff;
+  --s-frist-bg: #f2f2f2;
+  --s-frist-text: #666666;
+  --s-frist-border: #cccccc;
+  --s-videre-bg: #f1edfc;
+  --s-videre-text: #311255;
+  --s-videre-border: #dfd7f9;
+  --s-oppdrag-bg: #e6faf6;
+  --s-oppdrag-text: #003c46;
+  --s-oppdrag-border: #b1f2e6;
+  --s-op-bg: #fbe9ee;
+  --s-op-text: #520033;
+  --s-op-border: #f5cccb;
+  --s-avsl-bg: #f2f2f2;
+  --s-avsl-text: #666666;
+  --s-avsl-border: #cccccc;
+  /* Frister */
+  --badge-overdue-bg: #ffe9dc;
+  --badge-overdue-text: #630608;
+  --badge-overdue-border: #ffd6ac;
+  --badge-urgent-bg: #f6f2dc;
+  --badge-urgent-text: #5e5424;
+  --badge-urgent-border: #ddd3a3;
+  --badge-ok-bg: #f2f2f2;
+  --badge-ok-text: #333333;
+  --badge-ok-border: #cccccc;
+  --badge-soon-bg: #f6f2dc;
+  --badge-soon-text: #5e5424;
+  --badge-soon-border: #ddd3a3;
+  /* Semantiske farger */
+  --color-ok: #009e6e;
+  --color-formal: #c9a400;
+  --color-warn: #e08a2e;
+  --color-error: #c67a6d;
+  --color-info: #003c46;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f6f2dc;
+  --notice-warn-text: #5e5424;
+  --dup-tag-bg: #f6f2dc;
+  --dup-tag-text: #5e5424;
+  --text-subtle: #666666;
+  --color-warning-text: #5e5424;
+  --phase-bg: #f1f0e1;
+  --phase-border: #e8e6d6;
+  --tone-no-base: #cf4c3b;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #630608;
+  --text-on-ok: #004934;
+  --cpc-loaded: #004934;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #212121;
+  /* Tidslinje, graf og logg */
+  --tl-ny: #1f70a6;
+  --tl-videre: #7a5f99;
+  --tl-oppdrag: #08808d;
+  --tl-op: #a34d66;
+  --tl-actual-due: #7a5f99;
+  --tl-holiday: #e08a2e;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #1f70a6;
+  --chart-videre: #7a5f99;
+  --chart-fill: rgba(31,112,166,0.1);
+  --chart-grid: rgba(33,33,33,0.06);
+  --chart-tick: rgba(33,33,33,0.55);
+  --chart-trend: rgba(33,33,33,0.15);
+  --log-ny-text: #00234b;
+  --log-videre-text: #311255;
+  --log-avsl-text: #333333;
+  /* Belegg */
+  --belegg-low: #009e6e;
+  --belegg-mid: #e08a2e;
+  --belegg-high: #cf4c3b;
+  /* Forløpsspor */
+  --trk-done-bg: #dbf1eb;
+  --trk-done-text: #004934;
+  --trk-done-mini: #80cfb7;
+  --trk-future-bg: #f5f4ed;
+  --trk-future-text: #666666;
+  --trk-future-mini: #e8e6d6;
+  --trk-wait-a: #f1f0e6;
+  --trk-wait-b: #e8e6d6;
+  --trk-wait-text: #333333;
+  --trk-wait-mini: #cccccc;
+  --trk-caution: #5e5424;
+  --trk-granted: #004934;
+  --trk-refused: #a8321f;
+  --trk-closed: #666666;
+}
+
+/* Skifer — blågrå, mørkt sidepanel */
+:root[data-palette="skifer"], .pal-prev[data-palette="skifer"] {
+  /* Flater og tekst */
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface2: #f4f6f9;
+  --border: #d9dfe7;
+  --border2: #c3ccd8;
+  --text: #0f172a;
+  --muted-text: #566275;
+  --accent: #64748b;
+  --accent-text: #3d4b5f;
+  --primary: #3b5b8c;
+  --primary-dim: #2d4870;
+  --on-primary: #ffffff;
+  --muted: #8792a2;
+  --accent-dim: #4b586e;
+  --danger: #9b2c2c;
+  --on-danger: #ffffff;
+  --vacation-color: #1d5555;
+  --vac-active: #7c4f10;
+  --tag-color: #566275;
+  /* Sidepanel og logo */
+  --drawer-bg: #1e293b;
+  --drawer-active-bg: #334155;
+  --drawer-border: #334155;
+  --drawer-text: #f1f5f9;
+  --drawer-muted: #a8b3c4;
+  --drawer-logo: #e2e8f0;
+  --drawer-border2: #c3ccd8;
+  --drawer-link: #9db8e0;
+  --logo-a: #7c93b8;
+  --logo-b: #cbd5e1;
+  --logo-letter: #1e293b;
+  /* Status */
+  --s-ny-bg: #e7eef7;
+  --s-ny-text: #2d4f80;
+  --s-ny-border: #bccde3;
+  --s-frist-bg: #eef1f5;
+  --s-frist-text: #5b6779;
+  --s-frist-border: #cdd5df;
+  --s-videre-bg: #ece9f5;
+  --s-videre-text: #4c3f8a;
+  --s-videre-border: #cec6ea;
+  --s-oppdrag-bg: #e5f2f2;
+  --s-oppdrag-text: #246767;
+  --s-oppdrag-border: #b4d9d9;
+  --s-op-bg: #f5ebef;
+  --s-op-text: #8a2f52;
+  --s-op-border: #e5c3d1;
+  --s-avsl-bg: #eef1f5;
+  --s-avsl-text: #5b6779;
+  --s-avsl-border: #cdd5df;
+  /* Frister */
+  --badge-overdue-bg: #f8e8e8;
+  --badge-overdue-text: #9b2c2c;
+  --badge-overdue-border: #ecc3c3;
+  --badge-urgent-bg: #f7eedf;
+  --badge-urgent-text: #7c4f10;
+  --badge-urgent-border: #ead3ac;
+  --badge-ok-bg: #eef1f5;
+  --badge-ok-text: #334155;
+  --badge-ok-border: #cdd5df;
+  --badge-soon-bg: #f7eedf;
+  --badge-soon-text: #7c4f10;
+  --badge-soon-border: #ead3ac;
+  /* Semantiske farger */
+  --color-ok: #2f8a7a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #be7676;
+  --color-info: #246767;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f7eedf;
+  --notice-warn-text: #7c4f10;
+  --dup-tag-bg: #f7eedf;
+  --dup-tag-text: #7c4f10;
+  --text-subtle: #566275;
+  --color-warning-text: #7c4f10;
+  --phase-bg: #e7ebf0;
+  --phase-border: #d9dfe7;
+  --tone-no-base: #c24848;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9b2c2c;
+  --text-on-ok: #1d5555;
+  --cpc-loaded: #1d5555;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #ffffff;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #246767;
+  --tl-op: #8a2f52;
+  --tl-actual-due: #4c3f8a;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #2d4f80;
+  --chart-videre: #4c3f8a;
+  --chart-fill: rgba(45,79,128,0.1);
+  --chart-grid: rgba(15,23,42,0.06);
+  --chart-tick: rgba(15,23,42,0.55);
+  --chart-trend: rgba(15,23,42,0.15);
+  --log-ny-text: #2d4f80;
+  --log-videre-text: #4c3f8a;
+  --log-avsl-text: #334155;
+  /* Belegg */
+  --belegg-low: #2f8a7a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #aa4c4c;
+  /* Forløpsspor */
+  --trk-done-bg: #e2efec;
+  --trk-done-text: #1d5555;
+  --trk-done-mini: #97c5bd;
+  --trk-future-bg: #eef1f4;
+  --trk-future-text: #566275;
+  --trk-future-mini: #d9dfe7;
+  --trk-wait-a: #e8ecf1;
+  --trk-wait-b: #d9dfe7;
+  --trk-wait-text: #334155;
+  --trk-wait-mini: #c3ccd8;
+  --trk-caution: #7c4f10;
+  --trk-granted: #1d5555;
+  --trk-refused: #9b2c2c;
+  --trk-closed: #5b6779;
+}
+
+/* Skog — grønn */
+:root[data-palette="skog"], .pal-prev[data-palette="skog"] {
+  /* Flater og tekst */
+  --bg: #f1f5f1;
+  --surface: #ffffff;
+  --surface2: #f6f9f6;
+  --border: #dbe5dc;
+  --border2: #c4d3c6;
+  --text: #13231a;
+  --muted-text: #566a5c;
+  --accent: #7a8f2e;
+  --accent-text: #55661c;
+  --primary: #2f6f4f;
+  --primary-dim: #245a3f;
+  --on-primary: #ffffff;
+  --muted: #88998c;
+  --accent-dim: #5b6f28;
+  --danger: #9a2f1f;
+  --on-danger: #ffffff;
+  --vacation-color: #1f4f37;
+  --vac-active: #76530c;
+  --tag-color: #566a5c;
+  /* Sidepanel og logo */
+  --drawer-bg: #f6f9f6;
+  --drawer-active-bg: #e3ece4;
+  --drawer-border: #dbe5dc;
+  --drawer-text: #13231a;
+  --drawer-muted: #566a5c;
+  --drawer-logo: #2f6f4f;
+  --drawer-border2: #c4d3c6;
+  /* Status */
+  --s-ny-bg: #e4f0e8;
+  --s-ny-text: #256045;
+  --s-ny-border: #b7d6c2;
+  --s-frist-bg: #eff2ef;
+  --s-frist-text: #5f6b62;
+  --s-frist-border: #d0d9d2;
+  --s-videre-bg: #eef0e0;
+  --s-videre-text: #5b6618;
+  --s-videre-border: #d6dcae;
+  --s-oppdrag-bg: #e4eff2;
+  --s-oppdrag-text: #285f6e;
+  --s-oppdrag-border: #b7d3db;
+  --s-op-bg: #f5ece6;
+  --s-op-text: #8a4320;
+  --s-op-border: #e7cbb9;
+  --s-avsl-bg: #eff2ef;
+  --s-avsl-text: #5f6b62;
+  --s-avsl-border: #d0d9d2;
+  /* Frister */
+  --badge-overdue-bg: #f8e9e6;
+  --badge-overdue-text: #9a2f1f;
+  --badge-overdue-border: #ecc5bd;
+  --badge-urgent-bg: #f6efdc;
+  --badge-urgent-text: #76530c;
+  --badge-urgent-border: #e6d3a5;
+  --badge-ok-bg: #eff2ef;
+  --badge-ok-text: #34423a;
+  --badge-ok-border: #d0d9d2;
+  --badge-soon-bg: #f6efdc;
+  --badge-soon-text: #76530c;
+  --badge-soon-border: #e6d3a5;
+  /* Semantiske farger */
+  --color-ok: #3f9a6a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #bd786d;
+  --color-info: #285f6e;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f6efdc;
+  --notice-warn-text: #76530c;
+  --dup-tag-bg: #f6efdc;
+  --dup-tag-text: #76530c;
+  --text-subtle: #566a5c;
+  --color-warning-text: #76530c;
+  --phase-bg: #e9efe9;
+  --phase-border: #dbe5dc;
+  --tone-no-base: #c4553f;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9a2f1f;
+  --text-on-ok: #1f4f37;
+  --cpc-loaded: #1f4f37;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #13231a;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #285f6e;
+  --tl-op: #8a4320;
+  --tl-actual-due: #5b6618;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #256045;
+  --chart-videre: #5b6618;
+  --chart-fill: rgba(37,96,69,0.1);
+  --chart-grid: rgba(19,35,26,0.06);
+  --chart-tick: rgba(19,35,26,0.55);
+  --chart-trend: rgba(19,35,26,0.15);
+  --log-ny-text: #256045;
+  --log-videre-text: #5b6618;
+  --log-avsl-text: #34423a;
+  /* Belegg */
+  --belegg-low: #3f9a6a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #a94e41;
+  /* Forløpsspor */
+  --trk-done-bg: #e4f1ea;
+  --trk-done-text: #1f4f37;
+  --trk-done-mini: #9fcdb5;
+  --trk-future-bg: #eff3ef;
+  --trk-future-text: #566a5c;
+  --trk-future-mini: #dbe5dc;
+  --trk-wait-a: #e9efea;
+  --trk-wait-b: #dbe5dc;
+  --trk-wait-text: #34423a;
+  --trk-wait-mini: #c4d3c6;
+  --trk-caution: #76530c;
+  --trk-granted: #1f4f37;
+  --trk-refused: #9a2f1f;
+  --trk-closed: #5f6b62;
+}
+
+/* Sand — varm beige og terrakotta */
+:root[data-palette="sand"], .pal-prev[data-palette="sand"] {
+  /* Flater og tekst */
+  --bg: #f7f3ec;
+  --surface: #fffdf9;
+  --surface2: #faf6ef;
+  --border: #e8dfd0;
+  --border2: #d7c9b3;
+  --text: #2a2118;
+  --muted-text: #6f6151;
+  --accent: #c0783a;
+  --accent-text: #94551f;
+  --primary: #a4502c;
+  --primary-dim: #863f21;
+  --on-primary: #ffffff;
+  --muted: #9e907d;
+  --accent-dim: #935e30;
+  --danger: #9c2a1a;
+  --on-danger: #ffffff;
+  --vacation-color: #3b501c;
+  --vac-active: #7a4f08;
+  --tag-color: #6f6151;
+  /* Sidepanel og logo */
+  --drawer-bg: #f1eade;
+  --drawer-active-bg: #e8dcc8;
+  --drawer-border: #e3d7c4;
+  --drawer-text: #2a2118;
+  --drawer-muted: #6f6151;
+  --drawer-logo: #94551f;
+  --drawer-border2: #d7c9b3;
+  /* Status */
+  --s-ny-bg: #e9eef3;
+  --s-ny-text: #33597d;
+  --s-ny-border: #c3d1de;
+  --s-frist-bg: #f2ede5;
+  --s-frist-text: #6a5c4c;
+  --s-frist-border: #dccfbd;
+  --s-videre-bg: #f8e9df;
+  --s-videre-text: #94401c;
+  --s-videre-border: #ecc7b2;
+  --s-oppdrag-bg: #eaf0e4;
+  --s-oppdrag-text: #4a6424;
+  --s-oppdrag-border: #cbd9b8;
+  --s-op-bg: #f3e7ee;
+  --s-op-text: #86325e;
+  --s-op-border: #e2c2d4;
+  --s-avsl-bg: #f2ede5;
+  --s-avsl-text: #6a5c4c;
+  --s-avsl-border: #dccfbd;
+  /* Frister */
+  --badge-overdue-bg: #f8e6e1;
+  --badge-overdue-text: #9c2a1a;
+  --badge-overdue-border: #ebbfb5;
+  --badge-urgent-bg: #f8eedb;
+  --badge-urgent-text: #7a4f08;
+  --badge-urgent-border: #e9d2a3;
+  --badge-ok-bg: #f2ede5;
+  --badge-ok-text: #45392c;
+  --badge-ok-border: #dccfbd;
+  --badge-soon-bg: #f8eedb;
+  --badge-soon-text: #7a4f08;
+  --badge-soon-border: #e9d2a3;
+  /* Semantiske farger */
+  --color-ok: #6f8f3a;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #bf756a;
+  --color-info: #4a6424;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f8eedb;
+  --notice-warn-text: #7a4f08;
+  --dup-tag-bg: #f8eedb;
+  --dup-tag-text: #7a4f08;
+  --text-subtle: #6f6151;
+  --color-warning-text: #7a4f08;
+  --phase-bg: #f1ebe0;
+  --phase-border: #e8dfd0;
+  --tone-no-base: #c4523a;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #9c2a1a;
+  --text-on-ok: #3b501c;
+  --cpc-loaded: #3b501c;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #2a2118;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #4a6424;
+  --tl-op: #86325e;
+  --tl-actual-due: #94401c;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #33597d;
+  --chart-videre: #94401c;
+  --chart-fill: rgba(51,89,125,0.1);
+  --chart-grid: rgba(42,33,24,0.06);
+  --chart-tick: rgba(42,33,24,0.55);
+  --chart-trend: rgba(42,33,24,0.15);
+  --log-ny-text: #33597d;
+  --log-videre-text: #94401c;
+  --log-avsl-text: #45392c;
+  /* Belegg */
+  --belegg-low: #6f8f3a;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #ab4a3c;
+  /* Forløpsspor */
+  --trk-done-bg: #ebeede;
+  --trk-done-text: #3b501c;
+  --trk-done-mini: #b7c69a;
+  --trk-future-bg: #f5f0e7;
+  --trk-future-text: #6f6151;
+  --trk-future-mini: #e8dfd0;
+  --trk-wait-a: #f1ebe0;
+  --trk-wait-b: #e8dfd0;
+  --trk-wait-text: #45392c;
+  --trk-wait-mini: #d7c9b3;
+  --trk-caution: #7a4f08;
+  --trk-granted: #3b501c;
+  --trk-refused: #9c2a1a;
+  --trk-closed: #6a5c4c;
+}
+
+/* Lavendel — lilla */
+:root[data-palette="lavendel"], .pal-prev[data-palette="lavendel"] {
+  /* Flater og tekst */
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --surface2: #f9f8fd;
+  --border: #e4e1f0;
+  --border2: #cfcae4;
+  --text: #1e1b2e;
+  --muted-text: #615c7a;
+  --accent: #9b6dd6;
+  --accent-text: #6d3fb0;
+  --primary: #5b4bc4;
+  --primary-dim: #4a3ba6;
+  --on-primary: #ffffff;
+  --muted: #938eaa;
+  --accent-dim: #7654a4;
+  --danger: #a3243f;
+  --on-danger: #ffffff;
+  --vacation-color: #18545b;
+  --vac-active: #7f4d0c;
+  --tag-color: #615c7a;
+  /* Sidepanel og logo */
+  --drawer-bg: #f1eff9;
+  --drawer-active-bg: #e4e0f4;
+  --drawer-border: #e0dcef;
+  --drawer-text: #1e1b2e;
+  --drawer-muted: #5d5876;
+  --drawer-logo: #6d3fb0;
+  --drawer-border2: #cfcae4;
+  /* Status */
+  --s-ny-bg: #e8edfa;
+  --s-ny-text: #3550a8;
+  --s-ny-border: #c2cdf0;
+  --s-frist-bg: #f1f0f6;
+  --s-frist-text: #67637d;
+  --s-frist-border: #d8d5e6;
+  --s-videre-bg: #efe8fa;
+  --s-videre-text: #5f34a8;
+  --s-videre-border: #d6c6f0;
+  --s-oppdrag-bg: #e5f3f4;
+  --s-oppdrag-text: #1f6870;
+  --s-oppdrag-border: #b6dbdf;
+  --s-op-bg: #fae9f3;
+  --s-op-text: #9a2766;
+  --s-op-border: #f0c3dc;
+  --s-avsl-bg: #f1f0f6;
+  --s-avsl-text: #67637d;
+  --s-avsl-border: #d8d5e6;
+  /* Frister */
+  --badge-overdue-bg: #fbe8ec;
+  --badge-overdue-text: #a3243f;
+  --badge-overdue-border: #f1c0cb;
+  --badge-urgent-bg: #faefdf;
+  --badge-urgent-text: #7f4d0c;
+  --badge-urgent-border: #efd3aa;
+  --badge-ok-bg: #f1f0f6;
+  --badge-ok-text: #3a3650;
+  --badge-ok-border: #d8d5e6;
+  --badge-soon-bg: #faefdf;
+  --badge-soon-text: #7f4d0c;
+  --badge-soon-border: #efd3aa;
+  /* Semantiske farger */
+  --color-ok: #2f9a8c;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #c37182;
+  --color-info: #1f6870;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #faefdf;
+  --notice-warn-text: #7f4d0c;
+  --dup-tag-bg: #faefdf;
+  --dup-tag-text: #7f4d0c;
+  --text-subtle: #615c7a;
+  --color-warning-text: #7f4d0c;
+  --phase-bg: #efedf7;
+  --phase-border: #e4e1f0;
+  --tone-no-base: #c9435f;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #a3243f;
+  --text-on-ok: #18545b;
+  --cpc-loaded: #18545b;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #1e1b2e;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #1f6870;
+  --tl-op: #9a2766;
+  --tl-actual-due: #5f34a8;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #3550a8;
+  --chart-videre: #5f34a8;
+  --chart-fill: rgba(53,80,168,0.1);
+  --chart-grid: rgba(30,27,46,0.06);
+  --chart-tick: rgba(30,27,46,0.55);
+  --chart-trend: rgba(30,27,46,0.15);
+  --log-ny-text: #3550a8;
+  --log-videre-text: #5f34a8;
+  --log-avsl-text: #3a3650;
+  /* Belegg */
+  --belegg-low: #2f9a8c;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #b1455c;
+  /* Forløpsspor */
+  --trk-done-bg: #e2f1ef;
+  --trk-done-text: #18545b;
+  --trk-done-mini: #97cdc6;
+  --trk-future-bg: #f3f2f8;
+  --trk-future-text: #615c7a;
+  --trk-future-mini: #e4e1f0;
+  --trk-wait-a: #efedf6;
+  --trk-wait-b: #e4e1f0;
+  --trk-wait-text: #3a3650;
+  --trk-wait-mini: #cfcae4;
+  --trk-caution: #7f4d0c;
+  --trk-granted: #18545b;
+  --trk-refused: #a3243f;
+  --trk-closed: #67637d;
+}
+
+/* Nøytral — gråtoner, lite farge */
+:root[data-palette="noytral"], .pal-prev[data-palette="noytral"] {
+  /* Flater og tekst */
+  --bg: #f4f4f4;
+  --surface: #ffffff;
+  --surface2: #f8f8f8;
+  --border: #e2e2e2;
+  --border2: #cccccc;
+  --text: #151515;
+  --muted-text: #626262;
+  --accent: #3a3a3a;
+  --accent-text: #2a2a2a;
+  --primary: #2b2b2b;
+  --primary-dim: #000000;
+  --on-primary: #ffffff;
+  --muted: #929292;
+  --accent-dim: #2f2f2f;
+  --danger: #a02a2a;
+  --on-danger: #ffffff;
+  --vacation-color: #2f4a46;
+  --vac-active: #6f4e10;
+  --tag-color: #626262;
+  /* Sidepanel og logo */
+  --drawer-bg: #fafafa;
+  --drawer-active-bg: #ececec;
+  --drawer-border: #e2e2e2;
+  --drawer-text: #151515;
+  --drawer-muted: #626262;
+  --drawer-logo: #151515;
+  --drawer-border2: #cccccc;
+  /* Status */
+  --s-ny-bg: #eaedf1;
+  --s-ny-text: #3b4a5e;
+  --s-ny-border: #cdd3db;
+  --s-frist-bg: #f0f0f0;
+  --s-frist-text: #5e5e5e;
+  --s-frist-border: #d6d6d6;
+  --s-videre-bg: #eeebf1;
+  --s-videre-text: #4f4362;
+  --s-videre-border: #d4cede;
+  --s-oppdrag-bg: #e9efee;
+  --s-oppdrag-text: #3b5b57;
+  --s-oppdrag-border: #ccd9d7;
+  --s-op-bg: #f1eaec;
+  --s-op-text: #6a3c4a;
+  --s-op-border: #dccbd1;
+  --s-avsl-bg: #f0f0f0;
+  --s-avsl-text: #5e5e5e;
+  --s-avsl-border: #d6d6d6;
+  /* Frister */
+  --badge-overdue-bg: #f7e7e7;
+  --badge-overdue-text: #a02a2a;
+  --badge-overdue-border: #e8c3c3;
+  --badge-urgent-bg: #f5eedf;
+  --badge-urgent-text: #6f4e10;
+  --badge-urgent-border: #e2d3ae;
+  --badge-ok-bg: #f0f0f0;
+  --badge-ok-text: #333333;
+  --badge-ok-border: #d6d6d6;
+  --badge-soon-bg: #f5eedf;
+  --badge-soon-text: #6f4e10;
+  --badge-soon-border: #e2d3ae;
+  /* Semantiske farger */
+  --color-ok: #5f8a84;
+  --color-formal: #eab308;
+  --color-warn: #f59e0b;
+  --color-error: #c17575;
+  --color-info: #3b5b57;
+  --color-urgent: #fb923c;
+  --notice-warn-bg: #f5eedf;
+  --notice-warn-text: #6f4e10;
+  --dup-tag-bg: #f5eedf;
+  --dup-tag-text: #6f4e10;
+  --text-subtle: #626262;
+  --color-warning-text: #6f4e10;
+  --phase-bg: #ededed;
+  --phase-border: #e2e2e2;
+  --tone-no-base: #b84a4a;
+  --text-on-formal: #7a5c05;
+  --text-on-no: #a02a2a;
+  --text-on-ok: #2f4a46;
+  --cpc-loaded: #2f4a46;
+  --dp-sel-text: #ffffff;
+  --accent-btn-text: #ffffff;
+  /* Tidslinje, graf og logg */
+  --tl-oppdrag: #3b5b57;
+  --tl-op: #6a3c4a;
+  --tl-actual-due: #4f4362;
+  --tl-holiday: #f59e0b;
+  --tl-bar-label: #ffffff;
+  --chart-ny: #3b4a5e;
+  --chart-videre: #4f4362;
+  --chart-fill: rgba(59,74,94,0.1);
+  --chart-grid: rgba(21,21,21,0.06);
+  --chart-tick: rgba(21,21,21,0.55);
+  --chart-trend: rgba(21,21,21,0.15);
+  --log-ny-text: #3b4a5e;
+  --log-videre-text: #4f4362;
+  --log-avsl-text: #333333;
+  /* Belegg */
+  --belegg-low: #5f8a84;
+  --belegg-mid: #f59e0b;
+  --belegg-high: #ae4a4a;
+  /* Forløpsspor */
+  --trk-done-bg: #e9efee;
+  --trk-done-text: #2f4a46;
+  --trk-done-mini: #afc5c2;
+  --trk-future-bg: #f2f2f2;
+  --trk-future-text: #626262;
+  --trk-future-mini: #e2e2e2;
+  --trk-wait-a: #eeeeee;
+  --trk-wait-b: #e2e2e2;
+  --trk-wait-text: #333333;
+  --trk-wait-mini: #cccccc;
+  --trk-caution: #6f4e10;
+  --trk-granted: #2f4a46;
+  --trk-refused: #a02a2a;
+  --trk-closed: #5e5e5e;
+}
 /* ── 3. App-shell og drawer ───────────────────────── */
 .app-shell { display: flex; min-height: 100vh; }
 
 .drawer {
+  /* Alt i sidepanelet bruker sidepanelets farger, så en palett kan gjøre det
+     mørkt uten egne regler for hver del. Fristmerkene beholder sine farger. */
+  --surface:     var(--drawer-bg);
+  --surface2:    var(--drawer-active-bg);
+  --bg2:         var(--drawer-active-bg);
+  --border:      var(--drawer-border);
+  --border2:     var(--drawer-border2);
+  --text:        var(--drawer-text);
+  --muted-text:  var(--drawer-muted);
+  --accent-text: var(--drawer-logo);
+  --primary:     var(--drawer-link);
+  --primary-dim: var(--drawer-link);
   width: 260px; flex-shrink: 0;
   background: var(--surface); border-right: 1px solid var(--border);
   display: flex; flex-direction: column;
@@ -215,6 +1002,9 @@ body {
   transition: opacity var(--dur-base);
 }
 .logo-mark    { font-size: 1.25rem; }
+.logo-hex-a   { fill: var(--logo-a); }
+.logo-hex-b   { fill: var(--logo-b); }
+.logo-letter  { fill: var(--logo-letter); }
 .logo-text    { letter-spacing: var(--tracking-normal); }
 .logo-version {
   font-size: var(--text-2xs); color: var(--muted-text); letter-spacing: var(--tracking-wide);
@@ -284,12 +1074,12 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
   background: var(--surface2); border-color: var(--border2); color: var(--text);
 }
 .nav-count-urgent {
-  background: rgba(220,38,38,0.12) !important; border-color: rgba(220,38,38,0.4) !important;
-  color: var(--danger) !important;
+  background: var(--badge-overdue-bg) !important; border-color: var(--badge-overdue-border) !important;
+  color: var(--badge-overdue-text) !important;
 }
 .nav-count-soon {
-  background: rgba(245,158,11,0.12) !important; border-color: rgba(245,158,11,0.4) !important;
-  color: var(--s-frist-text) !important;
+  background: var(--badge-soon-bg) !important; border-color: var(--badge-soon-border) !important;
+  color: var(--badge-soon-text) !important;
 }
 
 /* ── 5. Hovedinnhold og topplinje ─────────────────── */
@@ -457,7 +1247,7 @@ a:focus-visible,
   font-weight: var(--weight-semibold); color: var(--text); line-height: 1;
 }
 .card-sub           { font-size: var(--text-2xs); color: var(--muted-text); letter-spacing: var(--tracking-wide); margin-top: var(--space-2); }
-.card-highlight-purple{ border-color: rgba(154,117,234,0.4); }
+.card-highlight-purple{ border-color: color-mix(in srgb, var(--chart-videre) 40%, transparent); }
 .card-highlight-purple .card-value{ color: var(--chart-videre); }
 
 /* ── 8. Tabell ────────────────────────────────────── */
@@ -479,7 +1269,7 @@ a:focus-visible,
 
 .case-table td           { padding: var(--space-4) 14px; border-top: 1px solid var(--border); vertical-align: middle; }
 .case-table tbody tr     { transition: background var(--dur-fast); }
-.case-table tbody tr:hover { background: rgba(200,169,110,0.04); }
+.case-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
 
 .case-table tfoot td {
   border-top: 2px solid var(--border2); font-family: var(--font-head);
@@ -636,8 +1426,8 @@ body.mr-dragging *        { cursor: inherit !important; }
   cursor: pointer; text-align: left;
   transition: border-color var(--dur-base), background var(--dur-base);
 }
-.choice-btn:hover        { border-color: var(--primary-dim); background: rgba(37,99,235,0.06); }
-.choice-btn-danger:hover { border-color: rgba(220,60,60,0.5); background: rgba(220,60,60,0.07); }
+.choice-btn:hover        { border-color: var(--primary-dim); background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.choice-btn-danger:hover { border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); background: color-mix(in srgb, var(--tone-no-base) 7%, transparent); }
 .choice-icon  { font-size: var(--text-lg); flex-shrink: 0; line-height: 1; }
 .choice-label { font-size: var(--text-base); color: var(--text); }
 .choice-sub   { font-size: var(--text-xs); color: var(--muted-text); margin-top: 0.1rem; }
@@ -709,7 +1499,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .tag-pill-list      { display: contents; }
 .tag-pill-item      { display: inline-flex; align-items: center; gap: 0;
                       padding: 2px var(--space-2) 2px var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs);
-                      background: rgba(100,116,139,0.12); border: 1px solid rgba(100,116,139,0.4);
+                      background: color-mix(in srgb, var(--tag-color) 12%, transparent); border: 1px solid color-mix(in srgb, var(--tag-color) 40%, transparent);
                       color: var(--tag-color); white-space: nowrap; }
 .tag-pill-del       { -webkit-appearance: none; appearance: none; background: none; border: none;
                       outline: none; box-shadow: none; cursor: pointer; padding: 0; margin-left: var(--space-1);
@@ -723,7 +1513,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .tag-pill-input::placeholder { color: var(--muted-text); }
 
 .tag-chip {
-  background: rgba(100,116,139,0.1); border: 1px solid var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 10%, transparent); border: 1px solid var(--tag-color);
   border-radius: var(--radius-pill); color: var(--muted-text);
 }
 .tag-chip {
@@ -742,7 +1532,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 }
 .tag-suggestion-item { padding: var(--space-3) var(--space-5); font-size: var(--text-sm); color: var(--muted-text); cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
 .tag-suggestion-item:hover,
-.tag-suggestion-item.active { background: rgba(200,169,110,0.08); color: var(--text); }
+.tag-suggestion-item.active { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); }
 .tag-suggestion-item mark   { background: none; color: var(--accent-text); font-style: normal; }
 
 /* ── 16. Filter ───────────────────────────────────── */
@@ -767,10 +1557,10 @@ body.mr-dragging *        { cursor: inherit !important; }
 /* ── 17. Hendelseslogg ────────────────────────────── */
 
 .log-badge            { display: inline-block; padding: 0.15rem var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs); white-space: nowrap; }
-.log-badge.log-ny         { background:rgba(59,130,246,0.1);   color:var(--log-ny-text); border:1px solid rgba(59,130,246,0.3); }
-.log-badge.log-videre     { background:rgba(139,92,246,0.1);   color:var(--log-videre-text); border:1px solid rgba(139,92,246,0.3); }
-.log-badge.log-avsluttet  { background:rgba(107,114,128,0.12); color:var(--log-avsl-text); border:1px solid rgba(107,114,128,0.3); }
-.log-badge.log-oppdrag    { background:rgba(6,182,212,0.12); color:var(--color-info); border:1px solid rgba(6,182,212,0.35); }
+.log-badge.log-ny         { background:color-mix(in srgb, var(--log-ny-text) 10%, transparent);   color:var(--log-ny-text); border:1px solid color-mix(in srgb, var(--log-ny-text) 30%, transparent); }
+.log-badge.log-videre     { background:color-mix(in srgb, var(--log-videre-text) 10%, transparent);   color:var(--log-videre-text); border:1px solid color-mix(in srgb, var(--log-videre-text) 30%, transparent); }
+.log-badge.log-avsluttet  { background:color-mix(in srgb, var(--s-frist-text) 12%, transparent); color:var(--log-avsl-text); border:1px solid color-mix(in srgb, var(--s-frist-text) 30%, transparent); }
+.log-badge.log-oppdrag    { background:color-mix(in srgb, var(--tl-oppdrag) 12%, transparent); color:var(--color-info); border:1px solid color-mix(in srgb, var(--tl-oppdrag) 35%, transparent); }
 .log-badge.log-op         { background:var(--s-op-bg); color:var(--s-op-text); border:1px solid var(--s-op-border); }
 
 .btn-log-edit {
@@ -798,7 +1588,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-modal-item { display:flex; align-items:flex-start; gap: var(--space-5); padding: var(--space-4) 0; border-bottom:1px solid var(--border); }
 .hist-modal-item:last-child { border-bottom:none; }
 .hist-modal-icon { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; margin-top: 2px; background:var(--surface2); }
-.hist-modal-icon-frist { background:rgba(245,158,11,0.15); }
+.hist-modal-icon-frist { background:color-mix(in srgb, var(--color-warn) 15%, transparent); }
 .hist-modal-text { flex:1; min-width:0; }
 .hist-modal-main { font-size: var(--text-sm); font-weight: var(--weight-medium); color:var(--text); line-height: var(--line-snug); }
 .hist-modal-arrow { color:var(--muted-text); font-weight: var(--weight-regular); }
@@ -874,13 +1664,35 @@ button.dt-nav {
 .settings-section       { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-8); }
 .settings-section-title { font-family: var(--font-head); font-size: var(--text-sm); font-weight: normal; color: var(--muted-text); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .settings-group         { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-.settings-group-danger  { border-color: rgba(224,85,85,0.3); }
-.settings-group-danger .settings-row { border-bottom-color: rgba(224,85,85,0.2); }
+.settings-group-danger  { border-color: color-mix(in srgb, var(--tone-no-base) 30%, transparent); }
+.settings-group-danger .settings-row { border-bottom-color: color-mix(in srgb, var(--tone-no-base) 20%, transparent); }
 
 .settings-row           { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-7); border-bottom: 1px solid var(--border); }
 .settings-row:last-child{ border-bottom: none; }
 .settings-folder-btns   { display: flex; gap: var(--space-3); flex-shrink: 0; }
 /* Datamappe uten mappe: dataene finnes bare i nettleseren — vises som varsel */
+/* Utseende: fargepalett. Prøvene får palettens farger fra .pal-prev i 01a-palettes.css */
+.settings-row.pal-row { flex-direction: column; align-items: stretch; gap: var(--space-5); }
+.pal-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); }
+.pal-opt   { display: flex; flex-direction: column; gap: var(--space-2); text-align: left; cursor: pointer;
+             font-family: var(--font-body); background: var(--surface); color: var(--text);
+             border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: var(--space-3);
+             transition: border-color var(--dur-base), box-shadow var(--dur-base); }
+.pal-opt:hover { border-color: var(--primary-dim); }
+.pal-opt[aria-checked="true"] { border-color: var(--primary); box-shadow: var(--shadow-ring) var(--primary); }
+.pal-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pal-prev  { display: flex; height: 38px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.pal-sw    { flex: 1; }
+.pal-sw-drawer-bg          { flex: 0 0 26%; background: var(--drawer-bg); }
+.pal-sw-bg                 { background: var(--bg); }
+.pal-sw-accent             { background: var(--accent); }
+.pal-sw-primary            { background: var(--primary); }
+.pal-sw-s-ny-text          { background: var(--s-ny-text); }
+.pal-sw-s-videre-text      { background: var(--s-videre-text); }
+.pal-sw-badge-overdue-text { background: var(--badge-overdue-text); }
+.pal-name  { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.pal-note  { font-size: var(--text-2xs); color: var(--muted-text); }
+
 .settings-row.is-data-risk { background: var(--notice-warn-bg); box-shadow: inset 3px 0 0 var(--color-warn); }
 .settings-row.is-data-risk .settings-label-title,
 .settings-row.is-data-risk .settings-label-sub { color: var(--notice-warn-text); }
@@ -925,9 +1737,9 @@ button.dt-nav {
 .s-btn:disabled { opacity: .55; cursor: not-allowed; }
 /* Navnet er historisk: knappen er nå blå, som alle handlinger. */
 .s-btn-accent  { color: var(--primary); border-color: var(--primary-dim); }
-.s-btn-accent:hover  { background: rgba(37,99,235,0.08); border-color: var(--primary); }
-.s-btn-danger  { color: var(--danger); border-color: rgba(224,85,85,0.4); }
-.s-btn-danger:hover  { background: rgba(224,85,85,0.08); border-color: var(--danger); }
+.s-btn-accent:hover  { background: color-mix(in srgb, var(--primary) 8%, transparent); border-color: var(--primary); }
+.s-btn-danger  { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 40%, transparent); }
+.s-btn-danger:hover  { background: color-mix(in srgb, var(--tone-no-base) 8%, transparent); border-color: var(--danger); }
 .s-inp { width: 110px; text-align: right; }
 .s-inp:focus, .s-sel:focus { outline: none; border-color: var(--primary); }
 .s-unit { font-size: var(--text-sm); color: var(--muted-text); }
@@ -962,24 +1774,24 @@ button.dt-nav {
   padding: var(--space-1) var(--space-4); border-radius: 5px;
   border: 1px solid var(--border); font-size: var(--text-sm);
 }
-.vac-status-row.vac-done     { background: rgba(5,150,105,0.07); border-color: rgba(5,150,105,0.2); }
-.vac-status-row.vac-active   { background: rgba(217,119,6,0.08); border-color: rgba(217,119,6,0.25); }
+.vac-status-row.vac-done     { background: color-mix(in srgb, var(--vacation-color) 7%, transparent); border-color: color-mix(in srgb, var(--vacation-color) 20%, transparent); }
+.vac-status-row.vac-active   { background: color-mix(in srgb, var(--vac-active) 8%, transparent); border-color: color-mix(in srgb, var(--vac-active) 25%, transparent); }
 .vac-status-row.vac-upcoming { background: var(--surface2); }
 .vac-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.vac-status-dot.done     { background: #059669; }
-.vac-status-dot.active   { background: #d97706; }
+.vac-status-dot.done     { background: var(--vacation-color); }
+.vac-status-dot.active   { background: var(--vac-active); }
 .vac-status-dot.upcoming { background: var(--border2); }
 .vac-status-name { font-weight: var(--weight-semibold); flex-shrink: 0; }
-.vac-status-name.done   { color: #065f46; }
-.vac-status-name.active { color: #92400e; }
+.vac-status-name.done   { color: var(--text-on-ok); }
+.vac-status-name.active { color: var(--badge-urgent-text); }
 .vac-status-dates { flex: 1; color: var(--muted-text); }
-.vac-status-dates.done   { color: #059669; }
-.vac-status-dates.active { color: #d97706; }
+.vac-status-dates.done   { color: var(--vacation-color); }
+.vac-status-dates.active { color: var(--vac-active); }
 .vac-status-badge {
   font-size: var(--text-2xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); flex-shrink: 0; font-weight: var(--weight-medium);
 }
-.vac-status-badge.done   { background: #dcfce7; color: #166534; }
-.vac-status-badge.active { background: #fef3c7; color: #92400e; }
+.vac-status-badge.done   { background: var(--tone-ok-strong); color: var(--text-on-ok); }
+.vac-status-badge.active { background: var(--badge-urgent-bg); color: var(--badge-urgent-text); }
 
 /* Sjekkliste-editor i innstillinger */
 .cle-phases             { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6) var(--space-7); }
@@ -1013,11 +1825,11 @@ button.dt-nav {
 .cle-btn-save           { background: var(--primary-dim); border: 1px solid var(--primary); color: var(--primary);
                           border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
                           padding: var(--space-2) var(--space-6); cursor: pointer; transition: background var(--dur-base); }
-.cle-btn-save:hover     { background: rgba(200,169,110,0.2); }
+.cle-btn-save:hover     { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .cle-btn-reset          { background: none; border: 1px solid var(--border2); color: var(--muted-text);
                           border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
                           padding: var(--space-2) var(--space-6); cursor: pointer; transition: color var(--dur-base); }
-.cle-btn-reset:hover    { color: var(--danger); border-color: rgba(224,85,85,0.5); }
+.cle-btn-reset:hover    { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); }
 .cle-status             { font-size: var(--text-xs); color: var(--muted-text); margin-left: auto; }
 
 /* ── 20. Toast og angre ───────────────────────────── */
@@ -1098,7 +1910,7 @@ button.dt-nav {
 
 /* Bruksstatistikk (Innstillinger → Bruk) */
 .us-range   { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); align-items: center; }
-.us-range .s-btn.is-active { color: var(--primary); border-color: var(--primary); background: rgba(37,99,235,0.08); }
+.us-range .s-btn.is-active { color: var(--primary); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .us-spacer  { flex: 1; }
 .us-view    { margin-top: var(--space-6); }
 .us-note    { font-size: var(--text-sm); color: var(--muted-text); margin-bottom: var(--space-4); }
@@ -1241,8 +2053,8 @@ button.dt-nav {
 
 /* Tidslinje: grå, skravert bjelke — saken er en mulighet, ikke arbeid */
 .tl-bar.tl-bar-unassigned {
-  background: repeating-linear-gradient(135deg, rgba(156,163,175,0.45) 0 6px, rgba(156,163,175,0.22) 6px 12px) !important;
-  border: 1px dashed rgba(107,114,128,0.7);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 45%, transparent) 0 6px, color-mix(in srgb, var(--muted) 22%, transparent) 6px 12px) !important;
+  border: 1px dashed color-mix(in srgb, var(--s-frist-text) 70%, transparent);
 }
 .tl-bar-unassigned .tl-bar-label { color: var(--text); opacity: 0.7; font-style: italic; }
 
@@ -1311,7 +2123,7 @@ button.dt-nav {
 
 .home-card-overdue-active {
   border: 2px solid var(--danger) !important;
-  background: rgba(224, 85, 85, 0.08) !important;
+  background: color-mix(in srgb, var(--tone-no-base) 8%, transparent) !important;
 }
 
 /* Hjem — statskort */
@@ -1351,7 +2163,7 @@ button.dt-nav {
 .home-card-link { text-decoration: underline; }
 .home-dl-badge { font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0;
   border-radius: var(--radius-pill); padding: 2px 10px; margin-left: var(--space-2); vertical-align: middle; }
-.home-dl-badge-overdue { color: #b91c1c; background: #fee2e2; }
+.home-dl-badge-overdue { color: var(--badge-overdue-text); background: var(--badge-overdue-bg); }
 .home-dl-badge-soon    { color: var(--dup-tag-text); background: var(--dup-tag-bg); }
 
 /* ── Globalt søk (Ctrl+K) ── */
@@ -1495,7 +2307,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
   cursor: pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }
-.home-upcoming-row:hover { background: rgba(200,169,110,0.05); border-color: var(--border2); }
+.home-upcoming-row:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); border-color: var(--border2); }
 .home-upcoming-cn    { color: var(--accent-text); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); white-space: nowrap; width: 110px; flex-shrink: 0; }
 .home-upcoming-title { flex: 1; font-size: var(--text-sm); color: var(--text); min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-upcoming-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
@@ -1729,7 +2541,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
   cursor: pointer; transition: background var(--dur-fast), border-color var(--dur-fast);
   position: relative;
 }
-.case-card:hover { background: rgba(200,169,110,0.05); border-color: var(--border2); }
+.case-card:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); border-color: var(--border2); }
 .case-card:hover .case-card-menu { opacity: 1; pointer-events: auto; }
 
 .case-card .days-badge  { width: 76px; flex-shrink: 0; text-align: center; }
@@ -1765,18 +2577,18 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .case-note svg.ti       { width: 12px; height: 12px; flex-shrink: 0; font-style: normal; }
 .case-note-text         { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .case-card-notes        { font-size: var(--text-xs); color: var(--muted-text); width: 180px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.case-card-oppdrag      { background: rgba(6,182,212,0.06); border-color: rgba(6,182,212,0.3); }
+.case-card-oppdrag      { background: color-mix(in srgb, var(--tl-oppdrag) 6%, transparent); border-color: color-mix(in srgb, var(--tl-oppdrag) 30%, transparent); }
 .case-card-cn-oppdrag   { color: var(--color-info) !important; font-weight: var(--weight-medium); }
 .oppdrag-duration-pill  { display:inline-flex;align-items:center;gap: var(--space-1);font-size: var(--text-xs);padding: 1px var(--space-2);border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--border);color:var(--muted-text);flex-shrink:0; }
-.tl-bar-oppdrag         { background: rgba(6,182,212,0.45) !important; border-color: var(--s-oppdrag-border) !important; }
+.tl-bar-oppdrag         { background: color-mix(in srgb, var(--tl-oppdrag) 45%, transparent) !important; border-color: var(--s-oppdrag-border) !important; }
 /* OP-saker (innsigelser): rosa. Ventefasene er milepæler i nøytral grå. */
-.case-card-op           { background: rgba(236,72,153,0.04); border-color: rgba(236,72,153,0.25); }
+.case-card-op           { background: color-mix(in srgb, var(--tl-op) 4%, transparent); border-color: color-mix(in srgb, var(--tl-op) 25%, transparent); }
 .case-card-cn-op        { color: var(--s-op-text) !important; font-weight: var(--weight-medium); }
-.tl-bar-op              { background: rgba(190,24,93,0.45) !important; border-color: var(--s-op-border) !important; }
-.tl-bar-op.tl-bar-op-wait { background: rgba(107,114,128,0.45) !important; border-color: var(--s-frist-border) !important; }
+.tl-bar-op              { background: color-mix(in srgb, var(--tl-op) 45%, transparent) !important; border-color: var(--s-op-border) !important; }
+.tl-bar-op.tl-bar-op-wait { background: color-mix(in srgb, var(--tl-fristarkiv) 45%, transparent) !important; border-color: var(--s-frist-border) !important; }
 /* Anslag (fra inndatoen) og den anslåtte Avgjørelse-blokken: stiplet og lysere */
-.tl-bar-op.tl-bar-est   { background: rgba(190,24,93,0.18) !important; border: 1.5px dashed rgba(190,24,93,0.7) !important; }
-.tl-bar-op.tl-bar-op-wait.tl-bar-est { background: rgba(107,114,128,0.25) !important; border-color: rgba(107,114,128,0.7) !important; }
+.tl-bar-op.tl-bar-est   { background: color-mix(in srgb, var(--tl-op) 18%, transparent) !important; border: 1.5px dashed color-mix(in srgb, var(--tl-op) 70%, transparent) !important; }
+.tl-bar-op.tl-bar-op-wait.tl-bar-est { background: color-mix(in srgb, var(--tl-fristarkiv) 25%, transparent) !important; border-color: color-mix(in srgb, var(--tl-fristarkiv) 70%, transparent) !important; }
 .tl-bar-op.tl-bar-est .tl-bar-label { color: var(--s-op-text); }
 
 /* ── Forløpsspor ─────────────────────────────────
@@ -2280,7 +3092,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .claim-row-formal     { background: var(--tone-formal-faint); }
 /* ikke-vurdert: ingen bakgrunn */
 
-.sak-claim-active-row { background: rgba(200,169,110,0.06) !important; }
+.sak-claim-active-row { background: color-mix(in srgb, var(--accent) 6%, transparent) !important; }
 /* Rammen viser at kravtabellen eier tastene, så den vises bare mens fokus er
    i tabellen. Det uthevede kravet (raden) blir stående etter klikk utenfor. */
 #sak-claims-tbody:focus-within .sak-claim-active-cell { box-shadow: inset 0 0 0 2px var(--primary-dim); border-radius: var(--radius-sm); }
@@ -2434,7 +3246,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       min-width: 1.6rem; padding: 2px var(--space-2); border-radius: var(--radius-sm); cursor: pointer;
                       background: var(--surface); border: 1px solid var(--border2); color: var(--muted-text);
                       transition: color var(--dur-base), border-color var(--dur-base), background var(--dur-base); }
-.mh-flag[aria-pressed="true"] { background: rgba(37,99,235,0.16); border-color: var(--primary); color: var(--primary-dim); }
+.mh-flag[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); border-color: var(--primary); color: var(--primary-dim); }
 .mh-flag-suggest    { border-style: dashed; border-color: var(--primary); color: var(--primary-dim); }
 .mh-dates           { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6);
                       margin-top: calc(-1 * var(--space-2)); }
@@ -2465,7 +3277,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       border-radius: var(--radius-sm); padding: 0 2px; margin: 0 -2px;
                       transition: background var(--dur-base); }
 .mh-v[data-copy]    { cursor: copy; }
-.mh-v[data-copy]:hover { background: rgba(37,99,235,0.08); }
+.mh-v[data-copy]:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .mh-v[data-copy]:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .mh-v-wide          { grid-column: 2 / -1; }
 .mh-v-empty         { color: var(--muted-text); }
@@ -2481,7 +3293,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       background: var(--surface); border: 1px solid var(--border2); color: var(--primary-dim);
                       transition: border-color var(--dur-base), background var(--dur-base); }
 .mh-edit:hover      { border-color: var(--primary); }
-.mh-edit[aria-pressed="true"] { border-color: var(--primary); background: rgba(37,99,235,0.08); }
+.mh-edit[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 
 /* Søker og oppfinner — samme uttrykk som tittelfeltet */
 .mh-parties         { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6);
@@ -2560,14 +3372,14 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       min-width: 3.2rem;
                       font-size: var(--text-2xs); font-weight: var(--weight-semibold); font-family: var(--font-body);
                       padding: 2px 5px; border-radius: var(--radius-sm); cursor: pointer;
-                      white-space: nowrap; background: rgba(37,99,235,0.10); color: var(--primary);
-                      border: 1px solid rgba(37,99,235,0.35);
+                      white-space: nowrap; background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary);
+                      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
                       transition: background var(--dur-base), border-color var(--dur-base); }
-.claim-doc-chip:hover { background: rgba(37,99,235,0.18); border-color: var(--primary); }
+.claim-doc-chip:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); border-color: var(--primary); }
 .claim-doc-chip-empty { background: var(--surface2); color: var(--muted-text); border: 1px dashed var(--border2); }
 .claim-doc-chip-empty:hover { background: var(--surface2); color: var(--primary); border-color: var(--primary); }
 .claim-doc-chip-inherit { opacity: 0.6; border-style: dashed; cursor: default; }
-.claim-doc-chip-inherit:hover { background: rgba(37,99,235,0.10); border-color: rgba(37,99,235,0.35); }
+.claim-doc-chip-inherit:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
 .claim-doc-chip-placeholder { visibility: hidden; }
 
 /* Mothold-velger */
@@ -2680,7 +3492,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .kt-child-row       { display: flex; align-items: center; gap: var(--space-2);
                       padding: var(--space-1) var(--space-3) var(--space-1) 18px; cursor: pointer; }
 .kt-child-row:hover { background: var(--surface2); }
-.kt-child-row.kt-active { background: rgba(200,169,110,0.1); }
+.kt-child-row.kt-active { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .kt-connector       { color: var(--border2); font-size: 10px; flex-shrink: 0; }
 .kt-dot             { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .kt-dot-ok          { background: var(--color-ok); }
@@ -2882,7 +3694,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 /* ── Ny modal-faner ───────────────────────────────── */
 .modal-tabs              { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
 .modal-tab               { flex: 1; padding: var(--space-4) var(--space-3); font-size: var(--text-sm); text-align: center; cursor: pointer; border: none; border-bottom: 3px solid transparent; background: none; color: var(--muted-text); font-weight: var(--weight-regular); transition: background var(--dur-instant); }
-.modal-tab-sak-on        { border-bottom-color: var(--primary); color: var(--primary); font-weight: var(--weight-medium); background: rgba(99,102,241,0.07); }
+.modal-tab-sak-on        { border-bottom-color: var(--primary); color: var(--primary); font-weight: var(--weight-medium); background: color-mix(in srgb, var(--tl-videre) 7%, transparent); }
 .modal-tab-bulk-on       { border-bottom-color: var(--muted); color: var(--text); font-weight: var(--weight-medium); background: var(--bg2); }
 .modal-timeline-section  { border-bottom: 1px solid var(--border); padding: var(--space-4) var(--space-7) var(--space-3); flex-shrink: 0; }
 .modal-tl-topbar         { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
@@ -2901,10 +3713,10 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .bulk-legend             { display: flex; gap: var(--space-6); margin-top: var(--space-2); }
 .bulk-legend-item        { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--muted-text); }
 .bulk-legend-dot-exist   { display: inline-block; width: 12px; height: 10px;
-                            background: rgba(99,102,241,0.65); border-radius: 2px; flex-shrink: 0; }
+                            background: color-mix(in srgb, var(--tl-videre) 65%, transparent); border-radius: 2px; flex-shrink: 0; }
 .bulk-legend-dot-new     { display: inline-block; width: 12px; height: 10px;
-                            border: 1px solid rgba(200,169,110,0.6); border-radius: 2px;
-                            flex-shrink: 0; background: rgba(200,169,110,0.25); }
+                            border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 2px;
+                            flex-shrink: 0; background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .bulk-excel-preview      { margin-top: var(--space-3); }
 .bulk-sel-count          { font-size: var(--text-sm); color: var(--muted-text); }
 .bulk-check-cell         { display: flex; align-items: center; justify-content: center; }
@@ -3014,9 +3826,9 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .dp-pick   { flex: 1; min-width: 0; font: inherit; font-size: var(--text-xs); padding: 2px var(--space-2);
              border: 1px solid var(--border2); border-radius: 4px; background: var(--surface); color: var(--text); }
 .dp-pin    { color: var(--muted-text); white-space: nowrap; }
-.dp-frame  { flex: 1; width: 100%; border: 0; background: #525659; }
+.dp-frame  { flex: 1; width: 100%; border: 0; background: var(--doc-frame-bg); }
 .dp-frame[hidden] { display: none; }
-.dp-frame.dp-frame-md { background: #fff; }
+.dp-frame.dp-frame-md { background: var(--surface); }
 .dp-empty  { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
              padding: var(--space-6); background: var(--surface2); color: var(--muted-text); font-size: var(--text-sm); }
 .dp-empty[hidden] { display: none; }
@@ -3162,7 +3974,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 }
 .tl-bar {
   position: absolute; border-radius: 5px;
-  background: rgba(107,114,128,0.55); /* fallback — normalt farget av .tl-bar-<sakstype> */
+  background: color-mix(in srgb, var(--tl-fristarkiv) 55%, transparent); /* fallback — normalt farget av .tl-bar-<sakstype> */
   cursor: pointer; transition: opacity var(--dur-fast);
   min-width: 4px;
 }
@@ -3175,7 +3987,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-track.has-linked .tl-bar:not(.tl-bar-linked) { opacity: 0.3; }
 .tl-bar.tl-bar-linked { opacity: 1; box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
 .case-card.is-linked-row,
-.home-upcoming-row.is-linked-row { border-color: var(--primary); background: rgba(37,99,235,0.10); }
+.home-upcoming-row.is-linked-row { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 /* Kantpil: bjelken ligger utenfor synsfeltet. Står i tidslinjens ramme, ikke i
    det scrollbare sporet, så den blir stående i kanten. */
 .home-timeline-wrap { position: relative; }
@@ -3191,10 +4003,10 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 #modal-timeline .tl-bar:hover { opacity: 1; }
 .tl-bar.draggable:active { cursor: grabbing; }
 .tl-bar.at-limit { box-shadow: var(--shadow-ring) var(--danger); }
-.tl-bar-ny               { background: rgba(24,95,165,0.65); }
-.tl-bar-fristarkiv       { background: rgba(107,114,128,0.55); }
-.tl-bar-viderebehandling { background: rgba(67,56,202,0.68); }
-.tl-bar-overdue { background: rgba(220,38,38,0.35) !important; border: 1px solid rgba(220,38,38,0.7) !important; }
+.tl-bar-ny               { background: color-mix(in srgb, var(--tl-ny) 65%, transparent); }
+.tl-bar-fristarkiv       { background: color-mix(in srgb, var(--tl-fristarkiv) 55%, transparent); }
+.tl-bar-viderebehandling { background: color-mix(in srgb, var(--tl-videre) 68%, transparent); }
+.tl-bar-overdue { background: color-mix(in srgb, var(--danger) 35%, transparent) !important; border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent) !important; }
 /* Pågående sak: bjelken beholder sakstypens farge og får en ring i
    aksentfargen, så du fortsatt ser hva slags sak det er. */
 .tl-bar-active { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--accent); z-index: 2; }
@@ -3236,7 +4048,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-postpone-tag.is-overdue span {
   background: var(--badge-overdue-bg); border-color: var(--badge-overdue-border); color: var(--badge-overdue-text);
 }
-.tl-actual-line.is-overdue { border-top-color: rgba(220,38,38,0.7); }
+.tl-actual-line.is-overdue { border-top-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 .tl-drag-chip.is-warn {
   background: var(--badge-urgent-bg); color: var(--badge-urgent-text);
   border: 1px solid var(--badge-urgent-border);
@@ -3245,7 +4057,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-bar.dragging .tl-bar-postponed { display: none; }
 .tl-bar.dragging .tl-bar-postponed.is-live { display: block; }
 /* Forfalt-bånd: de arbeidsdagene belegget bokfører en forfalt sak på */
-.tl-overdue-band { position: absolute; height: 5px; border-radius: 3px; background: rgba(220,38,38,0.75); z-index: 1; }
+.tl-overdue-band { position: absolute; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--danger) 75%, transparent); z-index: 1; }
 /* Brikken over en bjelke som dras: hva draget gjør med bufferen */
 .tl-drag-chip {
   position: absolute; z-index: 6; pointer-events: none;
@@ -3312,7 +4124,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 }
 .tl-bar-vacation {
   position: absolute; top: 0; height: 48px;
-  background: rgba(16,185,129,0.25); border-radius: 5px;
+  background: color-mix(in srgb, var(--color-ok) 25%, transparent); border-radius: 5px;
 }
 .tl-actual-line {
   position: absolute; height: 1px; border-top: 1px dashed var(--tl-actual-due);
@@ -3328,15 +4140,15 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-pin-anchor[hidden] { display: none; }
 .tl-overdue-pin {
   position: absolute; top: 4px; left: 2px; height: 40px; width: 24px; padding: 0; font-family: inherit;
-  border-radius: 5px; background: rgba(220,38,38,0.18); border: 1px solid rgba(220,38,38,0.6);
+  border-radius: 5px; background: color-mix(in srgb, var(--danger) 18%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
   display: flex; align-items: center; justify-content: center;
   color: var(--danger); font-weight: var(--weight-bold); font-size: var(--text-sm);
   cursor: pointer; z-index: 3;
 }
-.tl-legend-swatch-overdue { background: rgba(220,38,38,0.4); border: 1px solid rgba(220,38,38,0.7); }
+.tl-legend-swatch-overdue { background: color-mix(in srgb, var(--danger) 40%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent); }
 .tl-bar-draft {
   position: absolute; top: 4px; height: 40px; border-radius: 5px;
-  background: rgba(200,169,110,0.25); border: 1px dashed rgba(200,169,110,0.65);
+  background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
   pointer-events: none;
 }
 .tl-legend { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
@@ -3405,7 +4217,7 @@ body.rd-pinned .sak-sticky-bar { right: 340px; }
 .rd-line b { color: var(--primary); }
 .rd-v     { white-space: nowrap; }
 .rd-n     { color: var(--text-on-no); font-weight: var(--weight-semibold); }
-.rd-y     { color: #047857; font-weight: var(--weight-semibold); }
+.rd-y     { color: var(--text-on-ok); font-weight: var(--weight-semibold); }
 .rd-na    { color: var(--muted-text); }
 .rd-d     { color: var(--muted-text); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .rd-legend { font-size: var(--text-2xs); color: var(--muted-text); margin-top: var(--space-1); }
@@ -3439,7 +4251,7 @@ body.rd-pinned .sak-sticky-bar { right: 340px; }
 .ob-seg button:first-child { border-left: 0; }
 .ob-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .ob-seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); }
-.ob-seg .ob-st-resolved[aria-pressed="true"]   { background: var(--tone-ok-soft); color: #047857; }
+.ob-seg .ob-st-resolved[aria-pressed="true"]   { background: var(--tone-ok-soft); color: var(--text-on-ok); }
 .ob-seg .ob-st-maintained[aria-pressed="true"] { background: var(--tone-no-soft); color: var(--text-on-no); }
 .ob-seg .ob-st-dropped[aria-pressed="true"]    { background: var(--border); color: var(--text); }
 .ob-struck .ob-text { color: var(--muted-text); }
@@ -3488,11 +4300,11 @@ button.ob-del:hover { color: var(--text-on-no); }
 .sak-status-hint   { font-size: var(--text-xs); color: var(--muted-text); padding: var(--space-3) var(--space-4) var(--space-1);
                      margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .sak-status-hint:empty { display: none; }
-.tl-legend-swatch-vac    { background: rgba(16,185,129,0.3); }
+.tl-legend-swatch-vac    { background: color-mix(in srgb, var(--color-ok) 30%, transparent); }
 .tl-legend-swatch-buffer { background: var(--tl-holiday); opacity: 0.4; }
 .tl-legend-today-line    { width: 10px; border-top: 1px dashed var(--tl-actual-due); display: inline-block; }
 .tl-legend-swatch-postponed {
-  background: repeating-linear-gradient(135deg, rgba(67,56,202,0.35) 0 2px, rgba(67,56,202,0.75) 2px 4px);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-videre) 35%, transparent) 0 2px, color-mix(in srgb, var(--tl-videre) 75%, transparent) 2px 4px);
 }
 .tl-legend-today-bar     { width: 2px; height: 10px; background: var(--tl-actual-due); opacity: 0.85; border-radius: 1px; display: inline-block; }
 .tl-legend-today-wrap    { display: inline-flex; align-items: center; gap: 2px; }
@@ -3509,7 +4321,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-plan-split button + button { border-left: 1px solid var(--border2); padding: 2px var(--space-2); }
 .tl-plan-split button:hover { background: var(--surface2); }
 .tl-plan-split button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.tl-plan-btn.is-on { background: rgba(37,99,235,0.10); color: var(--primary); }
+.tl-plan-btn.is-on { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
 .tl-plan-menu {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 270px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
@@ -3530,7 +4342,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-plan-link:hover { text-decoration: underline; }
 .tl-plan-strip {
   display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
-  background: rgba(37,99,235,0.07); border: 1px solid rgba(37,99,235,0.28); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 7%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent); border-radius: var(--radius);
   padding: var(--space-3) var(--space-5); margin-bottom: var(--space-3); font-size: var(--text-sm);
 }
 .tl-plan-strip[hidden], .tl-plan-list[hidden] { display: none; }
@@ -3554,13 +4366,13 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-bar.tl-bar-plan-still { opacity: 0.4; }
 .tl-plan-ghost {
   position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
-  border: 1.5px dashed rgba(107,114,128,0.75); background: rgba(107,114,128,0.06);
+  border: 1.5px dashed color-mix(in srgb, var(--s-frist-text) 75%, transparent); background: color-mix(in srgb, var(--s-frist-text) 6%, transparent);
 }
 .tl-actual-line.tl-plan-arrow { border-top: 1.5px solid var(--primary); opacity: 0.9; }
 .tl-plan-arrow::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; }
 .tl-plan-arrow.is-later::after   { right: -2px; border-left: 6px solid var(--primary); }
 .tl-plan-arrow.is-earlier::after { left: -2px;  border-right: 6px solid var(--primary); }
-.tl-postpone-tag.tl-plan-tag span { background: rgba(37,99,235,0.08); border-color: rgba(37,99,235,0.35); color: var(--primary); }
+.tl-postpone-tag.tl-plan-tag span { background: color-mix(in srgb, var(--primary) 8%, transparent); border-color: color-mix(in srgb, var(--primary) 35%, transparent); color: var(--primary); }
 .tl-postpone-tag.tl-plan-tag.is-late span { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
 .tl-type-chip:disabled, .tl-horizon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>
@@ -3655,7 +4467,7 @@ button.ob-del:hover { color: var(--text-on-no); }
     <nav class="drawer" id="main-drawer">
       <div class="drawer-logo-row">
         <a class="drawer-logo" href="#" id="logo-home-link" title="Hjem">
-          <span class="logo-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="15 5 80 95" width="22" height="22" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polygon points="50,10 80,27 80,62 50,78 20,62 20,27" fill="#2563eb" opacity=".9"/><polygon points="60,26 90,43 90,78 60,94 30,78 30,43" fill="#b08040"/><text x="60" y="80" font-family="system-ui,sans-serif" font-size="50" font-weight="500" fill="white" text-anchor="middle">P</text></svg></span>
+          <span class="logo-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="15 5 80 95" width="22" height="22" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polygon class="logo-hex-a" points="50,10 80,27 80,62 50,78 20,62 20,27" opacity=".9"/><polygon class="logo-hex-b" points="60,26 90,43 90,78 60,94 30,78 30,43"/><text class="logo-letter" x="60" y="80" font-family="system-ui,sans-serif" font-size="50" font-weight="500" text-anchor="middle">P</text></svg></span>
           <span class="logo-text">PatentDesk</span>
         </a>
         <button class="drawer-toggle-btn" id="drawer-toggle-btn" title="Skjul navigasjon">&#8249;</button>
@@ -4023,6 +4835,7 @@ button.ob-del:hover { color: var(--text-on-no); }
             <button class="settings-nav-item" id="settings-tab-arbeidsmengde" data-settings-tab="arbeidsmengde" role="tab" aria-controls="settings-pane-arbeidsmengde">Arbeidsmengde</button>
             <button class="settings-nav-item" id="settings-tab-frister" data-settings-tab="frister" role="tab" aria-controls="settings-pane-frister">Frister</button>
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
+            <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
             <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
           </nav>
@@ -4465,6 +5278,21 @@ button.ob-del:hover { color: var(--text-on-no); }
                       <span class="settings-label-sub">Versjon og morsomme fakta</span>
                     </div>
                     <button class="s-btn" id="btn-about-open">Om appen</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="settings-pane" id="settings-pane-utseende" data-settings-pane="utseende" role="tabpanel" aria-labelledby="settings-tab-utseende">
+              <section class="settings-section">
+                <h2 class="settings-section-title">Fargepalett</h2>
+                <div class="settings-group">
+                  <div class="settings-row pal-row">
+                    <div class="settings-label">
+                      <span class="settings-label-title">Farger i hele appen</span>
+                      <span class="settings-label-sub">Lagres i denne nettleseren og følger med i eksport og arbeidsfil.</span>
+                    </div>
+                    <div class="pal-grid" id="palette-picker" role="radiogroup" aria-label="Fargepalett"></div>
                   </div>
                 </div>
               </section>
@@ -5703,7 +6531,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.82.0';
+var APP_VERSION    = 'v4.83.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -5727,6 +6555,19 @@ var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
 var MEDLESERE_KEY     = 'pt_medlesere';
 var MEDL_LOG_KEY      = 'pt_medl_log';
 var SETTINGS_TAB_KEY  = 'pt_settings_tab';
+var PALETTE_KEY       = 'pt_palette';   // fargepaletten (Innstillinger › Utseende); i eksport som palette
+// Fargepalettene. Fargene står i src/css/01a-palettes.css, og id-en settes som
+// data-palette på <html>. Standard først. Bare a–z i id-en: skriptet i <head>
+// setter paletten før siden tegnes, og godtar bare det.
+var PALETTES = [
+  { id: 'standard',     name: 'Standard',     note: 'Gull og blått' },
+  { id: 'patentstyret', name: 'Patentstyret', note: 'Grønt fra patentstyret.no' },
+  { id: 'skifer',       name: 'Skifer',       note: 'Blågrå, mørkt sidepanel' },
+  { id: 'skog',         name: 'Skog',         note: 'Grønn' },
+  { id: 'sand',         name: 'Sand',         note: 'Varm beige og terrakotta' },
+  { id: 'lavendel',     name: 'Lavendel',     note: 'Lilla' },
+  { id: 'noytral',      name: 'Nøytral',      note: 'Gråtoner, lite farge' }
+];
 var TL_VIEW_KEY       = 'pt_tl_view';
 var MH_VIEW_KEY       = 'pt_mh_view';   // Detaljer | Rapport under Mothold
 var CASE_SOURCE_KEY   = 'pt_case_source';
@@ -7639,7 +8480,8 @@ function makeExportPayload() {
     medlesing:  medlesing,
     medlesere:  medleserList,
     medlLog:    medlLog,
-    devTodos:   devTodos
+    devTodos:   devTodos,
+    palette:    loadPalette()
   };
 }
 
@@ -7713,6 +8555,8 @@ function readImportSettings(d) {
   if (d.docLayout && typeof d.docLayout === 'object' && !Array.isArray(d.docLayout)) {
     out.docLayout = normalizeDocLayout(d.docLayout);
   }
+  // Fargepaletten: bare en kjent palett tas med; en eldre fil uten den endrer ingenting
+  if (typeof d.palette === 'string' && normalizePalette(d.palette) === d.palette) out.palette = d.palette;
   if (d.activeCase === null) out.activeCase = null;
   else if (d.activeCase !== undefined && normalizeActiveCase(d.activeCase)) out.activeCase = normalizeActiveCase(d.activeCase);
   if (typeof d.unassignedReminder === 'number' && normalizeUnassignedReminder(d.unassignedReminder) === Math.floor(d.unassignedReminder)) {
@@ -10479,6 +11323,19 @@ function loadHomeDeadlineFilter() {
   try { return normalizeHomeDeadlineFilter(JSON.parse(localStorage.getItem(HOME_DEADLINE_KEY))); }
   catch(e) { return defaultHomeDeadlineFilter(); }
 }
+// ── Fargepalett ───────────────────────────────────
+// Ren funksjon — se test/palettes.test.js. Ukjente verdier gir Standard.
+function normalizePalette(id) {
+  for (var i = 0; i < PALETTES.length; i++) if (PALETTES[i].id === id) return id;
+  return 'standard';
+}
+function loadPalette() {
+  try { return normalizePalette(localStorage.getItem(PALETTE_KEY)); } catch(e) { return 'standard'; }
+}
+function savePalette(id) {
+  lsSetSafe(PALETTE_KEY, normalizePalette(id));
+}
+
 function saveHomeDeadlineFilter(f) {
   lsSetSafe(HOME_DEADLINE_KEY, JSON.stringify(f));
 }
@@ -13034,6 +13891,7 @@ function _dispatch(action, payload) {
         if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
         if ('opPlan' in s) { opPlan = s.opPlan; saveOpPlan(opPlan); }
         if ('planRules' in s) { planRules = s.planRules; savePlanRules(planRules); }
+        if ('palette' in s) { savePalette(s.palette); applyPalette(s.palette); }
         if ('medlesing' in s) { medlesing = s.medlesing; saveMedlesing(medlesing); }
         if ('homeDeadlineFilter' in s) { homeDeadlineFilter = s.homeDeadlineFilter; saveHomeDeadlineFilter(homeDeadlineFilter); }
         if ('docLayout' in s) { docLayout = s.docLayout; saveDocLayout(docLayout); if (typeof renderDocPanes === 'function') renderDocPanes(); }
@@ -13109,6 +13967,7 @@ function _dispatch(action, payload) {
       workWindows = normalizeWorkWindows(null);
       deadlines = normalizeDeadlines(null);
       planRules = normalizePlanRules(null);
+      applyPalette('standard'); // pt_palette er slettet
       homeDeadlineFilter = defaultHomeDeadlineFilter();
       docLayout = defaultDocLayout();
       if (typeof dpReset === 'function') dpReset();
@@ -15131,6 +15990,7 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'palette-choose': 'Innstillinger: Velg fargepalett',
   'devtodo-delete': 'Utviklingsliste: Slett punkt',
   'devtodo-done': 'Utviklingsliste: Vis ferdige',
   'devtodo-down': 'Utviklingsliste: Flytt ned',
@@ -22076,16 +22936,14 @@ document.addEventListener('scroll', function(e) {
 // syncKeys: andre _tlConfig-nøkler som skal følge samme horizon/axisMode
 // onHorizonChange: valgfri callback etter horizon-endring (f.eks. re-scroll)
 // Farge og etikett per sakstype, brukt av filterchipsene i tidslinje-headeren.
-// Fargene svarer til de samme statusfargene som brukes på status-pillene
-// (STATUS_CONFIG) ellers i appen, slik at tidslinjen og saklistene stemmer
-// visuelt overens. Oppdrag beholder appens etablerte cyan-farge (samme som
-// .tl-bar-oppdrag, .case-card-oppdrag og .oppdrag-duration-pill).
+// Fargene er de samme variablene som tidslinjestolpene (--tl-*), så chipsene
+// og stolpene følger fargepaletten sammen.
 var TIMELINE_TYPE_META = {
-  ny:               { label: 'Ny',               color: '#185fa5' },
-  fristarkiv:       { label: 'Fristarkiv',        color: '#6b7280' },
-  viderebehandling: { label: 'Viderebehandling',  color: '#4338ca' },
-  oppdrag:          { label: 'Oppdrag',           color: '#06b6d4' },
-  op:               { label: 'OP-sak',            color: '#be185d' }
+  ny:               { label: 'Ny',               color: 'var(--tl-ny)' },
+  fristarkiv:       { label: 'Fristarkiv',        color: 'var(--tl-fristarkiv)' },
+  viderebehandling: { label: 'Viderebehandling',  color: 'var(--tl-videre)' },
+  oppdrag:          { label: 'Oppdrag',           color: 'var(--tl-oppdrag)' },
+  op:               { label: 'OP-sak',            color: 'var(--tl-op)' }
 };
 
 function buildTimelineWidget(hostEl, opts) {
@@ -22552,7 +23410,7 @@ document.addEventListener('keydown', function(e) {
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
-var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'data', 'bruk'];
+var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk'];
 // v4.35.0 lagret underseksjonen; den åpner nå hovedseksjonen den hører til.
 var SETTINGS_TAB_LEGACY = { produksjon: 'arbeidsmengde', sakstype: 'arbeidsmengde', ferie: 'arbeidsmengde', medlesere: 'saksbehandling', sjekkliste: 'saksbehandling', saksmappe: 'saksbehandling', cpc: 'saksbehandling', sikkerhetskopi: 'data', eksport: 'data', faresone: 'data', om: 'data' };
 
@@ -22586,7 +23444,75 @@ function showSettingsTab(id, focus) {
     pane.classList.toggle('is-active', pane.dataset.settingsPane === id);
   });
   if (id === 'bruk') renderUsageView();
+  if (id === 'utseende') renderPalettePicker();
 }
+
+// ── Innstillinger › Utseende: fargepalett ─────────
+// Hver prøve har sin egen data-palette, så den viser palettens egne farger
+// (se .pal-prev i 01a-palettes.css). Fargene i prøven: sidepanel, bakgrunn,
+// aksent, handling, Ny, Viderebehandling og forfalt.
+var PALETTE_SWATCHES = ['drawer-bg', 'bg', 'accent', 'primary', 's-ny-text', 's-videre-text', 'badge-overdue-text'];
+
+function renderPalettePicker() {
+  var host = document.getElementById('palette-picker');
+  if (!host) return;
+  var cur = loadPalette();
+  host.innerHTML = PALETTES.map(function(p) {
+    var on = p.id === cur;
+    return '<button type="button" class="pal-opt" role="radio" data-feature="palette-choose" data-palette-id="' + esc(p.id) + '"'
+      + ' aria-checked="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '">'
+      + '<span class="pal-prev" data-palette="' + esc(p.id) + '" aria-hidden="true">'
+      + PALETTE_SWATCHES.map(function(t) { return '<span class="pal-sw pal-sw-' + t + '"></span>'; }).join('')
+      + '</span>'
+      + '<span class="pal-name">' + esc(p.name) + '</span>'
+      + '<span class="pal-note">' + esc(p.note) + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+// Bytter palett med en gang. Grafen leser fargene når den tegnes, så den
+// tegnes på nytt hvis statistikken vises.
+function applyPalette(id) {
+  id = normalizePalette(id);
+  var root = document.documentElement;
+  if (id === 'standard') root.removeAttribute('data-palette');
+  else root.setAttribute('data-palette', id);
+  renderPalettePicker();
+  if (typeof activePage !== 'undefined' && activePage === 'statistikk') renderStats();
+}
+
+function choosePalette(id, focus) {
+  id = normalizePalette(id);
+  savePalette(id);
+  applyPalette(id);
+  if (focus) {
+    var btn = document.querySelector('#palette-picker [data-palette-id="' + id + '"]');
+    if (btn) btn.focus();
+  }
+}
+
+(function() {
+  var host = document.getElementById('palette-picker');
+  if (!host) return;
+  host.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-palette-id]');
+    if (btn) choosePalette(btn.dataset.paletteId);
+  });
+  // Radiogruppe: piltastene flytter valget, som i en vanlig radioknappgruppe
+  host.addEventListener('keydown', function(e) {
+    var btn = e.target.closest('[data-palette-id]');
+    if (!btn) return;
+    var ids = PALETTES.map(function(p) { return p.id; });
+    var i = ids.indexOf(btn.dataset.paletteId), n = ids.length, next = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = ids[(i + 1) % n];
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = ids[(i - 1 + n) % n];
+    else if (e.key === 'Home') next = ids[0];
+    else if (e.key === 'End') next = ids[n - 1];
+    if (!next) return;
+    e.preventDefault();
+    choosePalette(next, true);
+  });
+})();
 
 (function() {
   var nav = document.querySelector('.settings-nav');
@@ -22787,8 +23713,11 @@ function renderChart(MONTHS_YEAR, byMonth) {
   var future   = cuts.future;
 
   var rootStyle  = getComputedStyle(document.documentElement);
-  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim()  || '#63b3ed';
-  var chartGold  = rootStyle.getPropertyValue('--accent').trim()    || '#c8a96e';
+  // Fargene leses fra paletten hver gang grafen tegnes (se applyPalette)
+  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim();
+  var chartGold  = rootStyle.getPropertyValue('--accent').trim();
+  var chartFill  = rootStyle.getPropertyValue('--chart-fill').trim();
+  var chartTrend = rootStyle.getPropertyValue('--chart-trend').trim();
 
   var nyRaw = MONTHS_YEAR.map(function(k) { return (byMonth[k] || { ny: 0 }).ny; });
 
@@ -22845,8 +23774,8 @@ function renderChart(MONTHS_YEAR, byMonth) {
     ? MONTHS_YEAR.map(function(_, i) { return projected * i / 11; })
     : null;
 
-  var gridC = 'rgba(0,0,0,0.06)';
-  var tickC = 'rgba(0,0,0,0.45)';
+  var gridC = rootStyle.getPropertyValue('--chart-grid').trim();
+  var tickC = rootStyle.getPropertyValue('--chart-tick').trim();
   var labels = MONTHS.map(function(m) { return m.label; });
 
   var datasets = future ? [] : [
@@ -22855,7 +23784,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
       data: nyVals,
       borderColor: chartBlue,
       borderWidth: 2,
-      backgroundColor: 'rgba(99,179,237,0.10)',
+      backgroundColor: chartFill,
       fill: true,
       tension: 0.35,
       pointRadius: 4,
@@ -22903,7 +23832,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
     datasets.push({
       label: 'Trend',
       data: trendData,
-      borderColor: 'rgba(0,0,0,0.15)',
+      borderColor: chartTrend,
       borderWidth: 1,
       borderDash: [3, 3],
       backgroundColor: 'transparent',
@@ -22966,16 +23895,16 @@ function renderChart(MONTHS_YEAR, byMonth) {
   if (anslagVerdi && productionGoal > 0 && !future) {
     var r = anslagVerdi / productionGoal;
     var badgeText, badgeBg, badgeFg;
-    if (r >= 1)        { badgeText = '● På sporet';  badgeBg = '#dcfce7'; badgeFg = '#15803d'; }
-    else if (r >= 0.9) { badgeText = '● Nær målet';  badgeBg = '#fef3c7'; badgeFg = '#92400e'; }
-    else               { badgeText = '● Under mål';  badgeBg = '#fee2e2'; badgeFg = '#991b1b'; }
+    if (r >= 1)        { badgeText = '● På sporet';  badgeBg = 'var(--tone-ok-strong)'; badgeFg = 'var(--text-on-ok)'; }
+    else if (r >= 0.9) { badgeText = '● Nær målet';  badgeBg = 'var(--badge-urgent-bg)'; badgeFg = 'var(--badge-urgent-text)'; }
+    else               { badgeText = '● Under mål';  badgeBg = 'var(--badge-overdue-bg)'; badgeFg = 'var(--badge-overdue-text)'; }
     var anslagTekst = hasForecast
       ? 'Anslag: ' + forecastTotal + ' (tidslinje)'
         + (projected && projected !== forecastTotal ? ' · ' + projected + ' (lineær)' : '')
       : 'Anslag: ' + projected + ' (lineær)';
     anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;font-weight:500;color:' + badgeFg + ';background:' + badgeBg + ';padding:2px var(--space-3);border-radius:4px;">' + badgeText + ' — ' + anslagTekst + '</div>';
   } else if (anslagVerdi) {
-    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;color:#6b7280;background:#f3f4f6;padding:2px var(--space-3);border-radius:4px;">Anslag: ' + anslagVerdi + (hasForecast ? ' (tidslinje)' : ' (lineær)') + '</div>';
+    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;color:var(--s-frist-text);background:var(--s-frist-bg);padding:2px var(--space-3);border-radius:4px;">Anslag: ' + anslagVerdi + (hasForecast ? ' (tidslinje)' : ' (lineær)') + '</div>';
   } else {
     anslagWrap.innerHTML = '';
   }

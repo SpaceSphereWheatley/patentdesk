@@ -44,6 +44,13 @@ imports, modules, external dependencies or CDN links; the owner downloads
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
 
+`pt_palette` holds the chosen colour palette (Innstillinger › Utseende, `PALETTES`
+in `src/js/01-config-templates.js`; exported as `palette`; no `SCHEMA_VERSION`
+impact). The colours live in `src/css/01a-palettes.css`: Standard is `:root`, the
+others are `:root[data-palette="id"]` blocks. Every literal colour in Standard
+must be set in every palette, and component CSS/JS uses only `var(--…)` colours
+(`test/palettes.test.js`).
+
 `pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 

@@ -9,7 +9,7 @@ const { normalizeSettingsTab, stepSettingsTab, SETTINGS_TABS } = loadFunctions(
 );
 
 test('SETTINGS_TABS is the main sections in menu order', () => {
-  assert.deepStrictEqual(Array.from(SETTINGS_TABS), ['arbeidsmengde', 'frister', 'saksbehandling', 'data', 'bruk']);
+  assert.deepStrictEqual(Array.from(SETTINGS_TABS), ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk']);
 });
 
 test('normalizeSettingsTab keeps a known tab', () => {
@@ -37,7 +37,8 @@ test('normalizeSettingsTab maps a stored sub-section from v4.35.0 to its main se
 test('stepSettingsTab moves to the next and previous tab', () => {
   assert.strictEqual(stepSettingsTab('arbeidsmengde', 1), 'frister');
   assert.strictEqual(stepSettingsTab('frister', 1), 'saksbehandling');
-  assert.strictEqual(stepSettingsTab('data', -1), 'saksbehandling');
+  assert.strictEqual(stepSettingsTab('data', -1), 'utseende');
+  assert.strictEqual(stepSettingsTab('utseende', -1), 'saksbehandling');
   assert.strictEqual(stepSettingsTab('bruk', -1), 'data');
 });
 

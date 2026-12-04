@@ -44,7 +44,7 @@
 }
 .tl-bar {
   position: absolute; border-radius: 5px;
-  background: rgba(107,114,128,0.55); /* fallback — normalt farget av .tl-bar-<sakstype> */
+  background: color-mix(in srgb, var(--tl-fristarkiv) 55%, transparent); /* fallback — normalt farget av .tl-bar-<sakstype> */
   cursor: pointer; transition: opacity var(--dur-fast);
   min-width: 4px;
 }
@@ -57,7 +57,7 @@
 .tl-track.has-linked .tl-bar:not(.tl-bar-linked) { opacity: 0.3; }
 .tl-bar.tl-bar-linked { opacity: 1; box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
 .case-card.is-linked-row,
-.home-upcoming-row.is-linked-row { border-color: var(--primary); background: rgba(37,99,235,0.10); }
+.home-upcoming-row.is-linked-row { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 /* Kantpil: bjelken ligger utenfor synsfeltet. Står i tidslinjens ramme, ikke i
    det scrollbare sporet, så den blir stående i kanten. */
 .home-timeline-wrap { position: relative; }
@@ -73,10 +73,10 @@
 #modal-timeline .tl-bar:hover { opacity: 1; }
 .tl-bar.draggable:active { cursor: grabbing; }
 .tl-bar.at-limit { box-shadow: var(--shadow-ring) var(--danger); }
-.tl-bar-ny               { background: rgba(24,95,165,0.65); }
-.tl-bar-fristarkiv       { background: rgba(107,114,128,0.55); }
-.tl-bar-viderebehandling { background: rgba(67,56,202,0.68); }
-.tl-bar-overdue { background: rgba(220,38,38,0.35) !important; border: 1px solid rgba(220,38,38,0.7) !important; }
+.tl-bar-ny               { background: color-mix(in srgb, var(--tl-ny) 65%, transparent); }
+.tl-bar-fristarkiv       { background: color-mix(in srgb, var(--tl-fristarkiv) 55%, transparent); }
+.tl-bar-viderebehandling { background: color-mix(in srgb, var(--tl-videre) 68%, transparent); }
+.tl-bar-overdue { background: color-mix(in srgb, var(--danger) 35%, transparent) !important; border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent) !important; }
 /* Pågående sak: bjelken beholder sakstypens farge og får en ring i
    aksentfargen, så du fortsatt ser hva slags sak det er. */
 .tl-bar-active { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--accent); z-index: 2; }
@@ -118,7 +118,7 @@
 .tl-postpone-tag.is-overdue span {
   background: var(--badge-overdue-bg); border-color: var(--badge-overdue-border); color: var(--badge-overdue-text);
 }
-.tl-actual-line.is-overdue { border-top-color: rgba(220,38,38,0.7); }
+.tl-actual-line.is-overdue { border-top-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 .tl-drag-chip.is-warn {
   background: var(--badge-urgent-bg); color: var(--badge-urgent-text);
   border: 1px solid var(--badge-urgent-border);
@@ -127,7 +127,7 @@
 .tl-bar.dragging .tl-bar-postponed { display: none; }
 .tl-bar.dragging .tl-bar-postponed.is-live { display: block; }
 /* Forfalt-bånd: de arbeidsdagene belegget bokfører en forfalt sak på */
-.tl-overdue-band { position: absolute; height: 5px; border-radius: 3px; background: rgba(220,38,38,0.75); z-index: 1; }
+.tl-overdue-band { position: absolute; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--danger) 75%, transparent); z-index: 1; }
 /* Brikken over en bjelke som dras: hva draget gjør med bufferen */
 .tl-drag-chip {
   position: absolute; z-index: 6; pointer-events: none;
@@ -194,7 +194,7 @@
 }
 .tl-bar-vacation {
   position: absolute; top: 0; height: 48px;
-  background: rgba(16,185,129,0.25); border-radius: 5px;
+  background: color-mix(in srgb, var(--color-ok) 25%, transparent); border-radius: 5px;
 }
 .tl-actual-line {
   position: absolute; height: 1px; border-top: 1px dashed var(--tl-actual-due);
@@ -210,15 +210,15 @@
 .tl-pin-anchor[hidden] { display: none; }
 .tl-overdue-pin {
   position: absolute; top: 4px; left: 2px; height: 40px; width: 24px; padding: 0; font-family: inherit;
-  border-radius: 5px; background: rgba(220,38,38,0.18); border: 1px solid rgba(220,38,38,0.6);
+  border-radius: 5px; background: color-mix(in srgb, var(--danger) 18%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
   display: flex; align-items: center; justify-content: center;
   color: var(--danger); font-weight: var(--weight-bold); font-size: var(--text-sm);
   cursor: pointer; z-index: 3;
 }
-.tl-legend-swatch-overdue { background: rgba(220,38,38,0.4); border: 1px solid rgba(220,38,38,0.7); }
+.tl-legend-swatch-overdue { background: color-mix(in srgb, var(--danger) 40%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent); }
 .tl-bar-draft {
   position: absolute; top: 4px; height: 40px; border-radius: 5px;
-  background: rgba(200,169,110,0.25); border: 1px dashed rgba(200,169,110,0.65);
+  background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
   pointer-events: none;
 }
 .tl-legend { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
@@ -287,7 +287,7 @@ body.rd-pinned .sak-sticky-bar { right: 340px; }
 .rd-line b { color: var(--primary); }
 .rd-v     { white-space: nowrap; }
 .rd-n     { color: var(--text-on-no); font-weight: var(--weight-semibold); }
-.rd-y     { color: #047857; font-weight: var(--weight-semibold); }
+.rd-y     { color: var(--text-on-ok); font-weight: var(--weight-semibold); }
 .rd-na    { color: var(--muted-text); }
 .rd-d     { color: var(--muted-text); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .rd-legend { font-size: var(--text-2xs); color: var(--muted-text); margin-top: var(--space-1); }
@@ -321,7 +321,7 @@ body.rd-pinned .sak-sticky-bar { right: 340px; }
 .ob-seg button:first-child { border-left: 0; }
 .ob-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .ob-seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); }
-.ob-seg .ob-st-resolved[aria-pressed="true"]   { background: var(--tone-ok-soft); color: #047857; }
+.ob-seg .ob-st-resolved[aria-pressed="true"]   { background: var(--tone-ok-soft); color: var(--text-on-ok); }
 .ob-seg .ob-st-maintained[aria-pressed="true"] { background: var(--tone-no-soft); color: var(--text-on-no); }
 .ob-seg .ob-st-dropped[aria-pressed="true"]    { background: var(--border); color: var(--text); }
 .ob-struck .ob-text { color: var(--muted-text); }
@@ -370,11 +370,11 @@ button.ob-del:hover { color: var(--text-on-no); }
 .sak-status-hint   { font-size: var(--text-xs); color: var(--muted-text); padding: var(--space-3) var(--space-4) var(--space-1);
                      margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .sak-status-hint:empty { display: none; }
-.tl-legend-swatch-vac    { background: rgba(16,185,129,0.3); }
+.tl-legend-swatch-vac    { background: color-mix(in srgb, var(--color-ok) 30%, transparent); }
 .tl-legend-swatch-buffer { background: var(--tl-holiday); opacity: 0.4; }
 .tl-legend-today-line    { width: 10px; border-top: 1px dashed var(--tl-actual-due); display: inline-block; }
 .tl-legend-swatch-postponed {
-  background: repeating-linear-gradient(135deg, rgba(67,56,202,0.35) 0 2px, rgba(67,56,202,0.75) 2px 4px);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-videre) 35%, transparent) 0 2px, color-mix(in srgb, var(--tl-videre) 75%, transparent) 2px 4px);
 }
 .tl-legend-today-bar     { width: 2px; height: 10px; background: var(--tl-actual-due); opacity: 0.85; border-radius: 1px; display: inline-block; }
 .tl-legend-today-wrap    { display: inline-flex; align-items: center; gap: 2px; }
@@ -391,7 +391,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-plan-split button + button { border-left: 1px solid var(--border2); padding: 2px var(--space-2); }
 .tl-plan-split button:hover { background: var(--surface2); }
 .tl-plan-split button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.tl-plan-btn.is-on { background: rgba(37,99,235,0.10); color: var(--primary); }
+.tl-plan-btn.is-on { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
 .tl-plan-menu {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 270px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
@@ -412,7 +412,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-plan-link:hover { text-decoration: underline; }
 .tl-plan-strip {
   display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
-  background: rgba(37,99,235,0.07); border: 1px solid rgba(37,99,235,0.28); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 7%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent); border-radius: var(--radius);
   padding: var(--space-3) var(--space-5); margin-bottom: var(--space-3); font-size: var(--text-sm);
 }
 .tl-plan-strip[hidden], .tl-plan-list[hidden] { display: none; }
@@ -436,12 +436,12 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-bar.tl-bar-plan-still { opacity: 0.4; }
 .tl-plan-ghost {
   position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
-  border: 1.5px dashed rgba(107,114,128,0.75); background: rgba(107,114,128,0.06);
+  border: 1.5px dashed color-mix(in srgb, var(--s-frist-text) 75%, transparent); background: color-mix(in srgb, var(--s-frist-text) 6%, transparent);
 }
 .tl-actual-line.tl-plan-arrow { border-top: 1.5px solid var(--primary); opacity: 0.9; }
 .tl-plan-arrow::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; }
 .tl-plan-arrow.is-later::after   { right: -2px; border-left: 6px solid var(--primary); }
 .tl-plan-arrow.is-earlier::after { left: -2px;  border-right: 6px solid var(--primary); }
-.tl-postpone-tag.tl-plan-tag span { background: rgba(37,99,235,0.08); border-color: rgba(37,99,235,0.35); color: var(--primary); }
+.tl-postpone-tag.tl-plan-tag span { background: color-mix(in srgb, var(--primary) 8%, transparent); border-color: color-mix(in srgb, var(--primary) 35%, transparent); color: var(--primary); }
 .tl-postpone-tag.tl-plan-tag.is-late span { background: var(--badge-urgent-bg); border-color: var(--badge-urgent-border); color: var(--badge-urgent-text); }
 .tl-type-chip:disabled, .tl-horizon-btn:disabled { opacity: 0.45; cursor: not-allowed; }

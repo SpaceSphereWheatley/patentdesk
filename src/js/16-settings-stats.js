@@ -1,7 +1,7 @@
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
-var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'data', 'bruk'];
+var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk'];
 // v4.35.0 lagret underseksjonen; den åpner nå hovedseksjonen den hører til.
 var SETTINGS_TAB_LEGACY = { produksjon: 'arbeidsmengde', sakstype: 'arbeidsmengde', ferie: 'arbeidsmengde', medlesere: 'saksbehandling', sjekkliste: 'saksbehandling', saksmappe: 'saksbehandling', cpc: 'saksbehandling', sikkerhetskopi: 'data', eksport: 'data', faresone: 'data', om: 'data' };
 
@@ -35,7 +35,75 @@ function showSettingsTab(id, focus) {
     pane.classList.toggle('is-active', pane.dataset.settingsPane === id);
   });
   if (id === 'bruk') renderUsageView();
+  if (id === 'utseende') renderPalettePicker();
 }
+
+// ── Innstillinger › Utseende: fargepalett ─────────
+// Hver prøve har sin egen data-palette, så den viser palettens egne farger
+// (se .pal-prev i 01a-palettes.css). Fargene i prøven: sidepanel, bakgrunn,
+// aksent, handling, Ny, Viderebehandling og forfalt.
+var PALETTE_SWATCHES = ['drawer-bg', 'bg', 'accent', 'primary', 's-ny-text', 's-videre-text', 'badge-overdue-text'];
+
+function renderPalettePicker() {
+  var host = document.getElementById('palette-picker');
+  if (!host) return;
+  var cur = loadPalette();
+  host.innerHTML = PALETTES.map(function(p) {
+    var on = p.id === cur;
+    return '<button type="button" class="pal-opt" role="radio" data-feature="palette-choose" data-palette-id="' + esc(p.id) + '"'
+      + ' aria-checked="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '">'
+      + '<span class="pal-prev" data-palette="' + esc(p.id) + '" aria-hidden="true">'
+      + PALETTE_SWATCHES.map(function(t) { return '<span class="pal-sw pal-sw-' + t + '"></span>'; }).join('')
+      + '</span>'
+      + '<span class="pal-name">' + esc(p.name) + '</span>'
+      + '<span class="pal-note">' + esc(p.note) + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+// Bytter palett med en gang. Grafen leser fargene når den tegnes, så den
+// tegnes på nytt hvis statistikken vises.
+function applyPalette(id) {
+  id = normalizePalette(id);
+  var root = document.documentElement;
+  if (id === 'standard') root.removeAttribute('data-palette');
+  else root.setAttribute('data-palette', id);
+  renderPalettePicker();
+  if (typeof activePage !== 'undefined' && activePage === 'statistikk') renderStats();
+}
+
+function choosePalette(id, focus) {
+  id = normalizePalette(id);
+  savePalette(id);
+  applyPalette(id);
+  if (focus) {
+    var btn = document.querySelector('#palette-picker [data-palette-id="' + id + '"]');
+    if (btn) btn.focus();
+  }
+}
+
+(function() {
+  var host = document.getElementById('palette-picker');
+  if (!host) return;
+  host.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-palette-id]');
+    if (btn) choosePalette(btn.dataset.paletteId);
+  });
+  // Radiogruppe: piltastene flytter valget, som i en vanlig radioknappgruppe
+  host.addEventListener('keydown', function(e) {
+    var btn = e.target.closest('[data-palette-id]');
+    if (!btn) return;
+    var ids = PALETTES.map(function(p) { return p.id; });
+    var i = ids.indexOf(btn.dataset.paletteId), n = ids.length, next = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = ids[(i + 1) % n];
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = ids[(i - 1 + n) % n];
+    else if (e.key === 'Home') next = ids[0];
+    else if (e.key === 'End') next = ids[n - 1];
+    if (!next) return;
+    e.preventDefault();
+    choosePalette(next, true);
+  });
+})();
 
 (function() {
   var nav = document.querySelector('.settings-nav');
@@ -236,8 +304,11 @@ function renderChart(MONTHS_YEAR, byMonth) {
   var future   = cuts.future;
 
   var rootStyle  = getComputedStyle(document.documentElement);
-  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim()  || '#63b3ed';
-  var chartGold  = rootStyle.getPropertyValue('--accent').trim()    || '#c8a96e';
+  // Fargene leses fra paletten hver gang grafen tegnes (se applyPalette)
+  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim();
+  var chartGold  = rootStyle.getPropertyValue('--accent').trim();
+  var chartFill  = rootStyle.getPropertyValue('--chart-fill').trim();
+  var chartTrend = rootStyle.getPropertyValue('--chart-trend').trim();
 
   var nyRaw = MONTHS_YEAR.map(function(k) { return (byMonth[k] || { ny: 0 }).ny; });
 
@@ -294,8 +365,8 @@ function renderChart(MONTHS_YEAR, byMonth) {
     ? MONTHS_YEAR.map(function(_, i) { return projected * i / 11; })
     : null;
 
-  var gridC = 'rgba(0,0,0,0.06)';
-  var tickC = 'rgba(0,0,0,0.45)';
+  var gridC = rootStyle.getPropertyValue('--chart-grid').trim();
+  var tickC = rootStyle.getPropertyValue('--chart-tick').trim();
   var labels = MONTHS.map(function(m) { return m.label; });
 
   var datasets = future ? [] : [
@@ -304,7 +375,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
       data: nyVals,
       borderColor: chartBlue,
       borderWidth: 2,
-      backgroundColor: 'rgba(99,179,237,0.10)',
+      backgroundColor: chartFill,
       fill: true,
       tension: 0.35,
       pointRadius: 4,
@@ -352,7 +423,7 @@ function renderChart(MONTHS_YEAR, byMonth) {
     datasets.push({
       label: 'Trend',
       data: trendData,
-      borderColor: 'rgba(0,0,0,0.15)',
+      borderColor: chartTrend,
       borderWidth: 1,
       borderDash: [3, 3],
       backgroundColor: 'transparent',
@@ -415,16 +486,16 @@ function renderChart(MONTHS_YEAR, byMonth) {
   if (anslagVerdi && productionGoal > 0 && !future) {
     var r = anslagVerdi / productionGoal;
     var badgeText, badgeBg, badgeFg;
-    if (r >= 1)        { badgeText = '● På sporet';  badgeBg = '#dcfce7'; badgeFg = '#15803d'; }
-    else if (r >= 0.9) { badgeText = '● Nær målet';  badgeBg = '#fef3c7'; badgeFg = '#92400e'; }
-    else               { badgeText = '● Under mål';  badgeBg = '#fee2e2'; badgeFg = '#991b1b'; }
+    if (r >= 1)        { badgeText = '● På sporet';  badgeBg = 'var(--tone-ok-strong)'; badgeFg = 'var(--text-on-ok)'; }
+    else if (r >= 0.9) { badgeText = '● Nær målet';  badgeBg = 'var(--badge-urgent-bg)'; badgeFg = 'var(--badge-urgent-text)'; }
+    else               { badgeText = '● Under mål';  badgeBg = 'var(--badge-overdue-bg)'; badgeFg = 'var(--badge-overdue-text)'; }
     var anslagTekst = hasForecast
       ? 'Anslag: ' + forecastTotal + ' (tidslinje)'
         + (projected && projected !== forecastTotal ? ' · ' + projected + ' (lineær)' : '')
       : 'Anslag: ' + projected + ' (lineær)';
     anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;font-weight:500;color:' + badgeFg + ';background:' + badgeBg + ';padding:2px var(--space-3);border-radius:4px;">' + badgeText + ' — ' + anslagTekst + '</div>';
   } else if (anslagVerdi) {
-    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;color:#6b7280;background:#f3f4f6;padding:2px var(--space-3);border-radius:4px;">Anslag: ' + anslagVerdi + (hasForecast ? ' (tidslinje)' : ' (lineær)') + '</div>';
+    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;color:var(--s-frist-text);background:var(--s-frist-bg);padding:2px var(--space-3);border-radius:4px;">Anslag: ' + anslagVerdi + (hasForecast ? ' (tidslinje)' : ' (lineær)') + '</div>';
   } else {
     anslagWrap.innerHTML = '';
   }

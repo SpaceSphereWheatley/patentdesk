@@ -260,7 +260,8 @@ function makeExportPayload() {
     medlesing:  medlesing,
     medlesere:  medleserList,
     medlLog:    medlLog,
-    devTodos:   devTodos
+    devTodos:   devTodos,
+    palette:    loadPalette()
   };
 }
 
@@ -334,6 +335,8 @@ function readImportSettings(d) {
   if (d.docLayout && typeof d.docLayout === 'object' && !Array.isArray(d.docLayout)) {
     out.docLayout = normalizeDocLayout(d.docLayout);
   }
+  // Fargepaletten: bare en kjent palett tas med; en eldre fil uten den endrer ingenting
+  if (typeof d.palette === 'string' && normalizePalette(d.palette) === d.palette) out.palette = d.palette;
   if (d.activeCase === null) out.activeCase = null;
   else if (d.activeCase !== undefined && normalizeActiveCase(d.activeCase)) out.activeCase = normalizeActiveCase(d.activeCase);
   if (typeof d.unassignedReminder === 'number' && normalizeUnassignedReminder(d.unassignedReminder) === Math.floor(d.unassignedReminder)) {
