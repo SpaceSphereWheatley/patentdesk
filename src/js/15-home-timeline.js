@@ -332,6 +332,10 @@ function buildTimelineDiv(opts) {
   });
 
   var busyRanges = allRanges.filter(function(r) { return r.end >= -PAST && r.start <= HORIZON; });
+  // Utført arbeid i fortiden (Historikk på Hjem): alle saker, også avsluttede,
+  // uavhengig av sakstypevalget. Bare til visning — ikke i forfalt-pinnen,
+  // utsnittet, belegget eller planen.
+  if (opts.showHistory) busyRanges = busyRanges.concat(timelineHistoryRanges(cases, now, PAST));
 
   var holidays = [];
   var holidayByDay = {}; // dag → helligdagen, for popupen
@@ -403,9 +407,9 @@ function buildTimelineDiv(opts) {
 
   busyRanges.forEach(function(r) {
     var bar = document.createElement('div');
-    var typeCls = r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
+    var typeCls = r.isHistory ? 'tl-bar-done' : r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
     bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '') +
-      (plan ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
+      (plan && !r.isHistory ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
     // Forslaget: en sak som flyttes eller holdes i ro, kan klikkes for å bytte
     if (plan && (r.planChange || r.planKept)) {
       bar.dataset.planKey = r.planKey;
@@ -425,11 +429,21 @@ function buildTimelineDiv(opts) {
     // OP: den anslåtte Avgjørelse-blokken har samme id som saken
     if (r.isProvisional) bar.dataset.provisional = '1';
     if (r.isEstimate) bar.dataset.est = '1';
+    // Utført arbeid: hva som ble gjort, til popupen, og etiketten med runde
+    if (r.isHistory) {
+      bar.dataset.history = '1';
+      bar.dataset.kind = r.kind;
+      bar.dataset.from = r.from;
+      if (r.round) bar.dataset.round = String(r.round);
+      bar.dataset.lbl = r.label;
+    }
     bar.dataset.spanDays = String(Math.max(0, visEnd - visStart)); // etiketten tilpasses bredden i _applyTimelineScroll
     if (opts.interactive) {
       bar.tabIndex = 0;
       bar.setAttribute('role', 'button');
-      bar.setAttribute('aria-label', r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
+      bar.setAttribute('aria-label', r.isHistory
+        ? r.label + (r.title ? ' — ' + r.title : '') + ', utført: ' + historyBarInfo(r)
+        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
         (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
         (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
@@ -453,7 +467,7 @@ function buildTimelineDiv(opts) {
     if (r.postponed) setPostponedPart(bar, visStart, visEnd, r.actualEnd);
     var lbl = document.createElement('span');
     lbl.className = 'tl-bar-label';
-    lbl.textContent = r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
+    lbl.textContent = r.isHistory ? r.label : r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
     bar.appendChild(lbl);
     track.appendChild(bar);
 
@@ -725,8 +739,9 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
   trackEl.querySelectorAll('.tl-bar').forEach(function(bar) {
     var lbl = bar.querySelector('.tl-bar-label');
     // Den pågående saken har en markørprikk foran saksnummeret
-    var reserved = bar.classList.contains('tl-bar-active') ? 2 * TL_LABEL_CHAR_PX : 0;
-    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
+    // Utført arbeid har en hake foran
+    var reserved = bar.classList.contains('tl-bar-active') || bar.dataset.history ? 2 * TL_LABEL_CHAR_PX : 0;
+    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.lbl || bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
   });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
@@ -874,6 +889,24 @@ function buildTimelineWidget(hostEl, opts) {
     chip.appendChild(document.createTextNode(meta.label));
     typeWrap.appendChild(chip);
   });
+  // «Historikk»: utført arbeid i fortiden (bare på Hjem)
+  if (opts.historyToggle) {
+    var sep = document.createElement('span');
+    sep.className = 'tl-type-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    typeWrap.appendChild(sep);
+    var hChip = document.createElement('button'); if (hChip.dataset) hChip.dataset.feature = 'timeline-history';
+    hChip.type = 'button';
+    hChip.className = 'tl-type-chip tl-hist-chip';
+    hChip.dataset.history = '1';
+    hChip.title = 'Vis utført arbeid (brev sendt, avsluttet) i fortiden';
+    hChip.setAttribute('aria-pressed', 'false');
+    var sw = document.createElement('span');
+    sw.className = 'tl-hist-swatch';
+    hChip.appendChild(sw);
+    hChip.appendChild(document.createTextNode('Historikk'));
+    typeWrap.appendChild(hChip);
+  }
   header.appendChild(typeWrap);
 
   var horizonWrap = document.createElement('div');
@@ -909,7 +942,8 @@ function buildTimelineWidget(hostEl, opts) {
   legend.innerHTML =
     '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-vac"></span>Ferie</span>' +
     '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-buffer"></span>Fridag</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>';
+    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>' +
+    (opts.historyToggle ? '<span class="tl-legend-item"><span class="tl-legend-swatch tl-hist-swatch"></span>Utført</span>' : '');
   if (lblBufId) {
     var bufItem = document.createElement('span');
     bufItem.className = 'tl-legend-item';
@@ -968,7 +1002,7 @@ function buildTimelineWidget(hostEl, opts) {
     var active = {};
     (_tlConfig[tlId].typeFilter || []).forEach(function(t) { active[t] = true; });
     typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) {
-      var on = !!active[c.dataset.type];
+      var on = c.dataset.history ? _tlConfig[tlId].showHistory !== false : !!active[c.dataset.type];
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -1003,6 +1037,13 @@ function buildTimelineWidget(hostEl, opts) {
   typeWrap.addEventListener('click', function(e) {
     var chip = e.target.closest('.tl-type-chip');
     if (!chip) return;
+    if (chip.dataset.history) {
+      _tlConfig[tlId].showHistory = _tlConfig[tlId].showHistory === false;
+      if (tlId === 'home-timeline') saveTlView();
+      _syncVisual();
+      renderTimeline({ target: tlId });
+      return;
+    }
     var t = chip.dataset.type;
     var set = _tlConfig[tlId].typeFilter || [];
     var idx = set.indexOf(t);
@@ -1052,6 +1093,8 @@ function renderTimeline(opts) {
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
+      // Utført arbeid i fortiden: bare på Hjem
+      showHistory: id === 'home-timeline' && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting

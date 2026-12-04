@@ -659,6 +659,13 @@ function applyTimelineLink(id, force) {
       popup.innerHTML = '<span class="tl-popup-cn">' + (isHoliday ? '' : '⛱ ') + esc(vl.dataset.label || (isHoliday ? 'Rød dag' : 'Ferie')) + '</span>' +
         (vDatesTxt ? '<span class="tl-popup-sep"> — </span><span class="tl-popup-title">' + esc(vDatesTxt) + '</span>' : '') +
         (vDurTxt ? '<span class="tl-popup-sep"> · </span><span class="tl-popup-title">' + esc(vDurTxt) + '</span>' : '');
+    } else if (el.dataset.history) {
+      // Utført arbeid: hva som ble gjort og når, og hvor saken står nå
+      var hCase = cases.find(function(c) { return c.id === el.dataset.id; });
+      var hInfo = { kind: el.dataset.kind, from: el.dataset.from, round: el.dataset.round, effDue: el.dataset.due };
+      popup.innerHTML = '<span class="tl-popup-cn">' + esc(el.dataset.cn || '') + '</span>' +
+        (el.dataset.title ? '<span class="tl-popup-sep"> — </span><span class="tl-popup-title">' + esc(el.dataset.title) + '</span>' : '') +
+        '<span class="tl-popup-hint">✓ ' + esc(historyBarInfo(hInfo)) + esc(historyNowText(hCase, hInfo.kind)) + '</span>';
     } else {
       var cn    = el.dataset.cn    || '';
       var title = el.dataset.title || '';

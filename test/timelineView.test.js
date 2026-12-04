@@ -9,7 +9,7 @@ const { normalizeTlView, tlViewFromConfig, TIMELINE_TYPES } = loadFunctions(
 );
 
 const DEFAULT = {
-  home:  { horizon: 90, axisMode: 'month', typeFilter: ['ny', 'oppdrag', 'op'] },
+  home:  { horizon: 90, axisMode: 'month', typeFilter: ['ny', 'oppdrag', 'op'], showHistory: true },
   modal: { horizon: 90, axisMode: 'month' },
 };
 
@@ -46,12 +46,12 @@ test('normalizeTlView drops unknown and duplicate sakstyper but keeps an empty c
 
 test('tlViewFromConfig stores the home and modal choices, not the per-page cases filter', () => {
   const cfg = {
-    'home-timeline':  { horizon: 180, axisMode: 'week', typeFilter: ['ny'] },
+    'home-timeline':  { horizon: 180, axisMode: 'week', typeFilter: ['ny'], showHistory: false },
     'cases-timeline': { horizon: 180, axisMode: 'week', typeFilter: ['fristarkiv'] },
     'modal-timeline': { horizon: 365, axisMode: 'month', typeFilter: ['ny'] },
   };
   assert.deepStrictEqual(JSON.parse(JSON.stringify(tlViewFromConfig(cfg))), {
-    home:  { horizon: 180, axisMode: 'week', typeFilter: ['ny'] },
+    home:  { horizon: 180, axisMode: 'week', typeFilter: ['ny'], showHistory: false },
     modal: { horizon: 365, axisMode: 'month' },
   });
 });
@@ -59,4 +59,19 @@ test('tlViewFromConfig stores the home and modal choices, not the per-page cases
 test('every timeline type survives a round trip', () => {
   const v = normalizeTlView({ home: { typeFilter: TIMELINE_TYPES.slice() } });
   assert.deepStrictEqual([...v.home.typeFilter], [...TIMELINE_TYPES]);
+});
+
+test('normalizeTlView keeps Historikk on unless it was turned off', () => {
+  assert.strictEqual(normalizeTlView({ home: { showHistory: false } }).home.showHistory, false);
+  assert.strictEqual(normalizeTlView({ home: { showHistory: true } }).home.showHistory, true);
+  assert.strictEqual(normalizeTlView({ home: { showHistory: 'nei' } }).home.showHistory, true);
+  assert.strictEqual(normalizeTlView({ home: {} }).home.showHistory, true);
+});
+
+test('tlViewFromConfig stores Historikk as on when the config has no value', () => {
+  const cfg = {
+    'home-timeline':  { horizon: 90, axisMode: 'month', typeFilter: [] },
+    'modal-timeline': { horizon: 90, axisMode: 'month' },
+  };
+  assert.strictEqual(tlViewFromConfig(cfg).home.showHistory, true);
 });

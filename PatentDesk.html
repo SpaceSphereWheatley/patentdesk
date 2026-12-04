@@ -3194,6 +3194,21 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-bar-ny               { background: rgba(24,95,165,0.65); }
 .tl-bar-fristarkiv       { background: rgba(107,114,128,0.55); }
 .tl-bar-viderebehandling { background: rgba(67,56,202,0.68); }
+/* Utført arbeid (Historikk): grått, skravert, stiplet kant og en hake — skal
+   ikke forveksles med forfalt (rød) eller planlagt arbeid (farget) */
+.tl-bar.tl-bar-done {
+  border: 1px dashed rgba(104,112,128,0.75);
+  background: repeating-linear-gradient(135deg, rgba(104,112,128,0.26) 0 3px, rgba(104,112,128,0.08) 3px 7px);
+}
+.tl-bar-done .tl-bar-label { color: #4b5563; }
+.tl-bar-done .tl-bar-label:not(:empty)::before { content: '✓ '; opacity: 0.8; }
+.tl-hist-swatch {
+  display: inline-block; width: 12px; height: 9px; border-radius: 2px; flex-shrink: 0;
+  border: 1px dashed rgba(104,112,128,0.8);
+  background: repeating-linear-gradient(135deg, rgba(104,112,128,0.28) 0 2px, rgba(104,112,128,0.08) 2px 5px);
+}
+.tl-type-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; align-self: center; }
+.tl-type-chip:not(.active) .tl-hist-swatch { opacity: 0.45; }
 .tl-bar-overdue { background: rgba(220,38,38,0.35) !important; border: 1px solid rgba(220,38,38,0.7) !important; }
 /* Pågående sak: bjelken beholder sakstypens farge og får en ring i
    aksentfargen, så du fortsatt ser hva slags sak det er. */
@@ -5703,7 +5718,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.82.0';
+var APP_VERSION    = 'v4.83.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -10976,8 +10991,8 @@ var MODAL_TIMELINE_TYPES = TIMELINE_TYPES.filter(function(t) { return t !== 'fri
 var TL_HORIZONS = [90, 180, 365];
 
 // normalizeTlView: visningen tidslinjen lagrer mellom øktene — horisont,
-// måned/uke og sakstypevalget på Hjem (som saksliste-tidslinjen deler horisont
-// og akse med), og horisont og akse i forhåndsvisningen i sak-dialogen. Hvert
+// måned/uke, sakstypevalget og Historikk-bryteren på Hjem (som
+// saksliste-tidslinjen deler horisont og akse med), og horisont og akse i forhåndsvisningen i sak-dialogen. Hvert
 // felt faller tilbake til standarden for seg, så én ugyldig verdi ikke koster
 // resten. Saksliste-tidslinjens sakstyper lagres ikke; de følger siden.
 function normalizeTlView(raw) {
@@ -10993,6 +11008,8 @@ function normalizeTlView(raw) {
       out.typeFilter = Array.isArray(p.typeFilter)
         ? p.typeFilter.filter(function(t, i) { return TIMELINE_TYPES.indexOf(t) !== -1 && p.typeFilter.indexOf(t) === i; })
         : defaults.typeFilter.slice();
+      // Utført arbeid i fortiden: på, med mindre det er slått av
+      out.showHistory = p.showHistory !== false;
     }
     return out;
   }
@@ -11007,7 +11024,7 @@ function normalizeTlView(raw) {
 function tlViewFromConfig(cfg) {
   var h = cfg['home-timeline'], m = cfg['modal-timeline'];
   return {
-    home:  { horizon: h.horizon, axisMode: h.axisMode, typeFilter: (h.typeFilter || []).slice() },
+    home:  { horizon: h.horizon, axisMode: h.axisMode, typeFilter: (h.typeFilter || []).slice(), showHistory: h.showHistory !== false },
     modal: { horizon: m.horizon, axisMode: m.axisMode }
   };
 }
@@ -11037,6 +11054,8 @@ function filterCasesForTimeline(allCases, typeFilter) {
 // Eget arbeid først: Ny og oppdrag (0), så Viderebehandling (1), og
 // Fristarkiv (2) nederst — der venter saken på søkeren.
 function timelineRowPriority(r) {
+  // Utført arbeid (historikk) nederst, under alt som fortsatt er åpent
+  if (r.isHistory) return 3;
   if (r.isOppdrag) return 0;
   if (r.isOpCase) return r.opWork ? 0 : 2;
   if (r.status === 'viderebehandling') return 1;
@@ -11161,6 +11180,106 @@ function timelineRange(cas, now, horizon, past) {
     title:       cas.title || '',
     dueDate:     cas.dueDate
   };
+}
+
+// ── Utført arbeid i tidslinjens fortid ──────────────
+// historyEntryDate: den lokale datoen et historikk-innslag gjelder. Innslag
+// lagres som tidsstempel (appendHistory) eller, rettet for hånd, som dato.
+function historyEntryDate(h) {
+  if (!h || typeof h.date !== 'string') return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(h.date)) return h.date;
+  var d = new Date(h.date);
+  return isNaN(d.getTime()) ? null : isoLocalDate(d);
+}
+
+// historyWorkPeriods: arbeidet som er gjort i en sak, ut fra historikken. Hver
+// overgang ut av en arbeidsstatus er et utført vindu som slutter den dagen:
+// brev sendt (Ny/Viderebehandling → Fristarkiv, med runde), avsluttet rett fra
+// Ny/Viderebehandling, oppdrag fullført, og en OP-arbeidsfase som er ført
+// videre. En retting tilbake fra Fristarkiv til Ny tar det siste brevet bort
+// igjen, som lettersSent. days er arbeidsvinduet: oppdragets varighet, ellers
+// standarden for statusen det ble jobbet i (dagens innstilling).
+function historyWorkPeriods(c) {
+  if (!c || !Array.isArray(c.history)) return [];
+  var out = [];
+  var rounds = 0;
+  c.history.forEach(function(h) {
+    if (!h || typeof h !== 'object' || h.type !== 'status' || !h.from) return;
+    var end = historyEntryDate(h);
+    if (!end) return;
+    if (c.type === 'oppdrag') {
+      if (h.to === 'avsluttet' && h.from !== 'avsluttet') out.push({ end: end, from: h.from, kind: 'done', round: null, days: workWindowDays(c) });
+      return;
+    }
+    if (isOpCase(c)) {
+      var ph = opPhase(h.from);
+      var forward = h.to === 'avsluttet' || opPhaseIndex(h.to) > opPhaseIndex(h.from);
+      if (ph && ph.work && forward) out.push({ end: end, from: h.from, kind: 'phase', round: null, days: workWindowDays({ type: 'op', status: h.from }) });
+      return;
+    }
+    if (h.from === 'fristarkiv' && h.to === 'ny') {
+      for (var i = out.length - 1; i >= 0; i--) {
+        if (out[i].kind === 'sent') { out.splice(i, 1); rounds--; break; }
+      }
+      return;
+    }
+    if (h.from !== 'ny' && h.from !== 'viderebehandling') return;
+    var days = workWindowDays({ status: h.from });
+    if (h.to === 'fristarkiv') { rounds++; out.push({ end: end, from: h.from, kind: 'sent', round: rounds, days: days }); }
+    else if (h.to === 'avsluttet') out.push({ end: end, from: h.from, kind: 'closed', round: null, days: days });
+  });
+  return out;
+}
+
+// historyBarLabel: saksnummeret, med runden når saken har sendt flere brev.
+function historyBarLabel(caseNumber, round, multi) {
+  return String(caseNumber || '') + (multi && round ? ' · R' + round : '');
+}
+
+// historyBarInfo: hva som ble gjort og når, til popupen.
+function historyBarInfo(r) {
+  var d = String(r.effDue || '').split('-').reverse().join('.');
+  if (r.kind === 'sent') return 'Brev sendt ' + d + ' (runde ' + r.round + ')';
+  if (r.kind === 'closed') return 'Avsluttet ' + d;
+  if (r.kind === 'phase') return opPhaseLabel(r.from) + ' fullført ' + d;
+  return 'Fullført ' + d;
+}
+
+// historyNowText: hvor saken står nå, etter det som ble gjort — til popupen.
+// En sak som ble avsluttet i dette vinduet, sier ikke «avsluttet» to ganger.
+function historyNowText(c, kind) {
+  if (!c) return '';
+  if (c.status === 'avsluttet') return kind === 'closed' || kind === 'done' ? '' : ' · saken er avsluttet';
+  var cfg = STATUS_CONFIG[c.status];
+  return cfg ? ' · nå i ' + cfg.label : '';
+}
+
+// timelineHistoryRanges: bjelkene for utført arbeid, i dager relativt til
+// `now`, som timelineRange. Vinduet regnes bakover fra dagen arbeidet ble
+// gjort, over arbeidsdager (fridager hoppes over). Bare vinduer som slutter
+// innenfor fortidsvinduet (past) tas med. Bjelkene er til å se på: ingen
+// buffer, aldri forfalt, ikke i belegget eller planen.
+function timelineHistoryRanges(allCases, now, past) {
+  var out = [];
+  (allCases || []).forEach(function(c) {
+    if (!c || c.provisional) return;
+    var periods = historyWorkPeriods(c);
+    var multi = periods.filter(function(p) { return p.kind === 'sent'; }).length > 1;
+    periods.forEach(function(p) {
+      var end = tlDueOffset(p.end, now);
+      if (end < -past) return;
+      var ws = workWindowStart(p.end, p.days);
+      out.push({
+        isHistory: true, kind: p.kind, from: p.from, round: p.round,
+        label: historyBarLabel(c.caseNumber, p.round, multi),
+        start: Math.max(-past, tlDueOffset(ws, now) - 1),
+        end: end, windowStart: ws, effDue: p.end,
+        isOverdue: false, planOverdue: false, canBuffer: false, hasBuffer: false, postponed: 0,
+        status: c.status, id: c.id, caseNumber: c.caseNumber, title: c.title || '', dueDate: p.end
+      });
+    });
+  });
+  return out;
 }
 
 // Hvor mange dager før i dag tidslinjen høyst viser når den åpnes. Forfalte
@@ -11538,7 +11657,7 @@ var medleserList = loadMedleserList();
 var medlLog      = loadMedlLog();
 var _tlView = loadTlView();
 var _tlConfig = {
-  'home-timeline':  { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: _tlView.home.typeFilter.slice() },
+  'home-timeline':  { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: _tlView.home.typeFilter.slice(), showHistory: _tlView.home.showHistory },
   'cases-timeline': { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: ['ny', 'oppdrag'] },
   'modal-timeline': { horizon: _tlView.modal.horizon, axisMode: _tlView.modal.axisMode, typeFilter: MODAL_TIMELINE_TYPES.slice() },
 };
@@ -15245,6 +15364,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'section-fold': 'Saken: Brett ut/sammen seksjon',
   'tag-remove': 'Stikkord: Fjern',
   'timeline-chip': 'Tidslinje: Filterchip',
+  'timeline-history': 'Tidslinje: Historikk (utført arbeid)',
   'timeline-horizon': 'Tidslinje: Horisont',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
@@ -21579,6 +21699,10 @@ function buildTimelineDiv(opts) {
   });
 
   var busyRanges = allRanges.filter(function(r) { return r.end >= -PAST && r.start <= HORIZON; });
+  // Utført arbeid i fortiden (Historikk på Hjem): alle saker, også avsluttede,
+  // uavhengig av sakstypevalget. Bare til visning — ikke i forfalt-pinnen,
+  // utsnittet, belegget eller planen.
+  if (opts.showHistory) busyRanges = busyRanges.concat(timelineHistoryRanges(cases, now, PAST));
 
   var holidays = [];
   var holidayByDay = {}; // dag → helligdagen, for popupen
@@ -21650,9 +21774,9 @@ function buildTimelineDiv(opts) {
 
   busyRanges.forEach(function(r) {
     var bar = document.createElement('div');
-    var typeCls = r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
+    var typeCls = r.isHistory ? 'tl-bar-done' : r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
     bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '') +
-      (plan ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
+      (plan && !r.isHistory ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
     // Forslaget: en sak som flyttes eller holdes i ro, kan klikkes for å bytte
     if (plan && (r.planChange || r.planKept)) {
       bar.dataset.planKey = r.planKey;
@@ -21672,11 +21796,21 @@ function buildTimelineDiv(opts) {
     // OP: den anslåtte Avgjørelse-blokken har samme id som saken
     if (r.isProvisional) bar.dataset.provisional = '1';
     if (r.isEstimate) bar.dataset.est = '1';
+    // Utført arbeid: hva som ble gjort, til popupen, og etiketten med runde
+    if (r.isHistory) {
+      bar.dataset.history = '1';
+      bar.dataset.kind = r.kind;
+      bar.dataset.from = r.from;
+      if (r.round) bar.dataset.round = String(r.round);
+      bar.dataset.lbl = r.label;
+    }
     bar.dataset.spanDays = String(Math.max(0, visEnd - visStart)); // etiketten tilpasses bredden i _applyTimelineScroll
     if (opts.interactive) {
       bar.tabIndex = 0;
       bar.setAttribute('role', 'button');
-      bar.setAttribute('aria-label', r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
+      bar.setAttribute('aria-label', r.isHistory
+        ? r.label + (r.title ? ' — ' + r.title : '') + ', utført: ' + historyBarInfo(r)
+        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
         (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
         (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
@@ -21700,7 +21834,7 @@ function buildTimelineDiv(opts) {
     if (r.postponed) setPostponedPart(bar, visStart, visEnd, r.actualEnd);
     var lbl = document.createElement('span');
     lbl.className = 'tl-bar-label';
-    lbl.textContent = r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
+    lbl.textContent = r.isHistory ? r.label : r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
     bar.appendChild(lbl);
     track.appendChild(bar);
 
@@ -21972,8 +22106,9 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
   trackEl.querySelectorAll('.tl-bar').forEach(function(bar) {
     var lbl = bar.querySelector('.tl-bar-label');
     // Den pågående saken har en markørprikk foran saksnummeret
-    var reserved = bar.classList.contains('tl-bar-active') ? 2 * TL_LABEL_CHAR_PX : 0;
-    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
+    // Utført arbeid har en hake foran
+    var reserved = bar.classList.contains('tl-bar-active') || bar.dataset.history ? 2 * TL_LABEL_CHAR_PX : 0;
+    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.lbl || bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
   });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
@@ -22121,6 +22256,24 @@ function buildTimelineWidget(hostEl, opts) {
     chip.appendChild(document.createTextNode(meta.label));
     typeWrap.appendChild(chip);
   });
+  // «Historikk»: utført arbeid i fortiden (bare på Hjem)
+  if (opts.historyToggle) {
+    var sep = document.createElement('span');
+    sep.className = 'tl-type-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    typeWrap.appendChild(sep);
+    var hChip = document.createElement('button'); if (hChip.dataset) hChip.dataset.feature = 'timeline-history';
+    hChip.type = 'button';
+    hChip.className = 'tl-type-chip tl-hist-chip';
+    hChip.dataset.history = '1';
+    hChip.title = 'Vis utført arbeid (brev sendt, avsluttet) i fortiden';
+    hChip.setAttribute('aria-pressed', 'false');
+    var sw = document.createElement('span');
+    sw.className = 'tl-hist-swatch';
+    hChip.appendChild(sw);
+    hChip.appendChild(document.createTextNode('Historikk'));
+    typeWrap.appendChild(hChip);
+  }
   header.appendChild(typeWrap);
 
   var horizonWrap = document.createElement('div');
@@ -22156,7 +22309,8 @@ function buildTimelineWidget(hostEl, opts) {
   legend.innerHTML =
     '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-vac"></span>Ferie</span>' +
     '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-buffer"></span>Fridag</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>';
+    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>' +
+    (opts.historyToggle ? '<span class="tl-legend-item"><span class="tl-legend-swatch tl-hist-swatch"></span>Utført</span>' : '');
   if (lblBufId) {
     var bufItem = document.createElement('span');
     bufItem.className = 'tl-legend-item';
@@ -22215,7 +22369,7 @@ function buildTimelineWidget(hostEl, opts) {
     var active = {};
     (_tlConfig[tlId].typeFilter || []).forEach(function(t) { active[t] = true; });
     typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) {
-      var on = !!active[c.dataset.type];
+      var on = c.dataset.history ? _tlConfig[tlId].showHistory !== false : !!active[c.dataset.type];
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -22250,6 +22404,13 @@ function buildTimelineWidget(hostEl, opts) {
   typeWrap.addEventListener('click', function(e) {
     var chip = e.target.closest('.tl-type-chip');
     if (!chip) return;
+    if (chip.dataset.history) {
+      _tlConfig[tlId].showHistory = _tlConfig[tlId].showHistory === false;
+      if (tlId === 'home-timeline') saveTlView();
+      _syncVisual();
+      renderTimeline({ target: tlId });
+      return;
+    }
     var t = chip.dataset.type;
     var set = _tlConfig[tlId].typeFilter || [];
     var idx = set.indexOf(t);
@@ -22299,6 +22460,8 @@ function renderTimeline(opts) {
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
+      // Utført arbeid i fortiden: bare på Hjem
+      showHistory: id === 'home-timeline' && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting
@@ -25198,6 +25361,13 @@ function applyTimelineLink(id, force) {
       popup.innerHTML = '<span class="tl-popup-cn">' + (isHoliday ? '' : '⛱ ') + esc(vl.dataset.label || (isHoliday ? 'Rød dag' : 'Ferie')) + '</span>' +
         (vDatesTxt ? '<span class="tl-popup-sep"> — </span><span class="tl-popup-title">' + esc(vDatesTxt) + '</span>' : '') +
         (vDurTxt ? '<span class="tl-popup-sep"> · </span><span class="tl-popup-title">' + esc(vDurTxt) + '</span>' : '');
+    } else if (el.dataset.history) {
+      // Utført arbeid: hva som ble gjort og når, og hvor saken står nå
+      var hCase = cases.find(function(c) { return c.id === el.dataset.id; });
+      var hInfo = { kind: el.dataset.kind, from: el.dataset.from, round: el.dataset.round, effDue: el.dataset.due };
+      popup.innerHTML = '<span class="tl-popup-cn">' + esc(el.dataset.cn || '') + '</span>' +
+        (el.dataset.title ? '<span class="tl-popup-sep"> — </span><span class="tl-popup-title">' + esc(el.dataset.title) + '</span>' : '') +
+        '<span class="tl-popup-hint">✓ ' + esc(historyBarInfo(hInfo)) + esc(historyNowText(hCase, hInfo.kind)) + '</span>';
     } else {
       var cn    = el.dataset.cn    || '';
       var title = el.dataset.title || '';
@@ -26807,6 +26977,7 @@ function init() {
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
     planner:        true,
+    historyToggle:  true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',
