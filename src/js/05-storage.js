@@ -1636,14 +1636,32 @@ function timelineDueInfo(dueTxt, effTxt, days, wdays, postponed) {
 var TL_LANE = { pad: 4, gap: 3, full: 40, lane: 18, band: 5, bandGap: 2, bandTop: 3 };
 
 // timelineLaneGeometry: høydene sporet tegnes med for `lanes` rader og `bands`
-// forfalt-bånd.
-function timelineLaneGeometry(lanes, bands) {
+// forfalt-bånd. laneH (valgfri) gir alle radene den høyden — stor visning,
+// se timelineFillLaneH. Uten laneH: én rad er TL_LANE.full, flere er TL_LANE.lane.
+function timelineLaneGeometry(lanes, bands, laneH) {
   lanes = Math.max(1, lanes || 0);
   bands = Math.max(0, bands || 0);
-  var barH     = lanes <= 1 ? TL_LANE.full : TL_LANE.lane;
-  var contentH = lanes <= 1 ? TL_LANE.full : lanes * TL_LANE.lane + (lanes - 1) * TL_LANE.gap;
+  var barH     = laneH ? laneH : lanes <= 1 ? TL_LANE.full : TL_LANE.lane;
+  var contentH = lanes * barH + (lanes - 1) * TL_LANE.gap;
   var bandsH   = bands ? TL_LANE.bandTop + bands * TL_LANE.band + (bands - 1) * TL_LANE.bandGap : 0;
   return { barH: barH, contentH: contentH, bandsH: bandsH, trackH: TL_LANE.pad + contentH + bandsH + TL_LANE.pad };
+}
+
+// Stor visning (⤢): radene strekkes for å fylle høyden, men aldri lavere enn
+// min (da scroller visningen loddrett) eller høyere enn max.
+var TL_BIG_LANE = { min: 28, max: 48 };
+
+// timelineFillLaneH: radhøyden (hele piksler) som får `lanes` rader og `bands`
+// forfalt-bånd til å fylle availH, holdt innenfor TL_BIG_LANE. Ren funksjon —
+// se test/bigTimeline.test.js.
+function timelineFillLaneH(lanes, bands, availH) {
+  lanes = Math.max(1, lanes || 0);
+  bands = Math.max(0, bands || 0);
+  if (!(availH > 0)) return TL_BIG_LANE.min;
+  var bandsH = bands ? TL_LANE.bandTop + bands * TL_LANE.band + (bands - 1) * TL_LANE.bandGap : 0;
+  var room = availH - 2 * TL_LANE.pad - bandsH - (lanes - 1) * TL_LANE.gap;
+  var h = Math.floor(room / lanes);
+  return Math.max(TL_BIG_LANE.min, Math.min(TL_BIG_LANE.max, h));
 }
 
 // visibleLaneCount: hvor mange rader bjelkene i utsnittet fromDay–toDay
@@ -1903,6 +1921,8 @@ var _tlConfig = {
   'home-timeline':  { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: _tlView.home.typeFilter.slice(), showHistory: _tlView.home.showHistory },
   'cases-timeline': { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: ['ny', 'oppdrag'] },
   'modal-timeline': { horizon: _tlView.modal.horizon, axisMode: _tlView.modal.axisMode, typeFilter: MODAL_TIMELINE_TYPES.slice() },
+  // Stor visning (⤢): kopieres fra tidslinjen den åpnes fra, lagres ikke
+  'big-timeline':   { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: [] },
 };
 // Saksliste-tidslinjen forhåndskrysser av sakstypen(e) som svarer til siden du
 // står på; brukeren kan fritt overstyre valget mens den står på siden.

@@ -131,6 +131,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'section-fold': 'Saken: Brett ut/sammen seksjon',
   'tag-remove': 'Stikkord: Fjern',
   'timeline-chip': 'Tidslinje: Filterchip',
+  'timeline-expand': 'Tidslinje: Stor visning (⤢)',
   'timeline-history': 'Tidslinje: Historikk (utført arbeid)',
   'timeline-horizon': 'Tidslinje: Horisont',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
