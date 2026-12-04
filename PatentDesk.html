@@ -29151,13 +29151,14 @@ function _kkRenderInfo() {
     b.classList.toggle('is-on', on);
   });
 }
-// Lukker tekstboksen; fokus går til overskriften som åpnet den (knappen i boksen er borte).
+// Lukker tekstboksen. Hadde fokus vært i boksen (knappen forsvinner), går det til overskriften som åpnet den.
 function _kkCloseInfo() {
   var hb = document.querySelector('#kk-table .kk-hbtn.is-on');
+  var box = document.getElementById('kk-info');
+  var inside = !!box && box.contains(document.activeElement);
   _kk.info = null;
   _kkRenderInfo();
-  var el = hb && document.querySelector('#kk-table .kk-hbtn[' + (hb.dataset.kkHc != null ? 'data-kk-hc="' + hb.dataset.kkHc : 'data-kk-hf="' + hb.dataset.kkHf) + '"]');
-  if (el) el.focus();
+  if (inside && hb) hb.focus();
 }
 function _kkShowInfo(i) {
   _kk.info = (_kk.info && i && _kk.info.k === i.k && _kk.info.v === i.v) ? null : i;
