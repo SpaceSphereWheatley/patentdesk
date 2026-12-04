@@ -90,6 +90,8 @@ function init() {
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'home-legend-buffer',
     planner:        true,
+    historyToggle:  true,
+    expandable:     true,
   });
   buildTimelineWidget(document.getElementById('cases-tl-host'), {
     tlId:           'cases-timeline',
@@ -97,6 +99,27 @@ function init() {
     configKey:      'home-timeline',
     syncKeys:       ['cases-timeline'],
     legendBufferId: 'cases-legend-buffer',
+    expandable:     true,
+  });
+  // Stor visning (⤢): egen horisont, akse og sakstyper, kopiert når den åpnes
+  buildTimelineWidget(document.getElementById('big-tl-host'), {
+    tlId:           'big-timeline',
+    scrollId:       'big-tl-scroll',
+    configKey:      'big-timeline',
+    legendBufferId: 'big-legend-buffer',
+  });
+  // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
+  buildTimelineWidget(document.getElementById('modal-tl-host'), {
+    tlId:        'modal-timeline',
+    scrollId:    'modal-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: [
+      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
+      { swatch: 'bulk-legend-dot-new',   text: 'Nye (ikke lagret ennå)' }
+    ],
+    rerender:    renderModalTimeline,
   });
   render();
 
@@ -108,7 +131,7 @@ function init() {
   // ble sluppet. En brikke over bjelken viser hva draget gjør med bufferen.
   (function() {
     var dragging = null;
-    var DRAG_TIMELINES = '#home-timeline, #cases-timeline';
+    var DRAG_TIMELINES = '#home-timeline, #cases-timeline, #big-timeline';
 
     // Datoen fristen havner på med en gitt buffer.
     function effDueWithBuffer(dueDate, buffer) {
@@ -293,7 +316,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline'].forEach(refitTimelineScroll);
+      ['home-timeline', 'cases-timeline', 'modal-timeline', 'big-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

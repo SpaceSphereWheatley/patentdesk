@@ -82,6 +82,8 @@
   --tl-videre:     var(--s-videre-text);
   --tl-oppdrag:    #06b6d4;
   --tl-op:         #be185d;
+  --tl-done:       var(--muted-text); /* utført arbeid (Historikk) */
+  --tl-done-text:  #4b5563;
   --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
   --tl-holiday:    #f59e0b; /* offentlige fridager */
   --tl-bar-label: #ffffff;
@@ -223,6 +225,7 @@
   --tl-videre: #7a5f99;
   --tl-oppdrag: #08808d;
   --tl-op: #a34d66;
+  --tl-done-text: #444444;
   --tl-actual-due: #7a5f99;
   --tl-holiday: #e08a2e;
   --tl-bar-label: #ffffff;
@@ -347,6 +350,7 @@
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #246767;
   --tl-op: #8a2f52;
+  --tl-done-text: #333d50;
   --tl-actual-due: #4c3f8a;
   --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
@@ -467,6 +471,7 @@
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #285f6e;
   --tl-op: #8a4320;
+  --tl-done-text: #35473b;
   --tl-actual-due: #5b6618;
   --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
@@ -587,6 +592,7 @@
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #4a6424;
   --tl-op: #86325e;
+  --tl-done-text: #4d4135;
   --tl-actual-due: #94401c;
   --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
@@ -707,6 +713,7 @@
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #1f6870;
   --tl-op: #9a2766;
+  --tl-done-text: #403c54;
   --tl-actual-due: #5f34a8;
   --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;
@@ -827,6 +834,7 @@
   /* Tidslinje, graf og logg */
   --tl-oppdrag: #3b5b57;
   --tl-op: #6a3c4a;
+  --tl-done-text: #3c3c3c;
   --tl-actual-due: #4f4362;
   --tl-holiday: #f59e0b;
   --tl-bar-label: #ffffff;

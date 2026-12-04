@@ -128,7 +128,8 @@ const TEXT_PAIRS = [
   ['--badge-soon-text', '--badge-soon-bg'], ['--badge-ok-text', '--badge-ok-bg'],
   ['--notice-warn-text', '--notice-warn-bg'], ['--dup-tag-text', '--dup-tag-bg'],
   ['--text-on-ok', '--surface'], ['--text-on-no', '--surface'],
-  ['--log-ny-text', '--surface'], ['--log-videre-text', '--surface'], ['--log-avsl-text', '--surface']
+  ['--log-ny-text', '--surface'], ['--log-videre-text', '--surface'], ['--log-avsl-text', '--surface'],
+  ['--tl-done-text', '--surface']
 ];
 
 // ── Palettlista ─────────────────────────────────────

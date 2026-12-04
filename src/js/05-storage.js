@@ -1244,8 +1244,8 @@ var MODAL_TIMELINE_TYPES = TIMELINE_TYPES.filter(function(t) { return t !== 'fri
 var TL_HORIZONS = [90, 180, 365];
 
 // normalizeTlView: visningen tidslinjen lagrer mellom øktene — horisont,
-// måned/uke og sakstypevalget på Hjem (som saksliste-tidslinjen deler horisont
-// og akse med), og horisont og akse i forhåndsvisningen i sak-dialogen. Hvert
+// måned/uke, sakstypevalget og Historikk-bryteren på Hjem (som
+// saksliste-tidslinjen deler horisont og akse med), og horisont og akse i forhåndsvisningen i sak-dialogen. Hvert
 // felt faller tilbake til standarden for seg, så én ugyldig verdi ikke koster
 // resten. Saksliste-tidslinjens sakstyper lagres ikke; de følger siden.
 function normalizeTlView(raw) {
@@ -1261,6 +1261,8 @@ function normalizeTlView(raw) {
       out.typeFilter = Array.isArray(p.typeFilter)
         ? p.typeFilter.filter(function(t, i) { return TIMELINE_TYPES.indexOf(t) !== -1 && p.typeFilter.indexOf(t) === i; })
         : defaults.typeFilter.slice();
+      // Utført arbeid i fortiden: på, med mindre det er slått av
+      out.showHistory = p.showHistory !== false;
     }
     return out;
   }
@@ -1275,7 +1277,7 @@ function normalizeTlView(raw) {
 function tlViewFromConfig(cfg) {
   var h = cfg['home-timeline'], m = cfg['modal-timeline'];
   return {
-    home:  { horizon: h.horizon, axisMode: h.axisMode, typeFilter: (h.typeFilter || []).slice() },
+    home:  { horizon: h.horizon, axisMode: h.axisMode, typeFilter: (h.typeFilter || []).slice(), showHistory: h.showHistory !== false },
     modal: { horizon: m.horizon, axisMode: m.axisMode }
   };
 }
@@ -1305,6 +1307,8 @@ function filterCasesForTimeline(allCases, typeFilter) {
 // Eget arbeid først: Ny og oppdrag (0), så Viderebehandling (1), og
 // Fristarkiv (2) nederst — der venter saken på søkeren.
 function timelineRowPriority(r) {
+  // Utført arbeid (historikk) nederst, under alt som fortsatt er åpent
+  if (r.isHistory) return 3;
   if (r.isOppdrag) return 0;
   if (r.isOpCase) return r.opWork ? 0 : 2;
   if (r.status === 'viderebehandling') return 1;
@@ -1431,6 +1435,109 @@ function timelineRange(cas, now, horizon, past) {
   };
 }
 
+// ── Utført arbeid i tidslinjens fortid ──────────────
+// historyEntryDate: den lokale datoen et historikk-innslag gjelder. Innslag
+// lagres som tidsstempel (appendHistory) eller, rettet for hånd, som dato.
+function historyEntryDate(h) {
+  if (!h || typeof h.date !== 'string') return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(h.date)) return h.date;
+  var d = new Date(h.date);
+  return isNaN(d.getTime()) ? null : isoLocalDate(d);
+}
+
+// historyWorkPeriods: arbeidet som er gjort i en sak, ut fra historikken. Hver
+// overgang ut av en arbeidsstatus er et utført vindu som slutter den dagen:
+// brev sendt (Ny/Viderebehandling → Fristarkiv, med runde), avsluttet rett fra
+// Ny/Viderebehandling, oppdrag fullført, og en OP-arbeidsfase som er ført
+// videre. En retting tilbake fra Fristarkiv til Ny tar det siste brevet bort
+// igjen, som lettersSent. days er arbeidsvinduet: oppdragets varighet, ellers
+// standarden for statusen det ble jobbet i (dagens innstilling).
+function historyWorkPeriods(c) {
+  if (!c || !Array.isArray(c.history)) return [];
+  var out = [];
+  var rounds = 0;
+  c.history.forEach(function(h) {
+    if (!h || typeof h !== 'object' || h.type !== 'status' || !h.from) return;
+    var end = historyEntryDate(h);
+    if (!end) return;
+    if (c.type === 'oppdrag') {
+      if (h.to === 'avsluttet' && h.from !== 'avsluttet') out.push({ end: end, from: h.from, kind: 'done', round: null, days: workWindowDays(c) });
+      return;
+    }
+    if (isOpCase(c)) {
+      var ph = opPhase(h.from);
+      var forward = h.to === 'avsluttet' || opPhaseIndex(h.to) > opPhaseIndex(h.from);
+      if (ph && ph.work && forward) out.push({ end: end, from: h.from, kind: 'phase', round: null, days: workWindowDays({ type: 'op', status: h.from }) });
+      return;
+    }
+    if (h.from === 'fristarkiv' && h.to === 'ny') {
+      for (var i = out.length - 1; i >= 0; i--) {
+        if (out[i].kind === 'sent') { out.splice(i, 1); rounds--; break; }
+      }
+      return;
+    }
+    if (h.from !== 'ny' && h.from !== 'viderebehandling') return;
+    var days = workWindowDays({ status: h.from });
+    if (h.to === 'fristarkiv') { rounds++; out.push({ end: end, from: h.from, kind: 'sent', round: rounds, days: days }); }
+    else if (h.to === 'avsluttet') out.push({ end: end, from: h.from, kind: 'closed', round: null, days: days });
+  });
+  return out;
+}
+
+// historyBarLabel: saksnummeret, med runden når saken har sendt flere brev.
+function historyBarLabel(caseNumber, round, multi) {
+  return String(caseNumber || '') + (multi && round ? ' · R' + round : '');
+}
+
+// historyBarInfo: hva som ble gjort og når, til popupen.
+function historyBarInfo(r) {
+  var d = String(r.effDue || '').split('-').reverse().join('.');
+  if (r.kind === 'sent') return 'Brev sendt ' + d + ' (runde ' + r.round + ')';
+  if (r.kind === 'closed') return 'Avsluttet ' + d;
+  if (r.kind === 'phase') return opPhaseLabel(r.from) + ' fullført ' + d;
+  return 'Fullført ' + d;
+}
+
+// historyNowText: hvor saken står nå, etter det som ble gjort — til popupen.
+// En sak som ble avsluttet i dette vinduet, sier ikke «avsluttet» to ganger.
+function historyNowText(c, kind) {
+  if (!c) return '';
+  if (c.status === 'avsluttet') return kind === 'closed' || kind === 'done' ? '' : ' · saken er avsluttet';
+  var cfg = STATUS_CONFIG[c.status];
+  return cfg ? ' · nå i ' + cfg.label : '';
+}
+
+// timelineHistoryRanges: bjelkene for utført arbeid, i dager relativt til
+// `now`, som timelineRange. Vinduet regnes bakover fra dagen arbeidet ble
+// gjort, over arbeidsdager (fridager hoppes over). Bare vinduer som slutter
+// innenfor fortidsvinduet (past) tas med, og ingen etter i dag — en dato
+// tastet feil fram i tid skal ikke se ut som planlagt arbeid. Bjelkene er til å se på: ingen
+// buffer, aldri forfalt, ikke i belegget eller planen.
+function timelineHistoryRanges(allCases, now, past) {
+  var out = [];
+  var today = isoLocalDate(now);
+  (allCases || []).forEach(function(c) {
+    if (!c || c.provisional) return;
+    var periods = historyWorkPeriods(c);
+    var multi = periods.filter(function(p) { return p.kind === 'sent'; }).length > 1;
+    periods.forEach(function(p) {
+      if (p.end > today) return;
+      var end = tlDueOffset(p.end, now);
+      if (end < -past) return;
+      var ws = workWindowStart(p.end, p.days);
+      out.push({
+        isHistory: true, kind: p.kind, from: p.from, round: p.round,
+        label: historyBarLabel(c.caseNumber, p.round, multi),
+        start: Math.max(-past, tlDueOffset(ws, now) - 1),
+        end: end, windowStart: ws, effDue: p.end,
+        isOverdue: false, planOverdue: false, canBuffer: false, hasBuffer: false, postponed: 0,
+        status: c.status, id: c.id, caseNumber: c.caseNumber, title: c.title || '', dueDate: p.end
+      });
+    });
+  });
+  return out;
+}
+
 // Hvor mange dager før i dag tidslinjen høyst viser når den åpnes. Forfalte
 // saker ligger til venstre for i dag og ville ellers havnet utenfor synsfeltet
 // — nettopp de sakene som haster mest. Eldre forfalte saker telles i stedet i
@@ -1542,14 +1649,32 @@ function timelineDueInfo(dueTxt, effTxt, days, wdays, postponed) {
 var TL_LANE = { pad: 4, gap: 3, full: 40, lane: 18, band: 5, bandGap: 2, bandTop: 3 };
 
 // timelineLaneGeometry: høydene sporet tegnes med for `lanes` rader og `bands`
-// forfalt-bånd.
-function timelineLaneGeometry(lanes, bands) {
+// forfalt-bånd. laneH (valgfri) gir alle radene den høyden — stor visning,
+// se timelineFillLaneH. Uten laneH: én rad er TL_LANE.full, flere er TL_LANE.lane.
+function timelineLaneGeometry(lanes, bands, laneH) {
   lanes = Math.max(1, lanes || 0);
   bands = Math.max(0, bands || 0);
-  var barH     = lanes <= 1 ? TL_LANE.full : TL_LANE.lane;
-  var contentH = lanes <= 1 ? TL_LANE.full : lanes * TL_LANE.lane + (lanes - 1) * TL_LANE.gap;
+  var barH     = laneH ? laneH : lanes <= 1 ? TL_LANE.full : TL_LANE.lane;
+  var contentH = lanes * barH + (lanes - 1) * TL_LANE.gap;
   var bandsH   = bands ? TL_LANE.bandTop + bands * TL_LANE.band + (bands - 1) * TL_LANE.bandGap : 0;
   return { barH: barH, contentH: contentH, bandsH: bandsH, trackH: TL_LANE.pad + contentH + bandsH + TL_LANE.pad };
+}
+
+// Stor visning (⤢): radene strekkes for å fylle høyden, men aldri lavere enn
+// min (da scroller visningen loddrett) eller høyere enn max.
+var TL_BIG_LANE = { min: 28, max: 48 };
+
+// timelineFillLaneH: radhøyden (hele piksler) som får `lanes` rader og `bands`
+// forfalt-bånd til å fylle availH, holdt innenfor TL_BIG_LANE. Ren funksjon —
+// se test/bigTimeline.test.js.
+function timelineFillLaneH(lanes, bands, availH) {
+  lanes = Math.max(1, lanes || 0);
+  bands = Math.max(0, bands || 0);
+  if (!(availH > 0)) return TL_BIG_LANE.min;
+  var bandsH = bands ? TL_LANE.bandTop + bands * TL_LANE.band + (bands - 1) * TL_LANE.bandGap : 0;
+  var room = availH - 2 * TL_LANE.pad - bandsH - (lanes - 1) * TL_LANE.gap;
+  var h = Math.floor(room / lanes);
+  return Math.max(TL_BIG_LANE.min, Math.min(TL_BIG_LANE.max, h));
 }
 
 // visibleLaneCount: hvor mange rader bjelkene i utsnittet fromDay–toDay
@@ -1806,9 +1931,11 @@ var medleserList = loadMedleserList();
 var medlLog      = loadMedlLog();
 var _tlView = loadTlView();
 var _tlConfig = {
-  'home-timeline':  { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: _tlView.home.typeFilter.slice() },
+  'home-timeline':  { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: _tlView.home.typeFilter.slice(), showHistory: _tlView.home.showHistory },
   'cases-timeline': { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: ['ny', 'oppdrag'] },
   'modal-timeline': { horizon: _tlView.modal.horizon, axisMode: _tlView.modal.axisMode, typeFilter: MODAL_TIMELINE_TYPES.slice() },
+  // Stor visning (⤢): kopieres fra tidslinjen den åpnes fra, lagres ikke
+  'big-timeline':   { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: [] },
 };
 // Saksliste-tidslinjen forhåndskrysser av sakstypen(e) som svarer til siden du
 // står på; brukeren kan fritt overstyre valget mens den står på siden.

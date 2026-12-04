@@ -4,7 +4,26 @@
 .tl-axis-toggle { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
 .tl-axis-lbl { font-size: var(--text-xs); color: var(--muted-text); opacity: 0.5; cursor: pointer; user-select: none; transition: opacity var(--dur-base); }
 .tl-axis-lbl.active { opacity: 1; }
-.tl-header { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.tl-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+/* Horisont, «⇄ Planlegg» og ⤢ står samlet til høyre i alle tidslinjene og
+   brytes ned som én gruppe når det er trangt. */
+.tl-header-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); flex-wrap: nowrap; }
+.tl-expand-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px;
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+  color: var(--text); font-size: var(--text-sm); line-height: 1; cursor: pointer;
+}
+.tl-expand-btn:hover:not(:disabled) { background: var(--surface2); }
+.tl-expand-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tl-expand-btn:disabled { opacity: 0.4; cursor: default; }
+/* Stor visning: dialogen fyller det meste av vinduet, og sporet fyller
+   dialogen (radene strekkes, se timelineFillLaneH). Flere rader enn plassen
+   → loddrett scroll. */
+.modal-tl-big { width: 95vw; max-width: none; height: 90vh; display: flex; flex-direction: column; }
+.big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
+.big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+.tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;
   color: var(--muted-text); cursor: pointer; padding: 0 0 1px 0;
@@ -76,6 +95,21 @@
 .tl-bar-ny               { background: color-mix(in srgb, var(--tl-ny) 65%, transparent); }
 .tl-bar-fristarkiv       { background: color-mix(in srgb, var(--tl-fristarkiv) 55%, transparent); }
 .tl-bar-viderebehandling { background: color-mix(in srgb, var(--tl-videre) 68%, transparent); }
+/* Utført arbeid (Historikk): grått, skravert, stiplet kant og en hake — skal
+   ikke forveksles med forfalt (rød) eller planlagt arbeid (farget) */
+.tl-bar.tl-bar-done {
+  border: 1px dashed color-mix(in srgb, var(--tl-done) 75%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-done) 26%, transparent) 0 3px, color-mix(in srgb, var(--tl-done) 8%, transparent) 3px 7px);
+}
+.tl-bar-done .tl-bar-label { color: var(--tl-done-text); }
+.tl-bar-done .tl-bar-label:not(:empty)::before { content: '✓ '; opacity: 0.8; }
+.tl-hist-swatch {
+  display: inline-block; width: 12px; height: 9px; border-radius: 2px; flex-shrink: 0;
+  border: 1px dashed color-mix(in srgb, var(--tl-done) 80%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tl-done) 28%, transparent) 0 2px, color-mix(in srgb, var(--tl-done) 8%, transparent) 2px 5px);
+}
+.tl-type-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; align-self: center; }
+.tl-type-chip:not(.active) .tl-hist-swatch { opacity: 0.45; }
 .tl-bar-overdue { background: color-mix(in srgb, var(--danger) 35%, transparent) !important; border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent) !important; }
 /* Pågående sak: bjelken beholder sakstypens farge og får en ring i
    aksentfargen, så du fortsatt ser hva slags sak det er. */

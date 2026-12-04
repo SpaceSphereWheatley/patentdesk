@@ -86,10 +86,13 @@ test('the deadline banner is gone from Hjem', () => {
 // ── Arbeidsplan sitter alltid fast nederst ────────────────────
 // Feltet løsnet før når man blada helt ned, og første gang siden ble åpnet
 // kunne det stå uten bakgrunn over lista. Nå er det festet hele tiden.
+// Hjem og sakslistene deler samme komponent (.tl-dock).
 test('the Arbeidsplan dock is always fixed to the bottom', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
-  const rule = html.match(/\.home-dock \{[^}]*\}/);
-  assert.ok(rule, '.home-dock rule missing');
+  const rule = html.match(/\.tl-dock \{[^}]*\}/);
+  assert.ok(rule, '.tl-dock rule missing');
+  assert.match(html, /<section class="tl-dock[^"]*" id="home-dock"/, 'Hjem bruker .tl-dock');
+  assert.match(html, /<section class="tl-dock[^"]*" id="cases-tl-dock"/, 'sakslistene bruker .tl-dock');
   assert.match(rule[0], /position:\s*fixed/);
   assert.match(rule[0], /bottom:\s*0/);
   assert.ok(!/home-dock-sentinel|dockIsStuck|is-stuck/.test(html), 'unstick logic still present');

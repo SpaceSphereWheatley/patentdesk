@@ -319,15 +319,15 @@
           <div id="home-upcoming-list" class="home-upcoming"></div>
         </section>
 
-        <!-- Arbeidsplan: ligger fast nederst i vinduet og kan slås sammen -->
-        <section class="home-dock" id="home-dock" aria-label="Arbeidsplan">
-          <div class="home-dock-head">
-            <button type="button" class="home-dock-toggle" id="home-dock-toggle" aria-expanded="true" aria-controls="home-tl-host">
-              <span class="home-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
+        <!-- Arbeidsplan: ligger fast nederst i vinduet og kan slås sammen (.tl-dock, som på sakslistene) -->
+        <section class="tl-dock" id="home-dock" aria-label="Arbeidsplan">
+          <div class="tl-dock-head">
+            <button type="button" class="tl-dock-toggle" id="home-dock-toggle" aria-expanded="true" aria-controls="home-tl-host">
+              <span class="tl-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
             </button>
-            <span class="home-dock-summary" id="home-dock-summary" hidden></span>
+            <span class="tl-dock-summary" id="home-dock-summary" hidden></span>
           </div>
-          <div id="home-tl-host"></div>
+          <div id="home-tl-host" class="tl-dock-host"></div>
         </section>
       </div>
 
@@ -377,18 +377,21 @@
           </div>
         </section>
 
-        <section class="cases-tl-dock" id="cases-tl-dock" aria-label="Arbeidsplan" hidden>
-          <button type="button" class="home-dock-toggle" id="cases-tl-toggle" aria-expanded="true" aria-controls="cases-tl-host">
-            <span class="home-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
-          </button>
-          <div id="cases-tl-host"></div>
-        </section>
-
         <div class="case-list-head" id="case-list-head" role="group" aria-label="Sorter sakene" hidden></div>
         <div id="case-list" class="case-list" style="display:none;"></div>
         <div class="table-empty" id="card-list-empty" style="display:none;">
           Ingen saker her. Bruk «+ Legg til saker» for å opprette en ny.
         </div>
+
+        <!-- Arbeidsplan: fast nederst, som på Hjem (.tl-dock). Skjult på Alle saker. -->
+        <section class="tl-dock" id="cases-tl-dock" aria-label="Arbeidsplan" hidden>
+          <div class="tl-dock-head">
+            <button type="button" class="tl-dock-toggle" id="cases-tl-toggle" aria-expanded="true" aria-controls="cases-tl-host">
+              <span class="tl-dock-chevron" aria-hidden="true">▾</span>Arbeidsplan
+            </button>
+          </div>
+          <div id="cases-tl-host" class="tl-dock-host"></div>
+        </section>
       </div>
 
       <!-- Statistikk -->
@@ -1476,34 +1479,6 @@
         <button class="modal-close" id="btn-close-modal" aria-label="Lukk">✕</button>
       </div>
 
-      <!-- Tidslinje -->
-      <div class="modal-timeline-section">
-        <div class="modal-tl-topbar">
-          <span class="modal-tl-label">Arbeidsplan — forhåndsvisning</span>
-          <div class="modal-tl-controls">
-            <div class="tl-header" style="margin-bottom:0;">
-              <button class="tl-horizon-btn active" data-feature="horizon-90" data-modal-horizon="90">3 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-180" data-modal-horizon="180">6 mnd</button>
-              <button class="tl-horizon-btn" data-feature="horizon-365" data-modal-horizon="365">1 år</button>
-            </div>
-            <div class="tl-axis-toggle">
-              <span class="tl-axis-lbl active" id="modal-lbl-mnd">mnd</span>
-              <div class="tl-toggle-track" id="modal-axis-toggle"><div class="tl-toggle-thumb"></div></div>
-              <span class="tl-axis-lbl" id="modal-lbl-uke">uke</span>
-            </div>
-          </div>
-        </div>
-        <div class="bulk-timeline-wrap">
-          <div class="tl-scroll-wrap" id="modal-tl-scroll">
-            <div id="modal-timeline"></div>
-          </div>
-        </div>
-        <div class="bulk-legend">
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-exist"></span>Eksisterende saker</div>
-          <div class="bulk-legend-item"><span class="bulk-legend-dot-new"></span>Nye (ikke lagret ennå)</div>
-        </div>
-      </div>
-
       <!-- Faner -->
       <div class="modal-tabs" style="flex-shrink:0;">
         <button class="modal-tab" id="modal-tab-bulk" type="button">Flere saker</button>
@@ -1678,6 +1653,9 @@
         <div class="field-error" id="modal-bulk-error"></div>
       </div>
 
+      <!-- Tidslinje: nederst, som Arbeidsplan ellers (bygges av buildTimelineWidget) -->
+      <div class="modal-timeline-section" id="modal-tl-host"></div>
+
       <div class="modal-footer" style="flex-shrink:0;">
         <span class="bulk-sel-count" id="modal-bulk-count" style="display:none;"></span>
         <div style="display:flex;gap:var(--space-5);">
@@ -1685,6 +1663,17 @@
           <button class="btn-primary" id="btn-save">Lagre sak</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Arbeidsplan i stor visning (⤢): bygges av buildTimelineWidget i 21-bootstrap -->
+  <div class="modal-backdrop" id="big-tl-backdrop" aria-hidden="true">
+    <div class="modal modal-tl-big" role="dialog" aria-modal="true" aria-labelledby="big-tl-title">
+      <div class="modal-header" style="flex-shrink:0;">
+        <h2 class="modal-title" id="big-tl-title">Arbeidsplan</h2>
+        <button class="modal-close" id="big-tl-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="big-tl-body" id="big-tl-host"></div>
     </div>
   </div>
 

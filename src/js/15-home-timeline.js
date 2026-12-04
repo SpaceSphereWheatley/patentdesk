@@ -70,14 +70,20 @@ var CASES_TL_KEY = 'pt_cases_tl_collapsed';
 function casesTlCollapsed() { return _lsGet(CASES_TL_KEY) === '1'; }
 function setCasesTlCollapsed(collapsed) { _lsSet(CASES_TL_KEY, collapsed ? '1' : '0'); }
 
-function applyCasesTlCollapsed() {
-  var collapsed = casesTlCollapsed();
-  var dock = document.getElementById('cases-tl-dock');
-  var btn  = document.getElementById('cases-tl-toggle');
+// applyDockCollapsed: felles for Hjem og sakslistene (.tl-dock). Skjuler
+// tidslinjen, setter aria-expanded og pilen, og løfter varslene på nytt.
+function applyDockCollapsed(dockId, toggleId, collapsed) {
+  var dock = document.getElementById(dockId);
+  var btn  = document.getElementById(toggleId);
   if (!dock || !btn) return;
   dock.classList.toggle('is-collapsed', collapsed);
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  btn.querySelector('.home-dock-chevron').textContent = collapsed ? '▸' : '▾';
+  btn.querySelector('.tl-dock-chevron').textContent = collapsed ? '▸' : '▾';
+  syncToastLift();
+}
+
+function applyCasesTlCollapsed() {
+  applyDockCollapsed('cases-tl-dock', 'cases-tl-toggle', casesTlCollapsed());
 }
 
 document.getElementById('cases-tl-toggle').addEventListener('click', function() {
@@ -87,29 +93,27 @@ document.getElementById('cases-tl-toggle').addEventListener('click', function() 
   if (!casesTlCollapsed()) renderTimeline({ target: 'cases-timeline' });
 });
 
-// Varslene nederst løftes over Arbeidsplan-feltet mens Hjem er åpen, og Hjem
-// får like mye luft nederst, så feltet ikke dekker de siste radene.
+// Varslene nederst løftes over Arbeidsplan-feltet som synes (Hjem eller en
+// saksliste), og siden får like mye luft nederst, så feltet ikke dekker de
+// siste radene. Er ingen synlig (andre sider, Alle saker), er løftet 0.
 function syncToastLift() {
-  var dock = document.getElementById('home-dock');
-  // offsetParent er alltid null for et fast element; getClientRects er tom når det er skjult.
-  var on = activePage === 'hjem' && dock && dock.getClientRects().length > 0;
-  var h = on ? dock.offsetHeight + 'px' : '0px';
+  var h = '0px';
+  document.querySelectorAll('.tl-dock').forEach(function(dock) {
+    // offsetParent er alltid null for et fast element; getClientRects er tom når det er skjult.
+    if (dock.getClientRects().length > 0) h = dock.offsetHeight + 'px';
+  });
   document.documentElement.style.setProperty('--toast-lift', h);
-  document.documentElement.style.setProperty('--home-dock-h', h);
+  document.documentElement.style.setProperty('--tl-dock-h', h);
 }
 
 function renderHomeDock(due) {
-  var dock = document.getElementById('home-dock');
-  if (!dock) return;
   var collapsed = loadHomeDockCollapsed();
-  dock.classList.toggle('is-collapsed', collapsed);
-  var btn = document.getElementById('home-dock-toggle');
-  btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  btn.querySelector('.home-dock-chevron').textContent = collapsed ? '▸' : '▾';
   var sum = document.getElementById('home-dock-summary');
-  sum.hidden = !collapsed;
-  sum.textContent = homeDockText(due);
-  syncToastLift();
+  if (sum) {
+    sum.hidden = !collapsed;
+    sum.textContent = homeDockText(due);
+  }
+  applyDockCollapsed('home-dock', 'home-dock-toggle', collapsed);
 }
 
 document.getElementById('home-dock-toggle').addEventListener('click', function() {
@@ -121,7 +125,8 @@ document.getElementById('home-dock-toggle').addEventListener('click', function()
 });
 
 if (typeof ResizeObserver === 'function') {
-  new ResizeObserver(syncToastLift).observe(document.getElementById('home-dock'));
+  var _dockObserver = new ResizeObserver(syncToastLift);
+  document.querySelectorAll('.tl-dock').forEach(function(d) { _dockObserver.observe(d); });
 }
 
 
@@ -332,6 +337,11 @@ function buildTimelineDiv(opts) {
   });
 
   var busyRanges = allRanges.filter(function(r) { return r.end >= -PAST && r.start <= HORIZON; });
+  // Utført arbeid i fortiden (Historikk på Hjem): alle saker, også avsluttede,
+  // uavhengig av sakstypevalget. Bare til visning — ikke i forfalt-pinnen,
+  // utsnittet, belegget eller planen.
+  var historyRanges = opts.showHistory ? timelineHistoryRanges(cases, now, PAST) : [];
+  busyRanges = busyRanges.concat(historyRanges);
 
   var holidays = [];
   var holidayByDay = {}; // dag → helligdagen, for popupen
@@ -403,9 +413,9 @@ function buildTimelineDiv(opts) {
 
   busyRanges.forEach(function(r) {
     var bar = document.createElement('div');
-    var typeCls = r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
+    var typeCls = r.isHistory ? 'tl-bar-done' : r.isOppdrag ? 'tl-bar-oppdrag' : r.isOpCase ? 'tl-bar-op' + (r.opWork ? '' : ' tl-bar-op-wait') + (r.isEstimate ? ' tl-bar-est' : '') : 'tl-bar-' + r.status;
     bar.className = 'tl-bar ' + typeCls + (r.isMilestone ? ' tl-bar-milestone' : '') + (opts.draggable && r.canBuffer ? ' draggable' : '') + (r.isOverdue ? ' tl-bar-overdue' : '') + (opts.activeId && r.id === opts.activeId ? ' tl-bar-active' : '') + (r.unassigned ? ' tl-bar-unassigned' : '') +
-      (plan ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
+      (plan && !r.isHistory ? (r.planChange ? ' tl-bar-plan-moved' : r.planKept ? ' tl-bar-plan-kept' : ' tl-bar-plan-still') : '');
     // Forslaget: en sak som flyttes eller holdes i ro, kan klikkes for å bytte
     if (plan && (r.planChange || r.planKept)) {
       bar.dataset.planKey = r.planKey;
@@ -425,11 +435,21 @@ function buildTimelineDiv(opts) {
     // OP: den anslåtte Avgjørelse-blokken har samme id som saken
     if (r.isProvisional) bar.dataset.provisional = '1';
     if (r.isEstimate) bar.dataset.est = '1';
+    // Utført arbeid: hva som ble gjort, til popupen, og etiketten med runde
+    if (r.isHistory) {
+      bar.dataset.history = '1';
+      bar.dataset.kind = r.kind;
+      bar.dataset.from = r.from;
+      if (r.round) bar.dataset.round = String(r.round);
+      bar.dataset.lbl = r.label;
+    }
     bar.dataset.spanDays = String(Math.max(0, visEnd - visStart)); // etiketten tilpasses bredden i _applyTimelineScroll
     if (opts.interactive) {
       bar.tabIndex = 0;
       bar.setAttribute('role', 'button');
-      bar.setAttribute('aria-label', r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
+      bar.setAttribute('aria-label', r.isHistory
+        ? r.label + (r.title ? ' — ' + r.title : '') + ', utført: ' + historyBarInfo(r)
+        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
         (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
         (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
@@ -453,7 +473,7 @@ function buildTimelineDiv(opts) {
     if (r.postponed) setPostponedPart(bar, visStart, visEnd, r.actualEnd);
     var lbl = document.createElement('span');
     lbl.className = 'tl-bar-label';
-    lbl.textContent = r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
+    lbl.textContent = r.isHistory ? r.label : r.caseNumber + (r.isProvisional ? ' · Avgjørelse (anslag)' : '');
     bar.appendChild(lbl);
     track.appendChild(bar);
 
@@ -637,7 +657,8 @@ function buildTimelineDiv(opts) {
   todayLine.appendChild(todayLbl);
   track.appendChild(todayLine);
 
-  if (!typeFilter.length) {
+  // Uten sakstyper, men med historikk, er sporet ikke tomt
+  if (!typeFilter.length && !historyRanges.length) {
     var emptyMsg = document.createElement('div');
     emptyMsg.className = 'tl-empty-msg';
     emptyMsg.textContent = 'Ingen sakstyper valgt';
@@ -651,7 +672,9 @@ function buildTimelineDiv(opts) {
     now: now, past: PAST, horizon: HORIZON, pct: pct, pctW: pctW,
     overdue: overdue,
     lead: timelineLeadDays(overdue, TL_OVERDUE_LEAD_MAX),
-    ranges: busyRanges, bands: bands.length, lanes: null
+    ranges: busyRanges, bands: bands.length, lanes: null,
+    // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
+    fill: !!opts.fill, fillH: 0, laneH: null
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -664,9 +687,12 @@ function buildTimelineDiv(opts) {
 // ligger utenfor utsnittet og synes ikke.
 function _setTimelineLanes(track, lanes) {
   var g = track._tl;
-  if (!g || g.lanes === lanes) return;
+  if (!g) return;
+  var laneH = g.fill ? timelineFillLaneH(lanes, g.bands, g.fillH) : null;
+  if (g.lanes === lanes && g.laneH === laneH) return;
   g.lanes = lanes;
-  var geo = timelineLaneGeometry(lanes, g.bands);
+  g.laneH = laneH;
+  var geo = timelineLaneGeometry(lanes, g.bands, laneH);
   track.style.height = geo.trackH + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
     var top = TL_LANE.pad + parseInt(el.dataset.row, 10) * (geo.barH + TL_LANE.gap);
@@ -695,7 +721,17 @@ function _layoutTimelineLanes(scrollEl) {
   if (!track || !track._tl || !ppd) return;
   var from = timelineDayAtPx(scrollEl.scrollLeft, ppd, track._tl.past);
   var to   = timelineDayAtPx(scrollEl.scrollLeft + scrollEl.clientWidth, ppd, track._tl.past);
+  if (track._tl.fill) track._tl.fillH = _timelineFillHeight(scrollEl, track);
   _setTimelineLanes(track, visibleLaneCount(track._tl.ranges, from, to));
+}
+
+// _timelineFillHeight: høyden sporet kan bruke i scrollboksen (stor visning):
+// boksens indre høyde minus luft over (i dag-etiketten) og under (aksen).
+// Sporet er border-box, så rammen er med i høyden det får.
+function _timelineFillHeight(scrollEl, track) {
+  var cs = getComputedStyle(scrollEl), ts = getComputedStyle(track);
+  return scrollEl.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) -
+    (parseFloat(ts.marginBottom) || 0);
 }
 
 function _applyTimelineScroll(scrollEl, trackEl, horizon) {
@@ -725,8 +761,9 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
   trackEl.querySelectorAll('.tl-bar').forEach(function(bar) {
     var lbl = bar.querySelector('.tl-bar-label');
     // Den pågående saken har en markørprikk foran saksnummeret
-    var reserved = bar.classList.contains('tl-bar-active') ? 2 * TL_LABEL_CHAR_PX : 0;
-    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
+    // Utført arbeid har en hake foran
+    var reserved = bar.classList.contains('tl-bar-active') || bar.dataset.history ? 2 * TL_LABEL_CHAR_PX : 0;
+    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.lbl || bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
   });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
@@ -825,9 +862,12 @@ document.addEventListener('scroll', function(e) {
 }, true);
 
 // ── Widget-bygger: én funksjon for alle tidslinje-widgets ──────────────────
-// opts: { tlId, scrollId, configKey, syncKeys, onHorizonChange }
+// opts: { tlId, scrollId, configKey, syncKeys, legendBufferId, planner,
+//         label, typeChips, legendItems, rerender }
 // syncKeys: andre _tlConfig-nøkler som skal følge samme horizon/axisMode
-// onHorizonChange: valgfri callback etter horizon-endring (f.eks. re-scroll)
+// label: tekst til venstre i headeren; typeChips: false skjuler sakstypefilteret
+// legendItems: [{ swatch, text }] erstatter standardforklaringen
+// rerender: tegner på nytt etter et valg i headeren (standard renderTimeline)
 // Farge og etikett per sakstype, brukt av filterchipsene i tidslinje-headeren.
 // Fargene er de samme variablene som tidslinjestolpene (--tl-*), så chipsene
 // og stolpene følger fargepaletten sammen.
@@ -845,20 +885,30 @@ function buildTimelineWidget(hostEl, opts) {
   var cfgKey    = opts.configKey;
   var syncKeys  = opts.syncKeys || [];
   var lblBufId  = opts.legendBufferId || null;
+  // rerender: tegner tidslinjen på nytt etter et valg i headeren. Dialogen gir
+  // sin egen, så utkastet blir med.
+  var rerender  = opts.rerender || function() { renderTimeline({ target: tlId }); };
 
   var wrap = document.createElement('div');
   wrap.className = 'home-timeline-wrap';
 
-  // Header: sakstype-filter til venstre, horisont-valg til høyre
+  // Header: sakstype-filter (eller en etikett) til venstre; horisont,
+  // «⇄ Planlegg» og ⤢ samlet i én gruppe til høyre (.tl-header-right), så
+  // horisonten står på samme sted i alle tidslinjene og aldri midt i headeren.
   var header = document.createElement('div');
   header.className = 'tl-header';
-  header.style.justifyContent = 'space-between';
 
   var typeWrap = document.createElement('div');
   typeWrap.className = 'tl-type-toggle';
   typeWrap.setAttribute('role', 'group');
   typeWrap.setAttribute('aria-label', 'Filtrer sakstyper');
-  TIMELINE_TYPES.forEach(function(t) {
+  if (opts.label) {
+    var lbl = document.createElement('span');
+    lbl.className = 'tl-header-label';
+    lbl.textContent = opts.label;
+    header.appendChild(lbl);
+  }
+  if (opts.typeChips !== false) TIMELINE_TYPES.forEach(function(t) {
     var meta = TIMELINE_TYPE_META[t];
     var chip = document.createElement('button'); if (chip.dataset) chip.dataset.feature = 'timeline-chip';
     chip.type = 'button';
@@ -872,7 +922,28 @@ function buildTimelineWidget(hostEl, opts) {
     chip.appendChild(document.createTextNode(meta.label));
     typeWrap.appendChild(chip);
   });
-  header.appendChild(typeWrap);
+  // «Historikk»: utført arbeid i fortiden (bare på Hjem)
+  if (opts.historyToggle) {
+    var sep = document.createElement('span');
+    sep.className = 'tl-type-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    typeWrap.appendChild(sep);
+    var hChip = document.createElement('button'); if (hChip.dataset) hChip.dataset.feature = 'timeline-history';
+    hChip.type = 'button';
+    hChip.className = 'tl-type-chip tl-hist-chip';
+    hChip.dataset.history = '1';
+    hChip.title = 'Vis utført arbeid (brev sendt, avsluttet) i fortiden';
+    hChip.setAttribute('aria-pressed', 'false');
+    var sw = document.createElement('span');
+    sw.className = 'tl-hist-swatch';
+    hChip.appendChild(sw);
+    hChip.appendChild(document.createTextNode('Historikk'));
+    typeWrap.appendChild(hChip);
+  }
+  if (opts.typeChips !== false) header.appendChild(typeWrap);
+
+  var rightGroup = document.createElement('div');
+  rightGroup.className = 'tl-header-right';
 
   var horizonWrap = document.createElement('div');
   horizonWrap.className = 'tl-horizon-group';
@@ -883,9 +954,23 @@ function buildTimelineWidget(hostEl, opts) {
     btn.textContent = h === 90 ? '3 mnd' : h === 180 ? '6 mnd' : '1 år';
     horizonWrap.appendChild(btn);
   });
-  header.appendChild(horizonWrap);
-  // «⇄ Planlegg»: bare på Hjem (se planBuildControls)
-  if (opts.planner) planBuildControls(wrap, header);
+  rightGroup.appendChild(horizonWrap);
+  // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
+  if (opts.planner) planBuildControls(wrap, rightGroup);
+  // ⤢: åpner stor visning med samme horisont, akse og sakstyper (sist i gruppen)
+  var expandBtn = null;
+  if (opts.expandable) {
+    expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'tl-expand-btn';
+    expandBtn.dataset.feature = 'timeline-expand';
+    expandBtn.setAttribute('aria-label', 'Stor visning av Arbeidsplan');
+    expandBtn.title = 'Stor visning';
+    expandBtn.textContent = '⤢';
+    expandBtn.addEventListener('click', function() { openBigTimeline(tlId); });
+    rightGroup.appendChild(expandBtn);
+  }
+  header.appendChild(rightGroup);
   wrap.appendChild(header);
   if (opts.planner) planBuildStrip(wrap);
 
@@ -904,10 +989,16 @@ function buildTimelineWidget(hostEl, opts) {
 
   var legend = document.createElement('div');
   legend.className = 'tl-legend';
-  legend.innerHTML =
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-vac"></span>Ferie</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-buffer"></span>Fridag</span>' +
-    '<span class="tl-legend-item"><span class="tl-legend-swatch tl-legend-swatch-overdue"></span>Forfalt</span>';
+  // legendItems: egen forklaring i stedet for standarden (dialogen: utkast).
+  // Fast tekst fra koden, ikke brukerdata — escapes likevel.
+  var items = opts.legendItems || [
+    { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-buffer',  text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
+  ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
+  legend.innerHTML = items.map(function(it) {
+    return '<span class="tl-legend-item"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
+  }).join('');
   if (lblBufId) {
     var bufItem = document.createElement('span');
     bufItem.className = 'tl-legend-item';
@@ -966,7 +1057,7 @@ function buildTimelineWidget(hostEl, opts) {
     var active = {};
     (_tlConfig[tlId].typeFilter || []).forEach(function(t) { active[t] = true; });
     typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) {
-      var on = !!active[c.dataset.type];
+      var on = c.dataset.history ? _tlConfig[tlId].showHistory !== false : !!active[c.dataset.type];
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -975,6 +1066,8 @@ function buildTimelineWidget(hostEl, opts) {
     var locked = !!opts.planner && !!_planPreview;
     typeWrap.querySelectorAll('.tl-type-chip').forEach(function(c) { c.disabled = locked; });
     horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) { b.disabled = locked; });
+    // Forslaget fra «Planlegg» gjelder tidslinjen på Hjem; stor visning venter
+    if (expandBtn) expandBtn.disabled = !!_planPreview;
     if (opts.planner) planSyncControls(wrap);
   }
 
@@ -986,7 +1079,7 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].horizon = h; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   toggleTrack.addEventListener('click', function() {
@@ -995,19 +1088,26 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].axisMode = mode; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   typeWrap.addEventListener('click', function(e) {
     var chip = e.target.closest('.tl-type-chip');
     if (!chip) return;
+    if (chip.dataset.history) {
+      _tlConfig[tlId].showHistory = _tlConfig[tlId].showHistory === false;
+      if (tlId === 'home-timeline') saveTlView();
+      _syncVisual();
+      renderTimeline({ target: tlId });
+      return;
+    }
     var t = chip.dataset.type;
     var set = _tlConfig[tlId].typeFilter || [];
     var idx = set.indexOf(t);
     _tlConfig[tlId].typeFilter = idx === -1 ? set.concat([t]) : set.slice(0, idx).concat(set.slice(idx + 1));
     if (tlId === 'home-timeline') saveTlView();
     _syncVisual();
-    renderTimeline({ target: tlId });
+    rerender();
   });
 
   // Eksponér _syncVisual så _syncAllWidgets (og sidebytte-logikken i render())
@@ -1018,6 +1118,34 @@ function buildTimelineWidget(hostEl, opts) {
   _syncVisual();
   return wrap;
 }
+
+// ── Stor visning (⤢) ─────────────────────────────────────────────────────
+// Åpnes fra tidslinjen på Hjem eller en saksliste, med samme horisont, akse og
+// sakstyper. Valg i stor visning endrer ikke tidslinjen den ble åpnet fra.
+// Mens et «Planlegg»-forslag vises, åpnes den ikke.
+var BIG_TL = 'big-timeline';
+function bigTimelineOpen() {
+  var el = document.getElementById('big-tl-backdrop');
+  return !!(el && el.classList.contains('open'));
+}
+function openBigTimeline(srcId) {
+  if (_planPreview) return;
+  var src = _tlConfig[srcId] || _tlConfig['home-timeline'];
+  var big = _tlConfig[BIG_TL];
+  big.horizon    = src.horizon;
+  big.axisMode   = src.axisMode;
+  big.typeFilter = (src.typeFilter || []).slice();
+  // Historikk (utført arbeid) finnes bare på Hjem
+  big.showHistory = srcId === 'home-timeline' && src.showHistory !== false;
+  var wrap = document.querySelector('#big-tl-host .home-timeline-wrap');
+  if (wrap && wrap._syncVisual) wrap._syncVisual();
+  openBackdrop('big-tl-backdrop');
+  renderTimeline({ target: BIG_TL });
+}
+document.getElementById('big-tl-close').addEventListener('click', closeAllBackdrops);
+document.getElementById('big-tl-backdrop').addEventListener('click', function(e) {
+  if (e.target === this) closeAllBackdrops();
+});
 
 // Oppdater alle widget-wrappers som deler minst én av de oppgitte nøklene
 function _syncAllWidgets(keys) {
@@ -1050,6 +1178,9 @@ function renderTimeline(opts) {
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
       axisMode:    cfg.axisMode   || 'month',
+      // Utført arbeid i fortiden: bare på Hjem
+      // Historikk hører til Hjem; stor visning åpnet derfra arver valget
+      showHistory: (id === 'home-timeline' || id === BIG_TL) && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting
@@ -1059,6 +1190,7 @@ function renderTimeline(opts) {
       interactive: id !== 'modal-timeline',
       // Datovelgeren i sak-dialogen trenger ikke markeringen
       activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
+      fill:        id === 'big-timeline',
     });
     var existing = wrap.querySelector('.tl-track');
     if (existing) wrap.replaceChild(track, existing);
@@ -1071,7 +1203,7 @@ function renderTimeline(opts) {
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
   var legendOn = showBufferLegend(cases);
   var lateOn   = cases.some(function(c) { return postponedDaysFor(c) > 0; });
-  ['home-legend-buffer', 'cases-legend-buffer'].forEach(function(lid) {
+  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer'].forEach(function(lid) {
     var el = document.getElementById(lid); if (el) el.style.display = legendOn ? '' : 'none';
     var late = document.getElementById(lid + '-late'); if (late) late.style.display = lateOn ? '' : 'none';
   });

@@ -7,7 +7,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.83.0] - 2026-12-04
+## [4.85.0] - 2026-12-04
 Du kan velge mellom sju fargepaletter.
 
 ### Added
@@ -20,6 +20,30 @@ Du kan velge mellom sju fargepaletter.
 - All lesbar tekst har minst 4.5:1 kontrast mot bakgrunnen i alle palettene. I Standard er Fristarkiv- og Avsluttet-etikettene derfor litt mørkere grå, og valgt dag i datovelgeren har hvit tekst i stedet for svart.
 - I de nye palettene har «snart» (4–14 dager) en svakere farge enn «haster» (3 dager eller mindre). I Standard er de like, som før.
 - Tellerne for forfalte og snart forfalte saker i venstremenyen og «forfalt»-merket under Frister på Oversikt bruker de samme fargene som fristmerkene ellers i appen.
+
+## [4.84.0] - 2026-12-04
+Arbeidsplan står på samme måte overalt, og kan åpnes i stor visning.
+
+### Added
+- **Stor visning av Arbeidsplan (⤢).** Knappen helt til høyre i tidslinjen på Hjem og på sakslistene åpner tidslinjen i et stort vindu. Radene er høyere (de fyller vinduet, mellom 28 og 48 px), så hele saksnummeret får plass i bjelkene. Er det flere rader enn plass, blar du loddrett. Visningen starter med samme horisont, mnd/uke og sakstyper som tidslinjen du åpnet den fra. Åpner du den fra Hjem, vises også «Historikk» når den er slått på der. Endrer du dem der, påvirker det ikke tidslinjen bak. Bjelkene kan dras og flyttes med Alt + ←/→ som ellers, og klikk på en sak åpner den. Lukk med ✕, Esc eller klikk utenfor. «⇄ Planlegg» finnes bare på Hjem, og ⤢ er sperret mens et forslag vises.
+
+### Changed
+- **Kontrollene i tidslinjen står samlet til høyre.** Valget mellom 3 mnd, 6 mnd og 1 år står nå alltid helt til høyre, ved siden av «⇄ Planlegg». Før havnet det midt i headeren på Hjem. Er vinduet smalt, flyttes kontrollene ned på en egen linje sammen.
+- **Arbeidsplan står fast nederst på sakslistene**, som på Hjem. På Ny, Viderebehandling, Fristarkiv, Oppdrag og OP-saker ligger tidslinjen nå i bunnen av vinduet og blir stående når du blar. Lista får luft nederst, så den siste saken alltid kan blas fram, og varslene løftes over feltet. «▾ Arbeidsplan» slår den sammen som før, og valget huskes for listene og Hjem hver for seg.
+- **Tidslinjen i «Legg til sak» står nederst i dialogen**, under feltene og rett over «Lagre sak», og ser ut som Arbeidsplan ellers. Horisont og mnd/uke huskes som før, uavhengig av Hjem.
+
+### Fixed
+- Bytter du horisont eller mnd/uke i «Legg til sak», blir saken du holder på å legge inn, fortsatt vist i forhåndsvisningen.
+
+## [4.83.0] - 2026-12-04
+Tidslinjen på Hjem viser arbeidet du har gjort, bakover i tid.
+
+### Added
+- **Historikk i tidslinjen.** Utført arbeid tegnes som grå, skraverte bjelker med ✓ i fortiden: brev sendt (med runde når saken har flere, «· R2»), saker avsluttet rett fra Ny eller Viderebehandling, fullførte oppdrag og utførte OP-faser. Avsluttede saker er med. Vinduet slutter den dagen statusen ble endret og regnes bakover i arbeidsdager med sakens varighet, så helger, røde dager og ferie hoppes over.
+- Popupen viser hva som ble gjort og når, og hvor saken står nå, f.eks. «✓ Brev sendt 25.11.2026 (runde 1) · nå i Fristarkiv». Et klikk åpner saken.
+- Bryteren «Historikk» ved sakstypene slår visningen av og på. Den er på som standard, gjelder uansett hvilke sakstyper som er valgt, og huskes til neste gang. «Utført» er lagt til i fargeforklaringen.
+- Bjelkene er bare til å se på: de kan ikke dras, teller ikke i belegget, er ikke med i «Planlegg» og er aldri forfalt.
+- Datoen er den i Historikk (når du endret status i appen); rett den der hvis den ikke stemmer. Varigheten er dagens innstilling per sakstype. Saker uten statusoverganger i historikken viser ingenting, og bare de siste 180 dagene vises.
 
 ## [4.82.0] - 2026-12-03
 «I dag» i tidslinjen er lettere å se og står lenger inn.
