@@ -1202,7 +1202,7 @@ function renderTimeline(opts) {
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
   var legendOn = showBufferLegend(cases);
   var lateOn   = cases.some(function(c) { return postponedDaysFor(c) > 0; });
-  ['home-legend-buffer', 'cases-legend-buffer'].forEach(function(lid) {
+  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer'].forEach(function(lid) {
     var el = document.getElementById(lid); if (el) el.style.display = legendOn ? '' : 'none';
     var late = document.getElementById(lid + '-late'); if (late) late.style.display = lateOn ? '' : 'none';
   });

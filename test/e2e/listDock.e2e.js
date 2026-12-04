@@ -16,6 +16,7 @@ before(async () => {
   catch (e) { skipReason = 'Chromium could not be launched: ' + String(e.message || e).split('\n')[0]; }
 });
 after(async () => { if (browser) await browser.close(); });
+const TODAY = new Date('2026-12-04T09:00:00');
 function e2e(name, fn) {
   test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
 }
@@ -40,6 +41,8 @@ async function openApp(cases, width) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fast «i dag», så fiksturens datoer ikke driver med kalenderen
+  await page.clock.setFixedTime(TODAY);
   await page.goto(APP_URL);
   await page.evaluate((cs) => {
     localStorage.clear();
