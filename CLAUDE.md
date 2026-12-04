@@ -243,6 +243,9 @@ rebuild. Changes to docs, tests or tooling only get no bump. If stored data
 changed, confirm `SCHEMA_VERSION` was bumped and this file states the current
 value.
 
+Merge PRs with a normal merge commit (`merge_method=merge`), never squash or
+rebase-merge, so each commit on the branch stays in `main`'s history.
+
 ---
 
 ## Working conventions
