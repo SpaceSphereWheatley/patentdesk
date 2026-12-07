@@ -5632,12 +5632,12 @@ a.kk-pn { color: var(--primary); }
           </div>
         </section>
 
-        <!-- Faner: Oversikt (hele saksiden) | Dokumenter (paneler side om side) | Kravkart (søkeeksporten) -->
+        <!-- Faner: Oversikt (hele saksiden) | Kravkart (søkeeksporten) | Dokumenter (paneler side om side) -->
         <div class="dp-bar" id="dp-bar">
           <div class="dp-tabstrip" id="sak-tabs" role="tablist" aria-label="Visning">
             <button type="button" class="dp-tab is-on" role="tab" id="sak-tab-overview" data-sak-tab="overview" aria-selected="true">Oversikt</button>
-            <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
             <button type="button" class="dp-tab" role="tab" id="sak-tab-kk" data-sak-tab="kk" aria-selected="false" aria-controls="sak-kk" data-feature="sak-tab-kravkart" hidden>Kravkart</button>
+            <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
           </div>
           <div class="dp-toolbar" id="dp-toolbar" hidden>
             <div class="dp-seg" role="group" aria-label="Antall paneler">
@@ -6743,7 +6743,7 @@ a.kk-pn { color: var(--primary); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.89.2';
+var APP_VERSION    = 'v4.89.3';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -10866,8 +10866,8 @@ function kkTabAvailable(cas, listing) {
 // Fanene som vises: Dokumenter krever den lokale serveren, Kravkart en eksport.
 function sakTabsVisible(served, kk) {
   var out = ['overview'];
-  if (served) out.push('docs');
   if (kk) out.push('kk');
+  if (served) out.push('docs');
   return out;
 }
 

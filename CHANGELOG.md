@@ -7,8 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.89.2] - 2026-12-07
+## [4.89.3] - 2026-12-07
+### Changed
+- **Saksiden:** fanene står nå i rekkefølgen «Oversikt», «Kravkart», «Dokumenter». «Dokumenter» ligger sist, så fanene ikke flytter seg når den dukker opp eller forsvinner. Piltastene følger samme rekkefølge.
 
+## [4.89.2] - 2026-12-07
 ### Fixed
 - Tidslinjen: Er en sakstype skjult (f.eks. Viderebehandling), lyser ikke lenger sakens utførte arbeid i fortiden opp når du holder musen over saken i listen. Utført-bjelkene markeres bare sammen med sakens egen bjelke.
 

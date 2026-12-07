@@ -73,7 +73,7 @@ test('fanene: Dokumenter krever serveren, Kravkart en eksport', () => {
   deq(plain(F.sakTabsVisible(false, false)), ['overview']);
   deq(plain(F.sakTabsVisible(true, false)), ['overview', 'docs']);
   deq(plain(F.sakTabsVisible(false, true)), ['overview', 'kk']);
-  deq(plain(F.sakTabsVisible(true, true)), ['overview', 'docs', 'kk']);
+  deq(plain(F.sakTabsVisible(true, true)), ['overview', 'kk', 'docs']);
 });
 
 // ── Regnearket ──────────────────────────────────────
