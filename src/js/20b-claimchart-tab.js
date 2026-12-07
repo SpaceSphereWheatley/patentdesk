@@ -382,9 +382,12 @@ function _kkCite(d, di) {
   if (!d || !_kk.caseId) return;
   // Er listen endret siden tabellen ble tegnet? Da er det ikke noe å legge til: tegn cellene på nytt,
   // uten lagringsvarsel og uten å kaste et Angre som står fra før.
-  if (citedDocIdFor(_kkCaseDocs(), d.pn) || !docMatchKey(d.pn)) { kkRefreshCited(); return; }
+  if (citedDocIdFor(_kkCaseDocs(), d.pn) || !docMatchKey(d.pn)) { kkRefreshCited(); _kkFocusCited(di); return; }
   dispatch('DOC_ADD_FROM_CHART', { id: _kk.caseId, ref: d.pn });
   kkRefreshCited();
+  _kkFocusCited(di);
+}
+function _kkFocusCited(di) {
   var el = document.querySelector('#kk-table [data-kk-cited="' + di + '"]');
   if (el) el.focus();
 }

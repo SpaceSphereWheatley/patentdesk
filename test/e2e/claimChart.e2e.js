@@ -695,8 +695,8 @@ e2e('the open reasoning row spans as many columns as a document row', async () =
   await s.page.locator('#kk-table .kk-cell').first().click();
   const n = await s.page.evaluate(() => {
     const cols = (tr) => Array.from(tr.children).reduce((a, td) => a + (td.colSpan || 1), 0);
-    const why = document.querySelector('#kk-table tr.kk-why-row, #kk-table .kk-why-box').closest('tr');
-    return { why: cols(why), row: cols(document.querySelector('#kk-table tbody tr:not(.kk-why-row)')) };
+    const why = document.querySelector('#kk-table tr.kk-why');
+    return { why: cols(why), row: cols(document.querySelector('#kk-table tbody tr:not(.kk-why)')) };
   });
   assert.equal(n.why, n.row);
   await s.close();
@@ -709,13 +709,20 @@ e2e('a stale button adds nothing: no save notice and an earlier Angre survives',
   // The document appears in the list from another place while the table is open
   await s.page.evaluate((id) => {
     const k = 'pt_sak_' + id, d = JSON.parse(localStorage.getItem(k));
-    d.docs = [{ id: 'D1', ref: 'EP1000022A1', pubDate: '', effDate: '', p: false, e: false, d: false }];
+    d.docs = [{ id: 'D1', ref: 'EP1000022A1', pubDate: '', effDate: '', p: false, e: false, d: false },
+              { id: 'D2', ref: 'EP9999999A1', pubDate: '', effDate: '', p: false, e: false, d: false }];
     localStorage.setItem(k, JSON.stringify(d));
   }, ID);
+  // An earlier action with an Angre waiting: removing D2
+  await s.page.evaluate((id) => dispatch('DOC_REMOVE', { id, idx: 1 }), ID);
+  assert.equal((await savedDocs(s.page)).length, 1);
   await s.page.evaluate(() => { window.__saved = 0; const f = window.noteSaved; window.noteSaved = function() { window.__saved++; return f.apply(this, arguments); }; });
   await citCell(s.page, 'EP1000022A1').locator('[data-kk-cite]').click();
   assert.equal((await savedDocs(s.page)).length, 1, 'still one document');
   assert.equal(await s.page.evaluate(() => window.__saved), 0, 'no save side effects');
+  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited != null), true, 'focus lands on the «D1 ✓» mark');
+  await s.page.click('#btn-undo-action');
+  assert.deepEqual((await savedDocs(s.page)).map((d) => d.id), ['D1', 'D2'], 'the earlier Angre still works');
   assert.match(await citCell(s.page, 'EP1000022A1').innerText(), /D1 ✓/, 'the cell now shows the real state');
   await s.close();
 });
