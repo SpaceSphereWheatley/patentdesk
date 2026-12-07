@@ -29,7 +29,7 @@ test('-Page is a path inside the script folder, resolved with Resolve-Inside, an
   assert.ok(resolve > 0 && use > resolve, 'Resolve-Inside is defined before the page is resolved');
   assert.ok(ps1.indexOf('function Split-PathParts') < use, 'Split-PathParts is defined before use');
   assert.match(ps1, /\$pageParts = Split-PathParts \$Page/);
-  assert.match(ps1, /\$pagePath -notmatch '\\\.html\?\$'/);
+  assert.match(ps1, /\$pagePath -notmatch '\\\.html\$'/, 'exactly .html, not .htm');
   assert.match(ps1, /Test-Path -LiteralPath \$pagePath -PathType Leaf/);
 });
 
@@ -71,7 +71,7 @@ test('the server records its process ID, script version and script path in a sta
   assert.match(ps1, /\$stateFile = Join-Path \$env:TEMP 'Start-Apper\.server'/);
   assert.match(ps1, /\$scriptStamp = .*LastWriteTimeUtc\.Ticks/);
   const fn = ps1.slice(ps1.indexOf('function Open-StateFile'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Open-StateFile')));
-  assert.match(fn, /"\$PID`n\$scriptStamp`n\$PSCommandPath"/);
+  assert.match(fn, /"\$PID`n\$scriptStamp`n\$PSCommandPath`n\$started"/);
   const first = ps1.indexOf('$stateStream = Open-StateFile');
   assert.ok(first > ps1.indexOf('$candidate.Start()'), 'written only once the listener is up');
   assert.ok(first < ps1.lastIndexOf('.ReleaseMutex()'), 'and before the next launch may look at it');
@@ -126,4 +126,15 @@ test("the shortcut Targets for the owner's folder fit Windows' 259-character lim
     const full = target.replace('Patentdesk\\PatentDesk.html', page);
     assert.ok(full.length <= 259, `${full.length} characters: ${full}`);
   }
+});
+
+test('a leftover state file (e.g. after a reboot) never points at a launcher', () => {
+  const get = ps1.slice(ps1.indexOf('function Get-Server'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Get-Server')));
+  const open = ps1.slice(ps1.indexOf('function Open-StateFile'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Open-StateFile')));
+  assert.match(get, /if \(\$serverPid -eq \$PID\) \{ return \$null \}/, 'never this launcher itself');
+  // The server records its own start time; the process behind the ID must have started then.
+  assert.match(open, /\(Get-Process -Id \$PID\)\.StartTime\.ToUniversalTime\(\)\.Ticks/);
+  assert.match(open, /"\$PID`n\$scriptStamp`n\$PSCommandPath`n\$started"/);
+  assert.match(get, /\[Math\]::Abs\(\$proc\.CreationDate\.ToUniversalTime\(\)\.Ticks - \[long\]\$lines\[3\]\) -gt \[TimeSpan\]::TicksPerSecond/);
+  assert.doesNotMatch(get, /GetLastWriteTimeUtc/, 'not the file time, which NTFS may not update while the file is open');
 });

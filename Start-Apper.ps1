@@ -60,7 +60,7 @@ function Show-Error([string]$text) {
 # Siden som skal åpnes: en HTML-fil i denne mappen eller en undermappe.
 $pageParts = Split-PathParts $Page
 $pagePath = Resolve-Inside $appFolder $pageParts
-if (-not $pagePath -or $pagePath -notmatch '\.html?$' -or
+if (-not $pagePath -or $pagePath -notmatch '\.html$' -or
         -not (Test-Path -LiteralPath $pagePath -PathType Leaf)) {
     Show-Error ("Fant ikke siden «$Page» i`n$appFolder`n`n" +
         'Sjekk -Page i snarveien. Stien regnes fra mappen der Start-Apper.ps1 ligger.')
@@ -98,8 +98,17 @@ function Get-Server {
     } catch {
         return $null
     }
+    # En gammel fil (f.eks. etter omstart) kan peke på en prosess-ID som nå
+    # tilhører en annen oppstart, eller denne. Bare prosessen som startet på
+    # tidspunktet serveren skrev ned, er serveren.
+    if ($serverPid -eq $PID) { return $null }
     $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
     if (-not $proc -or $proc.CommandLine -notlike '*Start-Apper.ps1*') { return $null }
+    try {
+        if ([Math]::Abs($proc.CreationDate.ToUniversalTime().Ticks - [long]$lines[3]) -gt [TimeSpan]::TicksPerSecond) { return $null }
+    } catch {
+        return $null
+    }
     return @{ pid = $serverPid; stamp = $lines[1]; path = $lines[2] }
 }
 
@@ -107,9 +116,10 @@ function Get-Server {
 # Diskopprydding ikke kan slette den. Gir $null hvis det ikke går nå.
 function Open-StateFile {
     try {
+        $started = (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
         $stream = New-Object System.IO.FileStream($stateFile, [System.IO.FileMode]::Create,
             [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID`n$scriptStamp`n$PSCommandPath")
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$PID`n$scriptStamp`n$PSCommandPath`n$started")
         $stream.Write($bytes, 0, $bytes.Length)
         $stream.Flush()
         return $stream
