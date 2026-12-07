@@ -376,6 +376,7 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
 
 // CPC-klasser: kopier grovklasser (4 tegn)
 document.getElementById('btn-copy-classes-rough').addEventListener('click', function() {
+  var btn = this;
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
@@ -391,11 +392,13 @@ document.getElementById('btn-copy-classes-rough').addEventListener('click', func
   var str = parts.join(', ');
   navigator.clipboard.writeText(str).then(function() {
     showToast('Grovklasser kopiert: ' + str);
+    pulseConfirm(btn);
   }).catch(function() { showToast('Kunne ikke kopiere til utklippstavle.'); });
 });
 
 // CPC-klasser: kopier til utklippstavle
 document.getElementById('btn-copy-classes').addEventListener('click', function() {
+  var btn = this;
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
@@ -412,6 +415,7 @@ document.getElementById('btn-copy-classes').addEventListener('click', function()
   var str = parts.join(', ');
   navigator.clipboard.writeText(str).then(function() {
     showToast('Klasser kopiert: ' + str);
+    pulseConfirm(btn);
   }).catch(function() {
     showToast('Kunne ikke kopiere til utklippstavle.');
   });

@@ -1,0 +1,35 @@
+/* ── Klikkflater og puls ─────────────────────────────
+   Klikkflater (Fitts' lov): små knapper du bruker ofte får en klikkflate på
+   minst 24 × 24 px (WCAG 2.2, 2.5.8). Flaten er et usynlig ::after, så
+   knappen ser lik ut og ingenting flytter seg. Der flaten ville dekket en nabo
+   eller blitt klippet, får elementet litt mer plass i stedet.
+   Se test/e2e/uxPolish.e2e.js. */
+.mh-ext, .mh-ops, .mh-flag, .claim-doc-chip, .sak-num-tog, .btn-icon-sm,
+.tl-horizon-btn, .btn-card-more, .btn-card-hist, .upd-btn { position: relative; }
+
+.mh-ext::after, .mh-ops::after, .mh-flag::after, .claim-doc-chip::after,
+.sak-num-tog::after, .btn-icon-sm::after, .tl-horizon-btn::after,
+.btn-card-more::after, .btn-card-hist::after, .upd-btn::after, .dp-trigger::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 100%; height: 100%; min-width: 24px; min-height: 24px;
+  transform: translate(-50%, -50%);
+}
+/* «⇄ Planlegg» og ▾: rammen rundt dem klipper (overflow), så de blir litt større */
+.tl-plan-split button { min-height: 24px; }
+.tl-plan-caret { min-width: 24px; }
+/* Kravets etikett klipper innholdet sitt (ellipsis), så den blir litt høyere */
+.sak-tag-display { min-height: 24px; line-height: 24px; }
+/* Datovelgeren: dagene står kant i kant, så de blir litt større */
+.dp-day { min-height: 24px; }
+.dp-nav { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Puls som bekreftelse (pulseConfirm): kontrollen trekker seg sammen og
+   tilbake én gang, grønn ring og ✓ i 1,2 s. Andre elementer (en ny rad, et
+   felt) får bare ringen, uten å skalere. «Reduser bevegelse» stopper
+   animasjonen; ringen og ✓ står igjen (03-settings-toast-responsive.css). */
+@keyframes pulseOk   { 0% { transform: scale(1); } 35% { transform: scale(0.96); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes pulseRing { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent); }
+                       to   { box-shadow: 0 0 0 8px transparent; } }
+.pulse-ok        { box-shadow: var(--shadow-ring) var(--color-ok); animation: pulseRing var(--dur-slowest) ease-out; }
+button.pulse-ok  { animation: pulseOk var(--dur-slower) var(--ease-standard), pulseRing var(--dur-slowest) ease-out; }
+button.pulse-ok::before { content: '✓\00a0'; }

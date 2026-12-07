@@ -531,7 +531,8 @@ function _usageReset() {
     b.addEventListener('click', function() { _usageRange = this.dataset.usageRange; renderUsageView(); });
   });
   document.getElementById('usage-export').addEventListener('click', function() {
-    usageLoadAll().then(function(res) { _usageDownload(res.log); });
+    var btn = this;
+    usageLoadAll().then(function(res) { _usageDownload(res.log); pulseConfirm(btn); });
   });
   var reset = document.getElementById('usage-reset');
   reset.addEventListener('click', function() {
