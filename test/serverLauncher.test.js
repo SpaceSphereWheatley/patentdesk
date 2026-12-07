@@ -138,3 +138,43 @@ test('a leftover state file (e.g. after a reboot) never points at a launcher', (
   assert.match(get, /\[Math\]::Abs\(\$proc\.CreationDate\.ToUniversalTime\(\)\.Ticks - \[long\]\$lines\[3\]\) -gt \[TimeSpan\]::TicksPerSecond/);
   assert.doesNotMatch(get, /GetLastWriteTimeUtc/, 'not the file time, which NTFS may not update while the file is open');
 });
+
+// ── An app that is already open is brought to the front ──────────────────────
+// Up to the next function: the embedded C# has lines that are only «}».
+const openWin = ps1.slice(ps1.indexOf('function Show-OpenWindow'), ps1.indexOf('function Open-App'));
+const titleFn = ps1.slice(ps1.indexOf('function Test-AppTitle'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Test-AppTitle')));
+
+test('Open-App first tries to bring an open window of the app to the front, and opens a new one only if none is found', () => {
+  const fn = ps1.slice(ps1.indexOf('function Open-App'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Open-App')));
+  assert.match(fn, /if \(Show-OpenWindow\) \{ return \}/);
+  assert.ok(fn.indexOf('Show-OpenWindow') < fn.indexOf('Start-Process "msedge.exe" "--app=$url"'));
+});
+
+test('only visible Edge windows are considered', () => {
+  assert.match(openWin, /Get-Process msedge/);
+  assert.match(ps1, /IsWindowVisible\(h\)/);
+});
+
+test('a minimized window is restored and then brought to the front', () => {
+  assert.match(ps1, /if \(IsIconic\(h\)\) ShowWindow\(h, 9\);/);
+  assert.match(ps1, /SetForegroundWindow\(h\)/);
+});
+
+test('if the window lookup fails, a new window is opened as before', () => {
+  assert.match(openWin, /catch \{\s*return \$false\s*\}/);
+});
+
+test("the app is recognised by its page title: exact <title>, or a PatentDesk case title", () => {
+  assert.match(ps1, /\[regex\]::Match\(\[System\.IO\.File\]::ReadAllText\(\$pagePath\), '\(\?is\)<title>\(\.\*\?\)<\/title>'\)/);
+  assert.match(titleFn, /\$pageTitle -and \$title -eq \$pageTitle/);
+  assert.match(titleFn, /\$isPatentDesk -and \$title\.EndsWith\(' — PatentDesk'\)/);
+  assert.match(ps1, /\$isPatentDesk = \[System\.IO\.Path\]::GetFileName\(\$pagePath\) -eq 'PatentDesk\.html'/);
+});
+
+test("PatentDesk's window titles still match what the script looks for", () => {
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+  assert.match(read('src/index.html'), /<title>PatentDesk — Sakslogg<\/title>/);
+  assert.match(read('src/js/12-case-render.js'), /document\.title = cas\.caseNumber .* \+ ' — PatentDesk';/);
+  assert.match(read('src/js/14-case-events.js'), /document\.title = updated\.caseNumber .* \+ ' — PatentDesk';/);
+  assert.match(read('src/js/18-events-routing-cases.js'), /document\.title = 'PatentDesk — Sakslogg'/);
+});

@@ -69,8 +69,81 @@ if (-not $pagePath -or $pagePath -notmatch '\.html$' -or
 $urlPath = ($pageParts | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
 $url = "http://localhost:$port/$urlPath"
 
-# Hver app i sitt eget vindu, uten faner og adressefelt.
+# Tittelen på siden (<title> i filen), så et åpent vindu med appen kan kjennes igjen.
+$pageTitle = $null
+try {
+    $m = [regex]::Match([System.IO.File]::ReadAllText($pagePath), '(?is)<title>(.*?)</title>')
+    if ($m.Success) { $pageTitle = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() }
+} catch { }
+$isPatentDesk = [System.IO.Path]::GetFileName($pagePath) -eq 'PatentDesk.html'
+
+# Er dette tittelen på et vindu med appen? Et app-vindu viser bare sidens tittel;
+# vanlige Edge-faner har «Microsoft Edge» i tittelen og treffer ikke.
+function Test-AppTitle([string]$title) {
+    if ($pageTitle -and $title -eq $pageTitle) { return $true }
+    # PatentDesk viser saken i tittelen: «NO20231234 — Tittel — PatentDesk».
+    if ($isPatentDesk -and $title.EndsWith(' — PatentDesk')) { return $true }
+    return $false
+}
+
+# Henter et Edge-vindu som allerede viser appen frem (gjenoppretter det hvis det
+# er minimert). $true hvis det fantes et; ellers, eller ved feil, $false.
+function Show-OpenWindow {
+    try {
+        if (-not ('ApperWindows' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public class ApperWindow { public IntPtr Handle; public string Title; public uint Pid; }
+public static class ApperWindows {
+    delegate bool EnumProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    public static List<ApperWindow> Visible() {
+        var list = new List<ApperWindow>();
+        EnumWindows(delegate(IntPtr h, IntPtr p) {
+            if (!IsWindowVisible(h)) return true;
+            var sb = new StringBuilder(512);
+            GetWindowText(h, sb, sb.Capacity);
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            list.Add(new ApperWindow { Handle = h, Title = sb.ToString(), Pid = pid });
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
+    public static bool Focus(IntPtr h) {
+        if (IsIconic(h)) ShowWindow(h, 9);
+        return SetForegroundWindow(h);
+    }
+}
+'@
+        }
+        $edge = @(Get-Process msedge -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.Id })
+        if ($edge.Count -eq 0) { return $false }
+        foreach ($w in [ApperWindows]::Visible()) {
+            if ($edge -contains $w.Pid -and (Test-AppTitle $w.Title)) {
+                [void][ApperWindows]::Focus($w.Handle)
+                return $true
+            }
+        }
+        return $false
+    } catch {
+        return $false
+    }
+}
+
+# Hver app i sitt eget vindu, uten faner og adressefelt. Er appen allerede
+# åpen, hentes det vinduet frem i stedet for å åpne en kopi til.
 function Open-App {
+    if (Show-OpenWindow) { return }
     Start-Process "msedge.exe" "--app=$url"
 }
 

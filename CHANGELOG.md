@@ -13,6 +13,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Added
 - **Flere apper på samme server.** Serveren viser nå mappen der skriptet ligger og alle undermappene, så hver app kan ha sin egen mappe (f.eks. `Apper\Patentdesk\` og `Apper\Task manager\`) og sin egen snarvei. `-Page` velger siden, regnet fra skriptets mappe: `-Page "Task manager\arbeidsoversikt.html"`. Uten `-Page` åpnes `PatentDesk.html` ved siden av skriptet, som før.
 - **Hver app åpnes i sitt eget Edge-vindu,** uten faner og adressefelt, med eget ikon på oppgavelinjen.
+- **En app som allerede er åpen, hentes frem** når snarveien dobbeltklikkes igjen, i stedet for å åpne en kopi til. Et minimert vindu gjenopprettes. Det hindrer to PatentDesk-vinduer som overskriver hverandres endringer. Appen kjennes igjen på vindustittelen; vanlige Edge-faner og andre programmer telles ikke med. Nekter Windows å flytte vinduet frem, blinker ikonet på oppgavelinjen i stedet.
 - **«Installer» finner PatentDesk der den ligger.** Oppdateringen skriver til `PatentDesk.html` ved siden av skriptet, eller i den ene undermappen som har en (f.eks. `Apper\Patentdesk\`). Finnes den ingen steder, eller i flere undermapper, avbrytes installeringen med en feil i stedet for å gjette.
 - **Feil side gir en feilmelding.** Finnes ikke siden i `-Page`, vises en melding med stien som ble prøvd, i stedet for at PatentDesk åpnes i stedet.
 
