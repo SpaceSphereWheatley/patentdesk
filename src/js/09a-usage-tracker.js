@@ -154,6 +154,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-horizon': 'Tidslinje: Horisont',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
+  'update-install-link': 'Oppdatering: Installer',
   'workfile-grant-access': 'Arbeidsfil: Gi tilgang',
   'workfile-grant-later': 'Arbeidsfil: Senere',
 };

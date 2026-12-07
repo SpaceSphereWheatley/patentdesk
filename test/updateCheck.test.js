@@ -153,8 +153,8 @@ test('a timed-out request is aborted, not left running', async () => {
 test('the check touches no storage: a successful check still reports "new"', async () => {
   const boom = new Proxy({}, { get() { throw new Error('storage touched'); } });
   const g = Object.assign({}, sandboxGlobals, { localStorage: boom, indexedDB: boom });
-  const f = loadFunctions(['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'renderUpdateStatus', 'startUpdateCheck', 'githubLink'],
-    { vars: ['UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: g });
+  const f = loadFunctions(['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'checkInstallSupport', 'renderUpdateStatus', 'startUpdateCheck', 'githubLink'],
+    { vars: ['UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: g });
   const btn = { disabled: false }, out = makeEl();
   const r = await f.startUpdateCheck(btn, out, okFetch("var APP_VERSION = 'v4.55.0';"));
   assert.strictEqual(r.kind, 'new'); // a storage access would be swallowed into 'error'
@@ -197,8 +197,8 @@ function dlSandbox(extra) {
   });
   const f = loadFunctions(
     ['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'isPatentDeskFile',
-     'runUpdateDownload', 'saveAppFile', 'startUpdateDownload', 'renderUpdateStatus', 'startUpdateCheck', 'githubLink'],
-    { vars: ['UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_FILE_URL', 'UPDATE_TIMEOUT_MS', 'UPDATE_DOWNLOAD_TIMEOUT_MS'], globals: g });
+     'runUpdateDownload', 'checkInstallSupport', 'saveAppFile', 'startUpdateDownload', 'renderUpdateStatus', 'startUpdateCheck', 'githubLink'],
+    { vars: ['UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_FILE_URL', 'UPDATE_TIMEOUT_MS', 'UPDATE_DOWNLOAD_TIMEOUT_MS'], globals: g });
   return { f, saved, clicks };
 }
 

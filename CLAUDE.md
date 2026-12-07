@@ -63,6 +63,18 @@ UI) reads the newest `IPRally_*_YYYY-MM-DD_HHMM*.xlsx` search export from the ca
 folder and suggests D1 + D2. It stores nothing (no `SCHEMA_VERSION` impact); the
 search tool's name must never appear in the UI.
 
+«Se etter oppdatering» (`src/js/17-cpc-search-misc.js`) can also **install**: when
+the page runs on `http://localhost` and `Start-PatentDesk.ps1` answers
+`GET /update/ping` (`canApply`), a new version shows «Installer». One click
+downloads `PatentDesk.html` from `main`, checks it (`isPatentDeskFile`) and
+`POST`s it to `/update/apply`; the server (same-origin only, ≤ 5 MB, DOCTYPE +
+`APP_VERSION` check, never older than the installed one) swaps it in with
+`File.Replace` (restoring the old file if the swap fails) and keeps the old file
+as `PatentDesk.previous.html` (not served; roll back by renaming), then the page
+reloads. `test/updateServer.test.js` checks the script's guards as text. Never automatic; stores
+nothing (no `SCHEMA_VERSION` impact). An old script (404) falls back to
+«Last ned». The running server can't update itself: `.ps1` changes are manual.
+
 Separately, the optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
@@ -314,5 +326,5 @@ asked.
 | `scripts/codemap.js` | Function/section map of `src/` (`npm run codemap`) |
 | `test/*.test.js` | Unit tests (`npm test`; in sessions `npm run test:quiet`) |
 | `test/e2e/*.e2e.js` | Browser layout tests, not in `npm test`; run `node --test test/e2e/*.e2e.js` (skipped if Playwright is missing) |
-| `Start-PatentDesk.ps1` | Optional local server (Windows PowerShell): serves the app on `http://localhost:8080`, case documents under `/docs?root=&case=&file=` and a file list of a case folder under `/docs/list?root=&case=` (restarts a running instance) |
+| `Start-PatentDesk.ps1` | Optional local server (Windows PowerShell): serves the app on `http://localhost:8080`, case documents under `/docs?root=&case=&file=`, a file list of a case folder under `/docs/list?root=&case=`, and app updates under `/update/ping` and `POST /update/apply` (restarts a running instance) |
 | `cpc_v2.json` | CPC classification data (external, loaded into IndexedDB) |

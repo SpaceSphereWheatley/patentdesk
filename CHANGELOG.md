@@ -7,6 +7,19 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.88.0] - 2026-12-07
+Du kan installere en ny versjon med ett klikk, uten å laste ned og bytte filen selv.
+
+### Added
+- **«Installer» i «Se etter oppdatering».** Når en ny versjon finnes og du bruker PatentDesk via den lokale serveren (`Start-PatentDesk.ps1`), står det «Installer» foran «Last ned». Et klikk henter filen fra GitHub, kontrollerer at det er PatentDesk med den varslede versjonen, og sender den til serveren, som bytter den inn. Siden lastes så inn på nytt. Dataene dine er uberørt. Den gamle filen ligger igjen som `PatentDesk.previous.html`.
+- Ingenting sjekkes, lastes ned eller installeres av seg selv: det skjer bare når du klikker «Se etter oppdatering» og så «Installer».
+- Serveren tar bare imot oppdateringer fra PatentDesk selv, bare HTML med riktig versjonsmerke, høyst 5 MB, og aldri en eldre versjon enn den installerte. Filen byttes helt eller ikke i det hele tatt: går byttet galt, settes den gamle tilbake.
+- `PatentDesk.previous.html` åpnes ikke i nettleseren (gammel kode mot dagens data). Skal du rulle tilbake, gi filen navnet `PatentDesk.html` og start på nytt.
+- Uten støtte (gammel `Start-PatentDesk.ps1`, eller filen åpnet direkte) vises «Last ned» som før.
+
+### Changed
+- `Start-PatentDesk.ps1` har nye adresser, `/update/ping` og `/update/apply`. **Første gang må du bytte ut denne filen selv** og starte den på nytt; først da vises «Installer». Senere endringer i selve skriptet må også byttes for hånd.
+
 ## [4.87.0] - 2026-12-04
 Kravkart tåler en ekte eksport (flere hundre dokumenter og mange trekk), lover ikke mer enn trekkartet kan, og kan kopieres inn i rapporten. «Tilbake» finnes igjen i fokusmodus.
 
