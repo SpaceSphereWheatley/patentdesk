@@ -4,6 +4,10 @@
 #   C:\Windows\System32\conhost.exe --headless C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "<mappe>\Start-PatentDesk.ps1"
 #
 # Serveren svarer bare på http://localhost og kan bare nås fra denne maskinen.
+# «Installer» i PatentDesk (Innstillinger → Se etter oppdatering) sender en
+# kontrollert PatentDesk.html hit (POST /update/apply); den overskriver filen i
+# denne mappen og beholder den gamle som PatentDesk.previous.html. Bare ved klikk.
+# Endringer i dette skriptet tas ikke i bruk av «Installer»: bytt filen og start på nytt.
 # Dokumentmappen stilles inn i PatentDesk (Innstillinger → Dokumentrot); den
 # følger med i hver dokumentlenke (/docs?root=…&case=…&file=…).
 
@@ -101,9 +105,9 @@ function Send-Message($response, [int]$status, [string]$title, [string]$detail) 
     $response.OutputStream.Write($bytes, 0, $bytes.Length)
 }
 
-function Send-Json($response, $object) {
+function Send-Json($response, $object, [int]$status = 200) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $object -Depth 4 -Compress))
-    $response.StatusCode = 200
+    $response.StatusCode = $status
     $response.ContentType = 'application/json; charset=utf-8'
     $response.AddHeader('Cache-Control', 'no-store')
     $response.ContentLength64 = $bytes.Length
@@ -151,6 +155,43 @@ function Send-File($response, [string]$path, [string]$type, [bool]$download) {
     }
 }
 
+# «Installer»: tar imot en ny PatentDesk.html, kontrollerer den og bytter den inn.
+# Filen må være HTML med APP_VERSION (samme kontroll som i appen), og høyst 5 MB.
+# Skrives først til en midlertidig fil og byttes inn med File.Replace, så en feil
+# midtveis aldri etterlater en halv fil. Den gamle filen beholdes som
+# PatentDesk.previous.html. Returnerer @{ status; body }.
+$maxUpdateBytes = 5MB
+function Install-Update($request) {
+    $len = $request.ContentLength64
+    if ($len -lt 0) { return @{ status = 411; body = @{ ok = $false; error = 'length' } } }
+    if ($len -eq 0 -or $len -gt $maxUpdateBytes) { return @{ status = 413; body = @{ ok = $false; error = 'size' } } }
+    $ms = New-Object System.IO.MemoryStream
+    try {
+        $request.InputStream.CopyTo($ms)
+        $bytes = $ms.ToArray()
+    } finally { $ms.Dispose() }
+    $text = (New-Object System.Text.UTF8Encoding($false)).GetString($bytes)
+    if (-not ($text -match '^\s*<!DOCTYPE html>') -or -not ($text -match "var\s+APP_VERSION\s*=\s*'(v\d+\.\d+\.\d+)'")) {
+        return @{ status = 400; body = @{ ok = $false; error = 'invalid' } }
+    }
+    $version = $Matches[1]
+    $target = Join-Path $appFolder 'PatentDesk.html'
+    $temp = Join-Path $appFolder 'PatentDesk.html.new'
+    $backup = Join-Path $appFolder 'PatentDesk.previous.html'
+    try {
+        [System.IO.File]::WriteAllBytes($temp, $bytes)
+        if (Test-Path -LiteralPath $target -PathType Leaf) {
+            [System.IO.File]::Replace($temp, $target, $backup)
+        } else {
+            [System.IO.File]::Move($temp, $target)
+        }
+    } catch {
+        Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+        return @{ status = 500; body = @{ ok = $false; error = 'write' } }
+    }
+    return @{ status = 200; body = @{ ok = $true; version = $version } }
+}
+
 while ($listener.IsListening) {
     try {
         $context = $listener.GetContext()
@@ -173,7 +214,20 @@ while ($listener.IsListening) {
         $fetchSite = $context.Request.Headers['Sec-Fetch-Site']
         $fromPatentDesk = $fetchSite -eq 'same-origin' -or $fetchSite -eq 'none'
 
-        if ($segments.Count -eq 1 -and $segments[0] -eq 'docs' -and -not $fromPatentDesk) {
+        if ($segments.Count -eq 2 -and $segments[0] -eq 'update') {
+            # Bare fra PatentDesk selv (same-origin): ingen annen nettside kan få
+            # serveren til å skrive filer. Adressefeltet (none) er ikke nok her.
+            if ($fetchSite -ne 'same-origin') {
+                Send-Message $response 403 'Ingen tilgang' 'Oppdatering kan bare gjøres fra PatentDesk.'
+            } elseif ($segments[1] -eq 'ping' -and $context.Request.HttpMethod -eq 'GET') {
+                Send-Json $response @{ canApply = $true }
+            } elseif ($segments[1] -eq 'apply' -and $context.Request.HttpMethod -eq 'POST') {
+                $r = Install-Update $context.Request
+                Send-Json $response $r.body $r.status
+            } else {
+                Send-Message $response 404 'Fant ikke filen' ($segments -join '/')
+            }
+        } elseif ($segments.Count -eq 1 -and $segments[0] -eq 'docs' -and -not $fromPatentDesk) {
             Send-Message $response 403 'Ingen tilgang' 'Dokumenter kan bare åpnes fra PatentDesk.'
         } elseif ($segments.Count -eq 2 -and $segments[0] -eq 'docs' -and $segments[1] -eq 'list' -and -not $fromPatentDesk) {
             Send-Message $response 403 'Ingen tilgang' 'Mappen kan bare leses fra PatentDesk.'

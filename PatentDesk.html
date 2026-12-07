@@ -6708,7 +6708,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.86.0';
+var APP_VERSION    = 'v4.87.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -16901,6 +16901,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-horizon': 'Tidslinje: Horisont',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
+  'update-install-link': 'Oppdatering: Installer',
   'workfile-grant-access': 'Arbeidsfil: Gi tilgang',
   'workfile-grant-later': 'Arbeidsfil: Senere',
 };
@@ -25426,6 +25427,9 @@ document.getElementById('search-backdrop').addEventListener('click', function(e)
 // Leser APP_VERSION fra main på GitHub og sammenligner. Ren GET uten data ut;
 // ingenting lagres, og ingenting lastes ned automatisk. «Last ned» henter
 // PatentDesk.html fra main og lagrer den via nettleseren — bare ved klikk.
+// «Installer» (bare når den lokale serveren, Start-PatentDesk.ps1, støtter det)
+// henter samme fil, kontrollerer den og sender den til serveren, som
+// overskriver PatentDesk.html og beholder den gamle som PatentDesk.previous.html.
 // NB: stiene under er en offentlig kontrakt for utgitte kopier. Flyttes eller
 // omdøpes filene på main, får alle installerte kopier 404 og viser «frakoblet».
 var UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/SpaceSphereWheatley/patentdesk/main/src/js/01-config-templates.js';
@@ -25435,6 +25439,10 @@ var UPDATE_DOWNLOAD_URL = 'https://github.com/SpaceSphereWheatley/patentdesk/blo
 var CHANGELOG_URL = 'https://github.com/SpaceSphereWheatley/patentdesk/blob/main/CHANGELOG.md';
 var UPDATE_TIMEOUT_MS = 8000;
 var UPDATE_DOWNLOAD_TIMEOUT_MS = 30000;
+// Den lokale serveren (samme opprinnelse som appen). Gammel server: 404 → ingen «Installer».
+var UPDATE_PING_URL = '/update/ping';
+var UPDATE_APPLY_URL = '/update/apply';
+var UPDATE_RELOAD_DELAY_MS = 1500;
 
 function compareVersions(a, b) {
   var pa = String(a).replace(/^v/, '').split('.').map(Number);
@@ -25504,6 +25512,53 @@ function runUpdateDownload(fetchFn, expectedVersion, timeoutMs) {
     });
 }
 
+// Støtter serveren «Installer»? Bare på http://localhost (eller 127.0.0.1) spørres
+// det; fra en fil eller en annen vert sendes ingenting. Kaster aldri.
+function checkInstallSupport(fetchFn, loc, timeoutMs) {
+  var local = !!loc && loc.protocol === 'http:' && (loc.hostname === 'localhost' || loc.hostname === '127.0.0.1');
+  if (!local) return Promise.resolve(false);
+  return fetchTextWithTimeout(fetchFn, UPDATE_PING_URL, timeoutMs === undefined ? UPDATE_TIMEOUT_MS : timeoutMs)
+    .then(function(text) {
+      try { return JSON.parse(text).canApply === true; } catch (e) { return false; }
+    });
+}
+
+// Sender den kontrollerte filen til den lokale serveren. Returnerer svaret som
+// objekt, eller null ved HTTP-feil, nettverksfeil, ugyldig svar eller timeout.
+function postUpdateFile(fetchFn, text, timeoutMs) {
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer;
+  var timeout = new Promise(function(resolve) {
+    timer = setTimeout(function() {
+      if (ctrl) ctrl.abort();
+      resolve(null);
+    }, timeoutMs === undefined ? UPDATE_DOWNLOAD_TIMEOUT_MS : timeoutMs);
+  });
+  var request = Promise.resolve().then(function() {
+    return fetchFn(UPDATE_APPLY_URL, {
+      method: 'POST', body: text, headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      cache: 'no-store', credentials: 'same-origin', referrerPolicy: 'no-referrer',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  }).then(function(res) {
+    if (!res || !res.ok) return null;
+    return res.text().then(function(t) { return JSON.parse(t); });
+  }).catch(function() { return null; });
+  return Promise.race([request, timeout]).then(function(r) { clearTimeout(timer); return r; });
+}
+
+// Henter, kontrollerer og installerer. Returnerer { ok: true, version } eller
+// { ok: false, stage: 'download' | 'apply' }. Feil fil sendes aldri til serveren.
+function runUpdateInstall(fetchFn, expectedVersion, timeoutMs) {
+  return runUpdateDownload(fetchFn, expectedVersion, timeoutMs).then(function(dl) {
+    if (!dl.ok) return { ok: false, stage: 'download' };
+    return postUpdateFile(fetchFn, dl.text, timeoutMs).then(function(r) {
+      if (r && r.ok === true && r.version === expectedVersion) return { ok: true, version: r.version };
+      return { ok: false, stage: 'apply' };
+    });
+  });
+}
+
 // Lagrer teksten som PatentDesk.html i nedlastingsmappen via nettleseren.
 function saveAppFile(text) {
   var url = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
@@ -25550,11 +25605,47 @@ function startUpdateDownload(out, fetchFn, expectedVersion, btn) {
   });
 }
 
+// Installerer den varslede versjonen via den lokale serveren og laster siden
+// på nytt. Låser «Se etter oppdatering» mens det pågår. Feil endrer ingenting
+// (serveren bytter filen helt eller ikke i det hele tatt). Returnerer true ved suksess.
+function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayMs) {
+  out.className = 'upd-status'; out.textContent = 'Installerer …';
+  if (btn) btn.disabled = true;
+  return runUpdateInstall(fetchFn, expectedVersion).then(function(r) {
+    if (btn) btn.disabled = false;
+    out.textContent = '';
+    if (r.ok) {
+      out.className = 'upd-status upd-new';
+      out.textContent = 'Installert ' + expectedVersion + ' — laster inn på nytt …';
+      setTimeout(reloadFn || function() { location.reload(); }, delayMs === undefined ? UPDATE_RELOAD_DELAY_MS : delayMs);
+      return true;
+    }
+    out.className = 'upd-status upd-error';
+    out.appendChild(document.createTextNode('Installasjon feilet. '));
+    var a = githubLink();
+    a.textContent = 'Åpne på GitHub';
+    out.appendChild(a);
+    return false;
+  });
+}
+
 function renderUpdateStatus(el, result, fetchFn, btn) {
   el.textContent = '';
   el.className = 'upd-status upd-' + result.kind;
   if (result.kind === 'new') {
     el.appendChild(document.createTextNode(result.remote + ' er tilgjengelig '));
+    if (result.canInstall && fetchFn) {
+      // Selve klikket er bekreftelsen: ingenting hentes eller skrives før det.
+      var inst = document.createElement('a'); if (inst.dataset) inst.dataset.feature = 'update-install-link';
+      inst.href = '#';
+      inst.textContent = 'Installer';
+      inst.onclick = function(e) {
+        e.preventDefault();
+        startUpdateInstall(el, fetchFn, result.remote, btn);
+      };
+      el.appendChild(inst);
+      el.appendChild(document.createTextNode(' · '));
+    }
     // Lenken peker fortsatt på GitHub-siden (Ctrl/⌘-klikk, midtklikk og
     // «Åpne i ny fane» virker som før); et vanlig klikk laster ned direkte.
     var a = githubLink();
@@ -25582,6 +25673,13 @@ function startUpdateCheck(btn, out, fetchFn) {
   btn.disabled = true;
   out.className = 'upd-status'; out.textContent = 'Sjekker …';
   return runUpdateCheck(fetchFn).then(function(result) {
+    if (result.kind !== 'new') return result;
+    // Spør serveren om den kan installere; ellers vises bare «Last ned» som før.
+    return checkInstallSupport(fetchFn, typeof location !== 'undefined' ? location : null).then(function(ok) {
+      result.canInstall = ok;
+      return result;
+    });
+  }).then(function(result) {
     renderUpdateStatus(out, result, fetchFn, btn);
     btn.disabled = false;
     return result;
