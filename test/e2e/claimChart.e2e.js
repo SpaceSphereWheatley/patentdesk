@@ -52,7 +52,7 @@ function e2e(name, fn) { test(name, async (t) => { if (skipReason) { t.skip(skip
 
 const ID = 'kkA';
 async function open(opts) {
-  opts = Object.assign({ caseOver: {}, sakOver: {}, width: 1240 }, opts || {});
+  opts = Object.assign({ caseOver: {}, sakOver: {}, noSak: false, width: 1240 }, opts || {});
   const ctx = await browser.newContext({ viewport: { width: opts.width, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -69,9 +69,9 @@ async function open(opts) {
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');
     localStorage.setItem('pt_cases', JSON.stringify([cc]));
-    localStorage.setItem('pt_sak_' + cc.id, JSON.stringify(s));
+    if (s) localStorage.setItem('pt_sak_' + cc.id, JSON.stringify(s));
     localStorage.setItem('pt_doc_root', 'C:\\Saker');
-  }, [c, sak]);
+  }, [c, opts.noSak ? null : sak]);
   await page.goto(base + '/PatentDesk.html');
   await page.evaluate((id) => navigateTo('sak/' + id), ID);
   await page.waitForTimeout(300);
@@ -685,5 +685,49 @@ e2e('a number that is not a publication number gets a dash, not a button; the op
   assert.equal(await s.page.locator('.kk-why').count() > 0, true, 'the reasoning is open');
   await s.page.locator('#kk-table [data-kk-cite]').first().click();
   assert.equal(await s.page.locator('.kk-why').count() > 0, true, 'adding a document does not close it');
+  await s.close();
+});
+
+e2e('the open reasoning row spans as many columns as a document row', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table .kk-cell').first().click();
+  const n = await s.page.evaluate(() => {
+    const cols = (tr) => Array.from(tr.children).reduce((a, td) => a + (td.colSpan || 1), 0);
+    const why = document.querySelector('#kk-table tr.kk-why-row, #kk-table .kk-why-box').closest('tr');
+    return { why: cols(why), row: cols(document.querySelector('#kk-table tbody tr:not(.kk-why-row)')) };
+  });
+  assert.equal(n.why, n.row);
+  await s.close();
+});
+
+e2e('a stale button adds nothing: no save notice and an earlier Angre survives', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  // The document appears in the list from another place while the table is open
+  await s.page.evaluate((id) => {
+    const k = 'pt_sak_' + id, d = JSON.parse(localStorage.getItem(k));
+    d.docs = [{ id: 'D1', ref: 'EP1000022A1', pubDate: '', effDate: '', p: false, e: false, d: false }];
+    localStorage.setItem(k, JSON.stringify(d));
+  }, ID);
+  await s.page.evaluate(() => { window.__saved = 0; const f = window.noteSaved; window.noteSaved = function() { window.__saved++; return f.apply(this, arguments); }; });
+  await citCell(s.page, 'EP1000022A1').locator('[data-kk-cite]').click();
+  assert.equal((await savedDocs(s.page)).length, 1, 'still one document');
+  assert.equal(await s.page.evaluate(() => window.__saved), 0, 'no save side effects');
+  assert.match(await citCell(s.page, 'EP1000022A1').innerText(), /D1 ✓/, 'the cell now shows the real state');
+  await s.close();
+});
+
+e2e('a case without saved case details gets its list created, and Angre empties it again', async () => {
+  usePn();
+  const s = await open({ noSak: true });
+  await ready(s.page);
+  await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').click();
+  assert.deepEqual((await savedDocs(s.page)).map((d) => d.ref), ['EP1000021A1']);
+  await s.page.click('#btn-undo-action');
+  assert.deepEqual(await savedDocs(s.page), []);
+  assert.deepEqual(s.errors, []);
   await s.close();
 });

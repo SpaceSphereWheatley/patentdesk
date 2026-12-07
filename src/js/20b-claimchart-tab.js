@@ -380,6 +380,9 @@ function kkRefreshCited() {
 }
 function _kkCite(d, di) {
   if (!d || !_kk.caseId) return;
+  // Er listen endret siden tabellen ble tegnet? Da er det ikke noe å legge til: tegn cellene på nytt,
+  // uten lagringsvarsel og uten å kaste et Angre som står fra før.
+  if (citedDocIdFor(_kkCaseDocs(), d.pn) || !docMatchKey(d.pn)) { kkRefreshCited(); return; }
   dispatch('DOC_ADD_FROM_CHART', { id: _kk.caseId, ref: d.pn });
   kkRefreshCited();
   var el = document.querySelector('#kk-table [data-kk-cited="' + di + '"]');
@@ -521,7 +524,7 @@ function _kkOpenWhy(btn) {
   var why = d.why[fi];
   var row = document.createElement('tr');
   row.className = 'kk-why';
-  row.innerHTML = '<td colspan="' + (c.features.length + 3) + '"><div class="kk-why-box" role="region" aria-label="Begrunnelse for ' + esc(d.pn + ', ' + f.id) + '">' +
+  row.innerHTML = '<td colspan="' + (c.features.length + 4) + '"><div class="kk-why-box" role="region" aria-label="Begrunnelse for ' + esc(d.pn + ', ' + f.id) + '">' +
     '<button type="button" class="kk-close" data-kk-wclose="1" data-feature="kk-reasoning-close">Lukk</button>' +
     '<span class="kk-why-st ' + (y ? 'kk-ok' : 'kk-neutral') + '">' + (d.unk[fi] ? 'Ukjent status' : (y ? 'Til stede' : 'Ikke funnet')) + '</span>' +
     (d.inf[fi] ? '<span class="kk-tag" title="Maskinen slutter seg til trekket – det er ikke beskrevet direkte">utledet</span>' : '') +
