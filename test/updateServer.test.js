@@ -59,5 +59,6 @@ test('Install-Update: nekter en eldre versjon enn den installerte', () => {
 });
 
 test('PatentDesk.previous.html serveres ikke (kjører ikke gammel kode mot dagens data)', () => {
-  assert.match(ps1, /PatentDesk\.previous\.html'?\s*\)?\s*\{|-ieq 'PatentDesk\.previous\.html'/);
+  const appRoute = ps1.slice(ps1.indexOf('$path = Resolve-Inside $appFolder $segments'));
+  assert.match(appRoute.slice(0, 400), /GetFileName\(\$path\) -ieq 'PatentDesk\.previous\.html'\) \{ \$path = \$null \}/);
 });
