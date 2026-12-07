@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const { timelineEdgeSide, timelineEdgeLabel } = loadFunctions(['timelineEdgeSide', 'timelineEdgeLabel'], { vars: ['TL_EDGE_MIN_VISIBLE_PX'] });
+const { timelineEdgeSide, timelineEdgeLabel, timelineLinkBars } = loadFunctions(['timelineEdgeSide', 'timelineEdgeLabel', 'timelineLinkBars'], { vars: ['TL_EDGE_MIN_VISIBLE_PX'] });
 
 // Synsfeltet går fra 100 til 600 px i alle testene.
 
@@ -29,4 +29,24 @@ test('timelineEdgeSide treats a sliver of a few pixels as not visible', () => {
 test('timelineEdgeLabel puts the arrow on the side the bar is on', () => {
   assert.strictEqual(timelineEdgeLabel('20261007', 'right'), '20261007 →');
   assert.strictEqual(timelineEdgeLabel('20261007', 'left'), '← 20261007');
+});
+
+// Bjelker slik de står i tidslinjen: «Utført»-bjelker har data-history.
+const live = (n) => ({ n, dataset: {} });
+const done = (n) => ({ n, dataset: { history: '1' } });
+
+test('timelineLinkBars marks nothing when only past work is drawn (type hidden)', () => {
+  // Viderebehandling skjult: bare den utførte Ny-runden har sakens id
+  assert.deepStrictEqual([...timelineLinkBars([done('ny')])], []);
+  assert.deepStrictEqual([...timelineLinkBars([])], []);
+});
+
+test('timelineLinkBars marks past work together with the visible case, case first', () => {
+  const got = [...timelineLinkBars([done('ny'), live('vb')])].map((b) => b.n);
+  assert.deepStrictEqual(got, ['vb', 'ny']);
+});
+
+test('timelineLinkBars keeps both OP bars (phase and provisional decision)', () => {
+  const got = [...timelineLinkBars([live('fase'), live('anslag')])].map((b) => b.n);
+  assert.deepStrictEqual(got, ['fase', 'anslag']);
 });
