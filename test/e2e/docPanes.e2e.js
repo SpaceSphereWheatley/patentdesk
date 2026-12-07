@@ -714,9 +714,12 @@ e2e('focus: the case header folds into one strip and the documents start near th
   await p.click('#dp-focus-toggle');
   await p.waitForTimeout(300);
   assert.match(await p.locator('#dp-focus-toggle').textContent(), /Avslutt fokus/);
-  for (const sel of ['#btn-sak-back', '.sak-meta-line', '#sak-page-round', '#btn-sak-docs', '#btn-sak-history']) {
+  for (const sel of ['.sak-meta-line', '#sak-page-round', '#btn-sak-docs', '#btn-sak-history']) {
     assert.equal(await p.locator(sel).isVisible(), false, sel + ' is hidden in focus mode');
   }
+  // «Tilbake» stays, as a small arrow: the way out of the case must always exist
+  assert.equal(await p.locator('#btn-sak-back').isVisible(), true, 'Tilbake stays in focus mode');
+  assert.equal(await p.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'only the arrow, not the label');
   assert.equal(await p.locator('#sak-page-title').isVisible(), true, 'case number stays');
   assert.equal(await p.locator('#sak-status-chip').isVisible(), true, 'status chip stays');
   assert.equal(await p.locator('#sak-tabs').isVisible() && await p.locator('#dp-toolbar').isVisible(), true);
@@ -737,7 +740,8 @@ e2e('focus: leaving it, or switching to Oversikt, brings the whole header back',
   assert.equal(await p.locator('#btn-sak-docs').isVisible(), true);
   await p.click('#sak-tab-docs');
   await p.waitForTimeout(300);
-  assert.equal(await p.locator('#btn-sak-back').isVisible(), false, 'focus is kept for the Dokumenter tab');
+  assert.equal(await p.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'focus is kept for the Dokumenter tab');
+  assert.equal(await p.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'compact Tilbake in focus');
   await p.click('#dp-focus-toggle'); // Avslutt fokus
   await p.waitForTimeout(200);
   assert.equal(await p.locator('#btn-sak-back').isVisible(), true);
@@ -748,7 +752,8 @@ e2e('focus: leaving it, or switching to Oversikt, brings the whole header back',
 e2e('focus: remembered across a reload, and the same in every state and for an Oppdrag', async () => {
   for (const o of [{}, { status: 'fristarkiv' }, { status: 'avsluttet' }, { type: 'oppdrag' }, { files: [] }]) {
     const s = await openDocs(Object.assign({ layout: JSON.stringify({ focus: true }) }, o));
-    assert.equal(await s.page.locator('#btn-sak-back').isVisible(), false, JSON.stringify(o));
+    assert.equal(await s.page.locator('#btn-sak-back').isVisible(), true, 'Tilbake is there in focus: ' + JSON.stringify(o));
+    assert.equal(await s.page.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'compact: ' + JSON.stringify(o));
     assert.ok((await docsTop(s.page)) <= 55, 'documents high up: ' + JSON.stringify(o));
     await s.close();
   }
@@ -833,7 +838,8 @@ e2e('focus: survives a real reload, and pane and claims widths are the same with
   await p.waitForTimeout(300);
   await p.click('#sak-tab-docs');
   await p.waitForTimeout(700);
-  assert.equal(await p.locator('#btn-sak-back').isVisible(), false, 'still in focus after a real reload');
+  assert.equal(await p.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'still in focus after a real reload');
+  assert.equal(await p.locator('#btn-sak-back').isVisible(), true, 'and Tilbake is still there');
   assert.match(await p.locator('#dp-focus-toggle').textContent(), /Avslutt fokus/);
   await s.close();
 });
