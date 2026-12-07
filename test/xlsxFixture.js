@@ -32,7 +32,8 @@ function zip(files, opts) {
 }
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 const x = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const col = (i) => String.fromCharCode(65 + i);
+// Kolonnebokstav i regnearket: A–Z, så AA, AB … (eksporter med mange trekk går forbi Z).
+const col = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
 function sheetXml(rows, shared) {
   return '<worksheet ' + NS + '><sheetData>' + rows.map((r, ri) => '<row r="' + (ri + 1) + '">' +
     r.map((v, ci) => v === '' ? '' : (shared
@@ -86,4 +87,24 @@ const DOCS = [
 ];
 
 
-module.exports = { zip, xlsx, CLAIMS, analysis, DOCS, NS };
+// Et stort trekkart: nDocs dokumenter og nFeat trekk (krav 1 har de ti første, resten fordeles på uselvstendige krav).
+// Cellene følger et fast mønster, så testene kan regne ut hva som skal komme ut.
+function bigSheets(nDocs, nFeat) {
+  const ids = [];
+  const claims = [['Claim #', 'Claim Text', 'Feature #', 'Feature Description']];
+  for (let i = 0; i < nFeat; i++) {
+    const c = i < 10 ? 1 : 2 + Math.floor((i - 10) / 4);
+    const id = 'F' + c + '.' + (i < 10 ? i + 1 : (i - 10) % 4 + 1);
+    ids.push(id);
+    const first = i === 0 || (i >= 10 && (i - 10) % 4 === 0);
+    claims.push([first ? 'Claim ' + c : '', first ? (c === 1 ? 'A system comprising many parts.' : 'The system according to claim 1, wherein x.') : '', id, 'Feature wording number ' + (i + 1)]);
+  }
+  const rows = [['#', 'Publication Number', 'Title'].concat(ids)];
+  for (let d = 0; d < nDocs; d++) {
+    rows.push([String(d + 1) + '.0', 'EP' + (1000000 + d) + 'A1', 'Document number ' + d + ' with a rather long title about offshore anchoring of floating wind turbines']
+      .concat(ids.map((_, k) => ((d * 31 + k * 17) % 5 < 2 ? P('has ' + k) : A('lacks ' + k)))));
+  }
+  return { 'Claims and Features': claims, 'Feature Chart - Full Analysis': rows };
+}
+
+module.exports = { zip, xlsx, CLAIMS, analysis, DOCS, NS, bigSheets, col };

@@ -7,7 +7,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.87.0] - 2026-12-07
+## [4.88.0] - 2026-12-07
 Du kan installere en ny versjon med ett klikk, uten å laste ned og bytte filen selv.
 
 ### Added
@@ -19,6 +19,30 @@ Du kan installere en ny versjon med ett klikk, uten å laste ned og bytte filen 
 
 ### Changed
 - `Start-PatentDesk.ps1` har nye adresser, `/update/ping` og `/update/apply`. **Første gang må du bytte ut denne filen selv** og starte den på nytt; først da vises «Installer». Senere endringer i selve skriptet må også byttes for hånd.
+
+## [4.87.0] - 2026-12-04
+Kravkart tåler en ekte eksport (flere hundre dokumenter og mange trekk), lover ikke mer enn trekkartet kan, og kan kopieres inn i rapporten. «Tilbake» finnes igjen i fokusmodus.
+
+### Added
+- **«Kopier som tekst»** under det valgte paret: en ren tekst med «Maskinutkast – ikke en vurdering», D1 og D2, hvert trekk i målkravet med ordlyd, status og passasjen fra eksporten (kuttet etter 300 tegn), «Trekk D1 ikke har», og tomme linjer for «Teknisk effekt» og «Objektivt teknisk problem». Teksten står alltid i et felt med alt markert, så Ctrl+C virker også når nettleseren ikke tillater kopiering.
+- **«Trekk i krav N»:** under paret står hvert trekk med full ordlyd og en sirkel for D1 og D2. «Trekk D1 ikke har» viser nå ordlyden og ikke bare F1.1.
+- **«D1 + D2 sammen»:** en rad rett under D2 i tabellen som viser hva de to dekker til sammen.
+- **«Rangér på K1 / K3»** vises når saken har flere selvstendige krav. Forslagene, nyhetsbanneret og treff-tallet følger det valgte kravet; et valgt D1/D2 beholdes, så du kan sammenligne krav.
+- **Tre former på sirklene:** fylt = finnes, halvfylt = utledet (maskinen slutter seg til trekket, og dokumentet teller fortsatt som å ha det), ring = ikke funnet. En celle uten gjenkjent status vises som en ring med «?» og telles i linjen øverst.
+- **Skjulte dokumenter:** linjen over tabellen sier hvor mange dokumenter uten treff som er skjult, hvor mange av dem som har treff i andre krav, og har «Vis alle». Et dokument med celler uten kjent status skjules aldri. Skjuler filteret alt, står det en melding med «Vis alle dokumentene».
+- «Tilbake» finnes også i **fokusmodus** på fanen Dokumenter, som en liten pil først i stripen.
+
+### Changed
+- **Ingenting er forhåndsvalgt.** Før du velger vises forslagene uten D1/D2-merker, og oppsummeringen kommer først når du har valgt. Ett klikk på et forslag eller på «D1» på en rad velger. Velger du D1 selv, vises «Beste D2 for valgt D1» med «Tilbake til beste kombinasjoner», som også fjerner valget. En ny D1 nullstiller D2.
+- **Ordlyden lover mindre.** «Beste kombinasjon» heter «Størst dekning av krav N», med forklaringen «trekkene finnes i dokumentet; ikke en vurdering av nyhet». Banneret heter «Mulig nyhetsskadelig – kontroller mot dokumentet», er i nøytral farge, og sier «(N utledet)» når trekk er utledet. «Maskinforslag – ikke en vurdering» er én rolig linje uten farget boks.
+- **De tre første forslagene** vises, resten bak «Vis alle N forslag». De to valgboksene til høyre (D1 og D2) er fjernet; forslagene og «D1»/«D2»-knappene på radene gjør det samme med dataene i syne.
+- **Tabellen:** to faste overskriftsrader (krav og trekk) og treff-tallet og publikasjonen fast til venstre. Tittelen står på to linjer med hele teksten i hint. Kolonnen «Rang» er fjernet (det var eksportens rekkefølge, og den så ut som en feil). Ikke funnet er en tynn grå ring, ikke rød. Lenkene til Espacenet har appens lenkefarge i alle paletter. Raden under musen markeres. «D1»/«D2»-knappene er minst 24 px høye. Esc lukker begrunnelsen og tekstboksen, og fokus blir stående der du var etter et valg.
+- **Rangeringen gjelder kravet med nummer 1**, ikke det første kravet i arket.
+- Feilmeldingen når filen ikke er et trekkart sier hvilket ark eller hvilken kolonne som mangler.
+
+### Fixed
+- Trekk-overskrifter med mellomrom eller små bokstaver («F1.1 », «f1.1») gjorde at trekk som var til stede ble vist som «ikke funnet». Overskriftene matches nå uten hensyn til mellomrom og store/små bokstaver, og mangler en kolonne helt, står det i en advarsel og cellene vises som uten kjent status.
+- Eksporter med mer enn 26 trekk-kolonner (forbi Z) er nå dekket av testene.
 
 ## [4.86.0] - 2026-12-04
 Ny fane «Kravkart» viser trekkartet fra et nyhetssøk og foreslår hvilke to dokumenter som sammen dekker kravene best.
