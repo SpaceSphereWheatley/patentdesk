@@ -24,7 +24,7 @@
 .dp-nav { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Puls som bekreftelse (pulseConfirm): kontrollen trekker seg sammen og
-   tilbake én gang, grønn ring og ✓ i 1,2 s. Andre elementer (en ny rad, et
+   tilbake én gang, grønn ring og et ✓-merke på hjørnet i 1,2 s. Andre elementer (en ny rad, et
    felt) får bare ringen, uten å skalere. «Reduser bevegelse» stopper
    animasjonen; ringen og ✓ står igjen (03-settings-toast-responsive.css). */
 @keyframes pulseOk   { 0% { transform: scale(1); } 35% { transform: scale(0.96); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
@@ -32,4 +32,12 @@
                        to   { box-shadow: 0 0 0 8px transparent; } }
 .pulse-ok        { box-shadow: var(--shadow-ring) var(--color-ok); animation: pulseRing var(--dur-slowest) ease-out; }
 button.pulse-ok  { animation: pulseOk var(--dur-slower) var(--ease-standard), pulseRing var(--dur-slowest) ease-out; }
-button.pulse-ok::before { content: '✓\00a0'; }
+/* ✓ som et lite merke på hjørnet: tar ingen plass, så knappen og naboene står stille */
+button.pulse-ok { position: relative; }
+button.pulse-ok::before {
+  content: '✓'; position: absolute; top: -7px; right: -7px; z-index: 1;
+  width: 15px; height: 15px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: var(--weight-bold); line-height: 1;
+  background: var(--color-ok); color: var(--on-primary); pointer-events: none;
+}

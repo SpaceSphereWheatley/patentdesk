@@ -465,6 +465,55 @@ e2e('AC12: saving the checklist template pulses the button that opened it (the d
   await s.close();
 });
 
+e2e('AC12: export to file (JSON, CSV, usage data) pulses its button, and the toast still shows', async () => {
+  const s = await open();
+  const p = s.page;
+  await p.evaluate(() => navigateTo('innstillinger'));
+  for (const [id, toast] of [['btn-export', 'Lagret til'], ['btn-export-csv', 'Eksportert til'], ['usage-export', 'Lagret til']]) {
+    await p.evaluate((id) => {
+      const b = document.getElementById(id);
+      const pane = b.closest('[id^="settings-pane-"]');
+      if (pane) document.getElementById('settings-tab-' + pane.id.replace('settings-pane-', '')).click();
+      b.click();
+    }, id);
+    await p.waitForTimeout(150);
+    assert.equal(await pulsing(p, '#' + id), true, id);
+    assert.match(await p.locator('.save-toast').last().textContent(), new RegExp(toast), id + ' toast');
+  }
+  await s.close();
+});
+
+e2e('AC12: the ✓ does not change the button size, so its neighbour stays put', async () => {
+  const s = await open();
+  const p = s.page;
+  await withClasses(p);
+  const rects = () => p.evaluate(() => ['btn-copy-classes', 'btn-copy-classes-rough'].map((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return [Math.round(r.left * 10) / 10, Math.round(r.width * 10) / 10];
+  }));
+  await p.evaluate(() => document.getElementById('btn-copy-classes').scrollIntoView({ block: 'center' }));
+  const before = await rects();
+  await p.evaluate(() => document.getElementById('btn-copy-classes').click());
+  await p.waitForTimeout(500);   // after the squeeze, while the ring and ✓ show
+  assert.equal(await pulsing(p, '#btn-copy-classes'), true);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('btn-copy-classes'), '::before').content), '"✓"', '✓ shows');
+  assert.deepEqual(await rects(), before, 'buttons moved or resized while pulsing');
+  await s.close();
+});
+
+e2e('AC9: focus moves into a rare dialog at once, so keys never reach the page behind', async () => {
+  const s = await open();
+  const p = s.page;
+  const r = await p.evaluate(() => {
+    openBackdrop('onboarding-backdrop');
+    const id = document.activeElement.id;
+    closeBackdrop('onboarding-backdrop');
+    return id;
+  });
+  assert.equal(r, 'input-onb-name');
+  await s.close();
+});
+
 e2e('AC13: a second click restarts the pulse; back to normal 1.2 s after the last click', async () => {
   const s = await open();
   const p = s.page;
