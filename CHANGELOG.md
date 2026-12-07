@@ -24,6 +24,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Security
 - **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene og be serveren installere en PatentDesk-oppdatering (som fortsatt må være en gyldig PatentDesk-fil, ikke eldre enn den installerte). Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.
 
+## [4.89.3] - 2026-12-07
+### Changed
+- **Saksiden:** fanene står nå i rekkefølgen «Oversikt», «Kravkart», «Dokumenter». «Dokumenter» ligger sist, så fanene ikke flytter seg når den dukker opp eller forsvinner. Piltastene følger samme rekkefølge.
+
+## [4.89.2] - 2026-12-07
+### Fixed
+- Tidslinjen: Er en sakstype skjult (f.eks. Viderebehandling), lyser ikke lenger sakens utførte arbeid i fortiden opp når du holder musen over saken i listen. Utført-bjelkene markeres bare sammen med sakens egen bjelke.
+
 ## [4.89.1] - 2026-12-07
 ### Fixed
 - **Kravkart:** er tabellen smalere enn kortet (få trekk), slutter rammen nå ved tabellen. Før sto høyre kant åpen, med tom plass til en ramme langt til høyre.

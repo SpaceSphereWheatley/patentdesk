@@ -65,8 +65,8 @@ function kkTabAvailable(cas, listing) {
 // Fanene som vises: Dokumenter krever den lokale serveren, Kravkart en eksport.
 function sakTabsVisible(served, kk) {
   var out = ['overview'];
-  if (served) out.push('docs');
   if (kk) out.push('kk');
+  if (served) out.push('docs');
   return out;
 }
 

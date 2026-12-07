@@ -1652,6 +1652,16 @@ function timelineEdgeLabel(caseNumber, side) {
   return side === 'left' ? '← ' + caseNumber : caseNumber + ' →';
 }
 
+// timelineLinkBars: hvilke av sakens bjelker som markeres når saken pekes på.
+// «Utført»-bjelker (data-history) markeres bare sammen med sakens egen bjelke;
+// er saken skjult (sakstypevalget), markeres ingenting. Sakens egne bjelker
+// står først, så kantpilen peker mot dem.
+function timelineLinkBars(bars) {
+  var live = [], past = [];
+  Array.prototype.forEach.call(bars, function(b) { (b.dataset.history ? past : live).push(b); });
+  return live.length ? live.concat(past) : [];
+}
+
 // timelineDueInfo: frist-linjen i tidslinje-popupen. Viser den faktiske fristen,
 // og når saken har buffer også datoen nedtellingen faktisk måles mot. For en
 // utsatt sak (postponed dager) måles nedtellingen mot fristen, og datoen den

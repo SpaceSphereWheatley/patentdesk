@@ -5632,12 +5632,12 @@ a.kk-pn { color: var(--primary); }
           </div>
         </section>
 
-        <!-- Faner: Oversikt (hele saksiden) | Dokumenter (paneler side om side) | Kravkart (søkeeksporten) -->
+        <!-- Faner: Oversikt (hele saksiden) | Kravkart (søkeeksporten) | Dokumenter (paneler side om side) -->
         <div class="dp-bar" id="dp-bar">
           <div class="dp-tabstrip" id="sak-tabs" role="tablist" aria-label="Visning">
             <button type="button" class="dp-tab is-on" role="tab" id="sak-tab-overview" data-sak-tab="overview" aria-selected="true">Oversikt</button>
-            <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
             <button type="button" class="dp-tab" role="tab" id="sak-tab-kk" data-sak-tab="kk" aria-selected="false" aria-controls="sak-kk" data-feature="sak-tab-kravkart" hidden>Kravkart</button>
+            <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
           </div>
           <div class="dp-toolbar" id="dp-toolbar" hidden>
             <div class="dp-seg" role="group" aria-label="Antall paneler">
@@ -10866,8 +10866,8 @@ function kkTabAvailable(cas, listing) {
 // Fanene som vises: Dokumenter krever den lokale serveren, Kravkart en eksport.
 function sakTabsVisible(served, kk) {
   var out = ['overview'];
-  if (served) out.push('docs');
   if (kk) out.push('kk');
+  if (served) out.push('docs');
   return out;
 }
 
@@ -12994,6 +12994,16 @@ function timelineEdgeSide(barLeft, barRight, viewLeft, viewRight) {
 // bjelken ligger på.
 function timelineEdgeLabel(caseNumber, side) {
   return side === 'left' ? '← ' + caseNumber : caseNumber + ' →';
+}
+
+// timelineLinkBars: hvilke av sakens bjelker som markeres når saken pekes på.
+// «Utført»-bjelker (data-history) markeres bare sammen med sakens egen bjelke;
+// er saken skjult (sakstypevalget), markeres ingenting. Sakens egne bjelker
+// står først, så kantpilen peker mot dem.
+function timelineLinkBars(bars) {
+  var live = [], past = [];
+  Array.prototype.forEach.call(bars, function(b) { (b.dataset.history ? past : live).push(b); });
+  return live.length ? live.concat(past) : [];
 }
 
 // timelineDueInfo: frist-linjen i tidslinje-popupen. Viser den faktiske fristen,
@@ -27221,11 +27231,12 @@ function applyTimelineLink(id, force) {
     var tlDiv = document.getElementById(tlId);
     var track = tlDiv && tlDiv.querySelector('.tl-track');
     // En OP-sak kan ha to bjelker (fasen og den anslåtte Avgjørelse)
-    var bars = track ? track.querySelectorAll('.tl-bar' + sel) : [];
+    // Utført-bjelker bare når saken selv er tegnet (ikke skjult av sakstypevalget)
+    var bars = timelineLinkBars(track ? track.querySelectorAll('.tl-bar' + sel) : []);
     if (!bars.length) return;
     var bar = bars[0];
     track.classList.add('has-linked');
-    Array.prototype.forEach.call(bars, function(b) { b.classList.add('tl-bar-linked'); });
+    bars.forEach(function(b) { b.classList.add('tl-bar-linked'); });
     var scrollEl = tlDiv.closest('.tl-scroll-wrap');
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
