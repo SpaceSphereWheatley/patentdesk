@@ -156,7 +156,7 @@ test('only visible Edge windows are considered', () => {
 });
 
 test('a minimized window is restored and then brought to the front', () => {
-  assert.match(ps1, /if \(IsIconic\(h\)\) ShowWindow\(h, 9\);/);
+  assert.match(ps1, /if \(IsIconic\(h\)\) ShowWindowAsync\(h, 9\);/);
   assert.match(ps1, /SetForegroundWindow\(h\)/);
 });
 
@@ -177,4 +177,26 @@ test("PatentDesk's window titles still match what the script looks for", () => {
   assert.match(read('src/js/12-case-render.js'), /document\.title = cas\.caseNumber .* \+ ' — PatentDesk';/);
   assert.match(read('src/js/14-case-events.js'), /document\.title = updated\.caseNumber .* \+ ' — PatentDesk';/);
   assert.match(read('src/js/18-events-routing-cases.js'), /document\.title = 'PatentDesk — Sakslogg'/);
+});
+
+test('only windows owned by an Edge process can match (an Explorer folder named like the app cannot)', () => {
+  assert.match(openWin, /\$edge -contains \$w\.Pid -and \(Test-AppTitle \$w\.Title\)/);
+});
+
+test('no window search (and no C# compile) when Edge is not running', () => {
+  const edgeCheck = openWin.indexOf('if ($edge.Count -eq 0) { return $false }');
+  assert.ok(edgeCheck > 0 && edgeCheck < openWin.indexOf('Add-Type'), 'Edge check comes before Add-Type');
+});
+
+test('the whole window title is read, so long PatentDesk case titles still match', () => {
+  assert.match(ps1, /GetWindowTextLength\(h\)/);
+  assert.match(ps1, /new StringBuilder\(len \+ 1\)/);
+});
+
+test('restoring a minimized window does not wait for Edge, and a short Alt press lets the hidden launcher take focus', () => {
+  assert.match(ps1, /if \(IsIconic\(h\)\) ShowWindowAsync\(h, 9\);/);
+  assert.doesNotMatch(ps1, /ShowWindow\(h, 9\)/);
+  const focus = ps1.slice(ps1.indexOf('public static bool Focus'), ps1.indexOf('SetForegroundWindow(h)', ps1.indexOf('public static bool Focus')));
+  assert.match(focus, /keybd_event\(0x12, 0, 0, UIntPtr\.Zero\);/);
+  assert.match(focus, /keybd_event\(0x12, 0, 2, UIntPtr\.Zero\);/);
 });

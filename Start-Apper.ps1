@@ -90,6 +90,9 @@ function Test-AppTitle([string]$title) {
 # er minimert). $true hvis det fantes et; ellers, eller ved feil, $false.
 function Show-OpenWindow {
     try {
+        # Uten Edge finnes ingen app-vinduer; da slipper vi å kompilere C#-koden under.
+        $edge = @(Get-Process msedge -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.Id })
+        if ($edge.Count -eq 0) { return $false }
         if (-not ('ApperWindows' -as [type])) {
             Add-Type -TypeDefinition @'
 using System;
@@ -101,16 +104,19 @@ public static class ApperWindows {
     delegate bool EnumProc(IntPtr h, IntPtr p);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr p);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLength(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
-    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     public static List<ApperWindow> Visible() {
         var list = new List<ApperWindow>();
         EnumWindows(delegate(IntPtr h, IntPtr p) {
             if (!IsWindowVisible(h)) return true;
-            var sb = new StringBuilder(512);
+            int len = GetWindowTextLength(h);
+            var sb = new StringBuilder(len + 1);
             GetWindowText(h, sb, sb.Capacity);
             uint pid;
             GetWindowThreadProcessId(h, out pid);
@@ -120,14 +126,16 @@ public static class ApperWindows {
         return list;
     }
     public static bool Focus(IntPtr h) {
-        if (IsIconic(h)) ShowWindow(h, 9);
+        if (IsIconic(h)) ShowWindowAsync(h, 9);
+        // Et skjult skript får normalt ikke flytte et vindu frem; et kort trykk
+        // på Alt (ned og opp, gjør ingenting i appen) gir det lov.
+        keybd_event(0x12, 0, 0, UIntPtr.Zero);
+        keybd_event(0x12, 0, 2, UIntPtr.Zero);
         return SetForegroundWindow(h);
     }
 }
 '@
         }
-        $edge = @(Get-Process msedge -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.Id })
-        if ($edge.Count -eq 0) { return $false }
         foreach ($w in [ApperWindows]::Visible()) {
             if ($edge -contains $w.Pid -and (Test-AppTitle $w.Title)) {
                 [void][ApperWindows]::Focus($w.Handle)
