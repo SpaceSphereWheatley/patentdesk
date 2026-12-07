@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 // «Installer»: appen sender den verifiserte PatentDesk.html til den lokale
-// serveren (Start-PatentDesk.ps1), som overskriver filen. Bare ved klikk.
+// serveren (Start-Apper.ps1), som overskriver filen. Bare ved klikk.
 
 function makeEl() {
   return { children: [], className: '', _text: '',

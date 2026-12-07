@@ -7,7 +7,7 @@ const path = require('path');
 // PowerShell-serveren kan ikke kjøres i CI. Disse testene leser skriptet som tekst
 // og sjekker at sikkerhetsvaktene til «Installer» (/update/*) er på plass, så en
 // senere endring ikke fjerner dem uten at noe feiler.
-const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
 const updateBranch = ps1.slice(ps1.indexOf("$segments[0] -eq 'update'"), ps1.indexOf("$segments[0] -eq 'docs' -and -not $fromPatentDesk"));
 const installFn = ps1.slice(ps1.indexOf('function Install-Update'), ps1.indexOf('while ($listener.IsListening)'));
 
@@ -61,4 +61,20 @@ test('Install-Update: nekter en eldre versjon enn den installerte', () => {
 test('PatentDesk.previous.html serveres ikke (kjører ikke gammel kode mot dagens data)', () => {
   const appRoute = ps1.slice(ps1.indexOf('$path = Resolve-Inside $appFolder $segments'));
   assert.match(appRoute.slice(0, 400), /GetFileName\(\$path\) -ieq 'PatentDesk\.previous\.html'\) \{ \$path = \$null \}/);
+});
+
+test('Install-Update finner PatentDesk.html selv: ved siden av skriptet, ellers i nøyaktig én undermappe', () => {
+  const findFn = ps1.slice(ps1.indexOf('function Find-PatentDeskFile'), ps1.indexOf('\r\n}\r\n', ps1.indexOf('function Find-PatentDeskFile')));
+  assert.match(findFn, /Join-Path \$appFolder 'PatentDesk\.html'/);
+  assert.match(findFn, /Get-ChildItem -LiteralPath \$appFolder -Directory/);
+  assert.match(findFn, /\$found\.Count -eq 1/, 'flere kopier: ingen gjetning');
+  assert.match(installFn, /\$target = Find-PatentDeskFile/);
+  assert.match(installFn, /if \(-not \$target\) \{ return @\{ status = 500; body = @\{ ok = \$false; error = 'notfound' \} \} \}/);
+});
+
+test('Install-Update: midlertidig fil og sikkerhetskopi ligger i samme mappe som PatentDesk.html (File.Replace krever det)', () => {
+  assert.match(installFn, /\$folder = Split-Path -Parent \$target/);
+  assert.match(installFn, /\$temp = Join-Path \$folder 'PatentDesk\.html\.new'/);
+  assert.match(installFn, /\$backup = Join-Path \$folder 'PatentDesk\.previous\.html'/);
+  assert.doesNotMatch(installFn, /Join-Path \$appFolder 'PatentDesk\.html'/, 'ikke lenger fast i skriptets mappe');
 });
