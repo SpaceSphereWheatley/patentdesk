@@ -349,6 +349,43 @@ function _kkCopy() {
   else legacy();
 }
 
+// ── Motholdslisten: «+ Legg til» ──
+// Dokumentene i saken (motholdslisten); [] når saken ikke har noen.
+function _kkCaseDocs() {
+  var data = _kk.caseId ? loadSakData(_kk.caseId) : null;
+  return data && Array.isArray(data.docs) ? data.docs : [];
+}
+// Innholdet i cellen: knapp, «D3 ✓» når dokumentet allerede er i listen, eller «–» når
+// nummeret ikke kan leses som publikasjonsnummer.
+function _kkCitedCell(d, di, docs) {
+  var have = citedDocIdFor(docs, d.pn);
+  if (have) {
+    var hit = docs.filter(function(x) { return x && x.id === have; })[0];
+    var wd = hit && hit.withdrawn ? ' (ikke lenger relevant)' : '';
+    return '<span class="kk-cited" tabindex="-1" data-kk-cited="' + di + '" title="Allerede i motholdslisten' + wd + '" aria-label="' +
+      esc(d.pn + ' er allerede i motholdslisten som ' + have + wd) + '">' + esc(have) + ' ✓</span>';
+  }
+  if (!docMatchKey(d.pn)) return '<span class="kk-cit-no" title="Nummeret kan ikke leses som publikasjonsnummer">–</span>';
+  return '<button type="button" class="kk-btn" data-kk-cite="' + di + '" data-feature="kk-cite" aria-label="Legg ' + esc(d.pn) + ' til i motholdslisten">+ Legg til</button>';
+}
+// Tegner alle cellene på nytt (etter «Angre», eller når listen er endret) uten å røre resten av tabellen.
+function kkRefreshCited() {
+  var c = _kk.chart;
+  if (!c || !document.getElementById('kk-table')) return;
+  var docs = _kkCaseDocs();
+  Array.prototype.forEach.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) {
+    var di = +td.getAttribute('data-kk-citcell');
+    if (c.docs[di]) td.innerHTML = _kkCitedCell(c.docs[di], di, docs);
+  });
+}
+function _kkCite(d, di) {
+  if (!d || !_kk.caseId) return;
+  dispatch('DOC_ADD_FROM_CHART', { id: _kk.caseId, ref: d.pn });
+  kkRefreshCited();
+  var el = document.querySelector('#kk-table [data-kk-cited="' + di + '"]');
+  if (el) el.focus();
+}
+
 // ── Tabellen ──
 function _kkRenderTable() {
   var c = _kk.chart, t = document.getElementById('kk-table');
@@ -356,22 +393,23 @@ function _kkRenderTable() {
   var no = _kkTno();
   var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide);
   var blockEnd = (_kk.d1 ? 1 : 0) + (_kk.d2 ? 1 : 0);   // D1 og D2 øverst; «D1 + D2 sammen» rett etter dem
+  var citedDocs = _kkCaseDocs();
   var groups = _kkGroups(), first = {};
   groups.forEach(function(g) { first[g.idx[0]] = true; });
   var L = kkTableLayout(c.features);
   t.style.width = L.width + 'px';
   t.style.setProperty('--kk-tw', L.width + 'px');
-  var h = '<colgroup><col style="width:' + KK_COL.sc + 'px"><col style="width:' + L.pub + 'px"><col style="width:' + KK_COL.set + 'px">' +
+  var h = '<colgroup><col style="width:' + KK_COL.sc + 'px"><col style="width:' + L.pub + 'px"><col style="width:' + KK_COL.cit + 'px"><col style="width:' + KK_COL.set + 'px">' +
     c.features.map(function() { return '<col style="width:' + L.fw + 'px">'; }).join('') +
-    '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th>' +
+    '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th><th class="kk-sh"></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
-    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col">Sett som</th>' +
+    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Sett som</th>' +
     c.features.map(function(f, i) {
       return '<th class="kk-c' + (first[i] ? ' kk-g' : '') + '" scope="col" data-kk-col="' + i + '"><button type="button" class="kk-hbtn" data-kk-hf="' + esc(f.id) + '" title="' + esc(f.text) + '" data-feature="kk-head-feature">' + esc(f.id) + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
   if (!rows.length) {
-    h += '<tr><td colspan="' + (c.features.length + 3) + '" class="kk-none">Ingen dokumenter har treff i krav ' + esc(no) + '. <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle dokumentene</button></td></tr>';
+    h += '<tr><td colspan="' + (c.features.length + 4) + '" class="kk-none">Ingen dokumenter har treff i krav ' + esc(no) + '. <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle dokumentene</button></td></tr>';
   }
   rows.forEach(function(d, ri) {
     var di = c.docs.indexOf(d), role = d === _kk.d1 ? 'D1' : (d === _kk.d2 ? 'D2' : '');
@@ -382,6 +420,7 @@ function _kkRenderTable() {
       (url ? '<a class="kk-pn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="Åpne i Espacenet" data-feature="kk-espacenet">' + esc(d.pn) + '</a>' : '<span class="kk-pn">' + esc(d.pn) + '</span>') +
       '</span><span class="kk-pub-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span>' +
       (same ? '<span class="kk-fam">samme tittel som ' + esc(same.join(', ')) + '</span>' : '') + '</div></td>' +
+      '<td class="kk-cit" data-kk-citcell="' + di + '">' + _kkCitedCell(d, di, citedDocs) + '</td>' +
       '<td class="kk-set"><button type="button" class="kk-btn" data-kk-set="d1" data-kk-doc="' + di + '" data-feature="kk-set-d1"' + (role === 'D1' ? ' disabled' : '') + ' aria-label="Sett ' + esc(d.pn) + ' som D1">D1</button> ' +
       '<button type="button" class="kk-btn" data-kk-set="d2" data-kk-doc="' + di + '" data-feature="kk-set-d2"' + (role || !_kk.d1 ? ' disabled' : '') + (!_kk.d1 ? ' title="Velg D1 først"' : '') + ' aria-label="Sett ' + esc(d.pn) + ' som D2">D2</button></td>' +
       c.features.map(function(f, i) {
@@ -390,7 +429,7 @@ function _kkRenderTable() {
       }).join('') + '</tr>';
     if (_kk.d1 && ri === blockEnd - 1) {
       var u = kkUnion(c, _kk.d1, _kk.d2);
-      h += '<tr class="kk-union"><td class="kk-s1 kk-sc">' + u.c1 + '/' + c.ind.length + '</td><td class="kk-s2"><div class="kk-pub"><b>' + (_kk.d2 ? 'D1 + D2 sammen' : 'Bare D1') + '</b></div></td><td class="kk-set"></td>' +
+      h += '<tr class="kk-union"><td class="kk-s1 kk-sc">' + u.c1 + '/' + c.ind.length + '</td><td class="kk-s2"><div class="kk-pub"><b>' + (_kk.d2 ? 'D1 + D2 sammen' : 'Bare D1') + '</b></div></td><td class="kk-cit"></td><td class="kk-set"></td>' +
         c.features.map(function(f, i) {
           var cls = u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n';
           return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><i class="kk-dot ' + cls + '" role="img" aria-label="' + esc(f.id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet') + ' i D1 eller D2') + '"></i></td>';
@@ -512,6 +551,7 @@ function _kkOpenWhy(btn) {
       _kkRefocus(fk === null ? null : '[data-kk-hide]');
       return;
     }
+    if (ds.kkCite != null) { _kkCite(c.docs[+ds.kkCite], +ds.kkCite); return; }
     if (ds.kkX != null) { _kkSetD1(c.docs[+ds.kkX]); return; }
     if (ds.kkHc != null) { _kkShowInfo({ k: 'c', v: +ds.kkHc }); return; }
     if (ds.kkHf != null) { _kkShowInfo({ k: 'f', v: ds.kkHf }); return; }

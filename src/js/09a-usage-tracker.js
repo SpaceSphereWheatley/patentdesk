@@ -28,6 +28,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-show-all': 'Kravkart: Vis alle forslag',
   'kk-reasoning': 'Kravkart: Vis begrunnelse',
   'kk-reasoning-close': 'Kravkart: Lukk begrunnelse',
+  'kk-cite': 'Kravkart: Legg dokument til i motholdslisten',
   'kk-set-d1': 'Kravkart: Sett som D1 (tabell)',
   'kk-set-d2': 'Kravkart: Sett som D2 (tabell)',
   'kk-summary-claim': 'Kravkart: Krav i oppsummeringen',

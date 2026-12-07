@@ -52,7 +52,7 @@ function e2e(name, fn) { test(name, async (t) => { if (skipReason) { t.skip(skip
 
 const ID = 'kkA';
 async function open(opts) {
-  opts = Object.assign({ caseOver: {}, width: 1240 }, opts || {});
+  opts = Object.assign({ caseOver: {}, sakOver: {}, width: 1240 }, opts || {});
   const ctx = await browser.newContext({ viewport: { width: opts.width, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -62,7 +62,7 @@ async function open(opts) {
     createdAt: '2026-10-01T08:00:00.000Z', history: [{ status: 'ny', date: '2026-10-01T08:00:00.000Z' }],
     type: 'sak', duration: null, caseBuffer: null
   }, opts.caseOver);
-  const sak = { numClaims: 0, filingDate: '', priorityDate: '', checklist: [], classes: [], docs: [], claims: [], files: [] };
+  const sak = Object.assign({ numClaims: 0, filingDate: '', priorityDate: '', checklist: [], classes: [], docs: [], claims: [], files: [] }, opts.sakOver);
   await page.addInitScript(([cc, s]) => {
     if (sessionStorage.getItem('__seeded')) return;
     sessionStorage.setItem('__seeded', '1');
@@ -619,5 +619,71 @@ e2e('the chosen target claim and the link colour survive: tab switch keeps «Ran
     return { link: getComputedStyle(document.querySelector('#kk-table a.kk-pn')).color, primary: col('var(--primary)') };
   });
   assert.equal(c.link, c.primary, 'Espacenet links use var(--primary), not the browser blue');
+  await s.close();
+});
+
+
+// ── «+ Legg til» i motholdslisten ──
+const PNDOCS = DOCS.map((d, i) => ['EP100002' + (i + 1) + 'A1', d[1], d[2]]);
+const usePn = () => { state.files = { [EXPORT]: Buffer.from(xlsx({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': analysis(PNDOCS) })) }; state.listing = { exists: true, files: [EXPORT] }; state.chunked = false; };
+const savedDocs = (p) => p.evaluate((id) => (JSON.parse(localStorage.getItem('pt_sak_' + id)) || {}).docs, ID);
+const citCell = (p, ref) => p.locator('#kk-table tr', { has: p.locator('a.kk-pn', { hasText: ref }) }).locator('td.kk-cit');
+
+e2e('a document is added to the cited list with one click, undo takes it back', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  await s.page.click('#kk-table [data-kk-hide="0"]').catch(() => {});
+  const ref = 'EP1000022A1';
+  assert.match(await s.page.locator('#kk-table thead').innerText(), /Mothold/);
+  assert.deepEqual(await savedDocs(s.page), [], 'nothing is written before the click');
+  const before = await s.page.locator('#kk-table .kk-cell').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')));
+  await citCell(s.page, ref).locator('[data-kk-cite]').click();
+  const docs = await savedDocs(s.page);
+  assert.equal(docs.length, 1);
+  assert.equal(docs[0].id, 'D1');
+  assert.equal(docs[0].ref, ref);
+  assert.equal(docs[0].pubDate, ''); assert.equal(docs[0].d, false); assert.equal(docs[0].p, false);
+  assert.match(await citCell(s.page, ref).innerText(), /D1 ✓/);
+  assert.equal(await citCell(s.page, ref).locator('[data-kk-cite]').count(), 0, 'no button once it is in the list');
+  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited), String(await s.page.locator('#kk-table tr', { has: s.page.locator('a.kk-pn', { hasText: ref }) }).locator('[data-kk-citcell]').getAttribute('data-kk-citcell')), 'focus moves to the «D1 ✓» mark');
+  assert.deepEqual(await s.page.locator('#kk-table .kk-cell').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label'))), before, 'the feature cells are unchanged');
+  assert.match(await s.page.locator('#undo-toast').innerText(), /D1 lagt til i motholdslisten/);
+  await s.page.click('#btn-undo-action');
+  assert.deepEqual(await savedDocs(s.page), [], 'Angre removes it again');
+  assert.equal(await citCell(s.page, ref).locator('[data-kk-cite]').count(), 1, 'the button is back after Angre');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('a document already in the list shows its D number and cannot be added again', async () => {
+  usePn();
+  const have = { id: 'D1', ref: 'EP 1 000 022 B1', pubDate: '', effDate: '', p: false, e: false, d: false };
+  const s = await open({ sakOver: { docs: [have] } });
+  await ready(s.page);
+  const cell = citCell(s.page, 'EP1000022A1');
+  assert.match(await cell.innerText(), /D1 ✓/);
+  assert.equal(await cell.locator('button').count(), 0);
+  assert.equal(await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').count(), 1, 'other documents still have the button');
+  await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').click();
+  const docs = await savedDocs(s.page);
+  assert.deepEqual(docs.map((d) => d.id + ':' + d.ref), ['D1:EP 1 000 022 B1', 'D2:EP1000021A1'], 'the second is appended with the next number');
+  await s.close();
+});
+
+e2e('a number that is not a publication number gets a dash, not a button; the open reasoning stays open after adding', async () => {
+  useGood();
+  let s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-table [data-kk-cite]').count(), 0);
+  assert.match(await citCell(s.page, 'B2').innerText(), /–/);
+  await s.close();
+  usePn();
+  s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table .kk-cell').first().click();
+  assert.equal(await s.page.locator('.kk-why').count() > 0, true, 'the reasoning is open');
+  await s.page.locator('#kk-table [data-kk-cite]').first().click();
+  assert.equal(await s.page.locator('.kk-why').count() > 0, true, 'adding a document does not close it');
   await s.close();
 });

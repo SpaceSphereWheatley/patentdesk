@@ -336,6 +336,7 @@ function _dispatch(action, payload) {
       AppState.undoSnapshot = null;
       saveCases(); saveStats();
       render();
+      if (typeof kkRefreshCited === 'function') kkRefreshCited();
       showToast('✓ Handling angret');
       break;
     }
@@ -548,6 +549,26 @@ function _dispatch(action, payload) {
       saveSakData(payload.id, data);
       saveMhView('full'); // et nytt mothold fylles ut i Detaljer
       renderSakDocs(data);
+      break;
+    }
+
+    case 'DOC_ADD_FROM_CHART': {
+      // «+ Legg til» i Kravkart: ett dokument sist i motholdslisten, bare nummeret
+      var dcData = loadSakData(payload.id) || defaultSakData(0);
+      ensureSakDocs(dcData);
+      var dcRef = sanitizeText(payload.ref);
+      var dcRes = addCitedDoc(dcData.docs, dcRef);
+      if (dcRes.status !== 'added') break;   // fantes fra før eller ulesbart: ingenting skrives
+      var dcCase = cases.find(function(c) { return c.id === payload.id; });
+      AppState.undoSnapshot = {
+        mode: 'docs', caseId: payload.id, logIds: [], label: dcCase ? dcCase.caseNumber : '',
+        before: { docs: JSON.parse(JSON.stringify(dcData.docs)), claims: JSON.parse(JSON.stringify(dcData.claims || [])) },
+        activeCase: activeCase, medlLog: medlLog
+      };
+      dcData.docs = dcRes.docs;
+      saveSakData(payload.id, dcData);
+      renderSakDocs(dcData);
+      showUndoToast(dcRes.docId + ' lagt til i motholdslisten');
       break;
     }
 

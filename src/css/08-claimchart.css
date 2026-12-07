@@ -154,6 +154,9 @@ a.kk-pn { color: var(--primary); }
 .kk-table td.kk-none { padding: var(--space-6); color: var(--muted-text); text-align: left; white-space: normal; }
 .kk-fam { display: block; font-size: var(--text-2xs); color: var(--muted-text); font-style: italic; overflow: hidden; text-overflow: ellipsis; }
 .kk-set { white-space: nowrap; }
+.kk-cit { white-space: nowrap; text-align: center; }
+.kk-cited { color: var(--kk-yes); font-weight: 700; font-size: var(--text-xs); }
+.kk-cit-no { color: var(--muted-text); }
 .kk-btn { appearance: none; font: inherit; font-size: var(--text-xs); min-height: 24px; padding: 2px var(--space-3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
           background: var(--surface); color: var(--text); cursor: pointer; }
 .kk-btn:hover:not(:disabled), .kk-btn:focus-visible { color: var(--primary); border-color: var(--primary); }
