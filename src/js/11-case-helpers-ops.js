@@ -91,6 +91,37 @@ function docRemoveToast(docsBefore, idx) {
 
 function nextDocId(docs) { return 'D' + ((docs || []).length + 1); }
 
+// Motholdsnummeret (D-nummer) til et publikasjonsnummer som allerede er i
+// listen, ellers null. «EP 1 000 023 A1» og «EP1000023B1» er samme dokument
+// (docMatchKey). Ren funksjon — se test/citedDocAdd.test.js.
+function citedDocIdFor(docs, pn) {
+  var key = docMatchKey(pn);
+  if (!key) return null;
+  var list = Array.isArray(docs) ? docs : [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && docMatchKey(list[i].ref) === key) return list[i].id || 'D' + (i + 1);
+  }
+  return null;
+}
+
+// Legger dokumentet sist i motholdslisten med bare nummeret utfylt (dato og
+// kategori fyller saksbehandleren ut selv). Er det der fra før, eller er
+// nummeret ulesbart, endres ingenting. Gir { status: 'added' | 'exists' |
+// 'invalid', docs, docId, withdrawn }; inn-listen røres ikke.
+function addCitedDoc(docs, pn) {
+  var list = Array.isArray(docs) ? docs : [];
+  if (!docMatchKey(pn)) return { status: 'invalid', docs: list, docId: null, withdrawn: false };
+  var have = citedDocIdFor(list, pn);
+  if (have) {
+    var hit = list.filter(function(d) { return d && d.id === have; })[0];
+    return { status: 'exists', docs: list, docId: have, withdrawn: !!(hit && hit.withdrawn) };
+  }
+  var id = nextDocId(list);
+  var doc = { id: id, ref: String(pn).trim(), pubDate: '', effDate: '', title: '', applicants: '', inventors: '',
+              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false };
+  return { status: 'added', docs: list.concat([doc]), docId: id, withdrawn: false };
+}
+
 // Når et brev er sendt, er D-numrene låst: de står i brevet søkeren har
 // fått. «Fjern» merker da motholdet «Ikke lenger relevant» i stedet for å
 // slette og renummerere.

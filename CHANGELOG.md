@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.89.0] - 2026-12-07
+Fra Kravkart kan du legge et dokument rett i motholdslisten til saken med ett klikk.
+
+### Added
+- **«+ Legg til» i Kravkart:** en liten knapp i den nye kolonnen «Mothold» på hver rad legger dokumentet sist i motholdslisten til saken, med neste D-nummer og bare publikasjonsnummeret utfylt. Dato og kategori fyller du ut i Dokumenter som før; kravkoblingene røres ikke. Et varsel med «Angre» (ett steg) sier hva som ble lagt til.
+- Er dokumentet allerede i listen (også skrevet på en annen måte, for eksempel «EP 1 000 023 A1» og «EP1000023B1»), vises «D3 ✓» i stedet for knappen, og ingenting legges til. Står det «ikke lenger relevant» på det, regnes det også som i listen. Et nummer som ikke kan leses som publikasjonsnummer får en strek.
+
+### Changed
+- Kravkart skrev tidligere aldri noe; nå er den knappen det eneste Kravkart skriver til saken. Valg av D1/D2 lagrer fortsatt ingenting.
+
 ## [4.88.0] - 2026-12-07
 Du kan installere en ny versjon med ett klikk, uten å laste ned og bytte filen selv.
 

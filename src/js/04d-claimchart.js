@@ -520,11 +520,11 @@ function kkMarkInferred(escaped) {
 
 // Kolonnebreddene i tabellen (px). Treff-tallet og Publikasjon ligger fast til venstre; tabellen
 // er nøyaktig summen av kolonnene, så ingen kolonne presses til null når det er mange trekk.
-var KK_COL = { sc: 56, pub: 300, set: 84 };
+var KK_COL = { sc: 56, pub: 300, cit: 84, set: 84 };
 function kkTableLayout(features) {
   var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
   var fw = Math.max(32, len * 6 + 10);
-  return { fw: fw, pub: KK_COL.pub, width: KK_COL.sc + KK_COL.pub + KK_COL.set + (features || []).length * fw };
+  return { fw: fw, pub: KK_COL.pub, width: KK_COL.sc + KK_COL.pub + KK_COL.cit + KK_COL.set + (features || []).length * fw };
 }
 
 // Dokumenter med samme tittel (store/små bokstaver og mellomrom likt): mulig

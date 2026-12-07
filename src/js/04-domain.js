@@ -399,7 +399,7 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
     'CLAIM_LABEL_CHANGE', 'CLAIM_NOTE_CHANGE',
-    'DOC_ADD', 'DOC_REMOVE', 'DOC_RESTORE', 'DOC_FIELD_CHANGE',
+    'DOC_ADD', 'DOC_ADD_FROM_CHART', 'DOC_REMOVE', 'DOC_RESTORE', 'DOC_FIELD_CHANGE',
     'SAK_CLAIM_COUNT_CHANGE', 'CLAIM_MAPPING_CHANGE'].indexOf(actionType) !== -1;
 }
 

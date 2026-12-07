@@ -306,13 +306,13 @@ test('tabellbredden: Publikasjon har alltid fast plass, trekk-kolonnene får pla
   const few = F.kkTableLayout(feats(5));
   const many = F.kkTableLayout(feats(40, (i) => 'F' + (i + 1) + '.' + (i + 10)));
   assert.ok(few.pub >= 280 && few.pub === many.pub, 'samme faste bredde uansett antall trekk');
-  assert.strictEqual(few.width, F.KK_COL.sc + few.pub + F.KK_COL.set + 5 * few.fw, 'tabellen er nøyaktig summen av kolonnene');
-  assert.strictEqual(many.width, F.KK_COL.sc + many.pub + F.KK_COL.set + 40 * many.fw);
+  assert.strictEqual(few.width, F.KK_COL.sc + few.pub + F.KK_COL.cit + F.KK_COL.set + 5 * few.fw, 'tabellen er nøyaktig summen av kolonnene');
+  assert.strictEqual(many.width, F.KK_COL.sc + many.pub + F.KK_COL.cit + F.KK_COL.set + 40 * many.fw);
   assert.ok(few.fw >= 32);
   assert.ok(many.fw > few.fw, 'lengre trekk-id («F40.49») gir bredere kolonner');
   assert.ok(many.fw >= 6 * 6 + 8, 'plass til seks tegn («F40.49»)');
   const empty = F.kkTableLayout([]);
-  assert.strictEqual(empty.width, F.KK_COL.sc + empty.pub + F.KK_COL.set);
+  assert.strictEqual(empty.width, F.KK_COL.sc + empty.pub + F.KK_COL.cit + F.KK_COL.set);
   assert.strictEqual(F.KK_COL.rank, undefined, 'kolonnen «Rang» er borte');
 });
 
