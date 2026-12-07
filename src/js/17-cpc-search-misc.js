@@ -496,7 +496,7 @@ document.getElementById('search-backdrop').addEventListener('click', function(e)
 // Leser APP_VERSION fra main på GitHub og sammenligner. Ren GET uten data ut;
 // ingenting lagres, og ingenting lastes ned automatisk. «Last ned» henter
 // PatentDesk.html fra main og lagrer den via nettleseren — bare ved klikk.
-// «Installer» (bare når den lokale serveren, Start-PatentDesk.ps1, støtter det)
+// «Installer» (bare når den lokale serveren, Start-Apper.ps1, støtter det)
 // henter samme fil, kontrollerer den og sender den til serveren, som
 // overskriver PatentDesk.html og beholder den gamle som PatentDesk.previous.html.
 // NB: stiene under er en offentlig kontrakt for utgitte kopier. Flyttes eller

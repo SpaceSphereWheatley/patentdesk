@@ -7,6 +7,23 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.90.0] - 2026-12-07
+Én felles lokal server for PatentDesk og andre HTML-apper, med hver app i sitt eget vindu.
+
+### Added
+- **Flere apper på samme server.** Serveren viser nå mappen der skriptet ligger og alle undermappene, så hver app kan ha sin egen mappe (f.eks. `Apper\Patentdesk\` og `Apper\Task manager\`) og sin egen snarvei. `-Page` velger siden, regnet fra skriptets mappe: `-Page "Task manager\arbeidsoversikt.html"`. Uten `-Page` åpnes `PatentDesk.html` ved siden av skriptet, som før.
+- **Hver app åpnes i sitt eget Edge-vindu,** uten faner og adressefelt, med eget ikon på oppgavelinjen.
+- **En app som allerede er åpen, hentes frem** når snarveien dobbeltklikkes igjen, i stedet for å åpne en kopi til. Et minimert vindu gjenopprettes. Det hindrer to PatentDesk-vinduer som overskriver hverandres endringer. Appen kjennes igjen på vindustittelen; vanlige Edge-faner og andre programmer telles ikke med. Nekter Windows å flytte vinduet frem, blinker ikonet på oppgavelinjen i stedet.
+- **«Installer» finner PatentDesk der den ligger.** Oppdateringen skriver til `PatentDesk.html` ved siden av skriptet, eller i den ene undermappen som har en (f.eks. `Apper\Patentdesk\`). Finnes den ingen steder, eller i flere undermapper, avbrytes installeringen med en feil i stedet for å gjette.
+- **Feil side gir en feilmelding.** Finnes ikke siden i `-Page`, vises en melding med stien som ble prøvd, i stedet for at PatentDesk åpnes i stedet.
+
+### Changed
+- **Skriptet heter nå `Start-Apper.ps1`** (før `Start-PatentDesk.ps1`). Gjør dette én gang: legg `Start-Apper.ps1` i mappen over appmappene, slett den gamle `Start-PatentDesk.ps1`, og endre snarveiene (eksempel øverst i skriptet). Dataene i nettleseren beholdes, fordi adressen fortsatt er `http://localhost:8080`.
+- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden, også mens serveren er opptatt med en treg dokumentmappe; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server, og begge appene åpnes.
+
+### Security
+- **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene og be serveren installere en PatentDesk-oppdatering (som fortsatt må være en gyldig PatentDesk-fil, ikke eldre enn den installerte). Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.
+
 ## [4.89.3] - 2026-12-07
 ### Changed
 - **Saksiden:** fanene står nå i rekkefølgen «Oversikt», «Kravkart», «Dokumenter». «Dokumenter» ligger sist, så fanene ikke flytter seg når den dukker opp eller forsvinner. Piltastene følger samme rekkefølge.

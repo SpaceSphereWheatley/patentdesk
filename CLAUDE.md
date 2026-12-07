@@ -64,11 +64,12 @@ folder and suggests D1 + D2. It stores nothing on its own (no `SCHEMA_VERSION` i
 search tool's name must never appear in the UI.
 
 «Se etter oppdatering» (`src/js/17-cpc-search-misc.js`) can also **install**: when
-the page runs on `http://localhost` and `Start-PatentDesk.ps1` answers
+the page runs on `http://localhost` and `Start-Apper.ps1` answers
 `GET /update/ping` (`canApply`), a new version shows «Installer». One click
 downloads `PatentDesk.html` from `main`, checks it (`isPatentDeskFile`) and
 `POST`s it to `/update/apply`; the server (same-origin only, ≤ 5 MB, DOCTYPE +
-`APP_VERSION` check, never older than the installed one) swaps it in with
+`APP_VERSION` check, never older than the installed one) finds `PatentDesk.html`
+(next to the script, else in exactly one subfolder; otherwise it refuses) and swaps it in with
 `File.Replace` (restoring the old file if the swap fails) and keeps the old file
 as `PatentDesk.previous.html` (not served; roll back by renaming), then the page
 reloads. `test/updateServer.test.js` checks the script's guards as text. Never automatic; stores
@@ -246,7 +247,7 @@ one pass).
 
 ### Release
 No separate release PR. Every PR that changes the app (`src/`,
-`PatentDesk.html`, `Start-PatentDesk.ps1`) releases itself: choose the SemVer
+`PatentDesk.html`, `Start-Apper.ps1`) releases itself: choose the SemVer
 bump, update `APP_VERSION`, and write a dated `CHANGELOG.md` entry for that
 version in the same PR. Further commits on the same open PR stay in that
 version; don't bump again. Before merging, check that `main` hasn't taken the
@@ -326,5 +327,5 @@ asked.
 | `scripts/codemap.js` | Function/section map of `src/` (`npm run codemap`) |
 | `test/*.test.js` | Unit tests (`npm test`; in sessions `npm run test:quiet`) |
 | `test/e2e/*.e2e.js` | Browser layout tests, not in `npm test`; run `node --test test/e2e/*.e2e.js` (skipped if Playwright is missing) |
-| `Start-PatentDesk.ps1` | Optional local server (Windows PowerShell): serves the app on `http://localhost:8080`, case documents under `/docs?root=&case=&file=`, a file list of a case folder under `/docs/list?root=&case=`, and app updates under `/update/ping` and `POST /update/apply` (restarts a running instance) |
+| `Start-Apper.ps1` | Optional local server (Windows PowerShell), shared by PatentDesk and other HTML apps: serves its own folder and subfolders on `http://localhost:8080` (all apps share that origin and its browser storage), case documents under `/docs?root=&case=&file=`, a file list of a case folder under `/docs/list?root=&case=`, and app updates under `/update/ping` and `POST /update/apply` (target: `PatentDesk.html` next to the script, else in exactly one subfolder — `Find-PatentDeskFile`). `-Page <path>` (relative to the script folder, default `PatentDesk.html`) picks the page; each app opens in its own Edge app window (`--app`), or an open window of it is brought to the front instead (`Show-OpenWindow`; matched by title: the page's `<title>`, or for PatentDesk a title ending in ` — PatentDesk`, so keep `document.title` in that format); an invalid page shows an error. The server records its PID, start time, script version and script path in `%TEMP%\Start-Apper.server` and keeps that file open so cleanup can't delete it; a launch attaches to that server without contacting it when version and path match, and otherwise replaces only that process (plus any old `Start-PatentDesk.ps1`). Formerly `Start-PatentDesk.ps1` |
 | `cpc_v2.json` | CPC classification data (external, loaded into IndexedDB) |

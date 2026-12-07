@@ -2,7 +2,7 @@
 // Browser tests for reading .docx files: in a document pane and in a new tab
 // from the case file list. NOT part of `npm test`; run with:
 // node --test test/e2e/docx.e2e.js
-// The local node server acts like Start-PatentDesk.ps1: .docx files are sent
+// The local node server acts like Start-Apper.ps1: .docx files are sent
 // as downloads (Content-Disposition: attachment), with a Content-Length.
 
 const { test, before, after } = require('node:test');

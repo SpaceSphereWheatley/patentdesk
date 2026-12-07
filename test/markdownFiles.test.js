@@ -40,8 +40,8 @@ test('folderEntryAccepted: .md files are picked up by the folder picker (AC 3)',
   assert.strictEqual(folderEntryAccepted('.notater.md'), false);
 });
 
-test('Start-PatentDesk.ps1 lists and serves .md as text, with the same types as the folder picker (AC 3)', () => {
-  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-PatentDesk.ps1'), 'utf8');
+test('Start-Apper.ps1 lists and serves .md as text, with the same types as the folder picker (AC 3)', () => {
+  const ps1 = fs.readFileSync(path.join(__dirname, '..', 'Start-Apper.ps1'), 'utf8');
   const start = ps1.indexOf('$docTypes = @{');
   const block = ps1.slice(start, ps1.indexOf('}', start));
   assert.match(block, /'\.md'\s*=\s*'text\/markdown; charset=utf-8'/);
