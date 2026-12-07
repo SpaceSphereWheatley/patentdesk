@@ -127,8 +127,9 @@ public static class ApperWindows {
     }
     public static bool Focus(IntPtr h) {
         if (IsIconic(h)) ShowWindowAsync(h, 9);
-        // Et skjult skript får normalt ikke flytte et vindu frem; et kort trykk
-        // på Alt (ned og opp, gjør ingenting i appen) gir det lov.
+        if (SetForegroundWindow(h)) return true;
+        // Nektet Windows (et skjult skript får ofte ikke flytte et vindu frem),
+        // gir et kort trykk på Alt lov. Bare da, så Edge sjelden får et løst Alt.
         keybd_event(0x12, 0, 0, UIntPtr.Zero);
         keybd_event(0x12, 0, 2, UIntPtr.Zero);
         return SetForegroundWindow(h);

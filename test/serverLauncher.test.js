@@ -196,7 +196,13 @@ test('the whole window title is read, so long PatentDesk case titles still match
 test('restoring a minimized window does not wait for Edge, and a short Alt press lets the hidden launcher take focus', () => {
   assert.match(ps1, /if \(IsIconic\(h\)\) ShowWindowAsync\(h, 9\);/);
   assert.doesNotMatch(ps1, /ShowWindow\(h, 9\)/);
-  const focus = ps1.slice(ps1.indexOf('public static bool Focus'), ps1.indexOf('SetForegroundWindow(h)', ps1.indexOf('public static bool Focus')));
+  const start = ps1.indexOf('public static bool Focus');
+  const focus = ps1.slice(start, ps1.indexOf('\r\n    }\r\n', start));
+  // Plain attempt first; the Alt press only if Windows refused, so Edge rarely sees a lone Alt.
+  assert.match(focus, /if \(SetForegroundWindow\(h\)\) return true;/);
+  const first = focus.indexOf('SetForegroundWindow(h)');
+  assert.ok(first < focus.indexOf('keybd_event'), 'no Alt press before the plain attempt');
   assert.match(focus, /keybd_event\(0x12, 0, 0, UIntPtr\.Zero\);/);
   assert.match(focus, /keybd_event\(0x12, 0, 2, UIntPtr\.Zero\);/);
+  assert.ok(focus.lastIndexOf('SetForegroundWindow(h)') > focus.indexOf('keybd_event'), 'tries again after the Alt press');
 });
