@@ -232,3 +232,23 @@ test('startUpdateCheck: ingen støttespørring når versjonen er oppdatert eller
   await f.startUpdateCheck({ disabled: false }, makeEl(), fetchFn);
   assert.ok(!fetchFn.log.some((x) => x.url.includes('/update/ping')));
 });
+
+// ── Funn fra gjennomgangen ─────────────────────────
+
+test('startUpdateInstall: knappen forblir låst etter vellykket installasjon (ingen ny sjekk før innlasting)', async () => {
+  const f = load();
+  const out = makeEl(), btn = { disabled: false };
+  const fetchFn = router({ 'PatentDesk.html': () => res(APP_HTML('v4.87.0')), '/update/apply': () => res({ ok: true, version: 'v4.87.0' }) });
+  assert.strictEqual(await f.startUpdateInstall(out, fetchFn, 'v4.87.0', btn, () => {}, 0), true);
+  assert.strictEqual(btn.disabled, true, 'låst til siden lastes på nytt');
+});
+
+test('installasjonen rører verken localStorage eller indexedDB', async () => {
+  const boom = new Proxy({}, { get() { throw new Error('storage touched'); } });
+  const f = load({ localStorage: boom, indexedDB: boom });
+  const out = makeEl(), btn = { disabled: false };
+  const fetchFn = router({ 'PatentDesk.html': () => res(APP_HTML('v4.87.0')), '/update/apply': () => res({ ok: true, version: 'v4.87.0' }) });
+  // en lagringstilgang ville blitt slukt til «Installasjon feilet»
+  assert.strictEqual(await f.startUpdateInstall(out, fetchFn, 'v4.87.0', btn, () => {}, 0), true);
+  assert.strictEqual(out.textContent, 'Installert v4.87.0 — laster inn på nytt …');
+});

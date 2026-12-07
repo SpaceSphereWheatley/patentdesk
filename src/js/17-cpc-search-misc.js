@@ -681,14 +681,16 @@ function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayM
   out.className = 'upd-status'; out.textContent = 'Installerer …';
   if (btn) btn.disabled = true;
   return runUpdateInstall(fetchFn, expectedVersion).then(function(r) {
-    if (btn) btn.disabled = false;
     out.textContent = '';
+    // Knappen forblir låst etter suksess: siden kjører fortsatt den gamle versjonen
+    // til den lastes på nytt, og en ny sjekk ville vist «Installer» igjen.
     if (r.ok) {
       out.className = 'upd-status upd-new';
       out.textContent = 'Installert ' + expectedVersion + ' — laster inn på nytt …';
       setTimeout(reloadFn || function() { location.reload(); }, delayMs === undefined ? UPDATE_RELOAD_DELAY_MS : delayMs);
       return true;
     }
+    if (btn) btn.disabled = false;
     out.className = 'upd-status upd-error';
     out.appendChild(document.createTextNode('Installasjon feilet. '));
     var a = githubLink();

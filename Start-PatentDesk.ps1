@@ -176,6 +176,15 @@ function Install-Update($request) {
     }
     $version = $Matches[1]
     $target = Join-Path $appFolder 'PatentDesk.html'
+    # Aldri tilbake til en eldre versjon enn den installerte (lik versjon er greit).
+    if (Test-Path -LiteralPath $target -PathType Leaf) {
+        $installedText = [System.IO.File]::ReadAllText($target)
+        if ($installedText -match "var\s+APP_VERSION\s*=\s*'(v\d+\.\d+\.\d+)'") {
+            if ([version]$Matches[1].TrimStart('v') -gt [version]$version.TrimStart('v')) {
+                return @{ status = 409; body = @{ ok = $false; error = 'older' } }
+            }
+        }
+    }
     $temp = Join-Path $appFolder 'PatentDesk.html.new'
     $backup = Join-Path $appFolder 'PatentDesk.previous.html'
     try {
@@ -186,6 +195,15 @@ function Install-Update($request) {
             [System.IO.File]::Move($temp, $target)
         }
     } catch {
+        # File.Replace kan feile etter at den gamle filen er flyttet til backup. Da
+        # mangler PatentDesk.html: sett den gamle tilbake før noe slettes.
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+            if (Test-Path -LiteralPath $backup -PathType Leaf) {
+                try { [System.IO.File]::Move($backup, $target) } catch { }
+            } elseif (Test-Path -LiteralPath $temp -PathType Leaf) {
+                try { [System.IO.File]::Move($temp, $target) } catch { }
+            }
+        }
         Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
         return @{ status = 500; body = @{ ok = $false; error = 'write' } }
     }
@@ -278,6 +296,8 @@ while ($listener.IsListening) {
             }
         } else {
             $path = Resolve-Inside $appFolder $segments
+            # Sikkerhetskopien kjøres ikke: gammel kode mot dagens data. Tilbakerulling = gi filen nytt navn.
+            if ($path -and [System.IO.Path]::GetFileName($path) -ieq 'PatentDesk.previous.html') { $path = $null }
             if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
                 $ext = [System.IO.Path]::GetExtension($path).ToLowerInvariant()
                 $type = if ($appTypes.ContainsKey($ext)) { $appTypes[$ext] } else { 'application/octet-stream' }

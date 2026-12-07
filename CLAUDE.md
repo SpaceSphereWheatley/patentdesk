@@ -68,8 +68,10 @@ the page runs on `http://localhost` and `Start-PatentDesk.ps1` answers
 `GET /update/ping` (`canApply`), a new version shows «Installer». One click
 downloads `PatentDesk.html` from `main`, checks it (`isPatentDeskFile`) and
 `POST`s it to `/update/apply`; the server (same-origin only, ≤ 5 MB, DOCTYPE +
-`APP_VERSION` check) swaps it in with `File.Replace` and keeps the old file as
-`PatentDesk.previous.html`, then the page reloads. Never automatic; stores
+`APP_VERSION` check, never older than the installed one) swaps it in with
+`File.Replace` (restoring the old file if the swap fails) and keeps the old file
+as `PatentDesk.previous.html` (not served; roll back by renaming), then the page
+reloads. `test/updateServer.test.js` checks the script's guards as text. Never automatic; stores
 nothing (no `SCHEMA_VERSION` impact). An old script (404) falls back to
 «Last ned». The running server can't update itself: `.ps1` changes are manual.
 
