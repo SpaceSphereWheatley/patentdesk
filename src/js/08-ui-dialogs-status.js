@@ -607,7 +607,13 @@ document.getElementById('btn-cle-save').addEventListener('click', function() {
     return;
   }
   dispatch('CHECKLIST_TEMPLATE_SAVE', { template: tpl, kind: _cleKind });
+  _clePulseOpener();
 });
+
+// Dialogen lukkes ved lagring, så knappen som åpnet den får pulsen
+function _clePulseOpener() {
+  pulseConfirm(document.getElementById(_cleKind === 'op' ? 'btn-cle-open-op' : 'btn-cle-open'));
+}
 
 document.getElementById('btn-cle-reset').addEventListener('click', function() { openBackdrop('cle-reset-backdrop'); });
 document.getElementById('btn-cle-reset-cancel').addEventListener('click', function() { closeBackdrop('cle-reset-backdrop'); });

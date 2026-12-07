@@ -10,9 +10,11 @@
   var c = loadOpsCreds();
   keyInp.value = c.key; secInp.value = c.secret;
   showSaved();
-  function save() {
+  // e er change-hendelsen fra et felt; «Test» kaller save() uten
+  function save(e) {
     saveOpsCreds({ key: keyInp.value.trim(), secret: secInp.value.trim() });
     showSaved();
+    if (e) pulseConfirm(e.target);
   }
   keyInp.addEventListener('change', save);
   secInp.addEventListener('change', save);
@@ -78,7 +80,7 @@ function _caseSourceFillInputs() {
   if (!u || !l) return;
   _caseSourceFillInputs();
   renderCaseSourceLinks();
-  function commit() {
+  function commit(e) {
     var url = normalizeCaseSourceUrl(u.value);
     if (url === null) {
       if (err) err.textContent = 'Lenken må begynne med https://';
@@ -91,6 +93,7 @@ function _caseSourceFillInputs() {
     var cur = loadCaseSource();
     if (cur.url === src.url && cur.label === src.label) return;
     dispatch('SETTINGS_CASE_SOURCE_CHANGE', { value: src });
+    if (e) pulseConfirm(e.target);
   }
   u.addEventListener('change', commit);
   l.addEventListener('change', commit);
@@ -224,6 +227,7 @@ function _renderWorkWindowInputs() {
       soft[this.dataset.softKey] = this.value === 'soft';
       dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   var mpInp = document.getElementById('input-plan-max-postpone');
@@ -233,6 +237,7 @@ function _renderWorkWindowInputs() {
     if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
     _renderWorkWindowInputs();
+    pulseConfirm(this);
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {

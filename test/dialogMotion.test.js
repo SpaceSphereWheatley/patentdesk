@@ -14,8 +14,16 @@ const { dialogMotion, QUICK_DIALOGS, STAGED_DIALOGS } =
 const plain = (a) => JSON.parse(JSON.stringify(a));
 
 const INDEX = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
-const BACKDROPS = Array.from(INDEX.matchAll(/class="modal-backdrop"[^>]*\bid="([^"]+)"|\bid="([^"]+)"[^>]*class="modal-backdrop"/g))
-  .map((m) => m[1] || m[2]);
+// Every tag whose class list contains the token modal-backdrop, whatever
+// other classes it has and in whatever order the attributes come.
+const BACKDROPS = Array.from(INDEX.matchAll(/<[a-z][^>]*>/gi)).map((m) => m[0]).filter((tag) => {
+  const cls = /\bclass="([^"]*)"/.exec(tag);
+  return cls && cls[1].split(/\s+/).includes('modal-backdrop');
+}).map((tag) => (/\bid="([^"]+)"/.exec(tag) || [])[1]);
+
+test('every dialog in the page has an id', () => {
+  BACKDROPS.forEach((id, i) => assert.ok(id, 'dialog #' + i + ' has no id'));
+});
 
 test('the page has dialogs to check', () => {
   assert.ok(BACKDROPS.length >= 20, 'found ' + BACKDROPS.length);

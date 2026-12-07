@@ -211,7 +211,7 @@ const FOCUS_ON_OPEN = {
   'backup-restore-backdrop': 'btn-backup-restore-close', 'workfile-conflict-backdrop': 'btn-wf-keep-local',
   'cle-backdrop': 'btn-cle-close', 'delete-all-backdrop-1': 'btn-delete-all-browser',
   'delete-all-backdrop-2': 'btn-delete-all-cancel2', 'reset-backdrop': 'btn-reset-cancel',
-  'devtodo-backdrop': 'dt-input', 'about-backdrop': 'btn-about-close', 'cle-reset-backdrop': 'btn-cle-reset-cancel',
+  'about-backdrop': 'btn-about-close', 'import-backdrop': 'import-mode:replace', 'cle-reset-backdrop': 'btn-cle-reset-cancel',
   'search-backdrop': 'global-search-input', 'shortcuts-backdrop': 'btn-shortcuts-close',
   'onboarding-backdrop': 'input-onb-name'
 };
@@ -221,9 +221,7 @@ async function checkFocusOnOpen(p) {
   for (const id of Object.keys(FOCUS_ON_OPEN)) {
     const got = await p.evaluate((id) => {
       openBackdrop(id);
-      // dev to-do list opens through its own button, which focuses the field
-      if (id === 'devtodo-backdrop') document.getElementById('dt-input').focus();
-      const a = document.activeElement; const r = a.id; closeBackdrop(id); return r;
+      const a = document.activeElement; const r = a.id || (a.name + ':' + a.value); closeBackdrop(id); return r;
     }, id);
     if (got !== FOCUS_ON_OPEN[id]) wrong.push(id + ': ' + got + ' (want ' + FOCUS_ON_OPEN[id] + ')');
   }
@@ -233,6 +231,21 @@ async function checkFocusOnOpen(p) {
 e2e('AC5: focus lands on the right element when each dialog opens', async () => {
   const s = await open();
   assert.deepEqual(await checkFocusOnOpen(s.page), []);
+  await s.close();
+});
+
+// Dialogs whose opener moves focus itself: checked through the real opener.
+e2e('AC5: Rediger sak and the dev to-do list open with focus in their first field', async () => {
+  const s = await open();
+  const p = s.page;
+  await p.evaluate((id) => openModal(cases.find((c) => c.id === id)), CASE_ID);
+  await p.waitForTimeout(120);
+  assert.equal(await focusId(p), 'f-case-number', 'Rediger sak');
+  await p.evaluate(() => closeAllBackdrops());
+  await p.click('#nav-devtodo');
+  await p.waitForTimeout(80);
+  assert.equal(await p.evaluate(() => document.getElementById('devtodo-backdrop').classList.contains('open')), true);
+  assert.equal(await focusId(p), 'dt-input', 'dev to-do list');
   await s.close();
 });
 
@@ -398,6 +411,57 @@ e2e('AC12: a setting saved on change gives its field the ring', async () => {
   });
   await p.waitForTimeout(80);
   assert.equal(await pulsing(p, '#' + id), true, id);
+  await s.close();
+});
+
+e2e('AC12: every setting that saves on change gives its field the ring', async () => {
+  const s = await open();
+  const p = s.page;
+  await p.evaluate(() => navigateTo('innstillinger'));
+  // [selector, new value] — one change each, on the field's own pane
+  const FIELDS = [
+    ['#input-production-goal', '7'], ['#input-unassigned-reminder', '3'], ['#input-belegg-horizon', null],
+    ['[data-dl-key]', '4'], ['[data-op-plan-key]', '9'], ['[data-ww-key]', '8'], ['[data-tb-key]', '2'],
+    ['[data-soft-key]', null], ['#input-plan-max-postpone', '10'], ['#input-ops-key', 'k'], ['#input-ops-secret', 's'],
+    ['#input-doc-root', 'C:\\Saker'], ['#input-case-source-url', 'https://example.com/saker'], ['#input-case-source-label', 'Saker']
+  ];
+  const missing = [];
+  for (const [sel, val] of FIELDS) {
+    const r = await p.evaluate(([sel, val]) => {
+      const el = document.querySelector(sel);
+      if (!el) return 'no field';
+      const pane = el.closest('[id^="settings-pane-"]');
+      if (pane) document.getElementById('settings-tab-' + pane.id.replace('settings-pane-', '')).click();
+      if (el.tagName === 'SELECT') {
+        const other = Array.from(el.options).find((o) => o.value !== el.value);
+        el.value = other.value;
+      } else el.value = val;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return el.classList.contains('pulse-ok') ? 'ok' : 'no ring';
+    }, [sel, val]);
+    if (r !== 'ok') missing.push(sel + ': ' + r);
+  }
+  assert.deepEqual(missing, []);
+  await s.close();
+});
+
+e2e('AC12: saving the checklist template pulses the button that opened it (the dialog closes)', async () => {
+  const s = await open();
+  const p = s.page;
+  await p.evaluate(() => navigateTo('innstillinger'));
+  for (const opener of ['btn-cle-open', 'btn-cle-open-op']) {
+    await p.evaluate((id) => {
+      const b = document.getElementById(id);
+      const pane = b.closest('[id^="settings-pane-"]');
+      if (pane) document.getElementById('settings-tab-' + pane.id.replace('settings-pane-', '')).click();
+      b.click();
+    }, opener);
+    await p.waitForTimeout(60);
+    await p.click('#btn-cle-save');
+    await p.waitForTimeout(60);
+    assert.equal(await p.evaluate(() => document.getElementById('cle-backdrop').classList.contains('open')), false, 'dialog closed');
+    assert.equal(await pulsing(p, '#' + opener), true, opener);
+  }
   await s.close();
 });
 
