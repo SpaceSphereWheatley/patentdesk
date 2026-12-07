@@ -6743,7 +6743,7 @@ a.kk-pn { color: var(--primary); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.89.1';
+var APP_VERSION    = 'v4.89.2';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -12994,6 +12994,16 @@ function timelineEdgeSide(barLeft, barRight, viewLeft, viewRight) {
 // bjelken ligger på.
 function timelineEdgeLabel(caseNumber, side) {
   return side === 'left' ? '← ' + caseNumber : caseNumber + ' →';
+}
+
+// timelineLinkBars: hvilke av sakens bjelker som markeres når saken pekes på.
+// «Utført»-bjelker (data-history) markeres bare sammen med sakens egen bjelke;
+// er saken skjult (sakstypevalget), markeres ingenting. Sakens egne bjelker
+// står først, så kantpilen peker mot dem.
+function timelineLinkBars(bars) {
+  var live = [], past = [];
+  Array.prototype.forEach.call(bars, function(b) { (b.dataset.history ? past : live).push(b); });
+  return live.length ? live.concat(past) : [];
 }
 
 // timelineDueInfo: frist-linjen i tidslinje-popupen. Viser den faktiske fristen,
@@ -27221,11 +27231,12 @@ function applyTimelineLink(id, force) {
     var tlDiv = document.getElementById(tlId);
     var track = tlDiv && tlDiv.querySelector('.tl-track');
     // En OP-sak kan ha to bjelker (fasen og den anslåtte Avgjørelse)
-    var bars = track ? track.querySelectorAll('.tl-bar' + sel) : [];
+    // Utført-bjelker bare når saken selv er tegnet (ikke skjult av sakstypevalget)
+    var bars = timelineLinkBars(track ? track.querySelectorAll('.tl-bar' + sel) : []);
     if (!bars.length) return;
     var bar = bars[0];
     track.classList.add('has-linked');
-    Array.prototype.forEach.call(bars, function(b) { b.classList.add('tl-bar-linked'); });
+    bars.forEach(function(b) { b.classList.add('tl-bar-linked'); });
     var scrollEl = tlDiv.closest('.tl-scroll-wrap');
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje

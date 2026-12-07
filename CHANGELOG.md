@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.89.2] - 2026-12-07
+
+### Fixed
+- Tidslinjen: Er en sakstype skjult (f.eks. Viderebehandling), lyser ikke lenger sakens utførte arbeid i fortiden opp når du holder musen over saken i listen. Utført-bjelkene markeres bare sammen med sakens egen bjelke.
+
 ## [4.89.1] - 2026-12-07
 ### Fixed
 - **Kravkart:** er tabellen smalere enn kortet (få trekk), slutter rammen nå ved tabellen. Før sto høyre kant åpen, med tom plass til en ramme langt til høyre.

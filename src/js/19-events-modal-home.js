@@ -540,11 +540,12 @@ function applyTimelineLink(id, force) {
     var tlDiv = document.getElementById(tlId);
     var track = tlDiv && tlDiv.querySelector('.tl-track');
     // En OP-sak kan ha to bjelker (fasen og den anslåtte Avgjørelse)
-    var bars = track ? track.querySelectorAll('.tl-bar' + sel) : [];
+    // Utført-bjelker bare når saken selv er tegnet (ikke skjult av sakstypevalget)
+    var bars = timelineLinkBars(track ? track.querySelectorAll('.tl-bar' + sel) : []);
     if (!bars.length) return;
     var bar = bars[0];
     track.classList.add('has-linked');
-    Array.prototype.forEach.call(bars, function(b) { b.classList.add('tl-bar-linked'); });
+    bars.forEach(function(b) { b.classList.add('tl-bar-linked'); });
     var scrollEl = tlDiv.closest('.tl-scroll-wrap');
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
