@@ -1346,7 +1346,7 @@ a:focus-visible,
   border-radius: var(--radius-xl); width: min(520px, 92vw);
   box-shadow: var(--shadow-modal);
   /* Sjelden dialog (standard): bakgrunnen først, dialogen 60 ms etter */
-  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms both;
+  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms backwards;
 }
 /* Bevegelse etter hvor ofte dialogen brukes — data-motion settes av
    openBackdrop fra dialogMotion (08-ui-dialogs-status.js). Hyppige dialoger
@@ -6632,7 +6632,7 @@ button.pulse-ok::before {
       <div class="modal-footer modal-footer-center">
         <button class="btn-danger" id="btn-delete-all-browser">Bare nettleseren</button>
         <button class="btn-danger" id="btn-delete-all-file">Også filen</button>
-        <button class="btn-secondary" id="btn-delete-all-cancel1">Avbryt</button>
+        <button class="btn-secondary" id="btn-delete-all-cancel1" data-autofocus>Avbryt</button>
       </div>
     </div>
   </div>

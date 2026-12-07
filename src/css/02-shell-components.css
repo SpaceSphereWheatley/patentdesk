@@ -373,7 +373,7 @@ a:focus-visible,
   border-radius: var(--radius-xl); width: min(520px, 92vw);
   box-shadow: var(--shadow-modal);
   /* Sjelden dialog (standard): bakgrunnen først, dialogen 60 ms etter */
-  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms both;
+  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms backwards;
 }
 /* Bevegelse etter hvor ofte dialogen brukes — data-motion settes av
    openBackdrop fra dialogMotion (08-ui-dialogs-status.js). Hyppige dialoger

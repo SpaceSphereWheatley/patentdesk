@@ -18,6 +18,7 @@ Større klikkflater, roligere og tydeligere dialoger, og en kort puls når en sj
 - **Dialogene beveger seg etter hvor ofte du bruker dem.** Dialoger du åpner mange ganger om dagen (Rediger sak, Brev sendt, Svar mottatt, Avgjør, frist, stikkord, medlesing, søk, historikk, utviklingslisten m.fl.) toner raskt inn uten å skalere. Sjeldne dialoger (Om, oppstartsveiviseren, import, gjenoppretting, sletting, hurtigtaster, sjekkliste-malen, stor tidslinje) kommer i trinn: bakgrunnen først, så dialogen.
 - **Sakslistene vises med én gang.** De toner ikke lenger inn hver gang du åpner en liste.
 - **Oppstartsveiviseren** setter markøren i «Navn»-feltet i stedet for på «Lukk».
+- **«Slett all data?»** åpner med markøren på «Avbryt» i stedet for «Bare nettleseren», så Enter ikke fører videre mot sletting.
 - **«Reduser bevegelse»** i operativsystemet gjelder nå også dialoger, toaster og pulsen: ingenting beveger seg, men ringen og ✓ vises fortsatt.
 
 ## [4.90.0] - 2026-12-07

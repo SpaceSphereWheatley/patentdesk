@@ -209,7 +209,7 @@ const FOCUS_ON_OPEN = {
   'fristarkiv-choice-backdrop': 'f-svar-received', 'videre-choice-backdrop': 'btn-videre-fristarkiv',
   'frist-backdrop': 'f-frist', 'medl-send-backdrop': 'medl-send-reader',
   'backup-restore-backdrop': 'btn-backup-restore-close', 'workfile-conflict-backdrop': 'btn-wf-keep-local',
-  'cle-backdrop': 'btn-cle-close', 'delete-all-backdrop-1': 'btn-delete-all-browser',
+  'cle-backdrop': 'btn-cle-close', 'delete-all-backdrop-1': 'btn-delete-all-cancel1',
   'delete-all-backdrop-2': 'btn-delete-all-cancel2', 'reset-backdrop': 'btn-reset-cancel',
   'about-backdrop': 'btn-about-close', 'import-backdrop': 'import-mode:replace', 'cle-reset-backdrop': 'btn-cle-reset-cancel',
   'search-backdrop': 'global-search-input', 'shortcuts-backdrop': 'btn-shortcuts-close',
@@ -327,14 +327,19 @@ e2e('AC9: a rare dialog is staged: backdrop, then dialog, all within 300 ms', as
   await s.close();
 });
 
-e2e('AC10: case lists show at once, with no fade (also when empty)', async () => {
+e2e('AC10: case lists show at once, with no fade (also «Alle saker» and an empty list)', async () => {
   const s = await open();
   const p = s.page;
-  for (const page of ['ny', 'viderebehandling', 'oppdrag', 'fristarkiv', 'avsluttet']) {
+  // 'avsluttet' is the «Alle saker» page; the test case is a Ny application,
+  // so the Oppdrag list is empty.
+  const PAGES = { ny: 1, viderebehandling: null, oppdrag: 0, fristarkiv: null, avsluttet: 1 };
+  for (const page of Object.keys(PAGES)) {
     await p.evaluate((pg) => navigateTo(pg), page);
-    const names = await p.evaluate(() => Array.from(document.querySelectorAll('.case-list, .table-section'))
-      .filter((e) => e.offsetParent).map((e) => getComputedStyle(e).animationName));
-    names.forEach((n) => assert.equal(n, 'none', page + ' list animates: ' + n));
+    const lists = await p.evaluate(() => Array.from(document.querySelectorAll('.case-list, .table-section'))
+      .filter((e) => e.offsetParent).map((e) => ({ anim: getComputedStyle(e).animationName, cards: e.querySelectorAll('.case-card').length })));
+    assert.ok(lists.length > 0, page + ': no list shown');
+    lists.forEach((l) => assert.equal(l.anim, 'none', page + ' list animates: ' + l.anim));
+    if (PAGES[page] !== null) assert.equal(lists[0].cards, PAGES[page], page + ' cards');
   }
   await s.close();
 });
@@ -498,6 +503,15 @@ e2e('AC12: the ✓ does not change the button size, so its neighbour stays put',
   assert.equal(await pulsing(p, '#btn-copy-classes'), true);
   assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('btn-copy-classes'), '::before').content), '"✓"', '✓ shows');
   assert.deepEqual(await rects(), before, 'buttons moved or resized while pulsing');
+  await s.close();
+});
+
+e2e('AC9: a rare dialog keeps no transform once it has opened', async () => {
+  const s = await open();
+  const p = s.page;
+  await p.evaluate(() => openBackdrop('about-backdrop'));
+  await p.waitForTimeout(400);   // well past the 60 ms delay + 200 ms rise
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#about-backdrop .modal')).transform), 'none');
   await s.close();
 });
 
