@@ -10,9 +10,11 @@
   var c = loadOpsCreds();
   keyInp.value = c.key; secInp.value = c.secret;
   showSaved();
-  function save() {
+  // e er change-hendelsen fra et felt; «Test» kaller save() uten
+  function save(e) {
     saveOpsCreds({ key: keyInp.value.trim(), secret: secInp.value.trim() });
     showSaved();
+    if (e) pulseConfirm(e.target);
   }
   keyInp.addEventListener('change', save);
   secInp.addEventListener('change', save);
@@ -44,6 +46,7 @@
     this.value = normalized;
     updatePreview();
     dispatch('SETTINGS_DOC_ROOT_CHANGE', { value: normalized });
+    pulseConfirm(this);
   });
 })();
 
@@ -77,7 +80,7 @@ function _caseSourceFillInputs() {
   if (!u || !l) return;
   _caseSourceFillInputs();
   renderCaseSourceLinks();
-  function commit() {
+  function commit(e) {
     var url = normalizeCaseSourceUrl(u.value);
     if (url === null) {
       if (err) err.textContent = 'Lenken må begynne med https://';
@@ -90,6 +93,7 @@ function _caseSourceFillInputs() {
     var cur = loadCaseSource();
     if (cur.url === src.url && cur.label === src.label) return;
     dispatch('SETTINGS_CASE_SOURCE_CHANGE', { value: src });
+    if (e) pulseConfirm(e.target);
   }
   u.addEventListener('change', commit);
   l.addEventListener('change', commit);
@@ -102,6 +106,7 @@ function _caseSourceFillInputs() {
   if (productionGoal > 0) inp.value = productionGoal;
   inp.addEventListener('change', function() {
     dispatch('SETTINGS_GOAL_CHANGE', { value: parseInt(this.value, 10) });
+    pulseConfirm(this);
   });
 })();
 
@@ -112,6 +117,7 @@ function _caseSourceFillInputs() {
   inp.value = String(unassignedReminder);
   inp.addEventListener('change', function() {
     dispatch('SETTINGS_UNASSIGNED_REMINDER_CHANGE', { value: this.value === '' ? NaN : Number(this.value) });
+    pulseConfirm(this);
   });
 })();
 
@@ -122,6 +128,7 @@ function _caseSourceFillInputs() {
   sel.value = String(beleggHorizon);
   sel.addEventListener('change', function() {
     dispatch('SETTINGS_BELEGG_CHANGE', { value: parseInt(this.value, 10) });
+    pulseConfirm(this);
   });
 })();
 
@@ -147,6 +154,7 @@ function _renderDeadlineInputs() {
       if (raw !== '' && !(v >= 1 && v <= DEADLINE_MAX)) { _renderDeadlineInputs(); return; }
       dispatch('SETTINGS_DEADLINE_CHANGE', { key: this.dataset.dlKey, value: raw === '' ? null : v });
       _renderDeadlineInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-op-plan-key]').forEach(function(inp) {
@@ -157,6 +165,7 @@ function _renderDeadlineInputs() {
       if (raw !== '' && !(v >= min && v <= OP_PLAN_MAX)) { _renderDeadlineInputs(); return; }
       dispatch('SETTINGS_OP_PLAN_CHANGE', { key: this.dataset.opPlanKey, value: raw === '' ? null : v });
       _renderDeadlineInputs();
+      pulseConfirm(this);
     });
   });
   var reset = document.getElementById('btn-dl-reset');
@@ -199,6 +208,7 @@ function _renderWorkWindowInputs() {
       if (raw !== '' && !(v >= 1 && v <= WORK_WINDOW_MAX)) { _renderWorkWindowInputs(); return; }
       dispatch('SETTINGS_WORK_WINDOW_CHANGE', { key: this.dataset.wwKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-tb-key]').forEach(function(inp) {
@@ -208,6 +218,7 @@ function _renderWorkWindowInputs() {
       if (raw !== '' && !(v >= 0 && v <= TYPE_BUFFER_MAX)) { _renderWorkWindowInputs(); return; }
       dispatch('SETTINGS_TYPE_BUFFER_CHANGE', { key: this.dataset.tbKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
@@ -216,6 +227,7 @@ function _renderWorkWindowInputs() {
       soft[this.dataset.softKey] = this.value === 'soft';
       dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   var mpInp = document.getElementById('input-plan-max-postpone');
@@ -225,6 +237,7 @@ function _renderWorkWindowInputs() {
     if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
     _renderWorkWindowInputs();
+    pulseConfirm(this);
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {
@@ -283,12 +296,17 @@ function _renderWorkWindowInputs() {
     if (!from || !isValidDate(inpFrom.value.trim())) { if (errEl) errEl.textContent = 'Ugyldig fra-dato.'; return; }
     if (!to   || !isValidDate(inpTo.value.trim()))   { if (errEl) errEl.textContent = 'Ugyldig til-dato.'; return; }
     if (to < from) { if (errEl) errEl.textContent = 'Til-dato må være etter fra-dato.'; return; }
+    var savedIdx = editIdx;
     if (editIdx !== null) {
       dispatch('VACATION_EDIT', { idx: editIdx, from: from, to: to, label: label });
     } else {
       dispatch('VACATION_ADD', { from: from, to: to, label: label });
     }
     resetForm();
+    // Skjemaet lukkes, så raden med perioden får pulsen (en ny står sist i vacations)
+    var rowBtn = document.querySelector('#vacation-list .btn-vac-edit[data-idx="' +
+      (savedIdx !== null ? savedIdx : vacations.length - 1) + '"]');
+    pulseConfirm(rowBtn && rowBtn.closest('.vac-status-row'));
   });
 
   document.getElementById('vacation-list').addEventListener('click', function(e) {

@@ -1253,7 +1253,7 @@ a:focus-visible,
 .card-highlight-purple .card-value{ color: var(--chart-videre); }
 
 /* ── 8. Tabell ────────────────────────────────────── */
-.table-section { animation: fadeUp var(--dur-slowest) ease both; margin-top: var(--space-5); }
+.table-section { margin-top: var(--space-5); }
 .table-wrap    { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 
 .case-table              { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
@@ -1344,8 +1344,16 @@ a:focus-visible,
 .modal {
   background: var(--surface); border: 1px solid var(--border2);
   border-radius: var(--radius-xl); width: min(520px, 92vw);
-  box-shadow: var(--shadow-modal); animation: modalIn var(--dur-slow) ease;
+  box-shadow: var(--shadow-modal);
+  /* Sjelden dialog (standard): bakgrunnen først, dialogen 60 ms etter */
+  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms backwards;
 }
+/* Bevegelse etter hvor ofte dialogen brukes — data-motion settes av
+   openBackdrop fra dialogMotion (08-ui-dialogs-status.js). Hyppige dialoger
+   toner bare raskt inn: ingen skalering, ingen forsinkelse. */
+.modal-backdrop.open { animation: backdropIn var(--dur-base) ease; }
+.modal-backdrop[data-motion="quick"].open,
+.modal-backdrop[data-motion="quick"] .modal { animation: backdropIn var(--dur-instant) ease; }
 .modal-sm { width: min(360px, 92vw); }
 /* Store dialoger. Med data-modal-size kan størrelsen endres (19a-modal-resize.js);
    .mr-sized-w / -h settes når en egen bredde / høyde gjelder, og gir plass opp
@@ -1863,7 +1871,7 @@ button.dt-nav {
 .undo-toast button:hover { opacity: 0.82; }
 
 /* ── 21. Animasjoner ──────────────────────────────── */
-@keyframes fadeUp  { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
 @keyframes modalIn { from { opacity:0; transform:scale(0.96) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
 @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @keyframes spin    { to { transform: rotate(360deg); } }
@@ -1878,6 +1886,10 @@ button.dt-nav {
 }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }
+  /* «Reduser bevegelse»: dialoger, toaster og puls står stille. !important
+     fordi reglene for dialogbevegelse (data-motion) er mer spesifikke. */
+  .modal-backdrop.open, .modal-backdrop .modal,
+  .save-toast, .undo-toast, .pulse-ok { animation: none !important; }
 }
 
 /* ── 23. Responsiv ────────────────────────────────── */
@@ -2531,7 +2543,7 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .op-est-pill { display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--text-xs); padding: 1px var(--space-2);
   border-radius: var(--radius-pill); border: 1px dashed var(--s-op-border); color: var(--s-op-text); background: var(--surface); }
 /* ── 26. Kortlayout for sakslister ────────────────── */
-.case-list          { display: flex; flex-direction: column; gap: var(--space-2); animation: fadeUp var(--dur-slowest) ease both; margin-top: var(--space-5); }
+.case-list          { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
 
 .case-card {
   display: flex; align-items: center; gap: 0.85rem;
@@ -4595,6 +4607,49 @@ a.kk-pn { color: var(--primary); }
 .kk-why-text mark { background: var(--kk-hl); color: inherit; padding: 0 1px; border-radius: 2px; }
 .kk-tag { display: inline-block; font-size: var(--text-2xs); font-weight: 700; padding: 0 var(--space-2); border-radius: var(--radius-pill); margin-right: var(--space-2);
           color: var(--badge-soon-text); background: var(--badge-soon-bg); border: 1px solid var(--badge-soon-border); }
+/* ── Klikkflater og puls ─────────────────────────────
+   Klikkflater (Fitts' lov): små knapper du bruker ofte får en klikkflate på
+   minst 24 × 24 px (WCAG 2.2, 2.5.8). Flaten er et usynlig ::after, så
+   knappen ser lik ut og ingenting flytter seg. Der flaten ville dekket en nabo
+   eller blitt klippet, får elementet litt mer plass i stedet.
+   Se test/e2e/uxPolish.e2e.js. */
+.mh-ext, .mh-ops, .mh-flag, .claim-doc-chip, .sak-num-tog, .btn-icon-sm,
+.tl-horizon-btn, .btn-card-more, .btn-card-hist, .upd-btn { position: relative; }
+
+.mh-ext::after, .mh-ops::after, .mh-flag::after, .claim-doc-chip::after,
+.sak-num-tog::after, .btn-icon-sm::after, .tl-horizon-btn::after,
+.btn-card-more::after, .btn-card-hist::after, .upd-btn::after, .dp-trigger::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 100%; height: 100%; min-width: 24px; min-height: 24px;
+  transform: translate(-50%, -50%);
+}
+/* «⇄ Planlegg» og ▾: rammen rundt dem klipper (overflow), så de blir litt større */
+.tl-plan-split button { min-height: 24px; }
+.tl-plan-caret { min-width: 24px; }
+/* Kravets etikett klipper innholdet sitt (ellipsis), så den blir litt høyere */
+.sak-tag-display { min-height: 24px; line-height: 24px; }
+/* Datovelgeren: dagene står kant i kant, så de blir litt større */
+.dp-day { min-height: 24px; }
+.dp-nav { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Puls som bekreftelse (pulseConfirm): kontrollen trekker seg sammen og
+   tilbake én gang, grønn ring og et ✓-merke på hjørnet i 1,2 s. Andre elementer (en ny rad, et
+   felt) får bare ringen, uten å skalere. «Reduser bevegelse» stopper
+   animasjonen; ringen og ✓ står igjen (03-settings-toast-responsive.css). */
+@keyframes pulseOk   { 0% { transform: scale(1); } 35% { transform: scale(0.96); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes pulseRing { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent); }
+                       to   { box-shadow: 0 0 0 8px transparent; } }
+.pulse-ok        { box-shadow: var(--shadow-ring) var(--color-ok); animation: pulseRing var(--dur-slowest) ease-out; }
+button.pulse-ok  { animation: pulseOk var(--dur-slower) var(--ease-standard), pulseRing var(--dur-slowest) ease-out; }
+/* ✓ som et lite merke på hjørnet: tar ingen plass, så knappen og naboene står stille */
+button.pulse-ok { position: relative; }
+button.pulse-ok::before {
+  content: '✓'; position: absolute; top: -7px; right: -7px; z-index: 1;
+  width: 15px; height: 15px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: var(--weight-bold); line-height: 1;
+  background: var(--color-ok); color: var(--on-primary); pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -6577,7 +6632,7 @@ a.kk-pn { color: var(--primary); }
       <div class="modal-footer modal-footer-center">
         <button class="btn-danger" id="btn-delete-all-browser">Bare nettleseren</button>
         <button class="btn-danger" id="btn-delete-all-file">Også filen</button>
-        <button class="btn-secondary" id="btn-delete-all-cancel1">Avbryt</button>
+        <button class="btn-secondary" id="btn-delete-all-cancel1" data-autofocus>Avbryt</button>
       </div>
     </div>
   </div>
@@ -6743,7 +6798,7 @@ a.kk-pn { color: var(--primary); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.90.0';
+var APP_VERSION    = 'v4.91.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -15802,8 +15857,13 @@ var FOCUSABLE_SEL = 'a[href],button:not([disabled]),input:not([disabled]),select
 function _installFocusTrap(el) {
   _removeFocusTrap();
   _focusTrapPrevEl = document.activeElement;
+  // Feltet du skal fylle ut først (data-autofocus), ellers det første fokuserbare
+  var auto = Array.prototype.filter.call(el.querySelectorAll('[data-autofocus]'), function(n) {
+    return n.offsetParent !== null && !n.disabled;
+  })[0];
   var focusable = Array.prototype.slice.call(el.querySelectorAll(FOCUSABLE_SEL));
-  if (focusable.length) focusable[0].focus();
+  if (auto) auto.focus();
+  else if (focusable.length) focusable[0].focus();
   _focusTrapHandler = function(e) {
     if (e.key !== 'Tab') return;
     var items = Array.prototype.slice.call(el.querySelectorAll(FOCUSABLE_SEL)).filter(function(n) {
@@ -15830,8 +15890,45 @@ function _removeFocusTrap() {
   }
 }
 
+// ── Bevegelse etter hvor ofte dialogen brukes ─────
+// Dialoger du åpner mange ganger om dagen toner raskt inn uten å skalere;
+// sjeldne dialoger kommer i trinn (bakgrunn, så dialogen). Fast liste — ingen
+// telling. Hver dialog i siden står i nøyaktig én liste
+// (test/dialogMotion.test.js).
+var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop',
+  'videre-choice-backdrop', 'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop',
+  'search-backdrop', 'history-backdrop', 'devtodo-backdrop', 'confirm-backdrop',
+  'claims-reduce-backdrop', 'mh-replace-backdrop'];
+var STAGED_DIALOGS = ['about-backdrop', 'onboarding-backdrop', 'import-backdrop',
+  'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
+  'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
+  'workfile-conflict-backdrop'];
+
+// 'quick' eller 'staged'. Ukjente dialoger får den rolige standarden.
+// Ren funksjon — se test/dialogMotion.test.js.
+function dialogMotion(id) {
+  if (STAGED_DIALOGS.indexOf(id) !== -1) return 'staged';
+  return QUICK_DIALOGS.indexOf(id) !== -1 ? 'quick' : 'staged';
+}
+
+// ── Puls som bekreftelse ───────────────────────────
+// Kontrollen du nettopp brukte trekker seg sammen og tilbake én gang, med grønn
+// ring og ✓ i 1,2 s. Bare for sjeldne lagringer — aldri for hyppige handlinger
+// (sjekkliste, nyhet, status, faner). Toasten vises fortsatt. Et nytt trykk
+// starter pulsen på nytt.
+var PULSE_MS = 1200;
+function pulseConfirm(el) {
+  if (!el || !el.isConnected) return;
+  clearTimeout(el._pulseTimer);
+  el.classList.remove('pulse-ok');
+  void el.offsetWidth;   // start animasjonen på nytt
+  el.classList.add('pulse-ok');
+  el._pulseTimer = setTimeout(function() { el.classList.remove('pulse-ok'); }, PULSE_MS);
+}
+
 function openBackdrop(id) {
   var el = document.getElementById(id);
+  el.setAttribute('data-motion', dialogMotion(id));
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
   // Store dialoger åpnes med størrelsen du ga dem sist (19a-modal-resize.js)
@@ -16360,7 +16457,13 @@ document.getElementById('btn-cle-save').addEventListener('click', function() {
     return;
   }
   dispatch('CHECKLIST_TEMPLATE_SAVE', { template: tpl, kind: _cleKind });
+  _clePulseOpener();
 });
+
+// Dialogen lukkes ved lagring, så knappen som åpnet den får pulsen
+function _clePulseOpener() {
+  pulseConfirm(document.getElementById(_cleKind === 'op' ? 'btn-cle-open-op' : 'btn-cle-open'));
+}
 
 document.getElementById('btn-cle-reset').addEventListener('click', function() { openBackdrop('cle-reset-backdrop'); });
 document.getElementById('btn-cle-reset-cancel').addEventListener('click', function() { closeBackdrop('cle-reset-backdrop'); });
@@ -17442,7 +17545,8 @@ function _usageReset() {
     b.addEventListener('click', function() { _usageRange = this.dataset.usageRange; renderUsageView(); });
   });
   document.getElementById('usage-export').addEventListener('click', function() {
-    usageLoadAll().then(function(res) { _usageDownload(res.log); });
+    var btn = this;
+    usageLoadAll().then(function(res) { _usageDownload(res.log); pulseConfirm(btn); });
   });
   var reset = document.getElementById('usage-reset');
   reset.addEventListener('click', function() {
@@ -17937,6 +18041,7 @@ document.getElementById('btn-export').addEventListener('click', function() {
   a.href = URL.createObjectURL(blob); a.download = 'patentdesk-' + todayStr() + '.json'; a.click();
   URL.revokeObjectURL(a.href);
   showToast('✓ Lagret til ' + a.download);
+  pulseConfirm(this);
 });
 
 document.getElementById('btn-export-csv').addEventListener('click', function() {
@@ -17947,6 +18052,7 @@ document.getElementById('btn-export-csv').addEventListener('click', function() {
   a.href = URL.createObjectURL(blob); a.download = 'patentdesk-' + todayStr() + '.csv'; a.click();
   URL.revokeObjectURL(a.href);
   showToast('✓ Eksportert til ' + a.download);
+  pulseConfirm(this);
 });
 
 // Radene i CSV-eksporten, med overskrift først. detailsFn(id) gir
@@ -22064,6 +22170,7 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
 
 // CPC-klasser: kopier grovklasser (4 tegn)
 document.getElementById('btn-copy-classes-rough').addEventListener('click', function() {
+  var btn = this;
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
@@ -22079,11 +22186,13 @@ document.getElementById('btn-copy-classes-rough').addEventListener('click', func
   var str = parts.join(', ');
   navigator.clipboard.writeText(str).then(function() {
     showToast('Grovklasser kopiert: ' + str);
+    pulseConfirm(btn);
   }).catch(function() { showToast('Kunne ikke kopiere til utklippstavle.'); });
 });
 
 // CPC-klasser: kopier til utklippstavle
 document.getElementById('btn-copy-classes').addEventListener('click', function() {
+  var btn = this;
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
@@ -22100,6 +22209,7 @@ document.getElementById('btn-copy-classes').addEventListener('click', function()
   var str = parts.join(', ');
   navigator.clipboard.writeText(str).then(function() {
     showToast('Klasser kopiert: ' + str);
+    pulseConfirm(btn);
   }).catch(function() {
     showToast('Kunne ikke kopiere til utklippstavle.');
   });
@@ -27768,9 +27878,11 @@ var MR_EDGE_LABELS = { w: 'venstre kant', e: 'høyre kant', s: 'nedre kant', sw:
   var c = loadOpsCreds();
   keyInp.value = c.key; secInp.value = c.secret;
   showSaved();
-  function save() {
+  // e er change-hendelsen fra et felt; «Test» kaller save() uten
+  function save(e) {
     saveOpsCreds({ key: keyInp.value.trim(), secret: secInp.value.trim() });
     showSaved();
+    if (e) pulseConfirm(e.target);
   }
   keyInp.addEventListener('change', save);
   secInp.addEventListener('change', save);
@@ -27802,6 +27914,7 @@ var MR_EDGE_LABELS = { w: 'venstre kant', e: 'høyre kant', s: 'nedre kant', sw:
     this.value = normalized;
     updatePreview();
     dispatch('SETTINGS_DOC_ROOT_CHANGE', { value: normalized });
+    pulseConfirm(this);
   });
 })();
 
@@ -27835,7 +27948,7 @@ function _caseSourceFillInputs() {
   if (!u || !l) return;
   _caseSourceFillInputs();
   renderCaseSourceLinks();
-  function commit() {
+  function commit(e) {
     var url = normalizeCaseSourceUrl(u.value);
     if (url === null) {
       if (err) err.textContent = 'Lenken må begynne med https://';
@@ -27848,6 +27961,7 @@ function _caseSourceFillInputs() {
     var cur = loadCaseSource();
     if (cur.url === src.url && cur.label === src.label) return;
     dispatch('SETTINGS_CASE_SOURCE_CHANGE', { value: src });
+    if (e) pulseConfirm(e.target);
   }
   u.addEventListener('change', commit);
   l.addEventListener('change', commit);
@@ -27860,6 +27974,7 @@ function _caseSourceFillInputs() {
   if (productionGoal > 0) inp.value = productionGoal;
   inp.addEventListener('change', function() {
     dispatch('SETTINGS_GOAL_CHANGE', { value: parseInt(this.value, 10) });
+    pulseConfirm(this);
   });
 })();
 
@@ -27870,6 +27985,7 @@ function _caseSourceFillInputs() {
   inp.value = String(unassignedReminder);
   inp.addEventListener('change', function() {
     dispatch('SETTINGS_UNASSIGNED_REMINDER_CHANGE', { value: this.value === '' ? NaN : Number(this.value) });
+    pulseConfirm(this);
   });
 })();
 
@@ -27880,6 +27996,7 @@ function _caseSourceFillInputs() {
   sel.value = String(beleggHorizon);
   sel.addEventListener('change', function() {
     dispatch('SETTINGS_BELEGG_CHANGE', { value: parseInt(this.value, 10) });
+    pulseConfirm(this);
   });
 })();
 
@@ -27905,6 +28022,7 @@ function _renderDeadlineInputs() {
       if (raw !== '' && !(v >= 1 && v <= DEADLINE_MAX)) { _renderDeadlineInputs(); return; }
       dispatch('SETTINGS_DEADLINE_CHANGE', { key: this.dataset.dlKey, value: raw === '' ? null : v });
       _renderDeadlineInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-op-plan-key]').forEach(function(inp) {
@@ -27915,6 +28033,7 @@ function _renderDeadlineInputs() {
       if (raw !== '' && !(v >= min && v <= OP_PLAN_MAX)) { _renderDeadlineInputs(); return; }
       dispatch('SETTINGS_OP_PLAN_CHANGE', { key: this.dataset.opPlanKey, value: raw === '' ? null : v });
       _renderDeadlineInputs();
+      pulseConfirm(this);
     });
   });
   var reset = document.getElementById('btn-dl-reset');
@@ -27957,6 +28076,7 @@ function _renderWorkWindowInputs() {
       if (raw !== '' && !(v >= 1 && v <= WORK_WINDOW_MAX)) { _renderWorkWindowInputs(); return; }
       dispatch('SETTINGS_WORK_WINDOW_CHANGE', { key: this.dataset.wwKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-tb-key]').forEach(function(inp) {
@@ -27966,6 +28086,7 @@ function _renderWorkWindowInputs() {
       if (raw !== '' && !(v >= 0 && v <= TYPE_BUFFER_MAX)) { _renderWorkWindowInputs(); return; }
       dispatch('SETTINGS_TYPE_BUFFER_CHANGE', { key: this.dataset.tbKey, value: raw === '' ? null : v });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   document.querySelectorAll('[data-soft-key]').forEach(function(sel) {
@@ -27974,6 +28095,7 @@ function _renderWorkWindowInputs() {
       soft[this.dataset.softKey] = this.value === 'soft';
       dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { soft: soft }), toast: '✓ Frist lagret' });
       _renderWorkWindowInputs();
+      pulseConfirm(this);
     });
   });
   var mpInp = document.getElementById('input-plan-max-postpone');
@@ -27983,6 +28105,7 @@ function _renderWorkWindowInputs() {
     if (raw !== '' && !(v >= 0 && v <= PLAN_POSTPONE_MAX)) { _renderWorkWindowInputs(); return; }
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: Object.assign({}, planRules, { maxPostpone: raw === '' ? PLAN_RULES_DEFAULTS.maxPostpone : v }), toast: '✓ Grense for utsettelse lagret' });
     _renderWorkWindowInputs();
+    pulseConfirm(this);
   });
   var reset = document.getElementById('btn-ww-reset');
   if (reset) reset.addEventListener('click', function() {
@@ -28041,12 +28164,17 @@ function _renderWorkWindowInputs() {
     if (!from || !isValidDate(inpFrom.value.trim())) { if (errEl) errEl.textContent = 'Ugyldig fra-dato.'; return; }
     if (!to   || !isValidDate(inpTo.value.trim()))   { if (errEl) errEl.textContent = 'Ugyldig til-dato.'; return; }
     if (to < from) { if (errEl) errEl.textContent = 'Til-dato må være etter fra-dato.'; return; }
+    var savedIdx = editIdx;
     if (editIdx !== null) {
       dispatch('VACATION_EDIT', { idx: editIdx, from: from, to: to, label: label });
     } else {
       dispatch('VACATION_ADD', { from: from, to: to, label: label });
     }
     resetForm();
+    // Skjemaet lukkes, så raden med perioden får pulsen (en ny står sist i vacations)
+    var rowBtn = document.querySelector('#vacation-list .btn-vac-edit[data-idx="' +
+      (savedIdx !== null ? savedIdx : vacations.length - 1) + '"]');
+    pulseConfirm(rowBtn && rowBtn.closest('.vac-status-row'));
   });
 
   document.getElementById('vacation-list').addEventListener('click', function(e) {
@@ -29865,7 +29993,7 @@ if (document.readyState === 'loading') {
         <div class="onb-step onb-step-active" data-step="0">
           <div class="onb-step-title">Velkommen til PatentDesk</div>
           <div class="onb-step-text">Hva skal vi kalle deg?</div>
-          <input class="field-input" id="input-onb-name" type="text" placeholder="Navn" />
+          <input class="field-input" id="input-onb-name" type="text" placeholder="Navn" data-autofocus />
         </div>
 
         <div class="onb-step" data-step="1">

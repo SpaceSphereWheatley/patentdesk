@@ -7,8 +7,13 @@ var FOCUSABLE_SEL = 'a[href],button:not([disabled]),input:not([disabled]),select
 function _installFocusTrap(el) {
   _removeFocusTrap();
   _focusTrapPrevEl = document.activeElement;
+  // Feltet du skal fylle ut først (data-autofocus), ellers det første fokuserbare
+  var auto = Array.prototype.filter.call(el.querySelectorAll('[data-autofocus]'), function(n) {
+    return n.offsetParent !== null && !n.disabled;
+  })[0];
   var focusable = Array.prototype.slice.call(el.querySelectorAll(FOCUSABLE_SEL));
-  if (focusable.length) focusable[0].focus();
+  if (auto) auto.focus();
+  else if (focusable.length) focusable[0].focus();
   _focusTrapHandler = function(e) {
     if (e.key !== 'Tab') return;
     var items = Array.prototype.slice.call(el.querySelectorAll(FOCUSABLE_SEL)).filter(function(n) {
@@ -35,8 +40,45 @@ function _removeFocusTrap() {
   }
 }
 
+// ── Bevegelse etter hvor ofte dialogen brukes ─────
+// Dialoger du åpner mange ganger om dagen toner raskt inn uten å skalere;
+// sjeldne dialoger kommer i trinn (bakgrunn, så dialogen). Fast liste — ingen
+// telling. Hver dialog i siden står i nøyaktig én liste
+// (test/dialogMotion.test.js).
+var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop',
+  'videre-choice-backdrop', 'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop',
+  'search-backdrop', 'history-backdrop', 'devtodo-backdrop', 'confirm-backdrop',
+  'claims-reduce-backdrop', 'mh-replace-backdrop'];
+var STAGED_DIALOGS = ['about-backdrop', 'onboarding-backdrop', 'import-backdrop',
+  'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
+  'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
+  'workfile-conflict-backdrop'];
+
+// 'quick' eller 'staged'. Ukjente dialoger får den rolige standarden.
+// Ren funksjon — se test/dialogMotion.test.js.
+function dialogMotion(id) {
+  if (STAGED_DIALOGS.indexOf(id) !== -1) return 'staged';
+  return QUICK_DIALOGS.indexOf(id) !== -1 ? 'quick' : 'staged';
+}
+
+// ── Puls som bekreftelse ───────────────────────────
+// Kontrollen du nettopp brukte trekker seg sammen og tilbake én gang, med grønn
+// ring og ✓ i 1,2 s. Bare for sjeldne lagringer — aldri for hyppige handlinger
+// (sjekkliste, nyhet, status, faner). Toasten vises fortsatt. Et nytt trykk
+// starter pulsen på nytt.
+var PULSE_MS = 1200;
+function pulseConfirm(el) {
+  if (!el || !el.isConnected) return;
+  clearTimeout(el._pulseTimer);
+  el.classList.remove('pulse-ok');
+  void el.offsetWidth;   // start animasjonen på nytt
+  el.classList.add('pulse-ok');
+  el._pulseTimer = setTimeout(function() { el.classList.remove('pulse-ok'); }, PULSE_MS);
+}
+
 function openBackdrop(id) {
   var el = document.getElementById(id);
+  el.setAttribute('data-motion', dialogMotion(id));
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
   // Store dialoger åpnes med størrelsen du ga dem sist (19a-modal-resize.js)
@@ -565,7 +607,13 @@ document.getElementById('btn-cle-save').addEventListener('click', function() {
     return;
   }
   dispatch('CHECKLIST_TEMPLATE_SAVE', { template: tpl, kind: _cleKind });
+  _clePulseOpener();
 });
+
+// Dialogen lukkes ved lagring, så knappen som åpnet den får pulsen
+function _clePulseOpener() {
+  pulseConfirm(document.getElementById(_cleKind === 'op' ? 'btn-cle-open-op' : 'btn-cle-open'));
+}
 
 document.getElementById('btn-cle-reset').addEventListener('click', function() { openBackdrop('cle-reset-backdrop'); });
 document.getElementById('btn-cle-reset-cancel').addEventListener('click', function() { closeBackdrop('cle-reset-backdrop'); });

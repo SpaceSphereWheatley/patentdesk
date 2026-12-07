@@ -206,6 +206,7 @@ document.getElementById('btn-export').addEventListener('click', function() {
   a.href = URL.createObjectURL(blob); a.download = 'patentdesk-' + todayStr() + '.json'; a.click();
   URL.revokeObjectURL(a.href);
   showToast('✓ Lagret til ' + a.download);
+  pulseConfirm(this);
 });
 
 document.getElementById('btn-export-csv').addEventListener('click', function() {
@@ -216,6 +217,7 @@ document.getElementById('btn-export-csv').addEventListener('click', function() {
   a.href = URL.createObjectURL(blob); a.download = 'patentdesk-' + todayStr() + '.csv'; a.click();
   URL.revokeObjectURL(a.href);
   showToast('✓ Eksportert til ' + a.download);
+  pulseConfirm(this);
 });
 
 // Radene i CSV-eksporten, med overskrift først. detailsFn(id) gir

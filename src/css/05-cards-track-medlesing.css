@@ -1,5 +1,5 @@
 /* ── 26. Kortlayout for sakslister ────────────────── */
-.case-list          { display: flex; flex-direction: column; gap: var(--space-2); animation: fadeUp var(--dur-slowest) ease both; margin-top: var(--space-5); }
+.case-list          { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
 
 .case-card {
   display: flex; align-items: center; gap: 0.85rem;

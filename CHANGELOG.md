@@ -7,6 +7,20 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.91.0] - 2026-12-07
+Større klikkflater, roligere og tydeligere dialoger, og en kort puls når en sjelden lagring er gjort.
+
+### Added
+- **Puls som bekreftelse.** Knappen du trykket, trekker seg kort sammen og tilbake, med grønn ring og et ✓-merke på hjørnet i 1,2 sekunder (merket tar ingen plass, så knappene ved siden av står stille): «Kopier klasser», «Kopier grovklasser», eksport til fil (JSON, CSV og bruksdata). Der skjemaet eller dialogen lukkes, får det som står igjen pulsen: raden for en ny eller endret ferieperiode, og «Rediger»-knappen for sjekkliste-malen. Alle innstillinger som lagres når du forlater feltet (f.eks. produksjonsmål, belegg-horisont, frister, arbeidsvindu, buffer, fast/myk, maks utsettelse, saksmappe-rot, lenke til nye saker, EPO-nøkler), får ringen på feltet. Toasten vises fortsatt. Hyppige handlinger (sjekkliste, nyhet og oppfinnelseshøyde, status, faner) pulserer aldri.
+
+### Changed
+- **Større klikkflater.** Små knapper du bruker ofte, kan nå treffes i minst 24 × 24 px uten at de ser annerledes ut: ↗ og hent-knappen ved motholdene, flaggene, D1+D2-merket og kravnummeret i kravtabellen, «Grovklasser»-knappene, 3 mnd / 6 mnd, ⋯ og Historikk på sakskortene, kalenderikonet i datofeltene, og «Se etter oppdatering» / «Endringslogg». Noen få er blitt litt større i stedet, der en usynlig flate ville dekket naboen: kravets etikett, «⇄ Planlegg» og ▾, og pilene og dagene i datovelgeren.
+- **Dialogene beveger seg etter hvor ofte du bruker dem.** Dialoger du åpner mange ganger om dagen (Rediger sak, Brev sendt, Svar mottatt, Avgjør, frist, stikkord, medlesing, søk, historikk, utviklingslisten m.fl.) toner raskt inn uten å skalere. Sjeldne dialoger (Om, oppstartsveiviseren, import, gjenoppretting, sletting, hurtigtaster, sjekkliste-malen, stor tidslinje) kommer i trinn: bakgrunnen først, så dialogen.
+- **Sakslistene vises med én gang.** De toner ikke lenger inn hver gang du åpner en liste.
+- **Oppstartsveiviseren** setter markøren i «Navn»-feltet i stedet for på «Lukk».
+- **«Slett all data?»** åpner med markøren på «Avbryt» i stedet for «Bare nettleseren», så Enter ikke fører videre mot sletting.
+- **«Reduser bevegelse»** i operativsystemet gjelder nå også dialoger, toaster og pulsen: ingenting beveger seg, men ringen og ✓ vises fortsatt.
+
 ## [4.90.0] - 2026-12-07
 Én felles lokal server for PatentDesk og andre HTML-apper, med hver app i sitt eget vindu.
 

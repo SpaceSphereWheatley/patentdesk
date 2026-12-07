@@ -280,7 +280,7 @@ a:focus-visible,
 .card-highlight-purple .card-value{ color: var(--chart-videre); }
 
 /* ── 8. Tabell ────────────────────────────────────── */
-.table-section { animation: fadeUp var(--dur-slowest) ease both; margin-top: var(--space-5); }
+.table-section { margin-top: var(--space-5); }
 .table-wrap    { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 
 .case-table              { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
@@ -371,8 +371,16 @@ a:focus-visible,
 .modal {
   background: var(--surface); border: 1px solid var(--border2);
   border-radius: var(--radius-xl); width: min(520px, 92vw);
-  box-shadow: var(--shadow-modal); animation: modalIn var(--dur-slow) ease;
+  box-shadow: var(--shadow-modal);
+  /* Sjelden dialog (standard): bakgrunnen først, dialogen 60 ms etter */
+  animation: modalIn var(--dur-slow) var(--ease-standard) 60ms backwards;
 }
+/* Bevegelse etter hvor ofte dialogen brukes — data-motion settes av
+   openBackdrop fra dialogMotion (08-ui-dialogs-status.js). Hyppige dialoger
+   toner bare raskt inn: ingen skalering, ingen forsinkelse. */
+.modal-backdrop.open { animation: backdropIn var(--dur-base) ease; }
+.modal-backdrop[data-motion="quick"].open,
+.modal-backdrop[data-motion="quick"] .modal { animation: backdropIn var(--dur-instant) ease; }
 .modal-sm { width: min(360px, 92vw); }
 /* Store dialoger. Med data-modal-size kan størrelsen endres (19a-modal-resize.js);
    .mr-sized-w / -h settes når en egen bredde / høyde gjelder, og gir plass opp

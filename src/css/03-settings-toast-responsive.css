@@ -217,7 +217,7 @@
 .undo-toast button:hover { opacity: 0.82; }
 
 /* ── 21. Animasjoner ──────────────────────────────── */
-@keyframes fadeUp  { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
 @keyframes modalIn { from { opacity:0; transform:scale(0.96) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
 @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @keyframes spin    { to { transform: rotate(360deg); } }
@@ -232,6 +232,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }
+  /* «Reduser bevegelse»: dialoger, toaster og puls står stille. !important
+     fordi reglene for dialogbevegelse (data-motion) er mer spesifikke. */
+  .modal-backdrop.open, .modal-backdrop .modal,
+  .save-toast, .undo-toast, .pulse-ok { animation: none !important; }
 }
 
 /* ── 23. Responsiv ────────────────────────────────── */
