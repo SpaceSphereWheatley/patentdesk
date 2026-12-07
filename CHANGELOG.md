@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.89.1] - 2026-12-07
+### Fixed
+- **Kravkart:** er tabellen smalere enn kortet (få trekk), slutter rammen nå ved tabellen. Før sto høyre kant åpen, med tom plass til en ramme langt til høyre.
+
 ## [4.89.0] - 2026-12-07
 Fra Kravkart kan du legge et dokument rett i motholdslisten til saken med ett klikk.
 

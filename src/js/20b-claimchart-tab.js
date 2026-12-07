@@ -456,6 +456,13 @@ function _kkRenderTable() {
       cnt.textContent = 'Viser alle ' + c.docs.length + ' dokumenter';
     }
   }
+  // Er tabellen smalere enn kortet, slutter rammen ved tabellen (ellers står høyre kant åpen).
+  // Rammen er to streker bredere enn tabellen, pluss en eventuell rullefelt-søyle.
+  var fr = t.parentNode;
+  if (fr && fr.id === 'kk-wrap') {
+    fr.style.maxWidth = '';
+    fr.style.maxWidth = (L.width + 2 + Math.max(0, fr.offsetWidth - fr.clientWidth - 2)) + 'px';
+  }
   _kk.why = null;
   _kkRenderInfo();
 }

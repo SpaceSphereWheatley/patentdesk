@@ -738,3 +738,29 @@ e2e('a case without saved case details gets its list created, and Angre empties 
   assert.deepEqual(s.errors, []);
   await s.close();
 });
+
+e2e('the frame closes the table on the right: a narrow table is not left open, a wide one still scrolls', async () => {
+  usePn();
+  let s = await open();
+  await ready(s.page);
+  const m = await s.page.evaluate(() => {
+    const w = document.getElementById('kk-wrap'), t = document.getElementById('kk-table');
+    return { wrap: w.getBoundingClientRect().width, table: t.getBoundingClientRect().width, overflow: w.scrollWidth > w.clientWidth };
+  });
+  assert.ok(m.wrap - m.table <= 20, 'the frame ends at the table (frame ' + m.wrap + ', table ' + m.table + ')');
+  assert.equal(m.overflow, false, 'no needless horizontal scroll');
+  await s.close();
+  useSheets(bigSheets(40, 25));
+  s = await open();
+  await ready(s.page);
+  const b = await s.page.evaluate(() => {
+    const w = document.getElementById('kk-wrap'), t = document.getElementById('kk-table');
+    const now = w.getBoundingClientRect().width;
+    w.style.maxWidth = '';
+    const free = w.getBoundingClientRect().width;
+    return { wrap: now, free, table: t.getBoundingClientRect().width, overflow: w.scrollWidth > w.clientWidth };
+  });
+  assert.ok(b.table > b.wrap && b.overflow, 'a wide table scrolls inside the frame');
+  assert.ok(Math.abs(b.wrap - b.free) <= 1, 'and the frame is as wide as it can be (' + b.wrap + ' vs ' + b.free + ')');
+  await s.close();
+});

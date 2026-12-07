@@ -6743,7 +6743,7 @@ a.kk-pn { color: var(--primary); }
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.89.0';
+var APP_VERSION    = 'v4.89.1';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -29321,6 +29321,13 @@ function _kkRenderTable() {
     } else {
       cnt.textContent = 'Viser alle ' + c.docs.length + ' dokumenter';
     }
+  }
+  // Er tabellen smalere enn kortet, slutter rammen ved tabellen (ellers står høyre kant åpen).
+  // Rammen er to streker bredere enn tabellen, pluss en eventuell rullefelt-søyle.
+  var fr = t.parentNode;
+  if (fr && fr.id === 'kk-wrap') {
+    fr.style.maxWidth = '';
+    fr.style.maxWidth = (L.width + 2 + Math.max(0, fr.offsetWidth - fr.clientWidth - 2)) + 'px';
   }
   _kk.why = null;
   _kkRenderInfo();
