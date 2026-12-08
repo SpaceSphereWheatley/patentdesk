@@ -321,6 +321,11 @@ function _dispatch(action, payload) {
           saveSakData(undoSnapshot.caseId, ccData);
         }
       }
+      // «Flytt hele notatet til Intern»: det interne notatet settes tilbake
+      if (undoSnapshot.sakNotesBefore !== undefined) {
+        var snData = loadSakData(undoSnapshot.caseId);
+        if (snData) { snData.sakNotes = undoSnapshot.sakNotesBefore; saveSakData(undoSnapshot.caseId, snData); }
+      }
       // Statusendring: bare rundene settes tilbake, resten av saksdetaljene står
       if (undoSnapshot.roundsCaseId) {
         var rdData = loadSakData(undoSnapshot.roundsCaseId);
@@ -863,10 +868,13 @@ function _dispatch(action, payload) {
       if (!mvCase) break;
       var mvData = loadSakData(payload.id) || defaultSakData(0);
       var moved = moveNoteToInternal(mvCase.notes, mvData.sakNotes);
+      AppState.undoSnapshot = undoPatchSnapshot(mvCase, { notes: '' },
+        { activeCase: activeCase, medlLog: medlLog, sakNotesBefore: mvData.sakNotes || '' });
       mvData.sakNotes = sanitizeText(moved.sakNotes);
       saveSakData(payload.id, mvData);
       AppState.cases = cases.map(function(c) { return c.id === payload.id ? Object.assign({}, c, { notes: '' }) : c; });
       saveCases();
+      showUndoToast('Notatet er flyttet til Intern');
       break;
     }
 

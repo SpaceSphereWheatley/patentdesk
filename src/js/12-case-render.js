@@ -177,7 +177,7 @@ function syncVisNoteState() {
   var warn  = document.getElementById('sak-case-notes-warn');
   var text  = visibleNoteWarnText(vis.value);
   if (count) {
-    count.textContent = vis.value.trim().length + ' / ' + NOTE_VIS_MAX;
+    count.textContent = noteCountText(vis.value);
     count.classList.toggle('is-over', !!text);
   }
   if (warn) {

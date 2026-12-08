@@ -2055,7 +2055,7 @@ button.dt-nav {
 /* Hos medleser: nøytral, ikke aksent */
 .flag-medl       { background: var(--surface2); max-width: 120px; }
 /* Notatet viker først når raden blir trang */
-.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); font-weight: var(--weight-regular); }
+.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); }
 .case-card.is-unassigned,
 .home-upcoming-row.is-unassigned { background: var(--surface2); border-style: dashed; }
 .is-unassigned .case-card-cn,
@@ -6295,8 +6295,11 @@ button.pulse-ok::before {
         </button>
         <div class="modal-adv-body" id="modal-adv-body">
           <div class="field-group">
-            <label class="field-label" for="f-notes">Notater</label>
-            <textarea class="field-input field-textarea" id="f-notes" rows="3" placeholder="Valgfrie notater…" maxlength="1000"></textarea>
+            <div class="sak-note-head">
+              <label class="field-label" for="f-notes">Notat (synlig i oversikten)</label>
+              <span class="sak-note-count" id="f-notes-count" aria-live="polite"></span>
+            </div>
+            <textarea class="field-input sak-note-oneline" id="f-notes" rows="1" placeholder="Kort notat, maks 40 tegn…" maxlength="40"></textarea>
           </div>
           <div class="field-group">
             <label class="field-label" for="f-modal-tags">Stikkord</label>
@@ -8711,6 +8714,11 @@ function visibleNoteWarnText(notes) {
     ' Maks ' + NOTE_VIS_MAX + ' tegn på én linje; i listene vises det kuttet.';
 }
 
+// Telleren under notatfeltet. Teller som maxlength i feltet (rå lengde).
+function noteCountText(value) {
+  return String(value || '').length + ' / ' + NOTE_VIS_MAX;
+}
+
 // «Flytt hele notatet til Intern»: notatet havner under det interne notatet.
 function moveNoteToInternal(visNotes, intNotes) {
   var vis = String(visNotes || '').trim();
@@ -8968,6 +8976,12 @@ function activeCaseAfterUndo(snapshot, current) {
 // Endres sakens krav eller siteringer etterpå, må øyeblikksbildet forkastes,
 // ellers ville «Angre» overskrive de senere endringene.
 function undoInvalidatedBy(snapshot, actionType, payload) {
+  // «Flytt hele notatet til Intern»: en senere endring i et av notatene på
+  // saken skal ikke overskrives av angre-steget.
+  if (snapshot && snapshot.sakNotesBefore !== undefined && payload && payload.id === snapshot.caseId) {
+    if (actionType === 'SAK_NOTES_CHANGE') return true;
+    if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
+  }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
@@ -14095,6 +14109,11 @@ function _dispatch(action, payload) {
           saveSakData(undoSnapshot.caseId, ccData);
         }
       }
+      // «Flytt hele notatet til Intern»: det interne notatet settes tilbake
+      if (undoSnapshot.sakNotesBefore !== undefined) {
+        var snData = loadSakData(undoSnapshot.caseId);
+        if (snData) { snData.sakNotes = undoSnapshot.sakNotesBefore; saveSakData(undoSnapshot.caseId, snData); }
+      }
       // Statusendring: bare rundene settes tilbake, resten av saksdetaljene står
       if (undoSnapshot.roundsCaseId) {
         var rdData = loadSakData(undoSnapshot.roundsCaseId);
@@ -14637,10 +14656,13 @@ function _dispatch(action, payload) {
       if (!mvCase) break;
       var mvData = loadSakData(payload.id) || defaultSakData(0);
       var moved = moveNoteToInternal(mvCase.notes, mvData.sakNotes);
+      AppState.undoSnapshot = undoPatchSnapshot(mvCase, { notes: '' },
+        { activeCase: activeCase, medlLog: medlLog, sakNotesBefore: mvData.sakNotes || '' });
       mvData.sakNotes = sanitizeText(moved.sakNotes);
       saveSakData(payload.id, mvData);
       AppState.cases = cases.map(function(c) { return c.id === payload.id ? Object.assign({}, c, { notes: '' }) : c; });
       saveCases();
+      showUndoToast('Notatet er flyttet til Intern');
       break;
     }
 
@@ -19642,7 +19664,7 @@ function syncVisNoteState() {
   var warn  = document.getElementById('sak-case-notes-warn');
   var text  = visibleNoteWarnText(vis.value);
   if (count) {
-    count.textContent = vis.value.trim().length + ' / ' + NOTE_VIS_MAX;
+    count.textContent = noteCountText(vis.value);
     count.classList.toggle('is-over', !!text);
   }
   if (warn) {
@@ -21919,21 +21941,37 @@ function updateCaseField(id, patch) {
 // feltet). Enter lager ingen ny linje, og innlimte linjeskift blir mellomrom.
 // Et eldre notat over grensen rettes ikke stille: det beholdes til eieren
 // korter det ned eller flytter det til Intern.
-document.getElementById('sak-case-notes').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
-});
-document.getElementById('sak-case-notes').addEventListener('focus', function() {
-  this._prevNote = this.value;
-});
+// Brukes både på sakssiden og i «Ny sak»/«Rediger sak».
+function bindOneLineNote(el) {
+  el.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
+  el.addEventListener('focus', function() { el._prevNote = el.value; });
+  // Linjeskiftene slås sammen før teksten kuttes, så så mye som mulig får plass
+  el.addEventListener('paste', function(e) {
+    var raw = e.clipboardData && e.clipboardData.getData('text');
+    if (raw == null) return;
+    e.preventDefault();
+    var start = el.selectionStart, end = el.selectionEnd;
+    var room = NOTE_VIS_MAX - (el.value.length - (end - start));
+    if (room <= 0) return;
+    el.setRangeText(oneLineNote(raw).slice(0, room), start, end, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // Siste skanse (slipp, autofyll): linjeskift blir mellomrom
+  el.addEventListener('input', function() {
+    if (!visibleNoteOverLimit(el._prevNote) && /[\r\n]/.test(el.value)) {
+      var pos = el.selectionStart;
+      var fixed = oneLineNote(el.value).slice(0, NOTE_VIS_MAX);
+      el.value = fixed;
+      el.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
+    }
+    el._prevNote = el.value;
+  });
+}
+bindOneLineNote(document.getElementById('sak-case-notes'));
 document.getElementById('sak-case-notes').addEventListener('input', function() {
   var id = activeSakId; if (!id) return;
-  if (!visibleNoteOverLimit(this._prevNote) && /[\r\n]/.test(this.value)) {
-    var pos = this.selectionStart;
-    var fixed = oneLineNote(this.value).slice(0, NOTE_VIS_MAX);
-    this.value = fixed;
-    this.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
-  }
-  this._prevNote = this.value;
   updateCaseField(id, { notes: sanitizeText(this.value) });
   syncVisNoteState();
 });
@@ -21945,7 +21983,6 @@ document.getElementById('btn-note-to-int').addEventListener('click', function() 
   document.getElementById('sak-case-notes').value = cas ? cas.notes || '' : '';
   document.getElementById('sak-notes').value = data.sakNotes || '';
   syncVisNoteState();
-  showToast('✓ Notatet er flyttet til Intern');
 });
 
 function getTagPillTags() {
@@ -26734,6 +26771,16 @@ var fCaseNum   = document.getElementById('f-case-number');
 var fDueDate   = document.getElementById('f-due-date');
 var fTitle     = document.getElementById('f-title');
 var fNotes     = document.getElementById('f-notes');
+// Notatet er det samme som «Synlig i oversikten» på sakssiden: maks
+// NOTE_VIS_MAX tegn på én linje. Et eldre, lengre notat beholdes uendret.
+function syncModalNoteCount() {
+  var el = document.getElementById('f-notes-count');
+  if (!el) return;
+  el.textContent = noteCountText(fNotes.value);
+  el.classList.toggle('is-over', visibleNoteOverLimit(fNotes.value));
+}
+bindOneLineNote(fNotes);
+fNotes.addEventListener('input', syncModalNoteCount);
 var fModalTags = document.getElementById('f-modal-tags');
 var fieldError = document.getElementById('field-error');
 var fieldWarn  = document.getElementById('field-warn');
@@ -26907,6 +26954,7 @@ function openModal(c) {
     document.getElementById('f-due-date-op').value = toDisplay(parseDate(c.dueDate || ''));
     fTitle.value     = c.title;
     fNotes.value     = c.notes || '';
+    syncModalNoteCount();
     fModalTags.value = c.tags  || '';
     fDuration.value   = c.duration || '';
     fCaseBuffer.value = c.caseBuffer != null ? String(c.caseBuffer) : '';
@@ -26927,6 +26975,7 @@ function openModal(c) {
     document.getElementById('f-case-number-op').value = '';
     document.getElementById('f-due-date-op').value = '';
     _fillModalOp(null);
+    syncModalNoteCount();
     var defStatus = defaultOppdrag ? 'oppdrag' : defaultOp ? 'op'
       : (['statistikk','innstillinger','hjem'].indexOf(activePage) >= 0 ? 'ny' : activePage);
     setSelectedStatus(defStatus);

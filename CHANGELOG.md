@@ -13,7 +13,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ### Changed
 - **Alle saksflaggene ser like ut.** Pågår, Ikke fordelt, Utsatt til, anslag (OP), Hos X og notatet har samme størrelse, form og skrift, og ingen av dem bruker lenger store bokstaver. De skilles bare av farge, kant (hel eller stiplet) og ikon, og fargene betyr det samme som før.
-- **«Synlig i oversikten» er maks 40 tegn på én linje.** Enter lager ingen ny linje, innlimte linjeskift blir mellomrom, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet.
+- **«Synlig i oversikten» er maks 40 tegn på én linje**, både på sakssiden og i «Ny sak»/«Rediger sak». Enter lager ingen ny linje, innlimte linjeskift blir mellomrom før teksten kuttes, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet. Flyttingen kan angres.
 - **Begge notatfeltene vises alltid på sakssiden.** «Synlig i oversikten» står øverst og «Intern» under. Velgeren som viste ett felt om gangen (fra en tidligere versjon) er fjernet.
 
 ## [4.92.2] - 2026-12-08

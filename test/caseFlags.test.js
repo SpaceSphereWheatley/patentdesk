@@ -131,3 +131,39 @@ test('visibleNoteWarnText explains an old note that is too long or has several l
   assert.strictEqual(visibleNoteWarnText('to\nlinjer'),
     'Notatet har flere linjer. Maks 40 tegn på én linje; i listene vises det kuttet.');
 });
+
+test('caseNoteFlagHtml shows the note for every status and case type (AC7)', () => {
+  const { caseNoteFlagHtml } = loadFunctions(['caseNoteFlagHtml', 'caseNotePreview', 'esc']);
+  const kinds = [
+    { status: 'ny' }, { status: 'fristarkiv' }, { status: 'viderebehandling' }, { status: 'avsluttet' },
+    { type: 'oppdrag', status: 'ny' }, { type: 'op', status: 'op_formalia' }, { type: 'op', status: 'op_svar' },
+    { status: 'ny', dueDate: '2020-01-01' } // forfalt
+  ];
+  kinds.forEach((k) => {
+    const html = caseNoteFlagHtml(Object.assign({ notes: 'Ring søker' }, k));
+    assert.deepEqual(flagClasses(html), ['flag', 'flag-note'], JSON.stringify(k));
+  });
+});
+
+// «Flytt hele notatet til Intern» kan angres. Skriver eieren i et av
+// notatfeltene på samme sak etterpå, forkastes angre-steget, så det ikke
+// overskriver det nye.
+test('undoInvalidatedBy drops a note-move undo when either note on that case changes', () => {
+  const { undoInvalidatedBy } = loadFunctions(['undoInvalidatedBy']);
+  const snap = { mode: 'patch', caseId: 'X', before: { notes: 'gammelt' }, sakNotesBefore: '' };
+  assert.strictEqual(undoInvalidatedBy(snap, 'SAK_NOTES_CHANGE', { id: 'X' }), true);
+  assert.strictEqual(undoInvalidatedBy(snap, 'CASE_FIELD_UPDATE', { id: 'X', patch: { notes: 'a' } }), true);
+  assert.strictEqual(undoInvalidatedBy(snap, 'CASE_FIELD_UPDATE', { id: 'X', patch: { title: 'a' } }), false);
+  assert.strictEqual(undoInvalidatedBy(snap, 'SAK_NOTES_CHANGE', { id: 'Y' }), false);
+  assert.strictEqual(undoInvalidatedBy(snap, 'CHECKLIST_TOGGLE', { id: 'X' }), false);
+  // Et vanlig patch-steg (uten notatflytting) påvirkes ikke
+  const plain = { mode: 'patch', caseId: 'X', before: { notes: 'a' } };
+  assert.strictEqual(undoInvalidatedBy(plain, 'SAK_NOTES_CHANGE', { id: 'X' }), false);
+});
+
+test('noteCountText counts like the field limit (raw length, spaces included)', () => {
+  const { noteCountText } = loadFunctions(['noteCountText'], { vars: ['NOTE_VIS_MAX'] });
+  assert.strictEqual(noteCountText('x'.repeat(39) + ' '), '40 / 40');
+  assert.strictEqual(noteCountText(''), '0 / 40');
+  assert.strictEqual(noteCountText(null), '0 / 40');
+});

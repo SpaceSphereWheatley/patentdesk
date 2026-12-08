@@ -565,6 +565,16 @@ var fCaseNum   = document.getElementById('f-case-number');
 var fDueDate   = document.getElementById('f-due-date');
 var fTitle     = document.getElementById('f-title');
 var fNotes     = document.getElementById('f-notes');
+// Notatet er det samme som «Synlig i oversikten» på sakssiden: maks
+// NOTE_VIS_MAX tegn på én linje. Et eldre, lengre notat beholdes uendret.
+function syncModalNoteCount() {
+  var el = document.getElementById('f-notes-count');
+  if (!el) return;
+  el.textContent = noteCountText(fNotes.value);
+  el.classList.toggle('is-over', visibleNoteOverLimit(fNotes.value));
+}
+bindOneLineNote(fNotes);
+fNotes.addEventListener('input', syncModalNoteCount);
 var fModalTags = document.getElementById('f-modal-tags');
 var fieldError = document.getElementById('field-error');
 var fieldWarn  = document.getElementById('field-warn');
@@ -738,6 +748,7 @@ function openModal(c) {
     document.getElementById('f-due-date-op').value = toDisplay(parseDate(c.dueDate || ''));
     fTitle.value     = c.title;
     fNotes.value     = c.notes || '';
+    syncModalNoteCount();
     fModalTags.value = c.tags  || '';
     fDuration.value   = c.duration || '';
     fCaseBuffer.value = c.caseBuffer != null ? String(c.caseBuffer) : '';
@@ -758,6 +769,7 @@ function openModal(c) {
     document.getElementById('f-case-number-op').value = '';
     document.getElementById('f-due-date-op').value = '';
     _fillModalOp(null);
+    syncModalNoteCount();
     var defStatus = defaultOppdrag ? 'oppdrag' : defaultOp ? 'op'
       : (['statistikk','innstillinger','hjem'].indexOf(activePage) >= 0 ? 'ny' : activePage);
     setSelectedStatus(defStatus);

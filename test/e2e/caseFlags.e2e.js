@@ -42,7 +42,7 @@ e2e('all flag variants share size, padding, shape and lettering', async () => {
       const cs = getComputedStyle(e);
       return {
         cls: e.className, h: Math.round(e.getBoundingClientRect().height),
-        same: [cs.fontSize, cs.paddingTop, cs.paddingLeft, cs.borderTopWidth, cs.borderRadius, cs.textTransform, cs.lineHeight].join('|')
+        same: [cs.fontSize, cs.fontWeight, cs.paddingTop, cs.paddingLeft, cs.borderTopWidth, cs.borderRadius, cs.textTransform, cs.lineHeight].join('|')
       };
     });
   });
@@ -66,6 +66,65 @@ e2e('the note is a flag in the case list and on Oversikt, not a line under the t
   await p.evaluate(() => navigateTo('hjem'));
   await p.waitForTimeout(100);
   const row = p.locator('.home-upcoming-row[data-id="' + CASE_ID + '"]');
-  if (await row.count()) assert.equal(await row.locator('.flag-note').count(), 1);
+  assert.equal(await row.count(), 1, 'the case must be in the Oversikt deadline list');
+  assert.equal(await row.locator('.flag-note .flag-text').textContent(), 'Ring søker fredag');
+  await s.close();
+});
+
+e2e('paste joins line breaks first, then cuts at 40', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  const v = await p.evaluate(() => {
+    const el = document.getElementById('sak-case-notes');
+    el.focus(); el.value = ''; el.setSelectionRange(0, 0);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'Ring\n\n\n\n\n\nsøker\n\n\n\nfredag om fullmakt og prioritet');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    return { val: el.value, stored: JSON.parse(localStorage.getItem('pt_cases'))[0].notes,
+      count: document.getElementById('sak-case-notes-count').textContent };
+  });
+  assert.equal(v.val, 'Ring søker fredag om fullmakt og priorit');
+  assert.equal(v.stored, v.val);
+  assert.equal(v.count, v.val.length + ' / 40');
+  await s.close();
+});
+
+e2e('«Ny sak» / «Rediger sak»: the note follows the same 40-character, one-line rule', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  assert.equal(await p.getAttribute('#f-notes', 'maxlength'), '40');
+  await p.evaluate((id) => openModal(cases.find((c) => c.id === id)), CASE_ID);
+  if (!(await p.locator('#f-notes').isVisible())) await p.click('#modal-adv-toggle');
+  await p.fill('#f-notes', '');
+  await p.click('#f-notes');
+  await p.keyboard.type('Ring');
+  await p.keyboard.press('Enter');
+  await p.keyboard.type(' søker ' + 'x'.repeat(60));
+  const v = await p.inputValue('#f-notes');
+  assert.equal(v.length, 40);
+  assert.ok(!/\n/.test(v));
+  assert.equal(await p.locator('#f-notes-count').textContent(), '40 / 40');
+  await s.close();
+});
+
+e2e('moving an old note to Intern can be undone', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  const long = 'Gammelt notat\npå flere linjer';
+  await p.evaluate(({ id, long }) => {
+    cases[0].notes = long; saveCases();
+    const d = loadSakData(id); d.sakNotes = 'Intern fra før'; saveSakData(id, d);
+    navigateTo('hjem'); navigateTo('sak/' + id);
+  }, { id: CASE_ID, long });
+  await p.click('#btn-note-to-int');
+  await p.evaluate(() => dispatch('CASE_UNDO', {}));
+  await p.waitForTimeout(100);
+  const stored = await p.evaluate((id) => ({
+    vis: JSON.parse(localStorage.getItem('pt_cases'))[0].notes,
+    int: JSON.parse(localStorage.getItem('pt_sak_' + id)).sakNotes
+  }), CASE_ID);
+  assert.deepEqual(stored, { vis: long, int: 'Intern fra før' });
+  assert.equal(await p.inputValue('#sak-case-notes'), long);
+  assert.equal(await p.inputValue('#sak-notes'), 'Intern fra før');
   await s.close();
 });

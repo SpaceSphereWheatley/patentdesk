@@ -25,21 +25,37 @@ function updateCaseField(id, patch) {
 // feltet). Enter lager ingen ny linje, og innlimte linjeskift blir mellomrom.
 // Et eldre notat over grensen rettes ikke stille: det beholdes til eieren
 // korter det ned eller flytter det til Intern.
-document.getElementById('sak-case-notes').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
-});
-document.getElementById('sak-case-notes').addEventListener('focus', function() {
-  this._prevNote = this.value;
-});
+// Brukes både på sakssiden og i «Ny sak»/«Rediger sak».
+function bindOneLineNote(el) {
+  el.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
+  el.addEventListener('focus', function() { el._prevNote = el.value; });
+  // Linjeskiftene slås sammen før teksten kuttes, så så mye som mulig får plass
+  el.addEventListener('paste', function(e) {
+    var raw = e.clipboardData && e.clipboardData.getData('text');
+    if (raw == null) return;
+    e.preventDefault();
+    var start = el.selectionStart, end = el.selectionEnd;
+    var room = NOTE_VIS_MAX - (el.value.length - (end - start));
+    if (room <= 0) return;
+    el.setRangeText(oneLineNote(raw).slice(0, room), start, end, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // Siste skanse (slipp, autofyll): linjeskift blir mellomrom
+  el.addEventListener('input', function() {
+    if (!visibleNoteOverLimit(el._prevNote) && /[\r\n]/.test(el.value)) {
+      var pos = el.selectionStart;
+      var fixed = oneLineNote(el.value).slice(0, NOTE_VIS_MAX);
+      el.value = fixed;
+      el.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
+    }
+    el._prevNote = el.value;
+  });
+}
+bindOneLineNote(document.getElementById('sak-case-notes'));
 document.getElementById('sak-case-notes').addEventListener('input', function() {
   var id = activeSakId; if (!id) return;
-  if (!visibleNoteOverLimit(this._prevNote) && /[\r\n]/.test(this.value)) {
-    var pos = this.selectionStart;
-    var fixed = oneLineNote(this.value).slice(0, NOTE_VIS_MAX);
-    this.value = fixed;
-    this.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
-  }
-  this._prevNote = this.value;
   updateCaseField(id, { notes: sanitizeText(this.value) });
   syncVisNoteState();
 });
@@ -51,7 +67,6 @@ document.getElementById('btn-note-to-int').addEventListener('click', function() 
   document.getElementById('sak-case-notes').value = cas ? cas.notes || '' : '';
   document.getElementById('sak-notes').value = data.sakNotes || '';
   syncVisNoteState();
-  showToast('✓ Notatet er flyttet til Intern');
 });
 
 function getTagPillTags() {

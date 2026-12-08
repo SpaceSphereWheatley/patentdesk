@@ -121,7 +121,7 @@
 /* Hos medleser: nøytral, ikke aksent */
 .flag-medl       { background: var(--surface2); max-width: 120px; }
 /* Notatet viker først når raden blir trang */
-.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); font-weight: var(--weight-regular); }
+.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); }
 .case-card.is-unassigned,
 .home-upcoming-row.is-unassigned { background: var(--surface2); border-style: dashed; }
 .is-unassigned .case-card-cn,

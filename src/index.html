@@ -1623,8 +1623,11 @@
         </button>
         <div class="modal-adv-body" id="modal-adv-body">
           <div class="field-group">
-            <label class="field-label" for="f-notes">Notater</label>
-            <textarea class="field-input field-textarea" id="f-notes" rows="3" placeholder="Valgfrie notater…" maxlength="1000"></textarea>
+            <div class="sak-note-head">
+              <label class="field-label" for="f-notes">Notat (synlig i oversikten)</label>
+              <span class="sak-note-count" id="f-notes-count" aria-live="polite"></span>
+            </div>
+            <textarea class="field-input sak-note-oneline" id="f-notes" rows="1" placeholder="Kort notat, maks 40 tegn…" maxlength="40"></textarea>
           </div>
           <div class="field-group">
             <label class="field-label" for="f-modal-tags">Stikkord</label>

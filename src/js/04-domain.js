@@ -177,6 +177,11 @@ function visibleNoteWarnText(notes) {
     ' Maks ' + NOTE_VIS_MAX + ' tegn på én linje; i listene vises det kuttet.';
 }
 
+// Telleren under notatfeltet. Teller som maxlength i feltet (rå lengde).
+function noteCountText(value) {
+  return String(value || '').length + ' / ' + NOTE_VIS_MAX;
+}
+
 // «Flytt hele notatet til Intern»: notatet havner under det interne notatet.
 function moveNoteToInternal(visNotes, intNotes) {
   var vis = String(visNotes || '').trim();
@@ -434,6 +439,12 @@ function activeCaseAfterUndo(snapshot, current) {
 // Endres sakens krav eller siteringer etterpå, må øyeblikksbildet forkastes,
 // ellers ville «Angre» overskrive de senere endringene.
 function undoInvalidatedBy(snapshot, actionType, payload) {
+  // «Flytt hele notatet til Intern»: en senere endring i et av notatene på
+  // saken skal ikke overskrives av angre-steget.
+  if (snapshot && snapshot.sakNotesBefore !== undefined && payload && payload.id === snapshot.caseId) {
+    if (actionType === 'SAK_NOTES_CHANGE') return true;
+    if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
+  }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
