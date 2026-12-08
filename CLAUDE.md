@@ -143,7 +143,8 @@ These two stores have distinct responsibilities. Do not conflate them.
   - **Sent to medlesing** (`isMedlDone`, `src/js/04-domain.js`) — a Ny or
     Viderebehandling case with a medlesing entry (open or returned) sent on or
     after the day it entered its current status (`medlPhaseStart`, from
-    `history`). The work is as good as done: no belegg, no overdue penalty or
+    `history`; for Viderebehandling with no such entry, only an open medlesing
+    counts). The work is as good as done: no belegg, no overdue penalty or
     band, not in «⇄ Planlegg», no vacation conflict. The deadline and the
     bar are unchanged. Supersedes the 4.33.0 rule that belegg was unchanged.
 - Oppdrag are separate from this: they carry an explicit `duration` (in

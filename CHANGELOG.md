@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.95.1] - 2026-12-08
+### Fixed
+- **Medlesing fra en tidligere runde holder ikke saken ute av belegget.** Mangler byttet til Viderebehandling i sakens historikk (gamle eller importerte saker), vet ikke appen når runden startet. Da holdes saken bare ute av belegget mens den faktisk er hos medleser. En medlesing som er kommet tilbake, kan være fra en tidligere runde og teller ikke. Saker med fullstendig historikk og Ny-saker er uendret.
+
 ## [4.95.0] - 2026-12-08
 ### Added
 - **Notatet er et flagg i sakslistene.** Notatet «Synlig i oversikten» står nå som et flagg ved siden av Pågår, Hos X osv. i sakslistene og i fristlista på Oversikt, ikke som en egen linje under tittelen. Teksten kuttes med «…» når raden blir trang, og hele notatet står i verktøytipset. Medlesing-siden viser notatet som før.

@@ -102,9 +102,9 @@ test('countsInBelegg: a case sent to medlesing does not count', () => {
 });
 
 test('computeBelegg: Ny and Viderebehandling at a medleser add nothing', () => {
-  const cases = [c({ id: 'a' }), c({ id: 'b', status: 'viderebehandling' }), c({ id: 'k' })];
+  const cases = [c({ id: 'a' }), c({ id: 'b', status: 'viderebehandling', history: VB_HISTORY }), c({ id: 'k' })];
   const { computeBelegg } = loadBelegg(cases);
-  const log = [e({ caseId: 'a' }), e({ id: 'm2', caseId: 'b', returned: '2026-11-25' })];
+  const log = [e({ caseId: 'a' }), e({ id: 'm2', caseId: 'b', sent: '2026-12-03', returned: '2026-12-05' })];
   // Bare k teller: 14 dager
   assert.strictEqual(computeBelegg(70, log).busy, 14);
   assert.strictEqual(computeBelegg(70, []).busy, 14 + 3 + 14);
@@ -155,4 +155,22 @@ test('timelineOverdueBands: no band for a case sent to medlesing', () => {
   const base = { id: 'a', caseNumber: 'A', isOppdrag: false, unassigned: false, status: 'ny', isOverdue: true, planOverdue: true };
   const done = Object.assign({}, base, { id: 'b', medlDone: true });
   assert.deepStrictEqual(plain(timelineOverdueBands([base, done], [0, 1, 2])).map((b) => b.id), ['a']);
+});
+
+// ── Saker uten loggoppføring for statusen ───────────
+// Viderebehandling der byttet mangler i historikken (gamle eller importerte
+// data): appen vet ikke når runden startet. Bare en medlesing som er ute nå
+// teller; en som er kommet tilbake kan være fra en tidligere runde.
+
+test('isMedlDone: Viderebehandling without its history entry counts only an open medlesing', () => {
+  const { isMedlDone } = loadFunctions(MEDL_FNS);
+  const vb = c({ status: 'viderebehandling', history: [VB_HISTORY[0]] });
+  assert.strictEqual(isMedlDone(vb, [e({ sent: '2026-09-20', returned: '2026-09-25' })]), false);
+  assert.strictEqual(isMedlDone(vb, [e({ sent: '2026-12-03' })]), true);
+  assert.strictEqual(isMedlDone(c({ status: 'viderebehandling' }), [e({ returned: '2026-11-25' })]), false);
+});
+
+test('isMedlDone: Ny without history still counts a returned medlesing (Ny has no earlier round)', () => {
+  const { isMedlDone } = loadFunctions(MEDL_FNS);
+  assert.strictEqual(isMedlDone(c({ status: 'ny' }), [e({ returned: '2026-11-25' })]), true);
 });
