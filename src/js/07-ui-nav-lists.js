@@ -743,7 +743,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tips        = [];
     if (cls === 'theirs') tips.push(isOp ? 'Partenes frist — ikke din arbeidsfrist' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
-    if (periodOverlapsVacation(c)) tips.push(vacationTipText(c));
+    if (periodOverlapsVacation(c, medlLog)) tips.push(vacationTipText(c));
     var closedAgo   = isAvsluttet ? closedDaysAgo(c, todayStr()) : null;
     var daysBadge   = !isAvsluttet
       ? '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +

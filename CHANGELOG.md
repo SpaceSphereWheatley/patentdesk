@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.94.0] - 2026-12-08
+### Changed
+- **Saker sendt til medlesing teller ikke i belegget.** Når en Ny-sak eller en sak i Viderebehandling er sendt til medleser, er arbeidet så godt som ferdig. Saken teller da ikke i belegget, heller ikke etter at den er kommet tilbake, fordi det som gjenstår er lite. Den tas heller ikke med i «⇄ Planlegg», gir ingen ferie-konflikt og ingen forfalt-straff eller forfalt-bånd. Fristen er uendret, og en forfalt sak vises fortsatt som forfalt på fristlista. En medlesing fra en tidligere runde teller ikke: kommer saken tilbake i Viderebehandling, teller den igjen til den sendes til medlesing på nytt. Dette erstatter valget fra 4.33.0, der belegget var uendret mens saken var hos medleser.
+
 ## [4.93.0] - 2026-12-08
 ### Added
 - **«Nye saker» viser saker som venter på fordeling.** Står det saker som ikke er fordelt ennå, vises antallet som et lite grått tillegg etter tallet i menyen til venstre, for eksempel «5 +3». Tallet i merket teller fortsatt bare sakene som er dine. Tillegget vises ikke når ingen saker venter, og det skjules sammen med tallet når menyen er slått sammen.

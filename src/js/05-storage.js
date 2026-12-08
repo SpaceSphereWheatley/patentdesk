@@ -1213,12 +1213,15 @@ function overduePenaltyOffsets(today, n, nonWorkday) {
 // teller ikke — realitetsbrevet er sendt ut, og fristen er søkerens frist til
 // å svare oss, ikke vår frist til å gjøre noe. Oppdrag holdes utenfor belegget
 // som før. Saker som ikke er fordelt ennå, er ikke ditt arbeid; de vises bare
-// som et mulig tillegg (se countsAsPotentialBelegg).
-function countsInBelegg(c) {
+// som et mulig tillegg (se countsAsPotentialBelegg). Saker sendt til
+// medlesing i denne fasen er så godt som ferdige og teller ikke (isMedlDone;
+// log er medlesingsloggen).
+function countsInBelegg(c, log) {
   if (!c || !c.dueDate) return false;
   if (c.type === 'oppdrag') return false;
   if (isOpCase(c)) return isOpWorkPhase(c);
   if (isUnassigned(c)) return false;
+  if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
 }
 
@@ -1239,11 +1242,13 @@ function timelineSpanDays(c) {
 // window skips the vacation itself, so this means the work has to be done
 // around it.
 // Fristarkiv-saker og OP-saker i en ventefase har ingen arbeidsperiode, så de
-// kan aldri kollidere med ferie.
-function periodOverlapsVacation(c) {
+// kan aldri kollidere med ferie. Det kan heller ikke en sak som er sendt til
+// medlesing (isMedlDone): arbeidet er gjort.
+function periodOverlapsVacation(c, log) {
   if (!c || !c.dueDate) return false;
   if (c.status === 'fristarkiv') return false;
   if (isOpWaitPhase(c)) return false;
+  if (log && log.length && isMedlDone(c, log)) return false;
   var endStr  = effDueFor(c);  // buffer-justert for søknader, dueDate for oppdrag
   var sStr    = workWindowStart(endStr, workWindowDays(c));
   return vacations.some(function(v) {
@@ -1737,7 +1742,7 @@ function timelineOverdueBands(ranges, penaltyOffsets) {
   if (!segs.length) return [];
   var seen = {};
   return (ranges || []).filter(function(r) {
-    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned &&
+    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone &&
       (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
     // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
     if (seen[r.id]) return false;
