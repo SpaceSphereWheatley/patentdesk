@@ -532,7 +532,7 @@ function inDays(days) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function loadBelegg(list) {
-  return loadFunctions(['opProvisionalCases', 'opProvisionalCase', 'opPlanDates', 'opControlDeadlines', 'addMonthsClamped', 'deadlineFor', 'computeBelegg', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned',
+  return loadFunctions(['opProvisionalCases', 'opProvisionalCase', 'opPlanDates', 'opControlDeadlines', 'addMonthsClamped', 'deadlineFor', 'computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned',
     'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate',
     'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'], {
     vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS'],
