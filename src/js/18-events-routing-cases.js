@@ -133,6 +133,7 @@ function initialHistoryEntry(page, sakId, medlesingId, hash) {
 
 window.addEventListener('popstate', function(e) {
   flushPendingSakEdits();
+  var leaving = { page: activePage, sakId: activeSakId };
   if (e.state && e.state.page === 'sak') {
     AppState.activeSakId = e.state.sakId || null;
     AppState.activePage  = 'sak';
@@ -145,7 +146,7 @@ window.addEventListener('popstate', function(e) {
     AppState.activeSakId       = null;
     AppState.activeMedlesingId = null;
   }
-  render();
+  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId });
 });
 
 // ── Kortliste-klikk ────────────────────────────────
@@ -226,7 +227,7 @@ document.getElementById('case-list').addEventListener('click', function(e) {
 
   // Klikk på kortet (ikke knapper) → sakssiden
   if (card && !e.target.closest('button')) {
-    navigateTo('sak/' + card.dataset.id);
+    caseOpenFrom(card, card.dataset.id);
   }
 });
 

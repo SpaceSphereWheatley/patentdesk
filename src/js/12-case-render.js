@@ -248,6 +248,7 @@ document.querySelectorAll('.sak-phase-head').forEach(function(head) {
     state[phaseCollapseKey(phase.dataset.phase, status)] = !isPhaseCollapsed(state, phase.dataset.phase, status);
     savePhaseCollapse(state);
     applyPhaseCollapse();
+    animateSection(phase.querySelector('.sak-phase-body'), !phase.classList.contains('sak-phase-collapsed'));
     updateSakAnchors();
   });
 });
@@ -316,6 +317,7 @@ document.getElementById('view-sak').addEventListener('click', function(e) {
   sec.classList.toggle('is-open', open);
   head.setAttribute('aria-expanded', open ? 'true' : 'false');
   sec.querySelector('.sak-fold-body').hidden = !open;
+  animateSection(sec.querySelector('.sak-fold-body'), open);
   // OP-sjekklisten åpner etter fasen og lagrer ikke valget (navnene kan
   // overlappe med søknadsmalens grupper)
   if (sec.closest('#sak-op-checklist')) return;

@@ -4650,6 +4650,60 @@ button.pulse-ok::before {
   font-size: 10px; font-weight: var(--weight-bold); line-height: 1;
   background: var(--color-ok); color: var(--on-primary); pointer-events: none;
 }
+/* ── Utvid i stedet for å bytte (v4.92.0) ─────────────
+   Saken vokser ut av kortet (pd-vt-open) og krymper tilbake (pd-vt-back) på
+   100 ms. Bare saken beveger seg: resten av siden står stille. Saksbildet
+   holdes i full størrelse og klippes av rammen, så innholdet er synlig fra
+   første bilde og ikke strekkes. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root)        { animation: none; }
+.pd-vt-open::view-transition-new(root) { opacity: 0; }
+.pd-vt-back::view-transition-old(root) { opacity: 0; }
+
+::view-transition-group(pd-case) {
+  animation-duration: var(--dur-instant);
+  animation-timing-function: var(--ease-standard);
+  overflow: clip;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+::view-transition-image-pair(pd-case) { isolation: auto; }
+::view-transition-old(pd-case),
+::view-transition-new(pd-case) {
+  width: 100%; height: 100%;
+  object-fit: none; object-position: left top;
+  mix-blend-mode: normal;
+}
+/* Åpne: kortet forsvinner straks, saken står fast */
+.pd-vt-open::view-transition-old(pd-case) { animation: vtFadeOut calc(var(--dur-instant) * .4) linear both; }
+.pd-vt-open::view-transition-new(pd-case) { animation: none; }
+/* Tilbake: saken står mens den krymper og glir over i kortet mot slutten */
+.pd-vt-back::view-transition-old(pd-case) { animation: vtFadeOutLate var(--dur-instant) linear both; }
+.pd-vt-back::view-transition-new(pd-case) { animation: vtFadeInLate var(--dur-instant) linear both; }
+@keyframes vtFadeOut     { to { opacity: 0; } }
+@keyframes vtFadeOutLate { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vtFadeInLate  { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Kortet du kom fra: kantlinje som blekner på 0,6 s */
+@keyframes caseCameBack {
+  0%, 60% { box-shadow: 0 0 0 2px var(--accent); }
+  100%    { box-shadow: 0 0 0 2px transparent; }
+}
+.case-card.case-came-back,
+.home-upcoming-row.case-came-back { animation: caseCameBack .6s ease-out; }
+
+/* Seksjoner på sakssiden: åpne/lukke over 150 ms (animateSection) */
+.sec-anim { overflow: clip; }
+.sak-phase-collapsed .sak-phase-body.sec-closing { display: flex; }
+.sak-fold-body[hidden].sec-closing               { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .case-came-back { animation: none !important; }
+}
 </style>
 </head>
 <body>
@@ -6798,7 +6852,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.91.0';
+var APP_VERSION    = 'v4.92.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -19612,6 +19666,7 @@ document.querySelectorAll('.sak-phase-head').forEach(function(head) {
     state[phaseCollapseKey(phase.dataset.phase, status)] = !isPhaseCollapsed(state, phase.dataset.phase, status);
     savePhaseCollapse(state);
     applyPhaseCollapse();
+    animateSection(phase.querySelector('.sak-phase-body'), !phase.classList.contains('sak-phase-collapsed'));
     updateSakAnchors();
   });
 });
@@ -19680,6 +19735,7 @@ document.getElementById('view-sak').addEventListener('click', function(e) {
   sec.classList.toggle('is-open', open);
   head.setAttribute('aria-expanded', open ? 'true' : 'false');
   sec.querySelector('.sak-fold-body').hidden = !open;
+  animateSection(sec.querySelector('.sak-fold-body'), open);
   // OP-sjekklisten åpner etter fasen og lagrer ikke valget (navnene kan
   // overlappe med søknadsmalens grupper)
   if (sec.closest('#sak-op-checklist')) return;
@@ -26179,6 +26235,7 @@ function initialHistoryEntry(page, sakId, medlesingId, hash) {
 
 window.addEventListener('popstate', function(e) {
   flushPendingSakEdits();
+  var leaving = { page: activePage, sakId: activeSakId };
   if (e.state && e.state.page === 'sak') {
     AppState.activeSakId = e.state.sakId || null;
     AppState.activePage  = 'sak';
@@ -26191,7 +26248,7 @@ window.addEventListener('popstate', function(e) {
     AppState.activeSakId       = null;
     AppState.activeMedlesingId = null;
   }
-  render();
+  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId });
 });
 
 // ── Kortliste-klikk ────────────────────────────────
@@ -26272,7 +26329,7 @@ document.getElementById('case-list').addEventListener('click', function(e) {
 
   // Klikk på kortet (ikke knapper) → sakssiden
   if (card && !e.target.closest('button')) {
-    navigateTo('sak/' + card.dataset.id);
+    caseOpenFrom(card, card.dataset.id);
   }
 });
 
@@ -26799,6 +26856,163 @@ function _readModalOp(editing) {
 }
 function closeModal() { closeBackdrop('modal-backdrop'); }
 
+// ═══════════════════════════════════════════════════
+// Utvid i stedet for å bytte (v4.92.0)
+// ═══════════════════════════════════════════════════
+// En sak åpnet fra et kort i en saksliste eller en rad på Hjem vokser ut av
+// kortet på 100 ms (nettleserens View Transitions). «Tilbake» krymper saken inn
+// i samme kort, og kortet får en kantlinje som blekner på 0,6 s. Andre veier inn
+// (skuff, søk, tidslinje, adresse …) bytter som før. Lagrer ingenting.
+
+var CASE_MORPH_NAME = 'pd-case';
+var CASE_BACK_MARK_MS = 600;
+// Kortet saken sist ble åpnet fra: { id, page, scrollY }. Brukes bare av neste
+// «Tilbake» fra den saken til den lista.
+var _caseMorphOrigin = null;
+var _caseMorphVt = null;
+
+// Ren funksjon — se test/caseMorph.test.js.
+function caseMorphAllowed(env) {
+  return !!(env && env.supported && !env.reduced && env.inView);
+}
+
+// Ren funksjon — se test/caseMorph.test.js.
+function rectInView(r, vw, vh) {
+  return !!(r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw);
+}
+
+// Saken «Tilbake» skal krympe inn i, eller null. Bare når du forlater nettopp
+// den saken og kommer til lista den ble åpnet fra.
+// Ren funksjon — se test/caseMorph.test.js.
+function caseReturnTarget(origin, leaving, arriving) {
+  if (!origin || !leaving || !arriving) return null;
+  if (leaving.page !== 'sak' || leaving.sakId !== origin.id) return null;
+  if (arriving.page !== origin.page) return null;
+  return origin.id;
+}
+
+function _reducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function _vtSupported() { return typeof document.startViewTransition === 'function'; }
+function _elInView(el) {
+  return !!el && rectInView(el.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+}
+
+// Kortet eller Hjem-raden for en sak på siden som vises nå.
+function caseRowFor(page, id) {
+  var sel = page === 'hjem' ? '#home-upcoming-list .home-upcoming-row' : '#case-list .case-card';
+  var rows = document.querySelectorAll(sel);
+  for (var i = 0; i < rows.length; i++) if (rows[i].dataset.id === id) return rows[i];
+  return null;
+}
+
+function _clearMorphNames() {
+  document.documentElement.classList.remove('pd-vt-open', 'pd-vt-back');
+  var sak = document.getElementById('view-sak');
+  if (sak) sak.style.viewTransitionName = '';
+  document.querySelectorAll('.case-card, .home-upcoming-row').forEach(function(el) {
+    if (el.style.viewTransitionName) el.style.viewTransitionName = '';
+  });
+}
+
+// En ny navigering mens en overgang går: hopp over den gamle, så siste vinner.
+function _skipRunningMorph() {
+  if (_caseMorphVt) { try { _caseMorphVt.skipTransition(); } catch (e) { /* allerede ferdig */ } }
+  _caseMorphVt = null;
+  _clearMorphNames();
+}
+
+function _runMorph(cls, update) {
+  document.documentElement.classList.add(cls);
+  var vt = document.startViewTransition(update);
+  _caseMorphVt = vt;
+  vt.finished.catch(function() {}).then(function() {
+    if (_caseMorphVt !== vt) return;
+    _caseMorphVt = null;
+    _clearMorphNames();
+  });
+  vt.ready.catch(function() {});
+  vt.updateCallbackDone.catch(function() {});
+  return vt;
+}
+
+// Åpne en sak fra kortet/raden el.
+function caseOpenFrom(el, id) {
+  _skipRunningMorph();
+  var page = activePage;
+  var env = { supported: _vtSupported(), reduced: _reducedMotion(), inView: _elInView(el) };
+  if (!caseMorphAllowed(env)) {
+    _caseMorphOrigin = null;
+    navigateTo('sak/' + id);
+    return;
+  }
+  _caseMorphOrigin = { id: id, page: page, scrollY: window.scrollY };
+  el.style.viewTransitionName = CASE_MORPH_NAME;
+  _runMorph('pd-vt-open', function() {
+    el.style.viewTransitionName = '';
+    navigateTo('sak/' + id);
+    document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
+  });
+}
+
+// Tegn siden etter et steg i historikken. Tilbake fra saken til lista den
+// ble åpnet fra krymper saken inn i kortet; alt annet tegnes som før.
+function caseHistoryRender(leaving, arriving) {
+  _skipRunningMorph();
+  var origin = _caseMorphOrigin;
+  var id = caseReturnTarget(origin, leaving, arriving);
+  if (leaving.page === 'sak' && arriving.page !== 'sak') _caseMorphOrigin = null;
+  if (!id || !_vtSupported() || _reducedMotion()) { render(); return; }
+  var target = null;
+  document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
+  var vt = _runMorph('pd-vt-back', function() {
+    document.getElementById('view-sak').style.viewTransitionName = '';
+    render();
+    // Rullingen settes her: nettleseren gjenoppretter den før lista er tegnet.
+    if (typeof origin.scrollY === 'number') window.scrollTo(0, origin.scrollY);
+    var row = caseRowFor(arriving.page, id);
+    if (row && _elInView(row)) { target = row; row.style.viewTransitionName = CASE_MORPH_NAME; }
+  });
+  vt.updateCallbackDone.then(function() { if (!target) vt.skipTransition(); });
+  vt.finished.catch(function() {}).then(function() { if (target && target.isConnected) caseMarkBack(target); });
+}
+
+// Kortet du kom fra får en kantlinje som blekner.
+function caseMarkBack(el) {
+  el.classList.remove('case-came-back');
+  void el.offsetWidth;
+  el.classList.add('case-came-back');
+  setTimeout(function() { el.classList.remove('case-came-back'); }, CASE_BACK_MARK_MS + 50);
+}
+
+// ── Seksjoner på sakssiden: åpne/lukke over 150 ms ──
+// Tilstanden (klasse, hidden, aria, lagret valg) settes straks som før; dette
+// er bare bevegelsen. Lukking holder innholdet synlig til høyden er 0.
+var SECTION_MOTION_MS = 150;
+
+function animateSection(body, opening) {
+  if (!body || typeof body.animate !== 'function' || _reducedMotion()) return;
+  body._secAnim = null;
+  body.getAnimations().forEach(function(x) { x.cancel(); });
+  body.classList.remove('sec-closing');
+  if (!opening) body.classList.add('sec-closing');
+  var cs = getComputedStyle(body);
+  var full = { height: body.getBoundingClientRect().height + 'px', paddingTop: cs.paddingTop,
+    paddingBottom: cs.paddingBottom, marginTop: cs.marginTop };
+  var zero = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px' };
+  body.classList.add('sec-anim');
+  var a = body.animate(opening ? [zero, full] : [full, zero],
+    { duration: SECTION_MOTION_MS, easing: 'cubic-bezier(.4,0,.2,1)' });
+  body._secAnim = a;
+  var done = function() {
+    if (body._secAnim !== a) return;
+    body._secAnim = null;
+    body.classList.remove('sec-anim', 'sec-closing');
+  };
+  a.onfinish = done;
+  a.oncancel = done;
+}
 // ── Modal-faner ────────────────────────────────────
 function _modalSwitchTab(tab) {
   var isBulk = tab === 'bulk';
@@ -27272,7 +27486,7 @@ function handleHomeListClick(e) {
   }
   var row = e.target.closest('.home-upcoming-row');
   if (!row || !row.dataset.id) return;
-  navigateTo('sak/' + row.dataset.id);
+  caseOpenFrom(row, row.dataset.id);
 }
 document.getElementById('home-upcoming-list').addEventListener('click', handleHomeListClick);
 
