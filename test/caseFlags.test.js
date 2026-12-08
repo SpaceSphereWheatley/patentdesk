@@ -154,6 +154,9 @@ test('undoInvalidatedBy drops a note-move undo when either note on that case cha
   assert.strictEqual(undoInvalidatedBy(snap, 'SAK_NOTES_CHANGE', { id: 'X' }), true);
   assert.strictEqual(undoInvalidatedBy(snap, 'CASE_FIELD_UPDATE', { id: 'X', patch: { notes: 'a' } }), true);
   assert.strictEqual(undoInvalidatedBy(snap, 'CASE_FIELD_UPDATE', { id: 'X', patch: { title: 'a' } }), false);
+  // Lagring i «Rediger sak» (notatet er med i skjemaet)
+  assert.strictEqual(undoInvalidatedBy(snap, 'CASE_EDIT', { id: 'X', notes: 'nytt' }), true);
+  assert.strictEqual(undoInvalidatedBy(snap, 'CASE_EDIT', { id: 'Y', notes: 'nytt' }), false);
   assert.strictEqual(undoInvalidatedBy(snap, 'SAK_NOTES_CHANGE', { id: 'Y' }), false);
   assert.strictEqual(undoInvalidatedBy(snap, 'CHECKLIST_TOGGLE', { id: 'X' }), false);
   // Et vanlig patch-steg (uten notatflytting) påvirkes ikke

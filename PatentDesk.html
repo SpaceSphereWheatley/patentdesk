@@ -8984,9 +8984,9 @@ function activeCaseAfterUndo(snapshot, current) {
 // ellers ville «Angre» overskrive de senere endringene.
 function undoInvalidatedBy(snapshot, actionType, payload) {
   // «Flytt hele notatet til Intern»: en senere endring i et av notatene på
-  // saken skal ikke overskrives av angre-steget.
+  // saken (også lagring i «Rediger sak») skal ikke overskrives av angre-steget.
   if (snapshot && snapshot.sakNotesBefore !== undefined && payload && payload.id === snapshot.caseId) {
-    if (actionType === 'SAK_NOTES_CHANGE') return true;
+    if (actionType === 'SAK_NOTES_CHANGE' || actionType === 'CASE_EDIT') return true;
     if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
   }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
