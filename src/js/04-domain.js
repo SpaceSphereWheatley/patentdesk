@@ -331,7 +331,7 @@ function _customOpChecklistTemplate() {
 function _customChecklistTemplate() {
   try {
     var tpl = JSON.parse(localStorage.getItem(CHECKLIST_KEY));
-    return isValidChecklistTemplate(tpl) ? tpl : null;
+    return isValidChecklistTemplate(tpl) ? fixChecklistLabels(tpl) : null;
   } catch(e) { return null; }
 }
 

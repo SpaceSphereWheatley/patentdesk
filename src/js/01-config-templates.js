@@ -72,7 +72,7 @@ var CHECKLIST_DEFAULT = [
     { id: 'gransk-gjenst',  label: 'Definer granskingsgjenstand',                   type: 'check' },
     { id: 'soketabell',     label: 'Sett opp søketabell',                            type: 'check' },
     { id: 'klasser',        label: 'Finn relevante klasser',                         type: 'check' },
-    { id: 'iprrally',       label: 'Søk i IPRrally',                                 type: 'check' },
+    { id: 'iprrally',       label: 'Søk i IPRally',                                  type: 'check' },
     { id: 'abs',            label: 'Søker- og oppfinnersøk i AbS',                  type: 'check' },
     { id: 'sant',           label: 'Søker- og oppfinnersøk i SANT',                 type: 'check' },
     { id: 'nordisk',        label: 'Utfør nordisk søk',                              type: 'check' },
@@ -248,6 +248,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     suggestMonths: 0,
     logType:       null,
     confirmDesc:   '',
+    confirmTitle:  '',
+    confirmLabel:  '',
     alwaysConfirm: false,
     dueDateDesc:   ''
   };
@@ -265,6 +267,15 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.confirmDesc   = fi !== -1 && ti > fi
       ? 'merket ferdig med «' + opPhaseLabel(fromStatus) + '» og flyttet til «' + opPhaseLabel(toStatus) + '»'
       : 'flyttet fra «' + (opPhaseLabel(fromStatus) || fromStatus) + '» til «' + opPhaseLabel(toStatus) + '»';
+    // Dialogen sier hva som skjer: fullfør en arbeidsfase, gå videre fra en
+    // ventefase, eller flytt tilbake.
+    if (fi !== -1 && ti > fi && OP_PHASES[fi].work) {
+      t.confirmTitle = 'Fullfør «' + opPhaseLabel(fromStatus) + '»'; t.confirmLabel = 'Fullfør fasen';
+    } else if (fi !== -1 && ti > fi) {
+      t.confirmTitle = 'Gå videre til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Gå videre';
+    } else {
+      t.confirmTitle = 'Flytt tilbake til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Flytt tilbake';
+    }
     return t;
   }
 
@@ -291,6 +302,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.suggestMonths = fromNy ? dl.firstLetter : dl.laterLetter;
     t.logType       = fromNy ? 'ny' : 'videre';
     t.confirmDesc   = 'registreres som nybehandlet og sendes til Fristarkiv';
+    t.confirmTitle  = 'Send til Fristarkiv';
+    t.confirmLabel  = 'Send til Fristarkiv';
     t.dueDateDesc   = fromNy
       ? 'Saken markeres som fullført og sendes til Fristarkiv. Foreslått frist er ' + months(dl.firstLetter) + ' fra i dag.'
       : 'Saken sendes tilbake til Fristarkiv. Foreslått frist er ' + months(dl.laterLetter) + ' fra i dag.';
