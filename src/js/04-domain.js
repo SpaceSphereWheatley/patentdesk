@@ -610,11 +610,17 @@ function medlPhaseStart(c) {
 // kommet tilbake). Arbeidet er da så godt som ferdig; resten er lite. Saken
 // teller derfor ikke i belegget, planen, ferie-konflikten eller
 // forfalt-båndet. Fristen er uendret. En medlesing fra en tidligere runde
-// teller ikke. Ren funksjon — se test/medlBelegg.test.js.
+// teller ikke. Mangler byttet til Viderebehandling i historikken (gamle eller
+// importerte data), vet vi ikke når runden startet: da teller bare en
+// medlesing som er ute nå. Ny har ingen tidligere runde. Ren funksjon — se
+// test/medlBelegg.test.js.
 function isMedlDone(c, log) {
   if (!Array.isArray(log) || !log.length || !canSendToMedleser(c)) return false;
   var start = medlPhaseStart(c);
-  return log.some(function(x) { return x.caseId === c.id && x.sent >= start; });
+  var unknownStart = !start && c.status === 'viderebehandling';
+  return log.some(function(x) {
+    return x.caseId === c.id && (unknownStart ? !x.returned : x.sent >= start);
+  });
 }
 
 function _medlKey(name) { return String(name || '').trim().toLowerCase(); }
