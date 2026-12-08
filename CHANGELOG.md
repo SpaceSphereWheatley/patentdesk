@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.93.0] - 2026-12-08
+### Added
+- **«Nye saker» viser saker som venter på fordeling.** Står det saker som ikke er fordelt ennå, vises antallet som et lite grått tillegg etter tallet i menyen til venstre, for eksempel «5 +3». Tallet i merket teller fortsatt bare sakene som er dine. Tillegget vises ikke når ingen saker venter, og det skjules sammen med tallet når menyen er slått sammen.
+
 ## [4.92.2] - 2026-12-08
 ### Fixed
 - **Saken vokser nå virkelig ut av kortet.** Saken vokste til hele sin egen høyde, så bunnen var utenfor skjermen fra første bilde, og det så ut som saken kom opp nedenfra – tydeligst fra fristlista på Hjem. Nå vokser kortet både opp og ned til det fyller vinduet. «Tilbake» krymper på samme måte fra vinduet inn i kortet.

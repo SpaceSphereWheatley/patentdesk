@@ -102,6 +102,11 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
 .nav-tab.active .nav-count {
   background: var(--surface2); border-color: var(--border2); color: var(--text);
 }
+/* Saker som ikke er fordelt: grått tillegg etter merket, uten bakgrunn */
+.nav-tab .nav-count-extra {
+  font-size: var(--text-xs); color: var(--muted-text);
+  margin-left: calc(-1 * var(--space-1)); flex-shrink: 0;
+}
 .nav-count-urgent {
   background: var(--badge-overdue-bg) !important; border-color: var(--badge-overdue-border) !important;
   color: var(--badge-overdue-text) !important;

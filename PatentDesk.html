@@ -1075,6 +1075,11 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
 .nav-tab.active .nav-count {
   background: var(--surface2); border-color: var(--border2); color: var(--text);
 }
+/* Saker som ikke er fordelt: grått tillegg etter merket, uten bakgrunn */
+.nav-tab .nav-count-extra {
+  font-size: var(--text-xs); color: var(--muted-text);
+  margin-left: calc(-1 * var(--space-1)); flex-shrink: 0;
+}
 .nav-count-urgent {
   background: var(--badge-overdue-bg) !important; border-color: var(--badge-overdue-border) !important;
   color: var(--badge-overdue-text) !important;
@@ -1900,6 +1905,7 @@ button.dt-nav {
   .drawer-footer           { display: none; }
   .nav-tab                 { justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1); border-radius: var(--radius); }
   .nav-tab .nav-count      { display: none; }
+  .nav-tab .nav-count-extra { display: none; }
   .main-content            { margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
   .tl-dock                 { left: 48px; padding-left: var(--space-6); padding-right: var(--space-6); }
   .field-row               { grid-template-columns: 1fr; }
@@ -1954,6 +1960,7 @@ button.dt-nav {
 .drawer.collapsed .drawer-logo,
 .drawer.collapsed .nav-label,
 .drawer.collapsed .nav-count,
+.drawer.collapsed .nav-count-extra,
 .drawer.collapsed .drawer-footer { display: none; }
 .drawer.collapsed .nav-tab {
   justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1);
@@ -6852,7 +6859,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.92.2';
+var APP_VERSION    = 'v4.93.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -15158,6 +15165,14 @@ function navHasBadge(page) {
   return NAV_PAGES_WITHOUT_BADGE.indexOf(page) === -1;
 }
 
+// Tallene i menymerket. Saker som ikke er fordelt, er ikke dine ennå: de
+// telles ikke i merket, men vises som et grått tillegg («+3») ved «Nye saker».
+// Ren funksjon — se test/navBadge.test.js.
+function navCountParts(page, list) {
+  var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
+  return { own: list.length - waiting, waiting: waiting };
+}
+
 function updateNav() {
   // Grupper saker per side i én gjennomgang i stedet for ett filter per fane
   var byPage = { ny: [], viderebehandling: [], fristarkiv: [], avsluttet: [], oppdrag: [], op: [] };
@@ -15178,10 +15193,17 @@ function updateNav() {
       return;
     }
     var list = byPage[page] || casesForPage(page);
-    // Saker som ikke er fordelt, er ikke dine ennå og telles ikke i merket
-    var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
-    badge.textContent = list.length - waiting;
-    if (page === 'ny') badge.title = waiting ? '+ ' + waiting + ' ikke fordelt' : '';
+    var parts = navCountParts(page, list);
+    badge.textContent = parts.own;
+    if (page === 'ny') {
+      var extra = tab.querySelector('.nav-count-extra');
+      if (!parts.waiting) { if (extra) extra.remove(); }
+      else {
+        if (!extra) { extra = document.createElement('span'); extra.className = 'nav-count-extra'; tab.appendChild(extra); }
+        extra.textContent = '+' + parts.waiting;
+        extra.title = parts.waiting + ' ikke fordelt';
+      }
+    }
     // Oppdrag: farg badge etter alvorlighetsgrad
     if (page === 'oppdrag' || page === 'op') {
       badge.classList.remove('nav-count-urgent', 'nav-count-soon');
