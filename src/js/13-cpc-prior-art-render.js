@@ -330,7 +330,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check"><button class="' + triButtonClass(c.formal, true)    + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + ariaFor('formal', c.formal, false, false) + ' data-feature="claim-formal">' + triLabel(c.formal,   true)  + '</button></td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ariaFor('formal', c.formal, false, false)) + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -966,6 +966,50 @@ function claimDocChipHtml(data, c, field, effNovelty) {
   '</span>';
 }
 
+// Cellen for formelle feil. Uten feil er den nøyaktig som før (bare knappen);
+// med feil krymper knappen og typechipen står ved siden av, så kolonnen
+// beholder bredden.
+function claimFormalCellHtml(c, aria) {
+  var on = c.formal === true;
+  var btn = '<button class="' + triButtonClass(c.formal, true) + (on ? ' sak-tri-btn-ftyped' : '') + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + aria + ' data-feature="claim-formal">' + triLabel(c.formal, true) + '</button>';
+  if (!on) return btn;
+  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c) + '</span>';
+}
+
+// Chip ved formelle feil-knappen: hvilke typer (KS …). Bare når formelle
+// feil = ja; «velg» = uspesifisert. Velgeren er den samme som for
+// motholdene (_sakOpenDocPop med field 'formal').
+function claimFormalChipHtml(c) {
+  var types = normalizeFormalTypes(c.formalTypes);
+  var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === 'formal';
+  var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
+  return '<span class="claim-doc-wrap">' +
+    '<button class="claim-doc-chip claim-ftype-chip' + (types.length ? '' : ' claim-doc-chip-empty') + '" data-doc-pop=\"' + esc(c.num) + '\" data-field="formal"' +
+      ' title="' + esc((names || 'Uspesifisert') + ' — velg type (taster 4–7)') + '"' +
+      ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
+      (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
+    '</button>' +
+    (open ? claimFormalPopHtml(c, types) : '') +
+  '</span>';
+}
+
+function claimFormalPopHtml(c, types) {
+  var keyOf = {};
+  Object.keys(FORMAL_TYPE_KEYS).forEach(function(k) { keyOf[FORMAL_TYPE_KEYS[k]] = k; });
+  var opts = FORMAL_TYPES.map(function(t) {
+    var on = types.indexOf(t) !== -1;
+    return '<button class="doc-pop-opt" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' +
+      ' data-formal-pick="' + t + '" data-claim=\"' + esc(c.num) + '\" data-feature="claim-formal-type-option">' +
+      '<span class="doc-pop-box">' + (on ? '✓' : '') + '</span>' +
+      FORMAL_TYPE_LABEL[t] + '<kbd class="doc-pop-kbd">' + keyOf[t] + '</kbd>' +
+    '</button>';
+  }).join('');
+  return '<span class="doc-pop">' +
+    '<span class="doc-pop-title">Formelle feil</span>' + opts +
+    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? fjerner typene.</span>' +
+  '</span>';
+}
+
 function claimDocPopHtml(data, c, field, ids) {
   var isNovelty  = field === 'novelty';
   var selectable = claimDocSelectable(data.docs, field);
@@ -1074,6 +1118,12 @@ function renderSakResultSummary(data) {
     else                             notPatentable.push(c.num);
   });
 
+  // Undertypene med antall, bare de som forekommer (samme krav som «Ja»)
+  var fSum = formalSummary(data.claims.filter(function(c) { return formalYes.indexOf(c.num) !== -1; }));
+  var formalTypeRows = FORMAL_TYPES.concat(['uspesifisert']).filter(function(t) { return fSum[t].length; }).map(function(t) {
+    return { label: '· ' + (FORMAL_TYPE_LABEL[t] || 'Uspesifisert') + ' (' + fSum[t].length + ')', nums: fSum[t], cls: 'res-formal-yes res-formal-type' };
+  });
+
   var sections = [
     {
       title: 'Nyhet',
@@ -1095,8 +1145,8 @@ function renderSakResultSummary(data) {
       title: 'Formelle feil',
       rows: [
         { label: 'Nei', nums: formalNo,  cls: 'res-ok' },
-        { label: 'Ja',  nums: formalYes, cls: 'res-formal-yes' }
-      ]
+        { label: 'Ja' + (formalYes.length ? ' (' + formalYes.length + ')' : ''), nums: formalYes, cls: 'res-formal-yes' }
+      ].concat(formalTypeRows)
     },
     {
       title: 'Resultat',

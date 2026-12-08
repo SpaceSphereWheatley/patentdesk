@@ -6,6 +6,13 @@ Formatet er basert på [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
+### Added
+- **Formelle feil har typer.** I kravtabellen står en liten merkelapp ved ✗ i «Formelle feil» som viser hvilken feil det gjelder: Klarhet (K), Støtte i beskrivelsen (S), Enhetlighet (E) eller Annet (A). Klikk merkelappen for å velge, eller trykk 4, 5, 6 eller 7 når markøren står i kravtabellen. «velg» betyr at typen ikke er valgt ennå. Typene arves ikke til uselvstendige krav.
+- **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».
+
+### Changed
+- **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».
+- **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.
 
 ## [4.95.1] - 2026-12-08
 ### Fixed

@@ -310,6 +310,7 @@ function claimKeyAction(key) {
     case 'c': case 'C': return { type: 'copyDocs' };
     case 's': case 'S': return { type: 'toggleDep' };
     case 'Escape': return { type: 'exit' };
+    case '4': case '5': case '6': case '7': return { type: 'formalType', formalType: FORMAL_TYPE_KEYS[key] };
     default: return null;
   }
 }

@@ -878,6 +878,12 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
       field: pick.dataset.field, docId: pick.dataset.docPick });
     return;
   }
+  var fPick = e.target.closest('[data-formal-pick]');
+  if (fPick) {
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: parseInt(fPick.dataset.claim, 10),
+      formalType: fPick.dataset.formalPick });
+    return;
+  }
   var copyBtn = e.target.closest('[data-doc-copy]');
   if (copyBtn) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: parseInt(copyBtn.dataset.docCopy, 10), field: copyBtn.dataset.field });
@@ -1089,6 +1095,14 @@ document.addEventListener('keydown', function(e) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: _sakActiveClaimNum, field: _sakKeyField });
     var cb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
     if (cb && !cb.disabled) cb.focus();
+    paintClaimCursor();
+    return;
+  }
+  if (action.type === 'formalType') {
+    // 4–7: undertype på formelle feil, uansett hvilken kolonne markøren står i
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: _sakActiveClaimNum, formalType: action.formalType });
+    var fb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
+    if (fb && !fb.disabled) fb.focus();
     paintClaimCursor();
     return;
   }

@@ -119,8 +119,10 @@ test('B1 import: the rest of each live claim is untouched', () => {
   assert.strictEqual(JSON.stringify(raw), before, 'input not mutated');
   const expected0 = plain(raw.claims[0]);
   expected0.num = 1; expected0.dep = null;
-  eq(out.claims[0], expected0, 'only num/dep changed');
-  eq(Object.keys(out.claims[0]), Object.keys(raw.claims[0]), 'same keys, same order');
+  // Schema 10: an old export's formal: true becomes «uspesifisert» (formalTypes: [])
+  expected0.formalTypes = [];
+  eq(out.claims[0], expected0, 'only num/dep changed (plus the schema-10 formalTypes)');
+  eq(Object.keys(out.claims[0]), Object.keys(raw.claims[0]).concat(['formalTypes']), 'same keys, same order');
   eq(out.claims[1], plain(raw.claims[1]), 'a valid claim is byte-identical');
   assert.notStrictEqual(out.claims[1], raw.claims[1], 'still a copy');
 });
