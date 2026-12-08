@@ -47,12 +47,6 @@
   background: var(--accent); flex-shrink: 0; vertical-align: middle;
 }
 .active-dot-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.active-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label); text-transform: uppercase;
-  color: var(--accent-text); border: 1px solid var(--accent); border-radius: var(--radius-pill);
-  padding: 1px var(--space-3); line-height: 1.4;
-}
 .case-card.is-active-case,
 .home-upcoming-row.is-active-case { box-shadow: inset 3px 0 0 var(--accent); }
 
@@ -100,22 +94,34 @@
 /* Saker du har meldt deg på, men ikke fått ennå: nedtonet og kursiv, så de
    skiller seg fra arbeid du faktisk har. Merkelappen blir rav når saken har
    ventet lenger enn påminnelsen i Innstillinger. */
-.unassigned-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label); text-transform: uppercase; white-space: nowrap;
-  color: var(--muted-text); border: 1px dashed var(--border2); border-radius: var(--radius-pill);
-  padding: 1px var(--space-3); line-height: 1.4;
+/* ── Saksflagg ────────────────────────────────────── */
+/* Merkene i sakslistene og fristlista (Pågår, Ikke fordelt, Utsatt, anslag,
+   Hos X og notatet) har samme form, størrelse og skrift. Bare farge, kant
+   (hel eller stiplet) og et eventuelt ikon skiller dem. */
+.flag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  flex-shrink: 0; min-width: 0;
+  font-size: var(--text-2xs); font-weight: var(--weight-semibold); line-height: 1.4;
+  white-space: nowrap; padding: 1px var(--space-3);
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border2); border-radius: var(--radius-pill);
 }
-.postpone-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  white-space: nowrap; line-height: 1.4; padding: 1px var(--space-3);
-  color: var(--s-videre-text); background: var(--s-videre-bg);
-  border: 1px dashed var(--s-videre-border); border-radius: var(--radius-pill);
-}
-.unassigned-pill.is-stale {
+.flag svg.ti     { width: 12px; height: 12px; flex-shrink: 0; }
+.flag-text       { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Pågår: aksentfargen — rødt og rav er forbeholdt frister og varsler */
+.flag-active     { color: var(--accent-text); border-color: var(--accent); }
+/* Ikke fordelt: dempet og stiplet; rav når påminnelsen har gått ut */
+.flag-unassigned { color: var(--muted-text); border-style: dashed; }
+.flag-unassigned.is-stale {
   color: var(--badge-urgent-text); background: var(--badge-urgent-bg);
   border: 1px solid var(--badge-urgent-border);
 }
+.flag-postpone   { color: var(--s-videre-text); background: var(--s-videre-bg); border: 1px dashed var(--s-videre-border); }
+.flag-op-est     { color: var(--s-op-text); border: 1px dashed var(--s-op-border); }
+/* Hos medleser: nøytral, ikke aksent */
+.flag-medl       { background: var(--surface2); max-width: 120px; }
+/* Notatet viker først når raden blir trang */
+.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); font-weight: var(--weight-regular); }
 .case-card.is-unassigned,
 .home-upcoming-row.is-unassigned { background: var(--surface2); border-style: dashed; }
 .is-unassigned .case-card-cn,
@@ -154,12 +160,6 @@
 .belegg-potential { color: var(--muted-text); }
 /* ── Hos medleser ─────────────────────────────────── */
 /* Nøytral, ikke aksent: aksenten er pågående sak, rødt og rav er frister. */
-.medl-out-pill {
-  flex-shrink: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  color: var(--text); background: var(--surface2); border: 1px solid var(--border2);
-  border-radius: var(--radius-pill); padding: 1px var(--space-3); line-height: 1.4;
-}
 #home-medl-out, #sak-medl-out { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
 #home-medl-out[hidden], #sak-medl-out[hidden] { display: none; }
 .medl-out {
@@ -605,6 +605,3 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 /* Notatet skal ikke styre kolonnebredden på trange skjermer; knappene skal ikke skyves lenger ut. */
 @media (max-width: 1100px) { .medl-note-cell .case-note { max-width: 140px; } }
 
-/* OP-sak: fristen er et anslag regnet fra inndatoen */
-.op-est-pill { display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--text-xs); padding: 1px var(--space-2);
-  border-radius: var(--radius-pill); border: 1px dashed var(--s-op-border); color: var(--s-op-text); background: var(--surface); }

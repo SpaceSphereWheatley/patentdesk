@@ -1316,27 +1316,24 @@
             </section>
 
             <section class="sak-section" data-sak-section="notes">
-              <h2 class="sak-section-title sak-section-title-row">
-                <span class="sak-section-title-left">Notater</span>
-                <span class="sak-section-title-right">
-                  <span class="sak-seg" role="group" aria-label="Notattype">
-                    <button type="button" class="sak-seg-btn is-on" data-feature="notes-vis" data-notes="vis" aria-pressed="true">Synlig i oversikten</button>
-                    <button type="button" class="sak-seg-btn" data-feature="notes-int" data-notes="int" aria-pressed="false">Intern</button>
-                  </span>
-                </span>
-              </h2>
-              <div class="sak-notes-grid" data-notes-show="vis">
-                <div class="sak-note-field" data-notes-pane="vis">
+              <h2 class="sak-section-title">Notater</h2>
+              <div class="sak-notes-stack">
+                <div class="sak-note-field">
                   <div class="sak-note-head">
-                    <label for="sak-case-notes">Notater</label>
-                    <span class="sak-note-badge sak-note-badge-vis">Synlig i oversikten</span>
+                    <label for="sak-case-notes">Synlig i oversikten</label>
+                    <span class="sak-note-hint">Vises som flagg i sakslistene</span>
+                    <span class="sak-note-count" id="sak-case-notes-count" aria-live="polite"></span>
                   </div>
-                  <textarea class="field-input sak-info-input" id="sak-case-notes" rows="4" placeholder="Valgfrie notater…"></textarea>
+                  <textarea class="field-input sak-info-input sak-note-oneline" id="sak-case-notes" rows="1" maxlength="40" placeholder="Kort notat, maks 40 tegn…"></textarea>
+                  <div class="sak-note-warn" id="sak-case-notes-warn" hidden>
+                    <span id="sak-case-notes-warn-text"></span>
+                    <button type="button" class="btn-secondary btn-sm" id="btn-note-to-int" data-feature="note-to-internal">Flytt hele notatet til Intern</button>
+                  </div>
                 </div>
-                <div class="sak-note-field" data-notes-pane="int">
+                <div class="sak-note-field">
                   <div class="sak-note-head">
-                    <label for="sak-notes">Interne notater</label>
-                    <span class="sak-note-badge sak-note-badge-int">Kun her</span>
+                    <label for="sak-notes">Intern</label>
+                    <span class="sak-note-hint">Kun her</span>
                   </div>
                   <textarea class="field-input sak-notes-area" id="sak-notes" rows="4" placeholder="Interne notater for denne saken…"></textarea>
                 </div>

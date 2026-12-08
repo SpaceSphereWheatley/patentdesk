@@ -228,12 +228,13 @@ function renderHomeDeadlines() {
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
         (d < 0 ? Math.abs(d)+'d forfalt' : d === 0 ? 'I dag' : d+'d') + '</span>' +
       '<span class="home-upcoming-cn' + (isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '') + '">' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' + caseNoteHtml(c) + '</span>' +
+      '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
+      caseNoteFlagHtml(c) +
       vacBadge +
       trackHtml(c, true) +
       '<div class="home-row-more" style="position:relative;flex-shrink:0;margin-left:var(--space-1);">' +

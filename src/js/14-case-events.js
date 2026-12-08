@@ -21,9 +21,37 @@ function updateCaseField(id, patch) {
 }
 
 
+// «Synlig i oversikten»: maks NOTE_VIS_MAX tegn på én linje (maxlength i
+// feltet). Enter lager ingen ny linje, og innlimte linjeskift blir mellomrom.
+// Et eldre notat over grensen rettes ikke stille: det beholdes til eieren
+// korter det ned eller flytter det til Intern.
+document.getElementById('sak-case-notes').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+});
+document.getElementById('sak-case-notes').addEventListener('focus', function() {
+  this._prevNote = this.value;
+});
 document.getElementById('sak-case-notes').addEventListener('input', function() {
   var id = activeSakId; if (!id) return;
+  if (!visibleNoteOverLimit(this._prevNote) && /[\r\n]/.test(this.value)) {
+    var pos = this.selectionStart;
+    var fixed = oneLineNote(this.value).slice(0, NOTE_VIS_MAX);
+    this.value = fixed;
+    this.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
+  }
+  this._prevNote = this.value;
   updateCaseField(id, { notes: sanitizeText(this.value) });
+  syncVisNoteState();
+});
+document.getElementById('btn-note-to-int').addEventListener('click', function() {
+  var id = activeSakId; if (!id) return;
+  dispatch('NOTE_MOVE_TO_INTERNAL', { id: id });
+  var cas = cases.find(function(c) { return c.id === id; });
+  var data = loadSakData(id) || {};
+  document.getElementById('sak-case-notes').value = cas ? cas.notes || '' : '';
+  document.getElementById('sak-notes').value = data.sakNotes || '';
+  syncVisNoteState();
+  showToast('✓ Notatet er flyttet til Intern');
 });
 
 function getTagPillTags() {
@@ -1338,12 +1366,6 @@ document.getElementById('sak-notes').addEventListener('input', function() {
 });
 
 
-// Notater: velgeren bytter synlig felt (setNotesView i 12-case-render.js).
-document.querySelectorAll('.sak-seg-btn[data-notes]').forEach(function(btn) {
-  btn.addEventListener('click', function() { setNotesView(btn.dataset.notes); });
-});
-document.getElementById('sak-case-notes').addEventListener('input', syncNotesDots);
-document.getElementById('sak-notes').addEventListener('input', syncNotesDots);
 
 // Tomt krav-antall: knappen i tomtilstanden flytter fokus til «Antall krav».
 document.getElementById('btn-claims-empty-set').addEventListener('click', function() {

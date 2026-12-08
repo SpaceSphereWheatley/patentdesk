@@ -69,28 +69,64 @@ e2e('checklist group titles are still headings', async () => {
   await s.close();
 });
 
-e2e('AC7: both notes fields keep storage; the toggle shows one at a time', async () => {
+e2e('AC7: both notes fields are visible and keep their storage', async () => {
   const s = await open(1440);
   const p = s.page;
+  assert.equal(await p.locator('#sak-case-notes').isVisible(), true);
+  assert.equal(await p.locator('#sak-notes').isVisible(), true);
   await p.fill('#sak-case-notes', 'synlig tekst');
-  await p.click('.sak-seg-btn[data-notes="int"]');
-  assert.equal(await p.locator('#sak-case-notes').isHidden(), true);
   await p.fill('#sak-notes', 'intern tekst');
   const stored = await p.evaluate((id) => ({
     vis: JSON.parse(localStorage.getItem('pt_cases'))[0].notes,
     int: JSON.parse(localStorage.getItem('pt_sak_' + id)).sakNotes
   }), CASE_ID);
   assert.deepEqual(stored, { vis: 'synlig tekst', int: 'intern tekst' });
-  // dot on the hidden tab follows typing
-  assert.equal(await p.locator('.sak-seg-btn[data-notes="vis"]').evaluate((b) => b.classList.contains('has-text')), true);
-  await p.click('.sak-seg-btn[data-notes="vis"]');
+  assert.equal(await p.locator('#sak-case-notes-count').textContent(), '12 / 40');
+  await s.close();
+});
+
+e2e('visible note: max 40 characters, one line', async () => {
+  const s = await open(1440);
+  const p = s.page;
+  await p.click('#sak-case-notes');
+  await p.keyboard.type('Ring');
+  await p.keyboard.press('Enter');
+  await p.keyboard.type(' søker ' + 'x'.repeat(60));
+  const v = await p.inputValue('#sak-case-notes');
+  assert.equal(v.length, 40);
+  assert.ok(!/\n/.test(v), JSON.stringify(v));
+  // Innlimte linjeskift blir mellomrom
   await p.fill('#sak-case-notes', '');
-  await p.click('.sak-seg-btn[data-notes="int"]');
-  assert.equal(await p.locator('.sak-seg-btn[data-notes="vis"]').evaluate((b) => b.classList.contains('has-text')), false);
-  // opening a case resets the view to «Synlig i oversikten»
-  await p.evaluate((id) => { navigateTo('hjem'); navigateTo('sak/' + id); }, CASE_ID);
-  assert.equal(await p.locator('#sak-case-notes').isVisible(), true);
-  assert.equal(await p.locator('.sak-seg-btn[data-notes="vis"]').getAttribute('aria-pressed'), 'true');
+  await p.evaluate(() => {
+    const el = document.getElementById('sak-case-notes');
+    el.focus(); el.value = 'linje en\nlinje to';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.equal(await p.inputValue('#sak-case-notes'), 'linje en linje to');
+  assert.equal(await p.locator('#sak-case-notes-warn').isVisible(), false);
+  await s.close();
+});
+
+e2e('an old note over the limit is kept, warned about and can be moved to Intern', async () => {
+  const s = await open(1440);
+  const p = s.page;
+  const long = 'Gammelt notat\nmed flere linjer og ' + 'mye tekst '.repeat(5);
+  await p.evaluate(({ id, long }) => {
+    cases[0].notes = long; saveCases();
+    navigateTo('hjem'); navigateTo('sak/' + id);
+  }, { id: CASE_ID, long });
+  assert.equal(await p.inputValue('#sak-case-notes'), long);
+  assert.equal(await p.locator('#sak-case-notes-warn').isVisible(), true);
+  await p.fill('#sak-notes', 'Intern fra før');
+  await p.click('#btn-note-to-int');
+  const stored = await p.evaluate((id) => ({
+    vis: JSON.parse(localStorage.getItem('pt_cases'))[0].notes,
+    int: JSON.parse(localStorage.getItem('pt_sak_' + id)).sakNotes
+  }), CASE_ID);
+  assert.equal(stored.vis, '');
+  assert.equal(stored.int, 'Intern fra før\n\n' + long.trim());
+  assert.equal(await p.inputValue('#sak-notes'), stored.int);
+  assert.equal(await p.locator('#sak-case-notes-warn').isVisible(), false);
   await s.close();
 });
 

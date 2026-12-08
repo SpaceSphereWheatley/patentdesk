@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.93.0] - 2026-12-08
+### Added
+- **Notatet er et flagg i sakslistene.** Notatet «Synlig i oversikten» står nå som et flagg ved siden av Pågår, Hos X osv. i sakslistene og i fristlista på Oversikt, ikke som en egen linje under tittelen. Teksten kuttes med «…» når raden blir trang, og hele notatet står i verktøytipset. Medlesing-siden viser notatet som før.
+
+### Changed
+- **Alle saksflaggene ser like ut.** Pågår, Ikke fordelt, Utsatt til, anslag (OP), Hos X og notatet har samme størrelse, form og skrift, og ingen av dem bruker lenger store bokstaver. De skilles bare av farge, kant (hel eller stiplet) og ikon, og fargene betyr det samme som før.
+- **«Synlig i oversikten» er maks 40 tegn på én linje.** Enter lager ingen ny linje, innlimte linjeskift blir mellomrom, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet.
+- **Begge notatfeltene vises alltid på sakssiden.** «Synlig i oversikten» står øverst og «Intern» under. Velgeren som viste ett felt om gangen (fra en tidligere versjon) er fjernet.
+
 ## [4.92.2] - 2026-12-08
 ### Fixed
 - **Saken vokser nå virkelig ut av kortet.** Saken vokste til hele sin egen høyde, så bunnen var utenfor skjermen fra første bilde, og det så ut som saken kom opp nedenfra – tydeligst fra fristlista på Hjem. Nå vokser kortet både opp og ned til det fyller vinduet. «Tilbake» krymper på samme måte fra vinduet inn i kortet.

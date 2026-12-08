@@ -856,6 +856,20 @@ function _dispatch(action, payload) {
       break;
     }
 
+    // «Flytt hele notatet til Intern»: et eldre notat som er for langt for
+    // «Synlig i oversikten» havner under det interne notatet. Ingenting går tapt.
+    case 'NOTE_MOVE_TO_INTERNAL': {
+      var mvCase = cases.find(function(c) { return c.id === payload.id; });
+      if (!mvCase) break;
+      var mvData = loadSakData(payload.id) || defaultSakData(0);
+      var moved = moveNoteToInternal(mvCase.notes, mvData.sakNotes);
+      mvData.sakNotes = sanitizeText(moved.sakNotes);
+      saveSakData(payload.id, mvData);
+      AppState.cases = cases.map(function(c) { return c.id === payload.id ? Object.assign({}, c, { notes: '' }) : c; });
+      saveCases();
+      break;
+    }
+
     case 'STATS_LOG_DATE_EDIT': {
       var logEntry = stats.log[payload.idx];
       if (!logEntry) break;
