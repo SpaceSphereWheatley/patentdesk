@@ -21,9 +21,52 @@ function updateCaseField(id, patch) {
 }
 
 
+// «Synlig i oversikten»: maks NOTE_VIS_MAX tegn på én linje (maxlength i
+// feltet). Enter lager ingen ny linje, og innlimte linjeskift blir mellomrom.
+// Et eldre notat over grensen rettes ikke stille: det beholdes til eieren
+// korter det ned eller flytter det til Intern.
+// Brukes både på sakssiden og i «Ny sak»/«Rediger sak».
+function bindOneLineNote(el) {
+  el.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
+  el.addEventListener('focus', function() { el._prevNote = el.value; });
+  // Linjeskiftene slås sammen før teksten kuttes, så så mye som mulig får plass
+  el.addEventListener('paste', function(e) {
+    var raw = e.clipboardData && e.clipboardData.getData('text');
+    if (raw == null) return;
+    e.preventDefault();
+    var start = el.selectionStart, end = el.selectionEnd;
+    var room = NOTE_VIS_MAX - (el.value.length - (end - start));
+    if (room <= 0) return;
+    el.setRangeText(oneLineNote(raw).slice(0, room), start, end, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // Siste skanse (slipp, autofyll): linjeskift blir mellomrom
+  el.addEventListener('input', function() {
+    if (!visibleNoteOverLimit(el._prevNote) && /[\r\n]/.test(el.value)) {
+      var pos = el.selectionStart;
+      var fixed = oneLineNote(el.value).slice(0, NOTE_VIS_MAX);
+      el.value = fixed;
+      el.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
+    }
+    el._prevNote = el.value;
+  });
+}
+bindOneLineNote(document.getElementById('sak-case-notes'));
 document.getElementById('sak-case-notes').addEventListener('input', function() {
   var id = activeSakId; if (!id) return;
   updateCaseField(id, { notes: sanitizeText(this.value) });
+  syncVisNoteState();
+});
+document.getElementById('btn-note-to-int').addEventListener('click', function() {
+  var id = activeSakId; if (!id) return;
+  dispatch('NOTE_MOVE_TO_INTERNAL', { id: id });
+  var cas = cases.find(function(c) { return c.id === id; });
+  var data = loadSakData(id) || {};
+  document.getElementById('sak-case-notes').value = cas ? cas.notes || '' : '';
+  document.getElementById('sak-notes').value = data.sakNotes || '';
+  syncVisNoteState();
 });
 
 function getTagPillTags() {
@@ -1338,12 +1381,6 @@ document.getElementById('sak-notes').addEventListener('input', function() {
 });
 
 
-// Notater: velgeren bytter synlig felt (setNotesView i 12-case-render.js).
-document.querySelectorAll('.sak-seg-btn[data-notes]').forEach(function(btn) {
-  btn.addEventListener('click', function() { setNotesView(btn.dataset.notes); });
-});
-document.getElementById('sak-case-notes').addEventListener('input', syncNotesDots);
-document.getElementById('sak-notes').addEventListener('input', syncNotesDots);
 
 // Tomt krav-antall: knappen i tomtilstanden flytter fokus til «Antall krav».
 document.getElementById('btn-claims-empty-set').addEventListener('click', function() {

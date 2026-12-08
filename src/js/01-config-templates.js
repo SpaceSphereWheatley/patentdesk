@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.94.0';
+var APP_VERSION    = 'v4.95.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -24,6 +24,8 @@ var DOC_LAYOUT_KEY    = 'pt_doc_layout';
 var MODAL_SIZE_KEY    = 'pt_modal_size'; // størrelsen på de store dialogene; ikke i eksport
 var ACTIVE_CASE_KEY   = 'pt_active_case';
 var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
+// Notatet «Synlig i oversikten» er et flagg i sakslistene: maks så mange tegn, én linje.
+var NOTE_VIS_MAX = 40;
 var MEDLESERE_KEY     = 'pt_medlesere';
 var MEDL_LOG_KEY      = 'pt_medl_log';
 var SETTINGS_TAB_KEY  = 'pt_settings_tab';

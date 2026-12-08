@@ -1988,12 +1988,6 @@ button.dt-nav {
   background: var(--accent); flex-shrink: 0; vertical-align: middle;
 }
 .active-dot-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.active-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label); text-transform: uppercase;
-  color: var(--accent-text); border: 1px solid var(--accent); border-radius: var(--radius-pill);
-  padding: 1px var(--space-3); line-height: 1.4;
-}
 .case-card.is-active-case,
 .home-upcoming-row.is-active-case { box-shadow: inset 3px 0 0 var(--accent); }
 
@@ -2041,22 +2035,34 @@ button.dt-nav {
 /* Saker du har meldt deg på, men ikke fått ennå: nedtonet og kursiv, så de
    skiller seg fra arbeid du faktisk har. Merkelappen blir rav når saken har
    ventet lenger enn påminnelsen i Innstillinger. */
-.unassigned-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label); text-transform: uppercase; white-space: nowrap;
-  color: var(--muted-text); border: 1px dashed var(--border2); border-radius: var(--radius-pill);
-  padding: 1px var(--space-3); line-height: 1.4;
+/* ── Saksflagg ────────────────────────────────────── */
+/* Merkene i sakslistene og fristlista (Pågår, Ikke fordelt, Utsatt, anslag,
+   Hos X og notatet) har samme form, størrelse og skrift. Bare farge, kant
+   (hel eller stiplet) og et eventuelt ikon skiller dem. */
+.flag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  flex-shrink: 0; min-width: 0;
+  font-size: var(--text-2xs); font-weight: var(--weight-semibold); line-height: 1.4;
+  white-space: nowrap; padding: 1px var(--space-3);
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border2); border-radius: var(--radius-pill);
 }
-.postpone-pill {
-  flex-shrink: 0; font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  white-space: nowrap; line-height: 1.4; padding: 1px var(--space-3);
-  color: var(--s-videre-text); background: var(--s-videre-bg);
-  border: 1px dashed var(--s-videre-border); border-radius: var(--radius-pill);
-}
-.unassigned-pill.is-stale {
+.flag svg.ti     { width: 12px; height: 12px; flex-shrink: 0; }
+.flag-text       { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Pågår: aksentfargen — rødt og rav er forbeholdt frister og varsler */
+.flag-active     { color: var(--accent-text); border-color: var(--accent); }
+/* Ikke fordelt: dempet og stiplet; rav når påminnelsen har gått ut */
+.flag-unassigned { color: var(--muted-text); border-style: dashed; }
+.flag-unassigned.is-stale {
   color: var(--badge-urgent-text); background: var(--badge-urgent-bg);
   border: 1px solid var(--badge-urgent-border);
 }
+.flag-postpone   { color: var(--s-videre-text); background: var(--s-videre-bg); border: 1px dashed var(--s-videre-border); }
+.flag-op-est     { color: var(--s-op-text); border: 1px dashed var(--s-op-border); }
+/* Hos medleser: nøytral, ikke aksent */
+.flag-medl       { background: var(--surface2); max-width: 120px; }
+/* Notatet viker først når raden blir trang */
+.flag-note       { flex-shrink: 1; max-width: 260px; color: var(--muted-text); }
 .case-card.is-unassigned,
 .home-upcoming-row.is-unassigned { background: var(--surface2); border-style: dashed; }
 .is-unassigned .case-card-cn,
@@ -2095,12 +2101,6 @@ button.dt-nav {
 .belegg-potential { color: var(--muted-text); }
 /* ── Hos medleser ─────────────────────────────────── */
 /* Nøytral, ikke aksent: aksenten er pågående sak, rødt og rav er frister. */
-.medl-out-pill {
-  flex-shrink: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-  color: var(--text); background: var(--surface2); border: 1px solid var(--border2);
-  border-radius: var(--radius-pill); padding: 1px var(--space-3); line-height: 1.4;
-}
 #home-medl-out, #sak-medl-out { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
 #home-medl-out[hidden], #sak-medl-out[hidden] { display: none; }
 .medl-out {
@@ -2546,9 +2546,6 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 /* Notatet skal ikke styre kolonnebredden på trange skjermer; knappene skal ikke skyves lenger ut. */
 @media (max-width: 1100px) { .medl-note-cell .case-note { max-width: 140px; } }
 
-/* OP-sak: fristen er et anslag regnet fra inndatoen */
-.op-est-pill { display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--text-xs); padding: 1px var(--space-2);
-  border-radius: var(--radius-pill); border: 1px dashed var(--s-op-border); color: var(--s-op-text); background: var(--surface); }
 /* ── 26. Kortlayout for sakslister ────────────────── */
 .case-list          { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
 
@@ -2841,16 +2838,18 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       letter-spacing: 0; font-weight: var(--weight-regular); }
 .sak-numclaims-input { width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 
-/* Notatfeltene, med hvem som ser dem */
-.sak-notes-grid     { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+/* Notatfeltene: begge vises alltid. «Synlig i oversikten» er én kort linje. */
+.sak-notes-stack    { display: flex; flex-direction: column; gap: var(--space-5); }
 .sak-note-field     { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.sak-note-head      { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.sak-note-head      { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .sak-note-head label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text); }
-.sak-note-badge     { font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-                      letter-spacing: var(--tracking-wide); text-transform: uppercase;
-                      padding: 1px var(--space-2); border-radius: var(--radius-sm); border: 1px solid; }
-.sak-note-badge-vis { background: var(--s-ny-bg); color: var(--s-ny-text); border-color: var(--s-ny-border); }
-.sak-note-badge-int { background: var(--surface2); color: var(--muted-text); border-color: var(--border2); }
+.sak-note-hint      { font-size: var(--text-xs); color: var(--muted-text); }
+.sak-note-count     { margin-left: auto; font-size: var(--text-xs); color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.sak-note-count.is-over { color: var(--badge-urgent-text); }
+.sak-note-oneline   { resize: none; overflow: hidden; white-space: nowrap; min-height: 0; }
+.sak-note-warn      { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+                      font-size: var(--text-xs); color: var(--badge-urgent-text); }
+.sak-note-warn[hidden] { display: none; }
 
 /* ── Framoverknappen: eneste primærknapp på siden ── */
 .btn-sak-forward    { background: var(--primary); color: var(--on-primary);
@@ -3670,7 +3669,6 @@ tr:hover .sak-tag-display.sak-tag-empty,
   .sak-sticky-actions .btn-label { display: none; }
   .sak-sticky-actions .btn-sak-forward { padding: var(--space-2) var(--space-4); }
   .sak-sticky-bar   { gap: var(--space-4); padding-inline: var(--space-5); }
-  .sak-notes-grid   { grid-template-columns: 1fr; }
   .sak-info-pair-wide { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
@@ -3766,7 +3764,6 @@ tr:hover .sak-tag-display.sak-tag-empty,
                         text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); }
 .sak-seg-btn + .sak-seg-btn { border-left: 1px solid var(--border2); }
 .sak-seg-btn.is-on    { background: var(--surface2); color: var(--text); font-weight: var(--weight-semibold); }
-.sak-seg-btn.has-text:not(.is-on)::after { content: " •"; color: var(--primary); }
 .sak-seg-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 /* Mothold: eksport til AbS, ved siden av Detaljer | Rapport */
 .mh-abs-export        { display: inline-flex; align-items: center; gap: 4px; background: var(--surface);
@@ -3776,9 +3773,6 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .mh-abs-export:hover  { background: var(--surface2); color: var(--text); }
 .mh-abs-export:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .mh-abs-export[hidden] { display: none; }
-.sak-notes-grid[data-notes-show] { grid-template-columns: 1fr; }
-.sak-notes-grid[data-notes-show="vis"] [data-notes-pane="int"],
-.sak-notes-grid[data-notes-show="int"] [data-notes-pane="vis"] { display: none; }
 .sak-info-dl[hidden]  { display: none; } /* Opplysningene står i metalinjen i sakshodet */
 .sak-fold-h           { margin: 0; font: inherit; }
 .sak-claims-empty     { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4);
@@ -6001,27 +5995,24 @@ button.pulse-ok::before {
             </section>
 
             <section class="sak-section" data-sak-section="notes">
-              <h2 class="sak-section-title sak-section-title-row">
-                <span class="sak-section-title-left">Notater</span>
-                <span class="sak-section-title-right">
-                  <span class="sak-seg" role="group" aria-label="Notattype">
-                    <button type="button" class="sak-seg-btn is-on" data-feature="notes-vis" data-notes="vis" aria-pressed="true">Synlig i oversikten</button>
-                    <button type="button" class="sak-seg-btn" data-feature="notes-int" data-notes="int" aria-pressed="false">Intern</button>
-                  </span>
-                </span>
-              </h2>
-              <div class="sak-notes-grid" data-notes-show="vis">
-                <div class="sak-note-field" data-notes-pane="vis">
+              <h2 class="sak-section-title">Notater</h2>
+              <div class="sak-notes-stack">
+                <div class="sak-note-field">
                   <div class="sak-note-head">
-                    <label for="sak-case-notes">Notater</label>
-                    <span class="sak-note-badge sak-note-badge-vis">Synlig i oversikten</span>
+                    <label for="sak-case-notes">Synlig i oversikten</label>
+                    <span class="sak-note-hint">Vises som flagg i sakslistene</span>
+                    <span class="sak-note-count" id="sak-case-notes-count" aria-live="polite"></span>
                   </div>
-                  <textarea class="field-input sak-info-input" id="sak-case-notes" rows="4" placeholder="Valgfrie notater…"></textarea>
+                  <textarea class="field-input sak-info-input sak-note-oneline" id="sak-case-notes" rows="1" maxlength="40" placeholder="Kort notat, maks 40 tegn…"></textarea>
+                  <div class="sak-note-warn" id="sak-case-notes-warn" hidden>
+                    <span id="sak-case-notes-warn-text"></span>
+                    <button type="button" class="btn-secondary btn-sm" id="btn-note-to-int" data-feature="note-to-internal">Flytt hele notatet til Intern</button>
+                  </div>
                 </div>
-                <div class="sak-note-field" data-notes-pane="int">
+                <div class="sak-note-field">
                   <div class="sak-note-head">
-                    <label for="sak-notes">Interne notater</label>
-                    <span class="sak-note-badge sak-note-badge-int">Kun her</span>
+                    <label for="sak-notes">Intern</label>
+                    <span class="sak-note-hint">Kun her</span>
                   </div>
                   <textarea class="field-input sak-notes-area" id="sak-notes" rows="4" placeholder="Interne notater for denne saken…"></textarea>
                 </div>
@@ -6311,8 +6302,11 @@ button.pulse-ok::before {
         </button>
         <div class="modal-adv-body" id="modal-adv-body">
           <div class="field-group">
-            <label class="field-label" for="f-notes">Notater</label>
-            <textarea class="field-input field-textarea" id="f-notes" rows="3" placeholder="Valgfrie notater…" maxlength="1000"></textarea>
+            <div class="sak-note-head">
+              <label class="field-label" for="f-notes">Notat (synlig i oversikten)</label>
+              <span class="sak-note-count" id="f-notes-count" aria-live="polite"></span>
+            </div>
+            <textarea class="field-input sak-note-oneline" id="f-notes" rows="1" placeholder="Kort notat, maks 40 tegn…" maxlength="40"></textarea>
           </div>
           <div class="field-group">
             <label class="field-label" for="f-modal-tags">Stikkord</label>
@@ -6859,7 +6853,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.94.0';
+var APP_VERSION    = 'v4.95.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -6880,6 +6874,8 @@ var DOC_LAYOUT_KEY    = 'pt_doc_layout';
 var MODAL_SIZE_KEY    = 'pt_modal_size'; // størrelsen på de store dialogene; ikke i eksport
 var ACTIVE_CASE_KEY   = 'pt_active_case';
 var UNASSIGNED_REMINDER_KEY = 'pt_unassigned_reminder';
+// Notatet «Synlig i oversikten» er et flagg i sakslistene: maks så mange tegn, én linje.
+var NOTE_VIS_MAX = 40;
 var MEDLESERE_KEY     = 'pt_medlesere';
 var MEDL_LOG_KEY      = 'pt_medl_log';
 var SETTINGS_TAB_KEY  = 'pt_settings_tab';
@@ -8693,6 +8689,50 @@ function caseNoteHtml(c) {
     '<span class="case-note-text">' + esc(preview) + '</span></span>';
 }
 
+// Notatet som flagg i sakslistene og fristlista, i samme stil som Pågår,
+// Ikke fordelt osv. Teksten kuttes med «…» i CSS; hele notatet står i
+// verktøytipset. Ren funksjon — se test/caseFlags.test.js.
+function caseNoteFlagHtml(c) {
+  var preview = caseNotePreview(c && c.notes);
+  if (!preview) return '';
+  return '<span class="flag flag-note" title="' + esc(String(c.notes).trim()) + '">' +
+    '<svg class="ti" aria-hidden="true"><use href="#ti-file-text"/></svg>' +
+    '<span class="flag-text">' + esc(preview) + '</span></span>';
+}
+
+// Linjeskift (og mellomrommene rundt dem) blir ett mellomrom. Andre
+// mellomrom står, så feltet kan brukes mens man skriver.
+function oneLineNote(text) {
+  return String(text || '').replace(/[ \t]*[\r\n]+[ \t]*/g, ' ');
+}
+
+// Et eldre notat som er lengre enn grensen eller har flere linjer. Det
+// beholdes som det er; sakssiden tilbyr å flytte det til Intern.
+function visibleNoteOverLimit(notes) {
+  var t = String(notes || '').trim();
+  return t.length > NOTE_VIS_MAX || /[\r\n]/.test(t);
+}
+
+// Advarselen under feltet for et eldre notat over grensen; tom ellers.
+function visibleNoteWarnText(notes) {
+  if (!visibleNoteOverLimit(notes)) return '';
+  var t = String(notes).trim();
+  return (/[\r\n]/.test(t) ? 'Notatet har flere linjer.' : 'Notatet er ' + t.length + ' tegn.') +
+    ' Maks ' + NOTE_VIS_MAX + ' tegn på én linje; i listene vises det kuttet.';
+}
+
+// Telleren under notatfeltet. Teller som maxlength i feltet (rå lengde).
+function noteCountText(value) {
+  return String(value || '').length + ' / ' + NOTE_VIS_MAX;
+}
+
+// «Flytt hele notatet til Intern»: notatet havner under det interne notatet.
+function moveNoteToInternal(visNotes, intNotes) {
+  var vis = String(visNotes || '').trim();
+  var int = String(intNotes || '').replace(/\s+$/, '');
+  return { notes: '', sakNotes: !vis ? int : int ? int + '\n\n' + vis : vis };
+}
+
 // Escaper tekst og markerer søketreffet med <mark> — trygg mot HTML i lagrede stikkord
 function highlightMatch(text, term) {
   text = String(text || ''); term = String(term || '');
@@ -8943,6 +8983,12 @@ function activeCaseAfterUndo(snapshot, current) {
 // Endres sakens krav eller siteringer etterpå, må øyeblikksbildet forkastes,
 // ellers ville «Angre» overskrive de senere endringene.
 function undoInvalidatedBy(snapshot, actionType, payload) {
+  // «Flytt hele notatet til Intern»: en senere endring i et av notatene på
+  // saken (også lagring i «Rediger sak») skal ikke overskrives av angre-steget.
+  if (snapshot && snapshot.sakNotesBefore !== undefined && payload && payload.id === snapshot.caseId) {
+    if (actionType === 'SAK_NOTES_CHANGE' || actionType === 'CASE_EDIT') return true;
+    if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
+  }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
@@ -14104,6 +14150,11 @@ function _dispatch(action, payload) {
           saveSakData(undoSnapshot.caseId, ccData);
         }
       }
+      // «Flytt hele notatet til Intern»: det interne notatet settes tilbake
+      if (undoSnapshot.sakNotesBefore !== undefined) {
+        var snData = loadSakData(undoSnapshot.caseId);
+        if (snData) { snData.sakNotes = undoSnapshot.sakNotesBefore; saveSakData(undoSnapshot.caseId, snData); }
+      }
       // Statusendring: bare rundene settes tilbake, resten av saksdetaljene står
       if (undoSnapshot.roundsCaseId) {
         var rdData = loadSakData(undoSnapshot.roundsCaseId);
@@ -14636,6 +14687,23 @@ function _dispatch(action, payload) {
       var nData = loadSakData(payload.id) || defaultSakData(0);
       nData.sakNotes = sanitizeText(payload.notes || '');
       saveSakData(payload.id, nData);
+      break;
+    }
+
+    // «Flytt hele notatet til Intern»: et eldre notat som er for langt for
+    // «Synlig i oversikten» havner under det interne notatet. Ingenting går tapt.
+    case 'NOTE_MOVE_TO_INTERNAL': {
+      var mvCase = cases.find(function(c) { return c.id === payload.id; });
+      if (!mvCase) break;
+      var mvData = loadSakData(payload.id) || defaultSakData(0);
+      var moved = moveNoteToInternal(mvCase.notes, mvData.sakNotes);
+      AppState.undoSnapshot = undoPatchSnapshot(mvCase, { notes: '' },
+        { activeCase: activeCase, medlLog: medlLog, sakNotesBefore: mvData.sakNotes || '' });
+      mvData.sakNotes = sanitizeText(moved.sakNotes);
+      saveSakData(payload.id, mvData);
+      AppState.cases = cases.map(function(c) { return c.id === payload.id ? Object.assign({}, c, { notes: '' }) : c; });
+      saveCases();
+      showUndoToast('Notatet er flyttet til Intern');
       break;
     }
 
@@ -15451,7 +15519,7 @@ function activeCaseMenuItemHtml(c) {
 }
 
 function activeCasePillHtml(c) {
-  return isActiveCaseId(c.id) ? '<span class="active-pill" title="Saken du holder på med">Pågår</span>' : '';
+  return isActiveCaseId(c.id) ? '<span class="flag flag-active" title="Saken du holder på med">Pågår</span>' : '';
 }
 
 // postponePillHtml: merket «Utsatt til …» på en utsatt viderebehandling i
@@ -15461,13 +15529,13 @@ function postponePillHtml(c) {
   if (!n) return '';
   var tip = 'Planlagt ' + n + (n === 1 ? ' dag' : ' dager') + ' etter fristen ' + toDisplay(c.dueDate) +
             '. Fristen flytter seg ikke.';
-  return '<span class="postpone-pill" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
+  return '<span class="flag flag-postpone" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
 }
 
 // OP-sak: fristen er et anslag regnet fra inndatoen (opDueIsEstimate)
 function opEstimatePillHtml(c) {
   if (!opDueIsEstimate(c)) return '';
-  return '<span class="op-est-pill" title="Anslått frist, regnet fra inndatoen. Datoen fra SANT tar over når den legges inn.">anslag</span>';
+  return '<span class="flag flag-op-est" title="Anslått frist, regnet fra inndatoen. Datoen fra SANT tar over når den legges inn.">anslag</span>';
 }
 
 // ── Ikke fordelt: visning ──────────────────────────
@@ -15478,7 +15546,7 @@ function unassignedPillHtml(c) {
   var stale = isUnassignedStale(c, unassignedReminder, today);
   var tip = 'Meldt på' + (wait !== null ? ' for ' + wait + (wait === 1 ? ' dag' : ' dager') + ' siden' : '') +
     ', ikke fordelt ennå. Teller ikke i belegget.' + (stale ? ' Har du fått svar?' : '');
-  return '<span class="unassigned-pill' + (stale ? ' is-stale' : '') + '" title="' + esc(tip) + '">' +
+  return '<span class="flag flag-unassigned' + (stale ? ' is-stale' : '') + '" title="' + esc(tip) + '">' +
     'Ikke fordelt' + (stale ? ' · ' + wait + 'd' : '') + '</span>';
 }
 
@@ -15608,7 +15676,7 @@ function handleMedlMenuClick(btn) {
 function medlPillHtml(c) {
   var m = openMedlFor(medlLog, c.id);
   if (!m) return '';
-  return '<span class="medl-out-pill" title="' + esc('Hos medleser: ' + m.reader + ' · ' + _medlSinceTxt(m)) + '">Hos ' + esc(m.reader) + '</span>';
+  return '<span class="flag flag-medl" title="' + esc('Hos medleser: ' + m.reader + ' · ' + _medlSinceTxt(m)) + '"><span class="flag-text">Hos ' + esc(m.reader) + '</span></span>';
 }
 
 // Linjen på sakssiden og Oversikt. withCase: vis saksnummer og lenke.
@@ -15943,12 +16011,13 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' + caseNoteHtml(c) + '</span>' +
+      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
+      caseNoteFlagHtml(c) +
       trackHtml(c, listTrackMini(activePage)) +
       '<div class="case-card-menu">' +
         '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
@@ -19630,7 +19699,7 @@ function renderSak(id) {
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
-  setNotesView('vis');
+  syncVisNoteState();
 
   // Saksdokumenter
   renderSakFileList(data);
@@ -19644,25 +19713,22 @@ function renderSak(id) {
   updateSakAnchors();
 }
 
-// Notater: ett felt om gangen. Begge ligger i DOM-en og lagres som før; bare
-// visningen byttes. En prikk på den skjulte fanen viser at den har tekst.
-function setNotesView(which) {
-  var grid = document.querySelector('.sak-notes-grid');
-  if (grid) grid.dataset.notesShow = which;
-  document.querySelectorAll('.sak-seg-btn[data-notes]').forEach(function(b) {
-    var on = b.dataset.notes === which;
-    b.classList.toggle('is-on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-  syncNotesDots();
-}
-function syncNotesDots() {
+// Notatet «Synlig i oversikten»: teller og, for et eldre notat over grensen,
+// en advarsel med «Flytt hele notatet til Intern». Begge feltene vises alltid.
+function syncVisNoteState() {
   var vis = document.getElementById('sak-case-notes');
-  var int = document.getElementById('sak-notes');
-  var visBtn = document.querySelector('.sak-seg-btn[data-notes="vis"]');
-  var intBtn = document.querySelector('.sak-seg-btn[data-notes="int"]');
-  if (visBtn && vis) visBtn.classList.toggle('has-text', !!vis.value.trim());
-  if (intBtn && int) intBtn.classList.toggle('has-text', !!int.value.trim());
+  if (!vis) return;
+  var count = document.getElementById('sak-case-notes-count');
+  var warn  = document.getElementById('sak-case-notes-warn');
+  var text  = visibleNoteWarnText(vis.value);
+  if (count) {
+    count.textContent = noteCountText(vis.value);
+    count.classList.toggle('is-over', !!text);
+  }
+  if (warn) {
+    warn.hidden = !text;
+    document.getElementById('sak-case-notes-warn-text').textContent = text;
+  }
 }
 
 function renderSakMeta(cas) {
@@ -21929,9 +21995,52 @@ function updateCaseField(id, patch) {
 }
 
 
+// «Synlig i oversikten»: maks NOTE_VIS_MAX tegn på én linje (maxlength i
+// feltet). Enter lager ingen ny linje, og innlimte linjeskift blir mellomrom.
+// Et eldre notat over grensen rettes ikke stille: det beholdes til eieren
+// korter det ned eller flytter det til Intern.
+// Brukes både på sakssiden og i «Ny sak»/«Rediger sak».
+function bindOneLineNote(el) {
+  el.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
+  el.addEventListener('focus', function() { el._prevNote = el.value; });
+  // Linjeskiftene slås sammen før teksten kuttes, så så mye som mulig får plass
+  el.addEventListener('paste', function(e) {
+    var raw = e.clipboardData && e.clipboardData.getData('text');
+    if (raw == null) return;
+    e.preventDefault();
+    var start = el.selectionStart, end = el.selectionEnd;
+    var room = NOTE_VIS_MAX - (el.value.length - (end - start));
+    if (room <= 0) return;
+    el.setRangeText(oneLineNote(raw).slice(0, room), start, end, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // Siste skanse (slipp, autofyll): linjeskift blir mellomrom
+  el.addEventListener('input', function() {
+    if (!visibleNoteOverLimit(el._prevNote) && /[\r\n]/.test(el.value)) {
+      var pos = el.selectionStart;
+      var fixed = oneLineNote(el.value).slice(0, NOTE_VIS_MAX);
+      el.value = fixed;
+      el.setSelectionRange(Math.min(pos, fixed.length), Math.min(pos, fixed.length));
+    }
+    el._prevNote = el.value;
+  });
+}
+bindOneLineNote(document.getElementById('sak-case-notes'));
 document.getElementById('sak-case-notes').addEventListener('input', function() {
   var id = activeSakId; if (!id) return;
   updateCaseField(id, { notes: sanitizeText(this.value) });
+  syncVisNoteState();
+});
+document.getElementById('btn-note-to-int').addEventListener('click', function() {
+  var id = activeSakId; if (!id) return;
+  dispatch('NOTE_MOVE_TO_INTERNAL', { id: id });
+  var cas = cases.find(function(c) { return c.id === id; });
+  var data = loadSakData(id) || {};
+  document.getElementById('sak-case-notes').value = cas ? cas.notes || '' : '';
+  document.getElementById('sak-notes').value = data.sakNotes || '';
+  syncVisNoteState();
 });
 
 function getTagPillTags() {
@@ -23246,12 +23355,6 @@ document.getElementById('sak-notes').addEventListener('input', function() {
 });
 
 
-// Notater: velgeren bytter synlig felt (setNotesView i 12-case-render.js).
-document.querySelectorAll('.sak-seg-btn[data-notes]').forEach(function(btn) {
-  btn.addEventListener('click', function() { setNotesView(btn.dataset.notes); });
-});
-document.getElementById('sak-case-notes').addEventListener('input', syncNotesDots);
-document.getElementById('sak-notes').addEventListener('input', syncNotesDots);
 
 // Tomt krav-antall: knappen i tomtilstanden flytter fokus til «Antall krav».
 document.getElementById('btn-claims-empty-set').addEventListener('click', function() {
@@ -23549,12 +23652,13 @@ function renderHomeDeadlines() {
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
         (d < 0 ? Math.abs(d)+'d forfalt' : d === 0 ? 'I dag' : d+'d') + '</span>' +
       '<span class="home-upcoming-cn' + (isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '') + '">' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' + caseNoteHtml(c) + '</span>' +
+      '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
+      caseNoteFlagHtml(c) +
       vacBadge +
       trackHtml(c, true) +
       '<div class="home-row-more" style="position:relative;flex-shrink:0;margin-left:var(--space-1);">' +
@@ -26727,6 +26831,16 @@ var fCaseNum   = document.getElementById('f-case-number');
 var fDueDate   = document.getElementById('f-due-date');
 var fTitle     = document.getElementById('f-title');
 var fNotes     = document.getElementById('f-notes');
+// Notatet er det samme som «Synlig i oversikten» på sakssiden: maks
+// NOTE_VIS_MAX tegn på én linje. Et eldre, lengre notat beholdes uendret.
+function syncModalNoteCount() {
+  var el = document.getElementById('f-notes-count');
+  if (!el) return;
+  el.textContent = noteCountText(fNotes.value);
+  el.classList.toggle('is-over', visibleNoteOverLimit(fNotes.value));
+}
+bindOneLineNote(fNotes);
+fNotes.addEventListener('input', syncModalNoteCount);
 var fModalTags = document.getElementById('f-modal-tags');
 var fieldError = document.getElementById('field-error');
 var fieldWarn  = document.getElementById('field-warn');
@@ -26900,6 +27014,7 @@ function openModal(c) {
     document.getElementById('f-due-date-op').value = toDisplay(parseDate(c.dueDate || ''));
     fTitle.value     = c.title;
     fNotes.value     = c.notes || '';
+    syncModalNoteCount();
     fModalTags.value = c.tags  || '';
     fDuration.value   = c.duration || '';
     fCaseBuffer.value = c.caseBuffer != null ? String(c.caseBuffer) : '';
@@ -26920,6 +27035,7 @@ function openModal(c) {
     document.getElementById('f-case-number-op').value = '';
     document.getElementById('f-due-date-op').value = '';
     _fillModalOp(null);
+    syncModalNoteCount();
     var defStatus = defaultOppdrag ? 'oppdrag' : defaultOp ? 'op'
       : (['statistikk','innstillinger','hjem'].indexOf(activePage) >= 0 ? 'ny' : activePage);
     setSelectedStatus(defStatus);

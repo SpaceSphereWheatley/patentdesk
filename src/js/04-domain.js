@@ -145,6 +145,50 @@ function caseNoteHtml(c) {
     '<span class="case-note-text">' + esc(preview) + '</span></span>';
 }
 
+// Notatet som flagg i sakslistene og fristlista, i samme stil som Pågår,
+// Ikke fordelt osv. Teksten kuttes med «…» i CSS; hele notatet står i
+// verktøytipset. Ren funksjon — se test/caseFlags.test.js.
+function caseNoteFlagHtml(c) {
+  var preview = caseNotePreview(c && c.notes);
+  if (!preview) return '';
+  return '<span class="flag flag-note" title="' + esc(String(c.notes).trim()) + '">' +
+    '<svg class="ti" aria-hidden="true"><use href="#ti-file-text"/></svg>' +
+    '<span class="flag-text">' + esc(preview) + '</span></span>';
+}
+
+// Linjeskift (og mellomrommene rundt dem) blir ett mellomrom. Andre
+// mellomrom står, så feltet kan brukes mens man skriver.
+function oneLineNote(text) {
+  return String(text || '').replace(/[ \t]*[\r\n]+[ \t]*/g, ' ');
+}
+
+// Et eldre notat som er lengre enn grensen eller har flere linjer. Det
+// beholdes som det er; sakssiden tilbyr å flytte det til Intern.
+function visibleNoteOverLimit(notes) {
+  var t = String(notes || '').trim();
+  return t.length > NOTE_VIS_MAX || /[\r\n]/.test(t);
+}
+
+// Advarselen under feltet for et eldre notat over grensen; tom ellers.
+function visibleNoteWarnText(notes) {
+  if (!visibleNoteOverLimit(notes)) return '';
+  var t = String(notes).trim();
+  return (/[\r\n]/.test(t) ? 'Notatet har flere linjer.' : 'Notatet er ' + t.length + ' tegn.') +
+    ' Maks ' + NOTE_VIS_MAX + ' tegn på én linje; i listene vises det kuttet.';
+}
+
+// Telleren under notatfeltet. Teller som maxlength i feltet (rå lengde).
+function noteCountText(value) {
+  return String(value || '').length + ' / ' + NOTE_VIS_MAX;
+}
+
+// «Flytt hele notatet til Intern»: notatet havner under det interne notatet.
+function moveNoteToInternal(visNotes, intNotes) {
+  var vis = String(visNotes || '').trim();
+  var int = String(intNotes || '').replace(/\s+$/, '');
+  return { notes: '', sakNotes: !vis ? int : int ? int + '\n\n' + vis : vis };
+}
+
 // Escaper tekst og markerer søketreffet med <mark> — trygg mot HTML i lagrede stikkord
 function highlightMatch(text, term) {
   text = String(text || ''); term = String(term || '');
@@ -395,6 +439,12 @@ function activeCaseAfterUndo(snapshot, current) {
 // Endres sakens krav eller siteringer etterpå, må øyeblikksbildet forkastes,
 // ellers ville «Angre» overskrive de senere endringene.
 function undoInvalidatedBy(snapshot, actionType, payload) {
+  // «Flytt hele notatet til Intern»: en senere endring i et av notatene på
+  // saken (også lagring i «Rediger sak») skal ikke overskrives av angre-steget.
+  if (snapshot && snapshot.sakNotesBefore !== undefined && payload && payload.id === snapshot.caseId) {
+    if (actionType === 'SAK_NOTES_CHANGE' || actionType === 'CASE_EDIT') return true;
+    if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
+  }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',

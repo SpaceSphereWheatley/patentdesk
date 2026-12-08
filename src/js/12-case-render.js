@@ -154,7 +154,7 @@ function renderSak(id) {
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
-  setNotesView('vis');
+  syncVisNoteState();
 
   // Saksdokumenter
   renderSakFileList(data);
@@ -168,25 +168,22 @@ function renderSak(id) {
   updateSakAnchors();
 }
 
-// Notater: ett felt om gangen. Begge ligger i DOM-en og lagres som før; bare
-// visningen byttes. En prikk på den skjulte fanen viser at den har tekst.
-function setNotesView(which) {
-  var grid = document.querySelector('.sak-notes-grid');
-  if (grid) grid.dataset.notesShow = which;
-  document.querySelectorAll('.sak-seg-btn[data-notes]').forEach(function(b) {
-    var on = b.dataset.notes === which;
-    b.classList.toggle('is-on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-  syncNotesDots();
-}
-function syncNotesDots() {
+// Notatet «Synlig i oversikten»: teller og, for et eldre notat over grensen,
+// en advarsel med «Flytt hele notatet til Intern». Begge feltene vises alltid.
+function syncVisNoteState() {
   var vis = document.getElementById('sak-case-notes');
-  var int = document.getElementById('sak-notes');
-  var visBtn = document.querySelector('.sak-seg-btn[data-notes="vis"]');
-  var intBtn = document.querySelector('.sak-seg-btn[data-notes="int"]');
-  if (visBtn && vis) visBtn.classList.toggle('has-text', !!vis.value.trim());
-  if (intBtn && int) intBtn.classList.toggle('has-text', !!int.value.trim());
+  if (!vis) return;
+  var count = document.getElementById('sak-case-notes-count');
+  var warn  = document.getElementById('sak-case-notes-warn');
+  var text  = visibleNoteWarnText(vis.value);
+  if (count) {
+    count.textContent = noteCountText(vis.value);
+    count.classList.toggle('is-over', !!text);
+  }
+  if (warn) {
+    warn.hidden = !text;
+    document.getElementById('sak-case-notes-warn-text').textContent = text;
+  }
 }
 
 function renderSakMeta(cas) {

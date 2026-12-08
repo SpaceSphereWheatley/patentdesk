@@ -290,16 +290,18 @@
                       letter-spacing: 0; font-weight: var(--weight-regular); }
 .sak-numclaims-input { width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 
-/* Notatfeltene, med hvem som ser dem */
-.sak-notes-grid     { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+/* Notatfeltene: begge vises alltid. «Synlig i oversikten» er én kort linje. */
+.sak-notes-stack    { display: flex; flex-direction: column; gap: var(--space-5); }
 .sak-note-field     { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.sak-note-head      { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.sak-note-head      { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .sak-note-head label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text); }
-.sak-note-badge     { font-size: var(--text-2xs); font-weight: var(--weight-semibold);
-                      letter-spacing: var(--tracking-wide); text-transform: uppercase;
-                      padding: 1px var(--space-2); border-radius: var(--radius-sm); border: 1px solid; }
-.sak-note-badge-vis { background: var(--s-ny-bg); color: var(--s-ny-text); border-color: var(--s-ny-border); }
-.sak-note-badge-int { background: var(--surface2); color: var(--muted-text); border-color: var(--border2); }
+.sak-note-hint      { font-size: var(--text-xs); color: var(--muted-text); }
+.sak-note-count     { margin-left: auto; font-size: var(--text-xs); color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.sak-note-count.is-over { color: var(--badge-urgent-text); }
+.sak-note-oneline   { resize: none; overflow: hidden; white-space: nowrap; min-height: 0; }
+.sak-note-warn      { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+                      font-size: var(--text-xs); color: var(--badge-urgent-text); }
+.sak-note-warn[hidden] { display: none; }
 
 /* ── Framoverknappen: eneste primærknapp på siden ── */
 .btn-sak-forward    { background: var(--primary); color: var(--on-primary);

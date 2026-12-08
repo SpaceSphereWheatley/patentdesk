@@ -266,7 +266,7 @@ function activeCaseMenuItemHtml(c) {
 }
 
 function activeCasePillHtml(c) {
-  return isActiveCaseId(c.id) ? '<span class="active-pill" title="Saken du holder på med">Pågår</span>' : '';
+  return isActiveCaseId(c.id) ? '<span class="flag flag-active" title="Saken du holder på med">Pågår</span>' : '';
 }
 
 // postponePillHtml: merket «Utsatt til …» på en utsatt viderebehandling i
@@ -276,13 +276,13 @@ function postponePillHtml(c) {
   if (!n) return '';
   var tip = 'Planlagt ' + n + (n === 1 ? ' dag' : ' dager') + ' etter fristen ' + toDisplay(c.dueDate) +
             '. Fristen flytter seg ikke.';
-  return '<span class="postpone-pill" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
+  return '<span class="flag flag-postpone" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
 }
 
 // OP-sak: fristen er et anslag regnet fra inndatoen (opDueIsEstimate)
 function opEstimatePillHtml(c) {
   if (!opDueIsEstimate(c)) return '';
-  return '<span class="op-est-pill" title="Anslått frist, regnet fra inndatoen. Datoen fra SANT tar over når den legges inn.">anslag</span>';
+  return '<span class="flag flag-op-est" title="Anslått frist, regnet fra inndatoen. Datoen fra SANT tar over når den legges inn.">anslag</span>';
 }
 
 // ── Ikke fordelt: visning ──────────────────────────
@@ -293,7 +293,7 @@ function unassignedPillHtml(c) {
   var stale = isUnassignedStale(c, unassignedReminder, today);
   var tip = 'Meldt på' + (wait !== null ? ' for ' + wait + (wait === 1 ? ' dag' : ' dager') + ' siden' : '') +
     ', ikke fordelt ennå. Teller ikke i belegget.' + (stale ? ' Har du fått svar?' : '');
-  return '<span class="unassigned-pill' + (stale ? ' is-stale' : '') + '" title="' + esc(tip) + '">' +
+  return '<span class="flag flag-unassigned' + (stale ? ' is-stale' : '') + '" title="' + esc(tip) + '">' +
     'Ikke fordelt' + (stale ? ' · ' + wait + 'd' : '') + '</span>';
 }
 
@@ -423,7 +423,7 @@ function handleMedlMenuClick(btn) {
 function medlPillHtml(c) {
   var m = openMedlFor(medlLog, c.id);
   if (!m) return '';
-  return '<span class="medl-out-pill" title="' + esc('Hos medleser: ' + m.reader + ' · ' + _medlSinceTxt(m)) + '">Hos ' + esc(m.reader) + '</span>';
+  return '<span class="flag flag-medl" title="' + esc('Hos medleser: ' + m.reader + ' · ' + _medlSinceTxt(m)) + '"><span class="flag-text">Hos ' + esc(m.reader) + '</span></span>';
 }
 
 // Linjen på sakssiden og Oversikt. withCase: vis saksnummer og lenke.
@@ -758,12 +758,13 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' + caseNoteHtml(c) + '</span>' +
+      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
+      caseNoteFlagHtml(c) +
       trackHtml(c, listTrackMini(activePage)) +
       '<div class="case-card-menu">' +
         '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
