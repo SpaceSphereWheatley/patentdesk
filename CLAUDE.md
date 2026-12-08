@@ -60,8 +60,7 @@ items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touch
 
 The «Kravkart» tab (`src/js/04d-claimchart.js` pure logic, `src/js/20b-claimchart-tab.js`
 UI) reads the newest `IPRally_*_YYYY-MM-DD_HHMM*.xlsx` search export from the case
-folder and suggests D1 + D2. It stores nothing on its own (no `SCHEMA_VERSION` impact); the one write is the «+ Legg til» button, which appends a document (`ref` only, via `addCitedDoc`, action `DOC_ADD_FROM_CHART`, one undo step) to `docs[]` in `pt_sak_{id}` unless `citedDocIdFor` finds it already there; the
-search tool's name must never appear in the UI.
+folder and suggests D1 + D2. It stores nothing on its own (no `SCHEMA_VERSION` impact); the one write is the «+ Legg til» button, which appends a document (`ref` only, via `addCitedDoc`, action `DOC_ADD_FROM_CHART`, one undo step) to `docs[]` in `pt_sak_{id}` unless `citedDocIdFor` finds it already there.
 
 «Se etter oppdatering» (`src/js/17-cpc-search-misc.js`) can also **install**: when
 the page runs on `http://localhost` and `Start-Apper.ps1` answers
@@ -271,7 +270,7 @@ rebase-merge, so each commit on the branch stays in `main`'s history.
 ## Working conventions
 
 ### Finding your way in the file
-Never read `PatentDesk.html` broadly (~1.2 MB); work in `src/`. Run
+Never read `PatentDesk.html` broadly (~1.75 MB); work in `src/`. Run
 `npm run codemap -- <word>` to list matching functions with their source
 file and line number (no argument prints the full map), then read only those
 ranges. Test errors and lint report lines in the built `PatentDesk.html`;

@@ -209,7 +209,6 @@ test('mangler arket med krav eller analysen, er det ikke et trekkart, og melding
   assert.throws(() => F.kkParseChart({ 'Claims and Features': [['x']], 'Feature Chart - Full Analysis': analysis(DOCS) }), (e) => starts(e) && /kolonnen «Feature #»/.test(e.message));
   assert.throws(() => F.kkParseChart({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': [['a'], ['b']] }), (e) => starts(e) && /kolonnen «Publication Number»/.test(e.message));
   assert.throws(() => F.kkParseChart(null), (e) => starts(e));
-  assert.doesNotMatch(F.KK_ERR.format + '', /iprally/i);
 });
 
 // ── Rangering ───────────────────────────────────────
