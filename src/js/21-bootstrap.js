@@ -81,7 +81,10 @@ function init() {
   // Start på riktig side basert på URL-hash
   var entry = initialHistoryEntry(pageFromHash(), activeSakId, activeMedlesingId, location.hash.replace('#', '').trim());
   activePage = entry.page;
-  history.replaceState(Object.assign({}, entry.state, { idx: navDepth() }), '', entry.url);
+  // Plassen fra før en omlasting (rememberScroll ved pagehide) følger med.
+  var _reloadScrollY = historyScrollY(history.state);
+  history.replaceState(Object.assign({}, entry.state, { idx: navDepth() },
+    _reloadScrollY === null ? {} : { scrollY: _reloadScrollY }), '', entry.url);
   // Bygg tidslinje-widgets (må skje før render() så #home-timeline finnes i DOM)
   buildTimelineWidget(document.getElementById('home-tl-host'), {
     tlId:           'home-timeline',
@@ -122,6 +125,7 @@ function init() {
     rerender:    renderModalTimeline,
   });
   render();
+  if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
 
   // ── Tidslinje-drag: per-sak-buffer via drag eller Alt + piltast ────────
   // Gjelder tidslinjen på Hjem og på sakslistene; forhåndsvisningen i

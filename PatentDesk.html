@@ -6852,7 +6852,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.92.0';
+var APP_VERSION    = 'v4.92.1';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -26162,6 +26162,39 @@ function navDepth() {
   return (s && typeof s === 'object' && Number.isInteger(s.idx) && s.idx > 0) ? s.idx : 0;
 }
 
+// Rullingen styres av appen, ikke nettleseren: hver historikkoppføring husker
+// sin egen plass (scrollY), og tilbake/fram setter den. Nettleserens egen
+// gjenoppretting traff feil når saken åpnes øverst og når saken vokser ut av
+// kortet (lista tegnes da etter at nettleseren har rullet).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+function rememberScroll() {
+  try { history.replaceState(Object.assign({}, history.state || {}, { scrollY: window.scrollY }), ''); }
+  catch (e) { /* historikken kan være låst i enkelte innebygde visninger */ }
+}
+
+// Plassen lagres også kort etter at du har sluttet å rulle, så en omlasting
+// (og «fram») åpner der du var. Endringer i historikken mens siden lukkes,
+// blir ikke med, så det kan ikke vente til da.
+var _scrollSaveTimer = null;
+window.addEventListener('scroll', function() {
+  clearTimeout(_scrollSaveTimer);
+  _scrollSaveTimer = setTimeout(rememberScroll, 250);
+}, { passive: true });
+
+// Plassen en historikkoppføring husket, eller null. Ren funksjon — se test/caseMorph.test.js.
+function historyScrollY(state) {
+  var y = state && state.scrollY;
+  return (typeof y === 'number' && isFinite(y) && y >= 0) ? y : null;
+}
+
+// En sak du åpner, starter øverst. Viser du saken du allerede står i, beholdes
+// plassen. Ren funksjon — se test/caseMorph.test.js.
+function caseOpenScrollsTop(current, sakId, addsHistory) {
+  if (!addsHistory) return false;
+  return !(current && current.page === 'sak' && current.sakId === sakId);
+}
+
 function navigateTo(page, addToHistory) {
   usageRecordNav(page);
   flushPendingSakEdits();
@@ -26178,16 +26211,21 @@ function navigateTo(page, addToHistory) {
     var sakId = page.slice(4);
     var cas   = cases.find(function(c) { return c.id === sakId; });
     var slug  = cas ? caseNumberToSlug(cas.caseNumber) : sakId;
+    var toTop = caseOpenScrollsTop({ page: activePage, sakId: activeSakId }, sakId, addToHistory !== false);
     AppState.activeSakId = sakId;
     AppState.activePage  = 'sak';
+    if (addToHistory !== false) rememberScroll();
     if (addToHistory !== false) history.pushState({ page: 'sak', sakId: sakId, idx: navDepth() + 1 }, '', '#sak/' + slug);
     render();
+    // Etter pushState: lista har fått lagret rullingen sin, så «Tilbake» finner den igjen.
+    if (toTop) window.scrollTo(0, 0);
     return;
   }
   if (typeof page === 'string' && page.indexOf('medlesing/') === 0) {
     var medlesingId = page.slice(10);
     AppState.activeMedlesingId = medlesingId;
     AppState.activePage        = 'medlesing';
+    if (addToHistory !== false) rememberScroll();
     if (addToHistory !== false) history.pushState({ page: 'medlesing', medlesingId: medlesingId, idx: navDepth() + 1 }, '', '#medlesing/' + medlesingId);
     render();
     return;
@@ -26198,6 +26236,7 @@ function navigateTo(page, addToHistory) {
   AppState.activeMedlesingId = null;
   if (addToHistory !== false) {
     var urlSlug = page === 'avsluttet' ? 'alle-saker' : page;
+    rememberScroll();
     history.pushState({ page: page, idx: navDepth() + 1 }, '', '#' + urlSlug);
   }
   render();
@@ -26248,7 +26287,7 @@ window.addEventListener('popstate', function(e) {
     AppState.activeSakId       = null;
     AppState.activeMedlesingId = null;
   }
-  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId });
+  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId }, historyScrollY(e.state));
 });
 
 // ── Kortliste-klikk ────────────────────────────────
@@ -26866,7 +26905,7 @@ function closeModal() { closeBackdrop('modal-backdrop'); }
 
 var CASE_MORPH_NAME = 'pd-case';
 var CASE_BACK_MARK_MS = 600;
-// Kortet saken sist ble åpnet fra: { id, page, scrollY }. Brukes bare av neste
+// Kortet saken sist ble åpnet fra: { id, page }. Brukes bare av neste
 // «Tilbake» fra den saken til den lista.
 var _caseMorphOrigin = null;
 var _caseMorphVt = null;
@@ -26947,7 +26986,7 @@ function caseOpenFrom(el, id) {
     navigateTo('sak/' + id);
     return;
   }
-  _caseMorphOrigin = { id: id, page: page, scrollY: window.scrollY };
+  _caseMorphOrigin = { id: id, page: page };
   el.style.viewTransitionName = CASE_MORPH_NAME;
   _runMorph('pd-vt-open', function() {
     el.style.viewTransitionName = '';
@@ -26958,19 +26997,21 @@ function caseOpenFrom(el, id) {
 
 // Tegn siden etter et steg i historikken. Tilbake fra saken til lista den
 // ble åpnet fra krymper saken inn i kortet; alt annet tegnes som før.
-function caseHistoryRender(leaving, arriving) {
+// scrollY: plassen oppføringen husket (null = la rullingen være).
+function caseHistoryRender(leaving, arriving, scrollY) {
   _skipRunningMorph();
   var origin = _caseMorphOrigin;
   var id = caseReturnTarget(origin, leaving, arriving);
   if (leaving.page === 'sak' && arriving.page !== 'sak') _caseMorphOrigin = null;
-  if (!id || !_vtSupported() || _reducedMotion()) { render(); return; }
+  var restore = function() { if (scrollY !== null && scrollY !== undefined) window.scrollTo(0, scrollY); };
+  if (!id || !_vtSupported() || _reducedMotion()) { render(); restore(); return; }
   var target = null;
   document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
   var vt = _runMorph('pd-vt-back', function() {
     document.getElementById('view-sak').style.viewTransitionName = '';
     render();
-    // Rullingen settes her: nettleseren gjenoppretter den før lista er tegnet.
-    if (typeof origin.scrollY === 'number') window.scrollTo(0, origin.scrollY);
+    // Rullingen settes etter at lista er tegnet, før kortet måles.
+    restore();
     var row = caseRowFor(arriving.page, id);
     if (row && _elInView(row)) { target = row; row.style.viewTransitionName = CASE_MORPH_NAME; }
   });
@@ -29928,7 +29969,10 @@ function init() {
   // Start på riktig side basert på URL-hash
   var entry = initialHistoryEntry(pageFromHash(), activeSakId, activeMedlesingId, location.hash.replace('#', '').trim());
   activePage = entry.page;
-  history.replaceState(Object.assign({}, entry.state, { idx: navDepth() }), '', entry.url);
+  // Plassen fra før en omlasting (rememberScroll ved pagehide) følger med.
+  var _reloadScrollY = historyScrollY(history.state);
+  history.replaceState(Object.assign({}, entry.state, { idx: navDepth() },
+    _reloadScrollY === null ? {} : { scrollY: _reloadScrollY }), '', entry.url);
   // Bygg tidslinje-widgets (må skje før render() så #home-timeline finnes i DOM)
   buildTimelineWidget(document.getElementById('home-tl-host'), {
     tlId:           'home-timeline',
@@ -29969,6 +30013,7 @@ function init() {
     rerender:    renderModalTimeline,
   });
   render();
+  if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
 
   // ── Tidslinje-drag: per-sak-buffer via drag eller Alt + piltast ────────
   // Gjelder tidslinjen på Hjem og på sakslistene; forhåndsvisningen i
