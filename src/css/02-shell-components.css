@@ -436,6 +436,9 @@ body.mr-dragging *        { cursor: inherit !important; }
 .onb-dots      { display: flex; gap: var(--space-2); }
 .onb-dot       { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); transition: background var(--dur-base), transform var(--dur-base); }
 .onb-dot-active { background: var(--primary); transform: scale(1.25); }
+/* Knappene står på én linje; blir det trangt, brytes raden, ikke teksten */
+.onb-footer        { flex-wrap: wrap; row-gap: var(--space-3); }
+.onb-footer button { white-space: nowrap; }
 .onb-step      { display: none; flex-direction: column; gap: 0.85rem; }
 .onb-step-active { display: flex; }
 .onb-step-title { font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); }
@@ -644,20 +647,14 @@ body.mr-dragging *        { cursor: inherit !important; }
 
 
 /* ── Utviklingsliste (dt-) ────────────────────────── */
-button.dt-nav {
-  border: none; background: none; cursor: pointer; font-family: var(--font-body);
-  width: calc(100% - 2 * var(--space-2)); text-align: left;
-}
 .dt-nav-count {
-  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: var(--space-2);
   min-width: 1.6em; padding: 0 0.4em; border-radius: var(--radius-pill);
-  background: var(--surface2); border: 1px solid var(--border2);
-  font-size: var(--text-sm); color: var(--muted-text); line-height: var(--line-normal);
+  background: var(--surface); border: 1px solid var(--border2);
+  font-size: var(--text-xs); color: var(--muted-text); line-height: var(--line-normal);
 }
 .dt-nav-count[hidden] { display: none; }
-.drawer.collapsed .dt-nav-count { display: none; }
-@media (max-width: 800px) { .dt-nav-count { display: none; } }
-.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); }
+.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-7); }
 .dt-add-row   { display: flex; gap: var(--space-2); }
 .dt-input, .dt-edit {
   flex: 1; min-width: 0; font: inherit; font-size: var(--text-sm); color: var(--text);

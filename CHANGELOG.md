@@ -6,6 +6,17 @@ Formatet er basert på [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
+### Added
+- **«Hva teller?» på Belegg-kortet.** En knapp under belegget på Hjem åpner et panel som viser hva tallet består av: hver sak som teller, med arbeidsvindu eller fast forfalt-straff, OP-faser og den anslåtte Avgjørelse-blokken, og hvor mange arbeidsdager hver gir. Summen er den samme som på kortet. Under står sakene som ikke teller, gruppert etter grunn (Fristarkiv, sendt til medlesing, OP i ventefase, ikke fordelt, oppdrag, arbeid etter perioden, avsluttet). Panelet åpnes med klikk, Enter eller Mellomrom og lukkes med Esc; saksnumrene åpner saken.
+
+### Changed
+- **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.
+- **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.
+- **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.
+
+### Fixed
+- **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.
+- **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.
 
 ## [4.95.1] - 2026-12-08
 ### Fixed

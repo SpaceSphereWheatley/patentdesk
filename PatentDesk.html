@@ -1409,6 +1409,9 @@ body.mr-dragging *        { cursor: inherit !important; }
 .onb-dots      { display: flex; gap: var(--space-2); }
 .onb-dot       { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); transition: background var(--dur-base), transform var(--dur-base); }
 .onb-dot-active { background: var(--primary); transform: scale(1.25); }
+/* Knappene står på én linje; blir det trangt, brytes raden, ikke teksten */
+.onb-footer        { flex-wrap: wrap; row-gap: var(--space-3); }
+.onb-footer button { white-space: nowrap; }
 .onb-step      { display: none; flex-direction: column; gap: 0.85rem; }
 .onb-step-active { display: flex; }
 .onb-step-title { font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); }
@@ -1617,20 +1620,14 @@ body.mr-dragging *        { cursor: inherit !important; }
 
 
 /* ── Utviklingsliste (dt-) ────────────────────────── */
-button.dt-nav {
-  border: none; background: none; cursor: pointer; font-family: var(--font-body);
-  width: calc(100% - 2 * var(--space-2)); text-align: left;
-}
 .dt-nav-count {
-  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: var(--space-2);
   min-width: 1.6em; padding: 0 0.4em; border-radius: var(--radius-pill);
-  background: var(--surface2); border: 1px solid var(--border2);
-  font-size: var(--text-sm); color: var(--muted-text); line-height: var(--line-normal);
+  background: var(--surface); border: 1px solid var(--border2);
+  font-size: var(--text-xs); color: var(--muted-text); line-height: var(--line-normal);
 }
 .dt-nav-count[hidden] { display: none; }
-.drawer.collapsed .dt-nav-count { display: none; }
-@media (max-width: 800px) { .dt-nav-count { display: none; } }
-.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); }
+.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-7); }
 .dt-add-row   { display: flex; gap: var(--space-2); }
 .dt-input, .dt-edit {
   flex: 1; min-width: 0; font: inherit; font-size: var(--text-sm); color: var(--text);
@@ -1667,6 +1664,10 @@ button.dt-nav {
 .settings-nav-item:hover { color: var(--text); background: var(--surface2); }
 .settings-nav-item:focus-visible { outline: 1px solid var(--primary); outline-offset: -1px; }
 .settings-nav-item.is-active { color: var(--text); background: var(--surface2); border-left-color: var(--primary); }
+/* Eierverktøy: en liten overskrift over Bruk og Utviklingsliste nederst i menyen */
+.settings-nav-group  { margin: var(--space-5) 0 var(--space-1); padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--border);
+                       font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
+.settings-pane-note  { margin: 0; font-size: var(--text-sm); color: var(--muted-text); }
 .settings-panes      { flex: 1 1 auto; min-width: 0; }
 .settings-panes > .settings-pane:not(.is-active) { display: none; }
 @media (max-width: 700px) {
@@ -1674,6 +1675,7 @@ button.dt-nav {
   .settings-nav        { position: static; flex: none; width: 100%; flex-direction: row; gap: var(--space-2); border-bottom: 1px solid var(--border); }
   .settings-nav-item   { white-space: nowrap; border-left: none; border-bottom: 2px solid transparent; border-radius: var(--radius) var(--radius) 0 0; }
   .settings-nav-item.is-active { border-bottom-color: var(--primary); }
+  .settings-nav-group  { display: none; }
 }
 
 .settings-section       { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-8); }
@@ -2280,6 +2282,37 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                     background: repeating-linear-gradient(135deg, var(--danger) 0 4px, var(--badge-overdue-text) 4px 8px); }
 .belegg-bar-mark  { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .45; }
 .belegg-over      { color: var(--danger); font-weight: var(--weight-medium); }
+/* «Hva teller?»: hva belegget består av (beleggBreakdownHtml) */
+.belegg-why-btn   { align-self: flex-start; margin-top: var(--space-2); background: none; border: none; padding: 2px 0; min-height: 24px;
+                    color: var(--muted-text); font-family: var(--font-body); font-size: var(--text-xs); text-decoration: underline; cursor: pointer; }
+.belegg-why-btn:hover, .belegg-why-btn[aria-expanded="true"] { color: var(--text); }
+.belegg-why-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+.belegg-why       { position: absolute; right: 0; top: calc(100% + 4px); z-index: 100; width: min(460px, calc(100vw - 32px));
+                    max-height: min(70vh, 560px); overflow: auto;
+                    background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+                    box-shadow: var(--shadow-toast); padding: var(--space-5) var(--space-6);
+                    display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); color: var(--text); }
+.belegg-why[hidden] { display: none; }
+.bw-title         { font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); margin: 0; }
+.bw-title:focus   { outline: none; }
+.bw-cap, .bw-foot, .bw-extra, .bw-empty { margin: 0; color: var(--muted-text); font-size: var(--text-xs); line-height: var(--line-normal); }
+.bw-empty         { color: var(--text); font-size: var(--text-sm); }
+.bw-table         { border-collapse: collapse; width: 100%; font-size: var(--text-xs); }
+.bw-table th, .bw-table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); }
+.bw-table thead th { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }
+.bw-table tfoot th, .bw-table tfoot td { border-bottom: none; font-weight: var(--weight-semibold); }
+.bw-table .bw-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bw-date          { white-space: nowrap; color: var(--muted-text); }
+.bw-overdue td:nth-child(2) { color: var(--danger); }
+.bw-case          { color: var(--text); white-space: nowrap; }
+.bw-sub           { margin: var(--space-2) 0 0; font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }
+.bw-excl          { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
+.bw-excl-row summary { cursor: pointer; }
+.bw-excl-row > span:first-child, .bw-excl-row summary { padding: 2px 0; }
+div.bw-excl-row   { padding-left: 1.1em; }
+.bw-count         { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2); border-radius: var(--radius-pill);
+                    background: var(--surface2); border: 1px solid var(--border); text-align: center; color: var(--text); }
+.bw-excl-list     { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 var(--space-2) 1.1em; padding: 0; list-style: none; }
 /* Neste fridag: liten linje under kortene */
 .home-fridag-line { font-size: var(--text-sm); color: var(--muted-text); padding: 0 2px; margin-top: var(--space-3); }
 .home-fridag-line strong { color: var(--text); font-weight: var(--weight-semibold); }
@@ -4858,11 +4891,6 @@ button.pulse-ok::before {
           <svg class="ti" aria-hidden="true"><use href="#ti-settings"/></svg>
           <span class="nav-label">Innstillinger</span>
         </a>
-        <button type="button" class="nav-tab dt-nav" id="nav-devtodo" data-tooltip="Utviklingsliste" data-feature="devtodo-open" aria-label="Utviklingsliste">
-          <svg class="ti" aria-hidden="true"><use href="#ti-list-check"/></svg>
-          <span class="nav-label">Utviklingsliste</span>
-          <span class="dt-nav-count" id="nav-devtodo-count" hidden></span>
-        </button>
       </div>
 
       <div class="drawer-footer">
@@ -4948,6 +4976,8 @@ button.pulse-ok::before {
               <span class="belegg-bar-fill" id="belegg-bar-fill"></span><span class="belegg-bar-over" id="belegg-bar-over"></span><span class="belegg-bar-mark" id="belegg-bar-mark" title="100 %"></span>
             </div>
             <div class="home-card-sub" id="belegg-sub"></div>
+            <button type="button" class="belegg-why-btn" id="belegg-why-btn" aria-expanded="false" aria-controls="belegg-why" data-feature="belegg-why">Hva teller?</button>
+            <div class="belegg-why" id="belegg-why" role="dialog" aria-labelledby="belegg-why-title" hidden></div>
           </div>
         </div>
 
@@ -5170,7 +5200,9 @@ button.pulse-ok::before {
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
             <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
+            <div class="settings-nav-group" aria-hidden="true">Eierverktøy</div>
             <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
+            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" hidden></span></button>
           </nav>
           <div class="settings-panes">
             <div class="settings-pane" id="settings-pane-arbeidsmengde" data-settings-pane="arbeidsmengde" role="tabpanel" aria-labelledby="settings-tab-arbeidsmengde">
@@ -5653,6 +5685,20 @@ button.pulse-ok::before {
                   <button class="s-btn s-btn-danger" id="usage-reset">Nullstill</button>
                 </div>
                 <div id="usage-view" class="us-view"></div>
+              </section>
+            </div>
+            <div class="settings-pane" id="settings-pane-utvikling" data-settings-pane="utvikling" role="tabpanel" aria-labelledby="settings-tab-utvikling">
+              <section class="settings-section">
+                <h2 class="settings-section-title">Utviklingsliste</h2>
+                <p class="settings-pane-note">Din egen liste over det du vil endre i appen. Den lagres i nettleseren og følger med i eksporten.</p>
+                <div class="settings-group dt-body">
+                  <div class="dt-add-row">
+                    <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
+                    <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
+                      <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
+                  </div>
+                  <div id="dt-list" class="dt-list"></div>
+                </div>
               </section>
             </div>
           </div>
@@ -6420,7 +6466,7 @@ button.pulse-ok::before {
   <!-- Bekreft fullføring -->
   <div class="modal-backdrop" id="complete-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="complete-modal-title">
-      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft handling</h2></div>
+      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft statusendring</h2></div>
       <div class="modal-body">
         <p class="modal-text">Saken <strong id="complete-case-number"></strong> vil bli <span id="complete-action-desc"></span>.</p>
         <p class="modal-text modal-text-mt">Vil du fortsette?</p>
@@ -6721,24 +6767,6 @@ button.pulse-ok::before {
     </div>
   </div>
 
-  <!-- Utviklingsliste -->
-  <div class="modal-backdrop" id="devtodo-backdrop" aria-hidden="true">
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="devtodo-modal-title">
-      <div class="modal-header">
-        <h2 class="modal-title" id="devtodo-modal-title">Utviklingsliste</h2>
-        <button class="modal-close" id="btn-devtodo-close" aria-label="Lukk">✕</button>
-      </div>
-      <div class="modal-body dt-body">
-        <div class="dt-add-row">
-          <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
-          <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
-            <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
-        </div>
-        <div id="dt-list" class="dt-list"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Om PatentDesk (Konami-kode) -->
   <div class="modal-backdrop" id="about-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -6801,11 +6829,11 @@ button.pulse-ok::before {
           <tr><td><kbd>1</kbd></td><td>Hjem</td></tr>
           <tr><td><kbd>2</kbd></td><td>Nye saker</td></tr>
           <tr><td><kbd>3</kbd></td><td>Viderebehandling</td></tr>
-          <tr><td><kbd>4</kbd></td><td>Fristarkiv</td></tr>
-          <tr><td><kbd>5</kbd></td><td>Oppdrag</td></tr>
-          <tr><td><kbd>6</kbd></td><td>Alle saker</td></tr>
-          <tr><td><kbd>7</kbd></td><td>Medlesing</td></tr>
-          <tr><td><kbd>8</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>4</kbd></td><td>Oppdrag</td></tr>
+          <tr><td><kbd>5</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>6</kbd></td><td>Fristarkiv</td></tr>
+          <tr><td><kbd>7</kbd></td><td>Alle saker</td></tr>
+          <tr><td><kbd>8</kbd></td><td>Medlesing</td></tr>
           <tr><td><kbd>?</kbd></td><td>Denne oversikten</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Lukk dialog</td></tr>
         </table>
@@ -6922,7 +6950,7 @@ var CHECKLIST_DEFAULT = [
     { id: 'gransk-gjenst',  label: 'Definer granskingsgjenstand',                   type: 'check' },
     { id: 'soketabell',     label: 'Sett opp søketabell',                            type: 'check' },
     { id: 'klasser',        label: 'Finn relevante klasser',                         type: 'check' },
-    { id: 'iprrally',       label: 'Søk i IPRrally',                                 type: 'check' },
+    { id: 'iprrally',       label: 'Søk i IPRally',                                  type: 'check' },
     { id: 'abs',            label: 'Søker- og oppfinnersøk i AbS',                  type: 'check' },
     { id: 'sant',           label: 'Søker- og oppfinnersøk i SANT',                 type: 'check' },
     { id: 'nordisk',        label: 'Utfør nordisk søk',                              type: 'check' },
@@ -7098,6 +7126,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     suggestMonths: 0,
     logType:       null,
     confirmDesc:   '',
+    confirmTitle:  '',
+    confirmLabel:  '',
     alwaysConfirm: false,
     dueDateDesc:   ''
   };
@@ -7115,6 +7145,15 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.confirmDesc   = fi !== -1 && ti > fi
       ? 'merket ferdig med «' + opPhaseLabel(fromStatus) + '» og flyttet til «' + opPhaseLabel(toStatus) + '»'
       : 'flyttet fra «' + (opPhaseLabel(fromStatus) || fromStatus) + '» til «' + opPhaseLabel(toStatus) + '»';
+    // Dialogen sier hva som skjer: fullfør en arbeidsfase, gå videre fra en
+    // ventefase, eller flytt tilbake.
+    if (fi !== -1 && ti > fi && OP_PHASES[fi].work) {
+      t.confirmTitle = 'Fullfør «' + opPhaseLabel(fromStatus) + '»'; t.confirmLabel = 'Fullfør fasen';
+    } else if (fi !== -1 && ti > fi) {
+      t.confirmTitle = 'Gå videre til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Gå videre';
+    } else {
+      t.confirmTitle = 'Flytt tilbake til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Flytt tilbake';
+    }
     return t;
   }
 
@@ -7141,6 +7180,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.suggestMonths = fromNy ? dl.firstLetter : dl.laterLetter;
     t.logType       = fromNy ? 'ny' : 'videre';
     t.confirmDesc   = 'registreres som nybehandlet og sendes til Fristarkiv';
+    t.confirmTitle  = 'Send til Fristarkiv';
+    t.confirmLabel  = 'Send til Fristarkiv';
     t.dueDateDesc   = fromNy
       ? 'Saken markeres som fullført og sendes til Fristarkiv. Foreslått frist er ' + months(dl.firstLetter) + ' fra i dag.'
       : 'Saken sendes tilbake til Fristarkiv. Foreslått frist er ' + months(dl.laterLetter) + ' fra i dag.';
@@ -8875,7 +8916,7 @@ function _customOpChecklistTemplate() {
 function _customChecklistTemplate() {
   try {
     var tpl = JSON.parse(localStorage.getItem(CHECKLIST_KEY));
-    return isValidChecklistTemplate(tpl) ? tpl : null;
+    return isValidChecklistTemplate(tpl) ? fixChecklistLabels(tpl) : null;
   } catch(e) { return null; }
 }
 
@@ -11704,10 +11745,32 @@ function saveSakData(id, data) {
 }
 
 // ── Sjekkliste-mal ─────────────────────────────────
+// Rettede standardtekster i en lagret mal. Avkrysningen lagres per id, så id
+// beholdes; en lagret mal har sine egne tekster, så den gamle standardteksten
+// rettes når malen leses. Bare nøyaktig den gamle teksten på riktig id: en
+// tekst du har skrevet selv, røres ikke. Ingenting skrives; neste lagring av
+// malen tar med rettelsen. Ren funksjon — se test/checklistLabels.test.js.
+var CHECKLIST_LABEL_FIXES = [{ id: 'iprrally', from: 'Søk i IPRrally', to: 'Søk i IPRally' }];
+function fixChecklistLabels(tpl) {
+  if (!Array.isArray(tpl)) return tpl;
+  var changed = false;
+  var out = tpl.map(function(phase) {
+    if (!phase || !Array.isArray(phase.items)) return phase;
+    var items = phase.items.map(function(it) {
+      var fix = it && CHECKLIST_LABEL_FIXES.filter(function(f) { return f.id === it.id && f.from === it.label; })[0];
+      if (!fix) return it;
+      changed = true;
+      return Object.assign({}, it, { label: fix.to });
+    });
+    return items.some(function(it, i) { return it !== phase.items[i]; }) ? Object.assign({}, phase, { items: items }) : phase;
+  });
+  return changed ? out : tpl;
+}
+
 function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return fixChecklistLabels(JSON.parse(raw));
   } catch(e) {}
   return CHECKLIST_DEFAULT;
 }
@@ -12761,6 +12824,25 @@ function countsInBelegg(c, log) {
   if (isUnassigned(c)) return false;
   if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
+}
+
+// beleggExclusionReason: hvorfor saken ikke teller i belegget, eller null når
+// den teller. Bygger på countsInBelegg, så de to kan aldri være uenige; den
+// sier bare hvorfor. Vises i «Hva teller?» på Belegg-kortet. «later» (teller,
+// men arbeidet ligger etter perioden) settes av beleggBreakdown.
+// Ren funksjon — se test/beleggBreakdown.test.js.
+var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'no_due', 'other', 'avsluttet'];
+function beleggExclusionReason(c, log) {
+  if (countsInBelegg(c, log)) return null;
+  if (!c) return 'other';
+  if (c.status === 'avsluttet') return 'avsluttet';
+  if (c.type === 'oppdrag') return 'oppdrag';
+  if (!c.dueDate) return 'no_due';
+  if (isOpCase(c)) return isOpWaitPhase(c) ? 'op_wait' : 'other';
+  if (isUnassigned(c)) return 'unassigned';
+  if (c.status === 'fristarkiv') return 'fristarkiv';
+  if (log && log.length && isMedlDone(c, log)) return 'medl';
+  return 'other';
 }
 
 // timelineSpanDays: hvor mange dager bjelken til en sak dekker på tidslinjen.
@@ -16082,7 +16164,7 @@ function _removeFocusTrap() {
 // (test/dialogMotion.test.js).
 var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop',
   'videre-choice-backdrop', 'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop',
-  'search-backdrop', 'history-backdrop', 'devtodo-backdrop', 'confirm-backdrop',
+  'search-backdrop', 'history-backdrop', 'confirm-backdrop',
   'claims-reduce-backdrop', 'mh-replace-backdrop'];
 var STAGED_DIALOGS = ['about-backdrop', 'onboarding-backdrop', 'import-backdrop',
   'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
@@ -16135,7 +16217,7 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
    'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
-   'devtodo-backdrop','big-tl-backdrop'];
+   'big-tl-backdrop'];
 
 function closeAllBackdrops() {
   // Esc på «Fjerne krav?» betyr behold: antall krav settes tilbake i feltet
@@ -16314,9 +16396,12 @@ var pendingConfirmId = null, pendingConfirmCallback = null;
 
 // Teksten kommer fra overgangen, ikke fra hvilken side man tilfeldigvis står
 // på — modalen brukes nå også fra sakssiden, der PAGES[activePage] er «sak».
-function openCompleteConfirm(id, caseNumber, desc, callback) {
+// title/label: dialogens overskrift og knappetekst, som sier hva som skjer.
+function openCompleteConfirm(id, caseNumber, desc, callback, title, label) {
   pendingConfirmId       = id;
   pendingConfirmCallback = callback || null;
+  document.getElementById('complete-modal-title').textContent = title || 'Bekreft statusendring';
+  document.getElementById('btn-complete-confirm').textContent = label || 'Bekreft';
   document.getElementById('complete-case-number').textContent = caseNumber;
   document.getElementById('complete-action-desc').textContent = desc || '';
   openBackdrop('complete-backdrop');
@@ -16372,7 +16457,7 @@ function runStatusTransition(id, toStatus, opts) {
   function next() {
     var step = steps.shift();
     if (step === 'confirm') {
-      openCompleteConfirm(id, theCase.caseNumber, t.confirmDesc, next);
+      openCompleteConfirm(id, theCase.caseNumber, t.confirmDesc, next, t.confirmTitle, t.confirmLabel);
     } else if (step === 'tags') {
       openTagModal(id, toStatus, function(chosenTags, chosenOutcome) { tags = chosenTags; outcome = chosenOutcome; next(); },
         { presetOutcome: opts.outcome || null });
@@ -17234,6 +17319,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-target': 'Kravkart: Rangér på annet krav',
   'kk-summary-feature': 'Kravkart: Trekk i oppsummeringen',
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
+  'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',
   'palette-choose': 'Innstillinger: Velg fargepalett',
   'devtodo-delete': 'Utviklingsliste: Slett punkt',
   'devtodo-done': 'Utviklingsliste: Vis ferdige',
@@ -17954,21 +18041,10 @@ function _devTodoCommitEdit(inp, nextEl) {
 }
 
 function initDevTodos() {
-  var openBtn = document.getElementById('nav-devtodo');
   var input = document.getElementById('dt-input');
   var list = document.getElementById('dt-list');
-  if (!openBtn || !input || !list) return;
+  if (!input || !list) return;
   renderDevTodoBadge();
-  openBtn.addEventListener('click', function() {
-    _devTodoEditing = null;
-    renderDevTodos();
-    openBackdrop('devtodo-backdrop');
-    input.focus();
-  });
-  document.getElementById('btn-devtodo-close').addEventListener('click', function() { closeBackdrop('devtodo-backdrop'); });
-  document.getElementById('devtodo-backdrop').addEventListener('click', function(e) {
-    if (e.target === this) closeBackdrop('devtodo-backdrop');
-  });
   function add() {
     var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
     if (next === devTodos) { input.focus(); return; }
@@ -18386,6 +18462,37 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 });
 
 // ── Belegg-beregning ───────────────────────────────
+// beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
+// [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
+// og beleggBreakdown, så tallet og forklaringen alltid er like.
+// kind: 'overdue' (fast straff) eller 'window' (arbeidsvinduet).
+function beleggCaseDays(c, today, startOffset, endOffset) {
+  var planDue = opPlanDue(c, isoLocalDate(today));
+  var due     = new Date(planDue + 'T00:00:00');
+  var dueOff  = Math.round((due - today) / 86400000);
+  var n = 0;
+
+  // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
+  // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
+  // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
+  // fortsatt forfalt i neste periode, er det neste periodes problem.
+  if (dueOff < 0) {
+    overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
+      if (j >= startOffset && j < endOffset) n++;
+    });
+    return { kind: 'overdue', days: n, planDue: planDue };
+  }
+
+  // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
+  // fristen; fridager inni det strekker det bakover (workWindowStart).
+  var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
+  var winStart = Math.round((ws - today) / 86400000);
+  for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, dueOff + 1); i++) {
+    if (!isNonWorkday(addDaysLocal(today, i))) n++;
+  }
+  return { kind: 'window', days: n, planDue: planDue };
+}
+
 function computeBelegg(horizonDays, log) {
   // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
@@ -18417,29 +18524,7 @@ function computeBelegg(horizonDays, log) {
     var busyCount = 0;
     // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
     cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
-      var planDue  = opPlanDue(c, isoLocalDate(today));
-      var due      = new Date(planDue + 'T00:00:00');
-      var dueOff   = Math.round((due - today) / 86400000);
-
-      // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
-      // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
-      // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
-      // fortsatt forfalt i neste periode, er det neste periodes problem.
-      if (dueOff < 0) {
-        overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
-          if (j >= startOffset && j < endOffset) busyCount++;
-        });
-        return;
-      }
-
-      // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
-      // fristen; fridager inni det strekker det bakover (workWindowStart).
-      var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
-      var winStart = Math.round((ws - today) / 86400000);
-      var winEnd   = dueOff;
-      for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, winEnd + 1); i++) {
-        if (!isNonWorkday(addDaysLocal(today, i))) busyCount++;
-      }
+      busyCount += beleggCaseDays(c, today, startOffset, endOffset).days;
     });
     return busyCount;
   }
@@ -18465,6 +18550,113 @@ function computeBelegg(horizonDays, log) {
 
   return { pct1: pct1, pct2: pct2, busy: busy1, avail: period1Work, vac: vacDays,
            potentialBusy: potentialBusy, potentialPct: potentialPct };
+}
+
+// beleggBreakdown: «Hva teller?» — hva belegget i periode 1 består av. Tallene
+// kommer fra computeBelegg og beleggCaseDays, så delene summerer til tallet på
+// kortet (items[].days → busy). Hver sak er enten et bidrag (items) eller holdt
+// utenfor med en grunn (excluded, se beleggExclusionReason); en OP-sak kan i
+// tillegg ha sin anslåtte Avgjørelse-blokk som bidrag. Ren funksjon gitt
+// cases/medlLog/isNonWorkday — se test/beleggBreakdown.test.js.
+function beleggBreakdown(horizonDays, log) {
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
+  var res   = computeBelegg(horizonDays, log);
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var excluded = {};
+  BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
+  function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
+
+  (cases || []).forEach(function(c) {
+    var why = beleggExclusionReason(c, log);
+    if (why) excluded[why].push(ref(c));
+  });
+
+  var items = [];
+  cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
+    var d = beleggCaseDays(c, today, 0, horizonDays);
+    if (d.days <= 0) { if (!c.provisional) excluded.later.push(ref(c)); return; }
+    var op = isOpCase(c);
+    items.push({
+      id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
+      source: op ? (c.provisional ? 'op_provisional' : 'op') : c.status,
+      phase: op ? opPhaseLabel(c.status) : '',
+      provisional: !!c.provisional,
+      kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c)
+    });
+  });
+  items.sort(function(a, b) { return b.days - a.days || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0); });
+
+  return { horizon: horizonDays, busy: res.busy, avail: res.avail, pct: res.pct1,
+           vac: res.vac, offDays: horizonDays - res.avail,
+           potentialPct: res.potentialPct, potentialCount: excluded.unassigned.length,
+           items: items, excluded: excluded };
+}
+
+// Teksten for hver grunn i «Teller ikke». Rekkefølgen er BELEGG_EXCLUSION_ORDER.
+var BELEGG_EXCLUSION_LABELS = {
+  fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
+  medl:       'Sendt til medlesing — så godt som ferdig',
+  op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
+  unassigned: 'Ikke fordelt ennå — vises som tillegget over',
+  oppdrag:    'Oppdrag — holdes utenfor belegget',
+  later:      'Arbeidet ligger etter perioden',
+  no_due:     'Mangler frist',
+  other:      'Annen status',
+  avsluttet:  'Avsluttet'
+};
+
+// beleggBreakdownHtml: innholdet i «Hva teller?»-panelet fra beleggBreakdown.
+// All sakstekst går gjennom esc. Ren funksjon — se test/beleggBreakdown.test.js.
+function beleggBreakdownHtml(b) {
+  function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
+  function what(i) {
+    if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
+    if (i.kind === 'overdue') return 'Forfalt · fast ' + OVERDUE_PENALTY_WORKDAYS + ' d';
+    if (i.source === 'op') return 'OP · ' + i.phase + ' · vindu ' + i.windowDays + ' d';
+    return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d';
+  }
+  var off = b.offDays > 0
+    ? ' ' + b.offDays + (b.offDays === 1 ? ' dag' : ' dager') + ' er helg, fridag eller ferie' +
+      (b.vac > 0 ? ' (herav ' + b.vac + ' feriedager)' : '') + '.'
+    : '';
+  var html = '<h3 class="bw-title" id="belegg-why-title" tabindex="-1">' + b.pct + ' % = ' + b.busy + ' av ' + dager(b.avail) + '</h3>' +
+    '<p class="bw-cap">Neste ' + b.horizon + ' dager: ' + dager(b.avail) + ' å jobbe på.' + off + '</p>';
+
+  if (!b.items.length) {
+    html += '<p class="bw-empty">Ingen saker teller i belegget nå.</p>';
+  } else {
+    html += '<table class="bw-table"><caption class="sr-only">Saker som teller i belegget</caption>' +
+      '<thead><tr><th scope="col">Sak</th><th scope="col">Hva</th><th scope="col">Frist</th><th scope="col" class="bw-num">Dager</th></tr></thead><tbody>' +
+      b.items.map(function(i) {
+        return '<tr' + (i.kind === 'overdue' ? ' class="bw-overdue"' : '') + '>' +
+          '<td><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(i.id) + '">' + esc(i.caseNumber || '(uten nummer)') + '</a></td>' +
+          '<td>' + esc(what(i)) + '</td>' +
+          '<td class="bw-date">' + esc(i.due ? formatDate(i.due) : '') + '</td>' +
+          '<td class="bw-num">' + i.days + '</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><th scope="row" colspan="3">Sum</th><td class="bw-num">' + b.busy + '</td></tr></tfoot></table>';
+  }
+  if (b.potentialPct > 0) {
+    html += '<p class="bw-extra">+' + b.potentialPct + ' % hvis du får ' +
+      (b.potentialCount === 1 ? 'den ikke-fordelte saken' : 'de ' + b.potentialCount + ' ikke-fordelte sakene') + '.</p>';
+  }
+
+  var groups = BELEGG_EXCLUSION_ORDER.filter(function(k) { return b.excluded[k] && b.excluded[k].length; });
+  if (groups.length) {
+    html += '<h4 class="bw-sub">Teller ikke</h4><div class="bw-excl">' + groups.map(function(k) {
+      var list = b.excluded[k];
+      var head = '<span class="bw-reason">' + esc(BELEGG_EXCLUSION_LABELS[k] || k) + '</span> <span class="bw-count">' + list.length + '</span>';
+      // Avsluttede saker kan være hundrevis: bare antallet
+      if (k === 'avsluttet') return '<div class="bw-excl-row">' + head + '</div>';
+      return '<details class="bw-excl-row"><summary data-feature="belegg-why-group">' + head + '</summary><ul class="bw-excl-list">' +
+        list.map(function(x) {
+          return '<li><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(x.id) + '">' + esc(x.caseNumber || '(uten nummer)') + '</a></li>';
+        }).join('') + '</ul></details>';
+    }).join('') + '</div>';
+  }
+  html += '<p class="bw-foot">Hver sak teller arbeidsdagene i arbeidsvinduet sitt som ligger i perioden; en forfalt sak teller fast ' +
+    OVERDUE_PENALTY_WORKDAYS + ' dager. Overlapp telles dobbelt med vilje, så belegget kan gå over 100 %.</p>';
+  return html;
 }
 
 // Belegg-søylen i prosent av sin egen bredde. Over 100 % vokser skalaen, så
@@ -18512,6 +18704,15 @@ function renderBeleggCard() {
     (res.potentialPct > 0
       ? '&nbsp;·&nbsp;<span class="belegg-potential" title="Saker du har meldt deg på, men ikke fått fordelt ennå">+' + res.potentialPct + '% hvis du får de ikke-fordelte</span>'
       : '');
+  renderBeleggWhy();
+}
+
+// «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
+// det på nytt når tallene endres.
+function renderBeleggWhy() {
+  var panel = document.getElementById('belegg-why');
+  if (!panel || panel.hidden) return;
+  panel.innerHTML = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
 }
 
 // ── Hjem: saksflyt ─────────────────────────────────
@@ -24868,7 +25069,7 @@ document.addEventListener('keydown', function(e) {
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
-var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk'];
+var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk', 'utvikling'];
 // v4.35.0 lagret underseksjonen; den åpner nå hovedseksjonen den hører til.
 var SETTINGS_TAB_LEGACY = { produksjon: 'arbeidsmengde', sakstype: 'arbeidsmengde', ferie: 'arbeidsmengde', medlesere: 'saksbehandling', sjekkliste: 'saksbehandling', saksmappe: 'saksbehandling', cpc: 'saksbehandling', sikkerhetskopi: 'data', eksport: 'data', faresone: 'data', om: 'data' };
 
@@ -24903,6 +25104,7 @@ function showSettingsTab(id, focus) {
   });
   if (id === 'bruk') renderUsageView();
   if (id === 'utseende') renderPalettePicker();
+  if (id === 'utvikling') { _devTodoEditing = null; renderDevTodos(); }
 }
 
 // ── Innstillinger › Utseende: fargepalett ─────────
@@ -25778,6 +25980,13 @@ function claimKeyAction(key) {
 }
 
 // ── Tastatursnarveier ──────────────────────────────
+// Tallene følger rekkefølgen i menyen til venstre: 1 er øverst. Endres menyen,
+// endres denne lista og oversikten («?») med den (test/navShortcuts.test.js).
+var NAV_SHORTCUTS = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing'];
+function navShortcutPage(key) {
+  var i = /^[1-9]$/.test(key || '') ? Number(key) - 1 : -1;
+  return i >= 0 && i < NAV_SHORTCUTS.length ? NAV_SHORTCUTS[i] : null;
+}
 function _isTypingTarget(el) {
   if (!el) return false;
   var tag = el.tagName;
@@ -25796,14 +26005,9 @@ document.addEventListener('keydown', function(e) {
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
-    case '1': e.preventDefault(); navigateTo('hjem'); break;
-    case '2': e.preventDefault(); navigateTo('ny'); break;
-    case '3': e.preventDefault(); navigateTo('viderebehandling'); break;
-    case '4': e.preventDefault(); navigateTo('fristarkiv'); break;
-    case '5': e.preventDefault(); navigateTo('oppdrag'); break;
-    case '6': e.preventDefault(); navigateTo('avsluttet'); break;
-    case '7': e.preventDefault(); navigateTo('medlesing'); break;
-    case '8': e.preventDefault(); navigateTo('op'); break;
+    default:
+      var page = navShortcutPage(e.key);
+      if (page) { e.preventDefault(); navigateTo(page); }
   }
 });
 document.getElementById('btn-shortcuts-close').addEventListener('click', function() { closeBackdrop('shortcuts-backdrop'); });
@@ -27766,6 +27970,41 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
   });
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
+  });
+})();
+
+// ── Hjem: «Hva teller?» på Belegg-kortet ──────────
+// Klikk, Enter eller Mellomrom på knappen åpner panelet og flytter fokus dit;
+// Esc, et nytt klikk eller et klikk utenfor lukker det. Saksnumrene åpner saken.
+(function() {
+  var btn   = document.getElementById('belegg-why-btn');
+  var panel = document.getElementById('belegg-why');
+  if (!btn || !panel) return;
+  function setOpen(open, focusBtn) {
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      renderBeleggWhy();
+      var t = document.getElementById('belegg-why-title');
+      if (t) t.focus();
+    } else if (focusBtn) btn.focus();
+  }
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    setOpen(panel.hidden, true);
+  });
+  panel.addEventListener('click', function(e) {
+    var a = e.target.closest('.bw-case');
+    if (!a) return;
+    e.preventDefault();
+    setOpen(false);
+    navigateTo('sak/' + a.dataset.sakId);
+  });
+  document.addEventListener('click', function(e) {
+    if (!panel.hidden && !e.target.closest('#home-card-belegg')) setOpen(false);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); setOpen(false, true); }
   });
 })();
 
@@ -30482,7 +30721,7 @@ if (document.readyState === 'loading') {
         </div>
 
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer onb-footer">
         <button class="btn-secondary" id="btn-onb-back" style="visibility:hidden;">Tilbake</button>
         <div style="flex:1;"></div>
         <button class="btn-secondary" id="btn-onb-skip">Hopp over</button>
