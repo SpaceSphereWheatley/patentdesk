@@ -7,7 +7,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.93.0] - 2026-12-08
+## [4.95.0] - 2026-12-08
 ### Added
 - **Notatet er et flagg i sakslistene.** Notatet «Synlig i oversikten» står nå som et flagg ved siden av Pågår, Hos X osv. i sakslistene og i fristlista på Oversikt, ikke som en egen linje under tittelen. Teksten kuttes med «…» når raden blir trang, og hele notatet står i verktøytipset. Medlesing-siden viser notatet som før.
 
@@ -15,6 +15,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Alle saksflaggene ser like ut.** Pågår, Ikke fordelt, Utsatt til, anslag (OP), Hos X og notatet har samme størrelse, form og skrift, og ingen av dem bruker lenger store bokstaver. De skilles bare av farge, kant (hel eller stiplet) og ikon, og fargene betyr det samme som før.
 - **«Synlig i oversikten» er maks 40 tegn på én linje**, både på sakssiden og i «Ny sak»/«Rediger sak». Enter lager ingen ny linje, innlimte linjeskift blir mellomrom før teksten kuttes, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet. Flyttingen kan angres.
 - **Begge notatfeltene vises alltid på sakssiden.** «Synlig i oversikten» står øverst og «Intern» under. Velgeren som viste ett felt om gangen (fra en tidligere versjon) er fjernet.
+
+## [4.94.0] - 2026-12-08
+### Changed
+- **Saker sendt til medlesing teller ikke i belegget.** Når en Ny-sak eller en sak i Viderebehandling er sendt til medleser, er arbeidet så godt som ferdig. Saken teller da ikke i belegget, heller ikke etter at den er kommet tilbake, fordi det som gjenstår er lite. Den tas heller ikke med i «⇄ Planlegg», gir ingen ferie-konflikt og ingen forfalt-straff eller forfalt-bånd. Fristen er uendret, og en forfalt sak vises fortsatt som forfalt på fristlista. En medlesing fra en tidligere runde teller ikke: kommer saken tilbake i Viderebehandling, teller den igjen til den sendes til medlesing på nytt. Dette erstatter valget fra 4.33.0, der belegget var uendret mens saken var hos medleser.
+
+## [4.93.0] - 2026-12-08
+### Added
+- **«Nye saker» viser saker som venter på fordeling.** Står det saker som ikke er fordelt ennå, vises antallet som et lite grått tillegg etter tallet i menyen til venstre, for eksempel «5 +3». Tallet i merket teller fortsatt bare sakene som er dine. Tillegget vises ikke når ingen saker venter, og det skjules sammen med tallet når menyen er slått sammen.
 
 ## [4.92.2] - 2026-12-08
 ### Fixed

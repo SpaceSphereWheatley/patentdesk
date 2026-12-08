@@ -14,6 +14,14 @@ function navHasBadge(page) {
   return NAV_PAGES_WITHOUT_BADGE.indexOf(page) === -1;
 }
 
+// Tallene i menymerket. Saker som ikke er fordelt, er ikke dine ennå: de
+// telles ikke i merket, men vises som et grått tillegg («+3») ved «Nye saker».
+// Ren funksjon — se test/navBadge.test.js.
+function navCountParts(page, list) {
+  var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
+  return { own: list.length - waiting, waiting: waiting };
+}
+
 function updateNav() {
   // Grupper saker per side i én gjennomgang i stedet for ett filter per fane
   var byPage = { ny: [], viderebehandling: [], fristarkiv: [], avsluttet: [], oppdrag: [], op: [] };
@@ -34,10 +42,17 @@ function updateNav() {
       return;
     }
     var list = byPage[page] || casesForPage(page);
-    // Saker som ikke er fordelt, er ikke dine ennå og telles ikke i merket
-    var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
-    badge.textContent = list.length - waiting;
-    if (page === 'ny') badge.title = waiting ? '+ ' + waiting + ' ikke fordelt' : '';
+    var parts = navCountParts(page, list);
+    badge.textContent = parts.own;
+    if (page === 'ny') {
+      var extra = tab.querySelector('.nav-count-extra');
+      if (!parts.waiting) { if (extra) extra.remove(); }
+      else {
+        if (!extra) { extra = document.createElement('span'); extra.className = 'nav-count-extra'; tab.appendChild(extra); }
+        extra.textContent = '+' + parts.waiting;
+        extra.title = parts.waiting + ' ikke fordelt';
+      }
+    }
     // Oppdrag: farg badge etter alvorlighetsgrad
     if (page === 'oppdrag' || page === 'op') {
       badge.classList.remove('nav-count-urgent', 'nav-count-soon');
@@ -728,7 +743,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tips        = [];
     if (cls === 'theirs') tips.push(isOp ? 'Partenes frist — ikke din arbeidsfrist' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
-    if (periodOverlapsVacation(c)) tips.push(vacationTipText(c));
+    if (periodOverlapsVacation(c, medlLog)) tips.push(vacationTipText(c));
     var closedAgo   = isAvsluttet ? closedDaysAgo(c, todayStr()) : null;
     var daysBadge   = !isAvsluttet
       ? '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +

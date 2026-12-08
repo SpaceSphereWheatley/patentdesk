@@ -140,6 +140,12 @@ These two stores have distinct responsibilities. Do not conflate them.
     like any other case, so postponing costs nothing extra; the overdue
     penalty applies only once the planned date has passed.
   - `Avsluttet` — done; excluded from all workload logic.
+  - **Sent to medlesing** (`isMedlDone`, `src/js/04-domain.js`) — a Ny or
+    Viderebehandling case with a medlesing entry (open or returned) sent on or
+    after the day it entered its current status (`medlPhaseStart`, from
+    `history`). The work is as good as done: no belegg, no overdue penalty or
+    band, not in «⇄ Planlegg», no vacation conflict. The deadline and the
+    bar are unchanged. Supersedes the 4.33.0 rule that belegg was unchanged.
 - Oppdrag are separate from this: they carry an explicit `duration` (in
   workdays) and always use their actual `dueDate` (never buffered).
 - **Firm and soft deadlines** are set per type in `planRules`

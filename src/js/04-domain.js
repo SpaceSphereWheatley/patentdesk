@@ -591,6 +591,32 @@ function needsMedlesing(c, log) {
   return !(Array.isArray(log) ? log : []).some(function(x) { return x.caseId === c.id; });
 }
 
+// medlPhaseStart: lokal dato (YYYY-MM-DD) saken gikk inn i statusen den står i
+// nå, fra sakens historikk; '' når saken aldri har byttet til den (den har
+// stått der fra starten).
+function medlPhaseStart(c) {
+  var hist = c && Array.isArray(c.history) ? c.history : [];
+  for (var i = hist.length - 1; i >= 0; i--) {
+    var h = hist[i];
+    if (h && h.type === 'status' && h.to === c.status && h.date) {
+      var d = new Date(h.date);
+      return isNaN(d) ? '' : isoLocalDate(d);
+    }
+  }
+  return '';
+}
+
+// isMedlDone: saken er sendt til medleser i fasen den står i nå (ute eller
+// kommet tilbake). Arbeidet er da så godt som ferdig; resten er lite. Saken
+// teller derfor ikke i belegget, planen, ferie-konflikten eller
+// forfalt-båndet. Fristen er uendret. En medlesing fra en tidligere runde
+// teller ikke. Ren funksjon — se test/medlBelegg.test.js.
+function isMedlDone(c, log) {
+  if (!Array.isArray(log) || !log.length || !canSendToMedleser(c)) return false;
+  var start = medlPhaseStart(c);
+  return log.some(function(x) { return x.caseId === c.id && x.sent >= start; });
+}
+
 function _medlKey(name) { return String(name || '').trim().toLowerCase(); }
 
 function normalizeMedleserList(raw) {

@@ -20,6 +20,7 @@
 .drawer.collapsed .drawer-logo,
 .drawer.collapsed .nav-label,
 .drawer.collapsed .nav-count,
+.drawer.collapsed .nav-count-extra,
 .drawer.collapsed .drawer-footer { display: none; }
 .drawer.collapsed .nav-tab {
   justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1);

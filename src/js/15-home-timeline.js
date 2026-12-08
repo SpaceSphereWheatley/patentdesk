@@ -221,8 +221,8 @@ function renderHomeDeadlines() {
       tips.push(d < 0 ? 'Søkerens svarfrist er passert' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     }
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
-    if (periodOverlapsVacation(c)) tips.push(vacationTipText(c));
-    var vacBadge = periodOverlapsVacation(c)
+    if (periodOverlapsVacation(c, medlLog)) tips.push(vacationTipText(c));
+    var vacBadge = periodOverlapsVacation(c, medlLog)
       ? '<span class="vac-badge' + (isUnassigned(c) ? ' vac-badge-soft' : '') + '" title="' + esc(vacationTipText(c)) + '">⛱</span>' : '';
     return '<div class="home-upcoming-row' + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '') + '" data-id="' + c.id + '" data-page="' + (isOppdrag ? 'oppdrag' : isOp ? 'op' : c.status) + '">' +
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
@@ -320,6 +320,8 @@ function buildTimelineDiv(opts) {
 
   var allRanges = activeCases.map(function(cas) {
     var r = timelineRange(cas, now, HORIZON, PAST);
+    // Sendt til medlesing: ingen forfalt-straff, som i belegget
+    r.medlDone = isMedlDone(cas, medlLog);
     if (!plan) return r;
     r.planKey = cas.id + (cas.provisional ? ':p' : '');
     r.planChange = planBy[r.planKey] || null;
@@ -1231,7 +1233,7 @@ var _planPreview = null;   // { result, kept: {nøkkel: true}, list: bool }
 function planRun(kept) {
   var cfg = _tlConfig[PLAN_TL];
   return planSchedule({ cases: cases, today: todayStr(), horizonDays: cfg.horizon,
-    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday });
+    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday, medlLog: medlLog });
 }
 function planRefresh() {
   _syncAllWidgets([PLAN_TL]);

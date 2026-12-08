@@ -1075,6 +1075,11 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
 .nav-tab.active .nav-count {
   background: var(--surface2); border-color: var(--border2); color: var(--text);
 }
+/* Saker som ikke er fordelt: grått tillegg etter merket, uten bakgrunn */
+.nav-tab .nav-count-extra {
+  font-size: var(--text-xs); color: var(--muted-text);
+  margin-left: calc(-1 * var(--space-1)); flex-shrink: 0;
+}
 .nav-count-urgent {
   background: var(--badge-overdue-bg) !important; border-color: var(--badge-overdue-border) !important;
   color: var(--badge-overdue-text) !important;
@@ -1900,6 +1905,7 @@ button.dt-nav {
   .drawer-footer           { display: none; }
   .nav-tab                 { justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1); border-radius: var(--radius); }
   .nav-tab .nav-count      { display: none; }
+  .nav-tab .nav-count-extra { display: none; }
   .main-content            { margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
   .tl-dock                 { left: 48px; padding-left: var(--space-6); padding-right: var(--space-6); }
   .field-row               { grid-template-columns: 1fr; }
@@ -1954,6 +1960,7 @@ button.dt-nav {
 .drawer.collapsed .drawer-logo,
 .drawer.collapsed .nav-label,
 .drawer.collapsed .nav-count,
+.drawer.collapsed .nav-count-extra,
 .drawer.collapsed .drawer-footer { display: none; }
 .drawer.collapsed .nav-tab {
   justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1);
@@ -6846,7 +6853,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.93.0';
+var APP_VERSION    = 'v4.95.0';
 var SCHEMA_VERSION = 9;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9126,6 +9133,32 @@ function canSendToMedleser(c) {
 function needsMedlesing(c, log) {
   if (!c || c.status !== 'ny' || !canSendToMedleser(c)) return false;
   return !(Array.isArray(log) ? log : []).some(function(x) { return x.caseId === c.id; });
+}
+
+// medlPhaseStart: lokal dato (YYYY-MM-DD) saken gikk inn i statusen den står i
+// nå, fra sakens historikk; '' når saken aldri har byttet til den (den har
+// stått der fra starten).
+function medlPhaseStart(c) {
+  var hist = c && Array.isArray(c.history) ? c.history : [];
+  for (var i = hist.length - 1; i >= 0; i--) {
+    var h = hist[i];
+    if (h && h.type === 'status' && h.to === c.status && h.date) {
+      var d = new Date(h.date);
+      return isNaN(d) ? '' : isoLocalDate(d);
+    }
+  }
+  return '';
+}
+
+// isMedlDone: saken er sendt til medleser i fasen den står i nå (ute eller
+// kommet tilbake). Arbeidet er da så godt som ferdig; resten er lite. Saken
+// teller derfor ikke i belegget, planen, ferie-konflikten eller
+// forfalt-båndet. Fristen er uendret. En medlesing fra en tidligere runde
+// teller ikke. Ren funksjon — se test/medlBelegg.test.js.
+function isMedlDone(c, log) {
+  if (!Array.isArray(log) || !log.length || !canSendToMedleser(c)) return false;
+  var start = medlPhaseStart(c);
+  return log.some(function(x) { return x.caseId === c.id && x.sent >= start; });
 }
 
 function _medlKey(name) { return String(name || '').trim().toLowerCase(); }
@@ -12712,12 +12745,15 @@ function overduePenaltyOffsets(today, n, nonWorkday) {
 // teller ikke — realitetsbrevet er sendt ut, og fristen er søkerens frist til
 // å svare oss, ikke vår frist til å gjøre noe. Oppdrag holdes utenfor belegget
 // som før. Saker som ikke er fordelt ennå, er ikke ditt arbeid; de vises bare
-// som et mulig tillegg (se countsAsPotentialBelegg).
-function countsInBelegg(c) {
+// som et mulig tillegg (se countsAsPotentialBelegg). Saker sendt til
+// medlesing i denne fasen er så godt som ferdige og teller ikke (isMedlDone;
+// log er medlesingsloggen).
+function countsInBelegg(c, log) {
   if (!c || !c.dueDate) return false;
   if (c.type === 'oppdrag') return false;
   if (isOpCase(c)) return isOpWorkPhase(c);
   if (isUnassigned(c)) return false;
+  if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
 }
 
@@ -12738,11 +12774,13 @@ function timelineSpanDays(c) {
 // window skips the vacation itself, so this means the work has to be done
 // around it.
 // Fristarkiv-saker og OP-saker i en ventefase har ingen arbeidsperiode, så de
-// kan aldri kollidere med ferie.
-function periodOverlapsVacation(c) {
+// kan aldri kollidere med ferie. Det kan heller ikke en sak som er sendt til
+// medlesing (isMedlDone): arbeidet er gjort.
+function periodOverlapsVacation(c, log) {
   if (!c || !c.dueDate) return false;
   if (c.status === 'fristarkiv') return false;
   if (isOpWaitPhase(c)) return false;
+  if (log && log.length && isMedlDone(c, log)) return false;
   var endStr  = effDueFor(c);  // buffer-justert for søknader, dueDate for oppdrag
   var sStr    = workWindowStart(endStr, workWindowDays(c));
   return vacations.some(function(v) {
@@ -13236,7 +13274,7 @@ function timelineOverdueBands(ranges, penaltyOffsets) {
   if (!segs.length) return [];
   var seen = {};
   return (ranges || []).filter(function(r) {
-    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned &&
+    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone &&
       (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
     // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
     if (seen[r.id]) return false;
@@ -13529,11 +13567,13 @@ function isSoftDeadline(c, rules) {
 }
 
 // planCounts: om saken tar arbeidstid i planen. Som belegget, men oppdrag
-// teller også: de flyttes aldri, men tiden går med.
-function planCounts(c) {
+// teller også: de flyttes aldri, men tiden går med. Saker sendt til
+// medlesing tar ingen tid (isMedlDone).
+function planCounts(c, log) {
   if (!c || !c.dueDate || isUnassigned(c)) return false;
   if (c.type === 'oppdrag') return c.status !== 'avsluttet';
   if (isOpCase(c)) return isOpWorkPhase(c);
+  if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
 }
 
@@ -13549,7 +13589,8 @@ function planTypeKey(c) {
 // planSchedule: forslaget. opts:
 //   cases, today ('YYYY-MM-DD'), horizonDays, typeFilter (tidslinjens
 //   sakstyper), rules (normalizePlanRules), kept ({nøkkel: true} for saker
-//   som holdes i ro), nonWorkday (standard isNonWorkday).
+//   som holdes i ro), nonWorkday (standard isNonWorkday), medlLog
+//   (medlesingsloggen: saker sendt til medlesing er ikke med).
 // Gir { changes, peakBefore, peakAfter, overlapBefore, overlapAfter,
 // backlogEnd, backlogLate } (overlapp: arbeidsdager med mer enn én sak). Hver
 // endring: { id, key, caseNumber, from, to, buffer, delta, late, backlog,
@@ -13587,7 +13628,7 @@ function planSchedule(opts) {
   function calDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
   function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
 
-  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(planCounts);
+  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(function(c) { return planCounts(c, opts.medlLog); });
   var items = list.map(function(c) {
     var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
     return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
@@ -15226,6 +15267,14 @@ function navHasBadge(page) {
   return NAV_PAGES_WITHOUT_BADGE.indexOf(page) === -1;
 }
 
+// Tallene i menymerket. Saker som ikke er fordelt, er ikke dine ennå: de
+// telles ikke i merket, men vises som et grått tillegg («+3») ved «Nye saker».
+// Ren funksjon — se test/navBadge.test.js.
+function navCountParts(page, list) {
+  var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
+  return { own: list.length - waiting, waiting: waiting };
+}
+
 function updateNav() {
   // Grupper saker per side i én gjennomgang i stedet for ett filter per fane
   var byPage = { ny: [], viderebehandling: [], fristarkiv: [], avsluttet: [], oppdrag: [], op: [] };
@@ -15246,10 +15295,17 @@ function updateNav() {
       return;
     }
     var list = byPage[page] || casesForPage(page);
-    // Saker som ikke er fordelt, er ikke dine ennå og telles ikke i merket
-    var waiting = page === 'ny' ? list.filter(isUnassigned).length : 0;
-    badge.textContent = list.length - waiting;
-    if (page === 'ny') badge.title = waiting ? '+ ' + waiting + ' ikke fordelt' : '';
+    var parts = navCountParts(page, list);
+    badge.textContent = parts.own;
+    if (page === 'ny') {
+      var extra = tab.querySelector('.nav-count-extra');
+      if (!parts.waiting) { if (extra) extra.remove(); }
+      else {
+        if (!extra) { extra = document.createElement('span'); extra.className = 'nav-count-extra'; tab.appendChild(extra); }
+        extra.textContent = '+' + parts.waiting;
+        extra.title = parts.waiting + ' ikke fordelt';
+      }
+    }
     // Oppdrag: farg badge etter alvorlighetsgrad
     if (page === 'oppdrag' || page === 'op') {
       badge.classList.remove('nav-count-urgent', 'nav-count-soon');
@@ -15940,7 +15996,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tips        = [];
     if (cls === 'theirs') tips.push(isOp ? 'Partenes frist — ikke din arbeidsfrist' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
-    if (periodOverlapsVacation(c)) tips.push(vacationTipText(c));
+    if (periodOverlapsVacation(c, medlLog)) tips.push(vacationTipText(c));
     var closedAgo   = isAvsluttet ? closedDaysAgo(c, todayStr()) : null;
     var daysBadge   = !isAvsluttet
       ? '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
@@ -18324,7 +18380,9 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 });
 
 // ── Belegg-beregning ───────────────────────────────
-function computeBelegg(horizonDays) {
+function computeBelegg(horizonDays, log) {
+  // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
   var today = new Date(); today.setHours(0, 0, 0, 0);
 
   // Beregn arbeidsdager i perioden (ekskl. helger, røde dager, ferie)
@@ -18352,7 +18410,7 @@ function computeBelegg(horizonDays) {
   function busyWorkdays(startOffset, endOffset, counts) {
     var busyCount = 0;
     // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
-    cases.concat(opProvisionalCases(cases)).filter(counts || countsInBelegg).forEach(function(c) {
+    cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
       var planDue  = opPlanDue(c, isoLocalDate(today));
       var due      = new Date(planDue + 'T00:00:00');
       var dueOff   = Math.round((due - today) / 86400000);
@@ -23587,8 +23645,8 @@ function renderHomeDeadlines() {
       tips.push(d < 0 ? 'Søkerens svarfrist er passert' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     }
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
-    if (periodOverlapsVacation(c)) tips.push(vacationTipText(c));
-    var vacBadge = periodOverlapsVacation(c)
+    if (periodOverlapsVacation(c, medlLog)) tips.push(vacationTipText(c));
+    var vacBadge = periodOverlapsVacation(c, medlLog)
       ? '<span class="vac-badge' + (isUnassigned(c) ? ' vac-badge-soft' : '') + '" title="' + esc(vacationTipText(c)) + '">⛱</span>' : '';
     return '<div class="home-upcoming-row' + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '') + '" data-id="' + c.id + '" data-page="' + (isOppdrag ? 'oppdrag' : isOp ? 'op' : c.status) + '">' +
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
@@ -23686,6 +23744,8 @@ function buildTimelineDiv(opts) {
 
   var allRanges = activeCases.map(function(cas) {
     var r = timelineRange(cas, now, HORIZON, PAST);
+    // Sendt til medlesing: ingen forfalt-straff, som i belegget
+    r.medlDone = isMedlDone(cas, medlLog);
     if (!plan) return r;
     r.planKey = cas.id + (cas.provisional ? ':p' : '');
     r.planChange = planBy[r.planKey] || null;
@@ -24597,7 +24657,7 @@ var _planPreview = null;   // { result, kept: {nøkkel: true}, list: bool }
 function planRun(kept) {
   var cfg = _tlConfig[PLAN_TL];
   return planSchedule({ cases: cases, today: todayStr(), horizonDays: cfg.horizon,
-    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday });
+    typeFilter: cfg.typeFilter || [], rules: planRules, kept: kept || {}, nonWorkday: isNonWorkday, medlLog: medlLog });
 }
 function planRefresh() {
   _syncAllWidgets([PLAN_TL]);
