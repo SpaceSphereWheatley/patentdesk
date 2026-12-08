@@ -471,7 +471,7 @@ function handleHomeListClick(e) {
   }
   var row = e.target.closest('.home-upcoming-row');
   if (!row || !row.dataset.id) return;
-  navigateTo('sak/' + row.dataset.id);
+  caseOpenFrom(row, row.dataset.id);
 }
 document.getElementById('home-upcoming-list').addEventListener('click', handleHomeListClick);
 

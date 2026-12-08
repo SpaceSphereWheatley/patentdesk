@@ -1,0 +1,54 @@
+/* ── Utvid i stedet for å bytte (v4.92.0) ─────────────
+   Saken vokser ut av kortet (pd-vt-open) og krymper tilbake (pd-vt-back) på
+   100 ms. Bare saken beveger seg: resten av siden står stille. Saksbildet
+   holdes i full størrelse og klippes av rammen, så innholdet er synlig fra
+   første bilde og ikke strekkes. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root)        { animation: none; }
+.pd-vt-open::view-transition-new(root) { opacity: 0; }
+.pd-vt-back::view-transition-old(root) { opacity: 0; }
+
+::view-transition-group(pd-case) {
+  animation-duration: var(--dur-instant);
+  animation-timing-function: var(--ease-standard);
+  overflow: clip;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+::view-transition-image-pair(pd-case) { isolation: auto; }
+::view-transition-old(pd-case),
+::view-transition-new(pd-case) {
+  width: 100%; height: 100%;
+  object-fit: none; object-position: left top;
+  mix-blend-mode: normal;
+}
+/* Åpne: kortet forsvinner straks, saken står fast */
+.pd-vt-open::view-transition-old(pd-case) { animation: vtFadeOut calc(var(--dur-instant) * .4) linear both; }
+.pd-vt-open::view-transition-new(pd-case) { animation: none; }
+/* Tilbake: saken står mens den krymper og glir over i kortet mot slutten */
+.pd-vt-back::view-transition-old(pd-case) { animation: vtFadeOutLate var(--dur-instant) linear both; }
+.pd-vt-back::view-transition-new(pd-case) { animation: vtFadeInLate var(--dur-instant) linear both; }
+@keyframes vtFadeOut     { to { opacity: 0; } }
+@keyframes vtFadeOutLate { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vtFadeInLate  { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Kortet du kom fra: kantlinje som blekner på 0,6 s */
+@keyframes caseCameBack {
+  0%, 60% { box-shadow: 0 0 0 2px var(--accent); }
+  100%    { box-shadow: 0 0 0 2px transparent; }
+}
+.case-card.case-came-back,
+.home-upcoming-row.case-came-back { animation: caseCameBack .6s ease-out; }
+
+/* Seksjoner på sakssiden: åpne/lukke over 150 ms (animateSection) */
+.sec-anim { overflow: clip; }
+.sak-phase-collapsed .sak-phase-body.sec-closing { display: flex; }
+.sak-fold-body[hidden].sec-closing               { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .case-came-back { animation: none !important; }
+}

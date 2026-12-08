@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.92.0] - 2026-12-08
+Saken vokser ut av kortet du klikket på, og seksjonene på sakssiden glir opp og igjen.
+
+### Changed
+- **Saken vokser ut av kortet.** Når du åpner en sak fra en saksliste (Nye saker, Fristarkiv, Viderebehandling, Alle saker, Oppdrag, OP-saker) eller fra fristlista på Hjem, vokser saken ut av kortet på 100 ms i stedet for å bytte ut lista. «Tilbake» (eller nettleserens tilbake-knapp) krymper saken inn i samme kort, lista står der du forlot den, og kortet får en gyllen kant som blekner på 0,6 sekunder, så du ser hvor du var. Er kortet ikke lenger i lista (f.eks. fordi statusen er endret) eller utenfor skjermen, vises lista som før. Saker du åpner andre steder fra (skuffen, søk, tidslinjen, medlesing, adressen), åpnes som før.
+- **Faser og sjekklister på sakssiden glir opp og igjen** på 150 ms i stedet for å hoppe. Hva som er åpent og lukket huskes som før.
+- **«Reduser bevegelse»** i operativsystemet slår av begge deler: alt åpnes straks, uten kant.
+
 ## [4.91.0] - 2026-12-07
 Større klikkflater, roligere og tydeligere dialoger, og en kort puls når en sjelden lagring er gjort.
 
