@@ -6,6 +6,8 @@ Formatet er basert på [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
+### Added
+- **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»
 
 ## [4.95.1] - 2026-12-08
 ### Fixed

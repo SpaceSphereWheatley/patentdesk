@@ -343,6 +343,7 @@
           </div>
           <div class="top-bar-actions">
             <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
+            <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT</button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
             </div>
@@ -1683,6 +1684,27 @@
     </div>
   </div>
 
+  <!-- Sjekk mot SANT (19b-sant-diff.js) -->
+  <div class="modal-backdrop" id="sant-backdrop" aria-hidden="true">
+    <div class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="sant-modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sant-modal-title">Sjekk mot SANT</h2>
+        <button class="modal-close" id="btn-sd-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body sd-body">
+        <label class="field-label" for="sd-paste">Saksoversikten fra SANT</label>
+        <textarea class="field-input sd-paste" id="sd-paste" data-autofocus spellcheck="false" placeholder="Merk hele saksoversikten i SANT (Ctrl+A), kopier og lim inn her."></textarea>
+        <p class="sd-hint">Sammenligner frist, status og tittel med sakene dine, og viser saker som bare finnes på én side. SANT er fasit. Bare frist og tittel kan brukes herfra; status endrer du på sakssiden. Ingenting endres før du klikker «Bruk», og ingenting sendes til SANT.</p>
+        <div id="sd-result" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="sd-foot-hint">Én «Angre» tar alt du bruker i ett klikk.</span>
+        <button class="btn-secondary" id="btn-sd-cancel">Lukk</button>
+        <button class="btn-primary" id="btn-sd-apply" disabled data-feature="sant-apply-checked">Bruk valgte</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Slett sak -->
   <!-- Historikk-modal -->
   <div class="modal-backdrop" id="history-backdrop" aria-hidden="true">
@@ -2184,6 +2206,7 @@
 <!-- @include js/18a-case-morph.js -->
 <!-- @include js/19-events-modal-home.js -->
 <!-- @include js/19a-modal-resize.js -->
+<!-- @include js/19b-sant-diff.js -->
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
 <!-- @include js/20b-claimchart-tab.js -->

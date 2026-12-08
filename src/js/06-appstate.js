@@ -996,6 +996,28 @@ function _dispatch(action, payload) {
       break;
     }
 
+    case 'CASES_SANT_APPLY': {
+      // «Sjekk mot SANT»: frist og/eller tittel fra SANT på flere saker i én
+      // handling, med én «Angre» for alle (santApplyPatch)
+      var santItems = [];
+      var santById = {};
+      (payload.changes || []).forEach(function(ch) {
+        var sc = ch && cases.find(function(c) { return c.id === ch.id; });
+        var sp = santApplyPatch(sc, ch);
+        if (sp) {
+          santById[sc.id] = sp;
+          santItems.push({ caseId: sc.id, before: undoPatchSnapshot(sc, sp, {}).before });
+        }
+      });
+      if (!santItems.length) break;
+      AppState.undoSnapshot = { mode: 'multi', items: santItems, logIds: [], label: '', activeCase: activeCase, medlLog: medlLog };
+      AppState.cases = cases.map(function(c) { return santById[c.id] ? Object.assign({}, c, santById[c.id]) : c; });
+      saveCases();
+      render();
+      showUndoToast(santItems.length + (santItems.length === 1 ? ' sak oppdatert fra SANT' : ' saker oppdatert fra SANT'));
+      break;
+    }
+
     case 'SETTINGS_DEADLINE_CHANGE': {
       // value null = tilbake til standard; key null = alle tilbake til standard
       var nextDl = Object.assign({}, deadlines);
