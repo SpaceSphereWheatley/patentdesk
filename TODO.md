@@ -1,0 +1,28 @@
+# TODO
+
+Open work on PatentDesk that is not done yet, or is waiting on something.
+This file is for development work. The in-app «Utviklingsliste» (`pt_dev_todos`) is the owner's personal list in the app, which is separate.
+
+How to use this file:
+- Add an item when work is parked, blocked, or found but not started.
+- Remove the item in the same PR that finishes it. `CHANGELOG.md` records what was done.
+- **Waiting on** says who or what the item needs before it can move.
+
+## Blocked
+
+- **SANT diff: reader for the SANT case-list format.**
+  - What exists: the comparison, the dialog and apply-by-choice are built on branch `claude/assessment-2026-12-santdiff`. `parseSantOverview` is a stub that refuses all input.
+  - Why it's blocked: the bulk paste in «Legg til sak» reads a separate SharePoint table, not SANT.
+  - Waiting on: the owner, for a sample of text copied from the SANT case list (anonymised is fine; keep the layout and the dates).
+  - Then: write the reader with tests, then merge the branch into `claude/assessment-2026-12`.
+
+## Planned
+
+- **Split `_dispatch` into a map of action handlers** (assessment 2026-12-08, §E.1).
+  - Do it in the same file, with no behaviour change. The reviewer runs on opus.
+  - Waiting on: all assessment teams having merged into `claude/assessment-2026-12`, to avoid conflicts.
+
+## Ideas (not decided)
+
+- Belegg: should Oppdrag count in the belegg figure? Today `countsInBelegg` leaves them out. Owner decision.
+- Statistics: count formal defects per sub-type across cases. This needs reading every `pt_sak_*` record, so it was left out of the first version.
