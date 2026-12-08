@@ -447,7 +447,7 @@ function dpSyncFolder(id) {
   } else {
     return;
   }
-  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function() {});
+  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function(e) { console.warn('PatentDesk: fillisten for saksmappen kunne ikke leses', e); });
 }
 
 function _dpApplyListing(id, key, raw) {

@@ -59,7 +59,8 @@ function loadFunctions(names, opts) {
   const extraVars = CORE_VARS.filter((n) => vars.indexOf(n) === -1 && !(n in globals));
   const sources = names.concat(extraFns).map((name) => extractFunctionSource(html, name))
     .concat(vars.concat(extraVars).map((name) => extractVarSource(html, name)));
-  const sandbox = Object.assign({ module: { exports: {} } }, globals);
+  // console er med som standard (feil som bare rapporteres, kan testes); globals kan overstyre.
+  const sandbox = Object.assign({ module: { exports: {} }, console }, globals);
   vm.createContext(sandbox);
   const exported = names.concat(vars);
   vm.runInContext(sources.join('\n') + '\nmodule.exports = { ' + exported.join(', ') + ' };', sandbox);

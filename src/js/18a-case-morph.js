@@ -86,13 +86,13 @@ function _runMorph(cls, update) {
   document.documentElement.classList.add(cls);
   var vt = document.startViewTransition(update);
   _caseMorphVt = vt;
-  vt.finished.catch(function() {}).then(function() {
+  vt.finished.catch(function() { /* overgangen ble hoppet over */ }).then(function() {
     if (_caseMorphVt !== vt) return;
     _caseMorphVt = null;
     _clearMorphNames();
   });
-  vt.ready.catch(function() {});
-  vt.updateCallbackDone.catch(function() {});
+  vt.ready.catch(function() { /* overgangen ble hoppet over */ });
+  vt.updateCallbackDone.catch(function() { /* overgangen ble hoppet over */ });
   return vt;
 }
 
@@ -142,7 +142,7 @@ function caseHistoryRender(leaving, arriving, scrollY) {
     if (row && _elInView(row)) { target = row; row.style.viewTransitionName = CASE_MORPH_NAME; }
   });
   vt.updateCallbackDone.then(function() { if (!target) vt.skipTransition(); });
-  vt.finished.catch(function() {}).then(function() { if (target && target.isConnected) caseMarkBack(target); });
+  vt.finished.catch(function() { /* overgangen ble hoppet over */ }).then(function() { if (target && target.isConnected) caseMarkBack(target); });
 }
 
 // Kortet du kom fra får en kantlinje som blekner.
