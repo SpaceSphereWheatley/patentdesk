@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.92.2] - 2026-12-08
+### Fixed
+- **Saken vokser nå virkelig ut av kortet.** Saken vokste til hele sin egen høyde, så bunnen var utenfor skjermen fra første bilde, og det så ut som saken kom opp nedenfra – tydeligst fra fristlista på Hjem. Nå vokser kortet både opp og ned til det fyller vinduet. «Tilbake» krymper på samme måte fra vinduet inn i kortet.
+
 ## [4.92.1] - 2026-12-08
 ### Fixed
 - **En sak åpnes øverst.** Åpnet du en sak fra en liste du hadde rullet ned i, åpnet saken seg også nedrullet, med overskriften utenfor skjermen, og saken så ut til å vokse opp nedenfra i stedet for ut av kortet. Nå starter saken øverst og vokser ut av kortet du trykket på. «Tilbake» finner fortsatt lista der du forlot den.

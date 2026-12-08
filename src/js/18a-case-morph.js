@@ -33,6 +33,23 @@ function caseReturnTarget(origin, leaving, arriving) {
   return origin.id;
 }
 
+// Høyden saken klippes til under overgangen, så den slutter i bunnen av
+// vinduet. Uten klipp vokser kortet til hele sakens høyde: bunnen forsvinner
+// ut av skjermen i første bilde, og bare toppen sees gli opp nedenfra.
+// top: sakens øvre kant i vinduet (negativ når saken er rullet ned).
+// Ren funksjon — se test/caseMorph.test.js.
+function caseMorphClipHeight(top, vh) {
+  return Math.max(0, Math.ceil(vh - Math.round(top)));
+}
+
+// Klipp saken i bunnen av vinduet (bare under overgangen; _clearMorphNames
+// tar det bort). Er saken rullet, står alt over vinduets bunn urørt, så
+// rullingen ikke flytter seg.
+function _clipSakToWindow(sak) {
+  sak.style.maxHeight = caseMorphClipHeight(sak.getBoundingClientRect().top, window.innerHeight) + 'px';
+  sak.style.overflow = 'clip';
+}
+
 function _reducedMotion() {
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -52,7 +69,7 @@ function caseRowFor(page, id) {
 function _clearMorphNames() {
   document.documentElement.classList.remove('pd-vt-open', 'pd-vt-back');
   var sak = document.getElementById('view-sak');
-  if (sak) sak.style.viewTransitionName = '';
+  if (sak) { sak.style.viewTransitionName = ''; sak.style.maxHeight = ''; sak.style.overflow = ''; }
   document.querySelectorAll('.case-card, .home-upcoming-row').forEach(function(el) {
     if (el.style.viewTransitionName) el.style.viewTransitionName = '';
   });
@@ -94,7 +111,9 @@ function caseOpenFrom(el, id) {
   _runMorph('pd-vt-open', function() {
     el.style.viewTransitionName = '';
     navigateTo('sak/' + id);
-    document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
+    var sak = document.getElementById('view-sak');
+    _clipSakToWindow(sak);
+    sak.style.viewTransitionName = CASE_MORPH_NAME;
   });
 }
 
@@ -109,9 +128,13 @@ function caseHistoryRender(leaving, arriving, scrollY) {
   var restore = function() { if (scrollY !== null && scrollY !== undefined) window.scrollTo(0, scrollY); };
   if (!id || !_vtSupported() || _reducedMotion()) { render(); restore(); return; }
   var target = null;
-  document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
+  var sak = document.getElementById('view-sak');
+  _clipSakToWindow(sak);
+  sak.style.viewTransitionName = CASE_MORPH_NAME;
   var vt = _runMorph('pd-vt-back', function() {
-    document.getElementById('view-sak').style.viewTransitionName = '';
+    sak.style.viewTransitionName = '';
+    sak.style.maxHeight = '';
+    sak.style.overflow = '';
     render();
     // Rullingen settes etter at lista er tegnet, før kortet måles.
     restore();

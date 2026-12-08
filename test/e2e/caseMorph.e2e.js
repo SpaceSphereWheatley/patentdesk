@@ -115,6 +115,53 @@ e2e('AC1: the case page is visible from the first frame (the group is never empt
   await s.close();
 });
 
+// v4.92.2: the morph grows to the window, not to the full page height, so
+// its bottom edge stays on screen and the card visibly grows both ways.
+async function groupFrames(p, act) {
+  return p.evaluate((act) => new Promise((res) => {
+    const orig = document.startViewTransition.bind(document);
+    document.startViewTransition = (f) => {
+      const vt = orig(f);
+      vt.ready.then(() => {
+        const a = document.getAnimations().find((x) => x.effect && x.effect.pseudoElement === '::view-transition-group(pd-case)');
+        res(a.effect.getKeyframes().map((k) => ({ h: parseFloat(k.height), y: new DOMMatrix(k.transform).f })));
+      });
+      return vt;
+    };
+    if (act === 'back') document.getElementById('btn-sak-back').click();
+    else document.querySelector(act).click();
+  }), act);
+}
+for (const [hash, sel] of [['hjem', '#home-upcoming-list .home-upcoming-row[data-id="late"]'], ['ny', '#case-list .case-card[data-id="ny2"]']]) {
+  e2e('v4.92.2 ' + hash + ': the case grows from the card to the window bottom, both edges move', async () => {
+    const s = await newPage({ hash });
+    const vh = await s.page.evaluate(() => window.innerHeight);
+    const [from, to] = await groupFrames(s.page, sel);
+    assert.ok(Math.abs(to.y + to.h - vh) <= 1, 'ends at the window bottom: ' + JSON.stringify(to));
+    assert.ok(to.y < from.y, 'top edge moves up');
+    assert.ok(to.y + to.h > from.y + from.h, 'bottom edge moves down');
+    await settle(s.page);
+    assert.equal(await s.page.evaluate(() => document.getElementById('view-sak').style.maxHeight), '', 'clip removed afterwards');
+    assert.ok(await s.page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 200), 'the full case page is back');
+    assert.deepEqual(s.errors, []);
+    await s.close();
+  });
+}
+e2e('v4.92.2 back from a scrolled case: shrinks from the window', async () => {
+  const s = await newPage({ claims: 30 });
+  await card(s.page, 'ny3').click({ position: { x: 300, y: 10 } });
+  await settle(s.page);
+  await s.page.evaluate(() => window.scrollTo(0, 400));
+  await s.page.waitForTimeout(50);
+  const vh = await s.page.evaluate(() => window.innerHeight);
+  const [from] = await groupFrames(s.page, 'back');
+  assert.ok(Math.abs(from.y + from.h - vh) <= 1, 'starts at the window bottom: ' + JSON.stringify(from));
+  await settle(s.page);
+  assert.equal(await s.page.evaluate(() => document.getElementById('view-sak').style.maxHeight), '');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
 // ── AC 2: Hjem ─────────────────────────────────────────────────────────────
 e2e('AC2: a Hjem upcoming row grows into the case', async () => {
   const s = await newPage({ hash: 'hjem' });

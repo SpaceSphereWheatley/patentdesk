@@ -103,3 +103,21 @@ test('a broken saved position is ignored', () => {
   assert.equal(historyScrollY({ scrollY: -5 }), null);
   assert.equal(historyScrollY({ scrollY: Infinity }), null);
 });
+
+// ── caseMorphClipHeight (v4.92.2) ───────────────────
+// During the morph the case page is cut off at the bottom of the window, so
+// the card visibly grows both up and down instead of a page-tall sheet
+// sliding up from below.
+const { caseMorphClipHeight } = loadFunctions(['caseMorphClipHeight']);
+test('the case page reaches exactly to the bottom of the window', () => {
+  assert.equal(caseMorphClipHeight(40, 900), 860);
+});
+test('a case page scrolled up past the top still reaches the bottom of the window', () => {
+  assert.equal(caseMorphClipHeight(-500, 900), 1400);
+});
+test('fractional positions round up so no gap is left at the bottom', () => {
+  assert.equal(caseMorphClipHeight(40.4, 900), 860);
+});
+test('a page starting below the window gets no height, never a negative one', () => {
+  assert.equal(caseMorphClipHeight(950, 900), 0);
+});
