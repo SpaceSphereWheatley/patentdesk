@@ -8,7 +8,7 @@
 
 var CASE_MORPH_NAME = 'pd-case';
 var CASE_BACK_MARK_MS = 600;
-// Kortet saken sist ble åpnet fra: { id, page, scrollY }. Brukes bare av neste
+// Kortet saken sist ble åpnet fra: { id, page }. Brukes bare av neste
 // «Tilbake» fra den saken til den lista.
 var _caseMorphOrigin = null;
 var _caseMorphVt = null;
@@ -89,7 +89,7 @@ function caseOpenFrom(el, id) {
     navigateTo('sak/' + id);
     return;
   }
-  _caseMorphOrigin = { id: id, page: page, scrollY: window.scrollY };
+  _caseMorphOrigin = { id: id, page: page };
   el.style.viewTransitionName = CASE_MORPH_NAME;
   _runMorph('pd-vt-open', function() {
     el.style.viewTransitionName = '';
@@ -100,19 +100,21 @@ function caseOpenFrom(el, id) {
 
 // Tegn siden etter et steg i historikken. Tilbake fra saken til lista den
 // ble åpnet fra krymper saken inn i kortet; alt annet tegnes som før.
-function caseHistoryRender(leaving, arriving) {
+// scrollY: plassen oppføringen husket (null = la rullingen være).
+function caseHistoryRender(leaving, arriving, scrollY) {
   _skipRunningMorph();
   var origin = _caseMorphOrigin;
   var id = caseReturnTarget(origin, leaving, arriving);
   if (leaving.page === 'sak' && arriving.page !== 'sak') _caseMorphOrigin = null;
-  if (!id || !_vtSupported() || _reducedMotion()) { render(); return; }
+  var restore = function() { if (scrollY !== null && scrollY !== undefined) window.scrollTo(0, scrollY); };
+  if (!id || !_vtSupported() || _reducedMotion()) { render(); restore(); return; }
   var target = null;
   document.getElementById('view-sak').style.viewTransitionName = CASE_MORPH_NAME;
   var vt = _runMorph('pd-vt-back', function() {
     document.getElementById('view-sak').style.viewTransitionName = '';
     render();
-    // Rullingen settes her: nettleseren gjenoppretter den før lista er tegnet.
-    if (typeof origin.scrollY === 'number') window.scrollTo(0, origin.scrollY);
+    // Rullingen settes etter at lista er tegnet, før kortet måles.
+    restore();
     var row = caseRowFor(arriving.page, id);
     if (row && _elInView(row)) { target = row; row.style.viewTransitionName = CASE_MORPH_NAME; }
   });

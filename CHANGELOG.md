@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.92.1] - 2026-12-08
+### Fixed
+- **En sak åpnes øverst.** Åpnet du en sak fra en liste du hadde rullet ned i, åpnet saken seg også nedrullet, med overskriften utenfor skjermen, og saken så ut til å vokse opp nedenfra i stedet for ut av kortet. Nå starter saken øverst og vokser ut av kortet du trykket på. «Tilbake» finner fortsatt lista der du forlot den.
+- **Rullingen huskes riktig.** Appen husker selv hvor du var på hver side, så «Tilbake», «Fram» og omlasting åpner der du var.
+
 ## [4.92.0] - 2026-12-08
 Saken vokser ut av kortet du klikket på, og seksjonene på sakssiden glir opp og igjen.
 

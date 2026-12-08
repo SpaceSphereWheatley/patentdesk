@@ -69,3 +69,37 @@ test('no return target when not leaving a case page (e.g. forward to it)', () =>
 test('no return target without an origin (opened from search, drawer, address …)', () => {
   assert.equal(caseReturnTarget(null, { page: 'sak', sakId: 'a1' }, { page: 'ny' }), null);
 });
+
+// ── caseOpenScrollsTop (v4.92.1) ────────────────────
+// A case you open starts at the top; re-showing the case you are on keeps
+// your place. Back/forward restore the page's own scroll (no new entry).
+const { caseOpenScrollsTop } = loadFunctions(['caseOpenScrollsTop']);
+test('opening a case from a list scrolls to the top', () => {
+  assert.equal(caseOpenScrollsTop({ page: 'ny', sakId: null }, 'a1', true), true);
+});
+test('opening another case from a case page scrolls to the top', () => {
+  assert.equal(caseOpenScrollsTop({ page: 'sak', sakId: 'b2' }, 'a1', true), true);
+});
+test('opening the case you are already on keeps the scroll', () => {
+  assert.equal(caseOpenScrollsTop({ page: 'sak', sakId: 'a1' }, 'a1', true), false);
+});
+test('a navigation without a new history entry keeps the scroll', () => {
+  assert.equal(caseOpenScrollsTop({ page: 'ny', sakId: null }, 'a1', false), false);
+});
+
+// ── historyScrollY (v4.92.1) ────────────────────────
+// Each history entry remembers its scroll; back/forward restore it.
+const { historyScrollY } = loadFunctions(['historyScrollY']);
+test('a saved scroll position is restored', () => {
+  assert.equal(historyScrollY({ page: 'ny', scrollY: 500 }), 500);
+  assert.equal(historyScrollY({ page: 'ny', scrollY: 0 }), 0);
+});
+test('no saved position (older entry, no state) → leave the scroll alone', () => {
+  assert.equal(historyScrollY({ page: 'ny' }), null);
+  assert.equal(historyScrollY(null), null);
+});
+test('a broken saved position is ignored', () => {
+  assert.equal(historyScrollY({ scrollY: 'x' }), null);
+  assert.equal(historyScrollY({ scrollY: -5 }), null);
+  assert.equal(historyScrollY({ scrollY: Infinity }), null);
+});

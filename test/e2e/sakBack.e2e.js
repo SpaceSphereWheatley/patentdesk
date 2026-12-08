@@ -72,3 +72,94 @@ e2e('Tilbake still goes back after a reload of the case page', async () => {
   assert.equal(await hash(s.page), '#alle-saker');
   await s.close();
 });
+
+// v4.92.1: a case opened from a scrolled list starts at the top, and back
+// returns to the list where you left it — with and without the grow animation.
+const MANY = Array.from({ length: 30 }, (_, i) => Object.assign({}, CASE, { id: 'm' + i, caseNumber: '2026' + (2000 + i), title: 'Sak ' + i }));
+async function manyPage(noVt) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(([cs, noVt]) => {
+    if (noVt) delete Document.prototype.startViewTransition;
+    if (sessionStorage.getItem('__seeded')) return;
+    sessionStorage.setItem('__seeded', '1');
+    localStorage.clear();
+    localStorage.setItem('pt_onboarding_completed', '1');
+    localStorage.setItem('pt_cases', JSON.stringify(cs));
+  }, [MANY, noVt]);
+  await page.goto(APP + '#ny');
+  await page.waitForTimeout(150);
+  return { page, close: () => ctx.close() };
+}
+for (const noVt of [false, true]) {
+  e2e('a case opened from a scrolled list starts at the top' + (noVt ? ' (no View Transitions)' : ''), async () => {
+    const s = await manyPage(noVt);
+    // Scroll the list, then click the card that is at the top of the screen
+    // (a raw mouse click: Playwright's own click would scroll the page first)
+    await s.page.evaluate(() => window.scrollTo(0, 500));
+    const y = await s.page.evaluate(() => window.scrollY);
+    assert.ok(y > 0, 'the list is scrolled');
+    const hit = await s.page.evaluate(() => {
+      const c = Array.from(document.querySelectorAll('#case-list .case-card')).find((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < 400; });
+      const r = c.getBoundingClientRect();
+      return { id: c.dataset.id, x: r.left + 200, y: r.top + r.height / 2 };
+    });
+    const id = hit.id;
+    await s.page.mouse.click(hit.x, hit.y);
+    await s.page.waitForTimeout(300);
+    assert.equal(await s.page.evaluate(() => activeSakId), id);
+    assert.equal(await s.page.evaluate(() => window.scrollY), 0, 'case page at the top');
+    assert.ok(await s.page.locator('#btn-sak-back').isVisible(), 'header in view');
+    await s.page.click('#btn-sak-back');
+    await s.page.waitForTimeout(300);
+    assert.equal(await s.page.evaluate(() => window.scrollY), y, 'list back where you left it');
+    await s.close();
+  });
+}
+
+e2e('re-showing the case you are on keeps your place', async () => {
+  const s = await manyPage(false);
+  await s.page.evaluate(() => navigateTo('sak/m3'));
+  await s.page.waitForTimeout(150);
+  await s.page.evaluate(() => window.scrollTo(0, 400));
+  const y = await s.page.evaluate(() => window.scrollY);
+  await s.page.evaluate(() => navigateTo('sak/m3'));
+  await s.page.waitForTimeout(150);
+  assert.equal(await s.page.evaluate(() => window.scrollY), y);
+  await s.close();
+});
+
+e2e('a reload keeps the scroll position, on a list and on a case', async () => {
+  const s = await manyPage(false);
+  await s.page.evaluate(() => window.scrollTo(0, 500));
+  await s.page.waitForTimeout(400); // the position is saved 250 ms after scrolling stops
+  await s.page.reload();
+  await s.page.waitForTimeout(300);
+  assert.equal(await s.page.evaluate(() => window.scrollY), 500, 'list');
+  await s.page.evaluate(() => navigateTo('sak/m3'));
+  await s.page.waitForTimeout(150);
+  await s.page.evaluate(() => window.scrollTo(0, 300));
+  await s.page.waitForTimeout(400);
+  await s.page.reload();
+  await s.page.waitForTimeout(300);
+  assert.equal(await s.page.evaluate(() => window.scrollY), 300, 'case');
+  await s.page.click('#btn-sak-back');
+  await s.page.waitForTimeout(300);
+  assert.equal(await s.page.evaluate(() => window.scrollY), 500, 'back to the list after the reload');
+  await s.close();
+});
+
+e2e('forward returns to where you were on the case', async () => {
+  const s = await manyPage(false);
+  await s.page.evaluate(() => navigateTo('sak/m3'));
+  await s.page.waitForTimeout(150);
+  await s.page.evaluate(() => window.scrollTo(0, 300));
+  await s.page.waitForTimeout(400);
+  await s.page.goBack();
+  await s.page.waitForTimeout(300);
+  await s.page.goForward();
+  await s.page.waitForTimeout(300);
+  assert.equal(await s.page.evaluate(() => activeSakId), 'm3');
+  assert.equal(await s.page.evaluate(() => window.scrollY), 300);
+  await s.close();
+});

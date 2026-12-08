@@ -60,6 +60,39 @@ function navDepth() {
   return (s && typeof s === 'object' && Number.isInteger(s.idx) && s.idx > 0) ? s.idx : 0;
 }
 
+// Rullingen styres av appen, ikke nettleseren: hver historikkoppføring husker
+// sin egen plass (scrollY), og tilbake/fram setter den. Nettleserens egen
+// gjenoppretting traff feil når saken åpnes øverst og når saken vokser ut av
+// kortet (lista tegnes da etter at nettleseren har rullet).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+function rememberScroll() {
+  try { history.replaceState(Object.assign({}, history.state || {}, { scrollY: window.scrollY }), ''); }
+  catch (e) { /* historikken kan være låst i enkelte innebygde visninger */ }
+}
+
+// Plassen lagres også kort etter at du har sluttet å rulle, så en omlasting
+// (og «fram») åpner der du var. Endringer i historikken mens siden lukkes,
+// blir ikke med, så det kan ikke vente til da.
+var _scrollSaveTimer = null;
+window.addEventListener('scroll', function() {
+  clearTimeout(_scrollSaveTimer);
+  _scrollSaveTimer = setTimeout(rememberScroll, 250);
+}, { passive: true });
+
+// Plassen en historikkoppføring husket, eller null. Ren funksjon — se test/caseMorph.test.js.
+function historyScrollY(state) {
+  var y = state && state.scrollY;
+  return (typeof y === 'number' && isFinite(y) && y >= 0) ? y : null;
+}
+
+// En sak du åpner, starter øverst. Viser du saken du allerede står i, beholdes
+// plassen. Ren funksjon — se test/caseMorph.test.js.
+function caseOpenScrollsTop(current, sakId, addsHistory) {
+  if (!addsHistory) return false;
+  return !(current && current.page === 'sak' && current.sakId === sakId);
+}
+
 function navigateTo(page, addToHistory) {
   usageRecordNav(page);
   flushPendingSakEdits();
@@ -76,16 +109,21 @@ function navigateTo(page, addToHistory) {
     var sakId = page.slice(4);
     var cas   = cases.find(function(c) { return c.id === sakId; });
     var slug  = cas ? caseNumberToSlug(cas.caseNumber) : sakId;
+    var toTop = caseOpenScrollsTop({ page: activePage, sakId: activeSakId }, sakId, addToHistory !== false);
     AppState.activeSakId = sakId;
     AppState.activePage  = 'sak';
+    if (addToHistory !== false) rememberScroll();
     if (addToHistory !== false) history.pushState({ page: 'sak', sakId: sakId, idx: navDepth() + 1 }, '', '#sak/' + slug);
     render();
+    // Etter pushState: lista har fått lagret rullingen sin, så «Tilbake» finner den igjen.
+    if (toTop) window.scrollTo(0, 0);
     return;
   }
   if (typeof page === 'string' && page.indexOf('medlesing/') === 0) {
     var medlesingId = page.slice(10);
     AppState.activeMedlesingId = medlesingId;
     AppState.activePage        = 'medlesing';
+    if (addToHistory !== false) rememberScroll();
     if (addToHistory !== false) history.pushState({ page: 'medlesing', medlesingId: medlesingId, idx: navDepth() + 1 }, '', '#medlesing/' + medlesingId);
     render();
     return;
@@ -96,6 +134,7 @@ function navigateTo(page, addToHistory) {
   AppState.activeMedlesingId = null;
   if (addToHistory !== false) {
     var urlSlug = page === 'avsluttet' ? 'alle-saker' : page;
+    rememberScroll();
     history.pushState({ page: page, idx: navDepth() + 1 }, '', '#' + urlSlug);
   }
   render();
@@ -146,7 +185,7 @@ window.addEventListener('popstate', function(e) {
     AppState.activeSakId       = null;
     AppState.activeMedlesingId = null;
   }
-  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId });
+  caseHistoryRender(leaving, { page: activePage, sakId: activeSakId }, historyScrollY(e.state));
 });
 
 // ── Kortliste-klikk ────────────────────────────────
