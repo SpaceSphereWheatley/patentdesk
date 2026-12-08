@@ -366,7 +366,9 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 });
 
 // ── Belegg-beregning ───────────────────────────────
-function computeBelegg(horizonDays) {
+function computeBelegg(horizonDays, log) {
+  // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
   var today = new Date(); today.setHours(0, 0, 0, 0);
 
   // Beregn arbeidsdager i perioden (ekskl. helger, røde dager, ferie)
@@ -394,7 +396,7 @@ function computeBelegg(horizonDays) {
   function busyWorkdays(startOffset, endOffset, counts) {
     var busyCount = 0;
     // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
-    cases.concat(opProvisionalCases(cases)).filter(counts || countsInBelegg).forEach(function(c) {
+    cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
       var planDue  = opPlanDue(c, isoLocalDate(today));
       var due      = new Date(planDue + 'T00:00:00');
       var dueOff   = Math.round((due - today) / 86400000);

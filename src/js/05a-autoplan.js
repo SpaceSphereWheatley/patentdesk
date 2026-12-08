@@ -47,11 +47,13 @@ function isSoftDeadline(c, rules) {
 }
 
 // planCounts: om saken tar arbeidstid i planen. Som belegget, men oppdrag
-// teller også: de flyttes aldri, men tiden går med.
-function planCounts(c) {
+// teller også: de flyttes aldri, men tiden går med. Saker sendt til
+// medlesing tar ingen tid (isMedlDone).
+function planCounts(c, log) {
   if (!c || !c.dueDate || isUnassigned(c)) return false;
   if (c.type === 'oppdrag') return c.status !== 'avsluttet';
   if (isOpCase(c)) return isOpWorkPhase(c);
+  if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
 }
 
@@ -67,7 +69,8 @@ function planTypeKey(c) {
 // planSchedule: forslaget. opts:
 //   cases, today ('YYYY-MM-DD'), horizonDays, typeFilter (tidslinjens
 //   sakstyper), rules (normalizePlanRules), kept ({nøkkel: true} for saker
-//   som holdes i ro), nonWorkday (standard isNonWorkday).
+//   som holdes i ro), nonWorkday (standard isNonWorkday), medlLog
+//   (medlesingsloggen: saker sendt til medlesing er ikke med).
 // Gir { changes, peakBefore, peakAfter, overlapBefore, overlapAfter,
 // backlogEnd, backlogLate } (overlapp: arbeidsdager med mer enn én sak). Hver
 // endring: { id, key, caseNumber, from, to, buffer, delta, late, backlog,
@@ -105,7 +108,7 @@ function planSchedule(opts) {
   function calDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
   function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
 
-  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(planCounts);
+  var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(function(c) { return planCounts(c, opts.medlLog); });
   var items = list.map(function(c) {
     var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
     return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
