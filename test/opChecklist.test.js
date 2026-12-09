@@ -21,9 +21,9 @@ function load(storage) {
     'opChecklistGroupOpen', 'opChecklistHtml', 'getOpChecklistTemplate', 'saveOpChecklistTemplate',
     'resetOpChecklistTemplate', '_customOpChecklistTemplate', 'isValidChecklistTemplate', 'readImportSettings',
     '_checklistFoldHtml', '_checklistItemsHtml', 'checklistGroupCounts', 'checklistOpenKey', 'esc',
-    'getChecklistTemplate', 'lsSetSafe', 'pdSetItem', 'pdRemoveItem',
+    'getChecklistTemplate', 'lsSetSafe', 'pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk', 'lsIsQuotaError',
   ], {
-    vars: ['OP_CHECKLIST_DEFAULT', 'CHECKLIST_OP_KEY', 'CHECKLIST_KEY', 'CHECKLIST_DEFAULT', 'OP_PHASES'],
+    vars: ['PD_WRITER_KEY', 'OP_CHECKLIST_DEFAULT', 'CHECKLIST_OP_KEY', 'CHECKLIST_KEY', 'CHECKLIST_DEFAULT', 'OP_PHASES'],
     globals: { localStorage: storage || fakeStorage(), showToast: () => {} },
   });
 }

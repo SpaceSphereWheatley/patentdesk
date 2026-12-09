@@ -29,6 +29,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Fixed
 - **Utviklingslisten mister ikke tekst i en fane som bare leser.** Trykker du Enter der, blir teksten stående, og et kryss eller en redigering som ikke ble lagret, tegnes tilbake til lagret tilstand.
 - **«Hva teller?»-panelet hopper ikke.** Når tallene er uendret tegnes panelet ikke på nytt, så åpne grupper, rulling og fokus blir stående. Panelet er nå en vanlig utvidelse (ikke en dialog), tallet og delene regnes fra samme dag, og «Oppdrag» forklares som «tar tid i planen, men teller ikke i belegget».
+- **Omlasting av fanen som skriver (F5, eller etter «Installer») mens en fane til er åpen.** Før ble begge fanene kun for lesing, og den andre fanen sa feilaktig at den første var lukket. Nå tar fanen som lastes inn på nytt, skrivingen tilbake, og den andre fanen forblir «Åpen i en annen fane».
+- **«Ta over» venter til den andre fanen har lagret.** En arbeidsfil som ventet på å bli skrevet, skrives nå før fanen som tar over, laster inn data (før ble den forkastet).
+- **En frosset eller treg gammel fane kan ikke skrive etter «Ta over».** Fanen som skriver, merkes i nettleserlagringen; en fane som ikke lenger er merket, skriver ingenting og blir kun for lesing.
+- **En fane til rydder ikke ved oppstart.** Oppryddingen av saksdetaljer uten sak og andre oppstartsjobber som skriver, venter til fanen vet at den er den som skriver. Før kunne en fane som åpnet idet den andre lagret, slette detaljene til en ny sak.
+- **Lagrede OPS-nøkler i en fane som er kun for lesing** sier nå fra at endringen ikke ble lagret (før skjedde ingenting).
 - **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.
 - **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.
 

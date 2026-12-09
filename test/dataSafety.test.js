@@ -186,7 +186,7 @@ test('readOnlyAllowsAction: only view actions run in a read-only tab', () => {
 // ── pdSetItem / pdRemoveItem: skrivevakten ──────────
 function guard(readOnly, store) {
   const tab = { readOnly };
-  const fns = loadFunctions(['pdSetItem', 'pdRemoveItem'], { globals: { localStorage: store, _pdTab: tab } });
+  const fns = loadFunctions(['pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk'], { vars: ['PD_WRITER_KEY'], globals: { localStorage: store, _pdTab: tab } });
   return Object.assign(fns, { tab });
 }
 
@@ -226,14 +226,14 @@ test('pdSetItem: quota errors still throw, so callers see them as before', () =>
 
 test('pdSetItem: no tab state yet (script start) counts as writer', () => {
   const s = fakeStore();
-  const { pdSetItem } = loadFunctions(['pdSetItem'], { globals: { localStorage: s, _pdTab: undefined } });
+  const { pdSetItem } = loadFunctions(['pdSetItem', 'pdWriterFenceOk'], { vars: ['PD_WRITER_KEY'], globals: { localStorage: s, _pdTab: undefined } });
   assert.strictEqual(pdSetItem('pt_x', '1'), true);
 });
 
 // ── lsSetSafe ───────────────────────────────────────
 function safe(readOnly, store) {
   const calls = { toast: [], full: 0, blocked: 0, check: 0 };
-  const fns = loadFunctions(['lsSetSafe', 'pdSetItem'], { globals: {
+  const fns = loadFunctions(['lsSetSafe', 'pdSetItem', 'pdWriterFenceOk', 'lsIsQuotaError'], { vars: ['PD_WRITER_KEY'], globals: {
     localStorage: store, _pdTab: { readOnly },
     showToast: (m, e) => calls.toast.push([m, e]),
     showStorageFull: () => { calls.full++; },
@@ -273,20 +273,109 @@ test('lsSetSafe: read-only tab → nothing written, silently (the banner says it
 });
 
 // ── Ingen andre localStorage-skrivinger i src/js ────
-test('only pdSetItem / pdRemoveItem write to localStorage (src/js scan)', () => {
+// Hele filer (også kall over flere linjer) og de innebygde skriptene i
+// src/index.html. Fanger også alias, ['setItem'], delete, Object.assign og
+// Storage.prototype. Lesing (getItem, key, length, lsUsage(localStorage)) er lov.
+function scanSources() {
   const dir = path.join(__dirname, '..', 'src', 'js');
+  const out = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
+    .map((f) => ({ name: f, text: fs.readFileSync(path.join(dir, f), 'utf8') }));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  const inline = [];
+  html.replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g, (m, body) => { inline.push(body); return m; });
+  out.push({ name: 'index.html', text: inline.join('\n') });
+  return out;
+}
+function lineOf(text, i) { return text.slice(0, i).split('\n').length; }
+const LS_WRITE_PATTERNS = [
+  /localStorage\s*(?:\.\s*|\[\s*['"`])(?:setItem|removeItem|clear)\b/g,
+  /localStorage\s*\[[^\]]*\]\s*=(?!=)/g,
+  /localStorage\s*\.\s*[A-Za-z_$][\w$]*\s*=(?!=)/g,
+  /(?:[=:,]|\breturn)\s*(?:window\s*\.\s*)?localStorage\s*(?=[;,)}\n])/g, // alias: var s = localStorage;
+  /\bdelete\s+(?:window\s*\.\s*)?localStorage\b/g,
+  /\bStorage\s*\.\s*prototype\b/g,
+  /Object\s*\.\s*assign\s*\(\s*(?:window\s*\.\s*)?localStorage\b/g,
+];
+function lsWriteHits(files) {
   const hits = [];
-  fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => {
-    const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
-    lines.forEach((line, i) => {
-      if (/localStorage\s*\.\s*(setItem|removeItem|clear)\s*\(|localStorage\s*\[[^\]]*\]\s*=[^=]|localStorage\s*\.\s*[A-Za-z_$][\w$]*\s*=[^=]/.test(line)) {
-        hits.push(f + ':' + (i + 1) + ': ' + line.trim());
+  files.forEach(({ name, text }) => {
+    LS_WRITE_PATTERNS.forEach((re) => {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text))) {
+        const ln = lineOf(text, m.index);
+        hits.push(name + ':' + ln + ': ' + text.split('\n')[ln - 1].trim());
       }
     });
   });
-  const allowed = hits.filter((h) => /^05-storage\.js:\d+: (try \{ )?localStorage\.(setItem|removeItem)\((key, value|key)\);/.test(h));
+  return hits;
+}
+
+test('only pdSetItem / pdRemoveItem / pdClaimWriter write to localStorage (src/js + index.html scan)', () => {
+  const hits = lsWriteHits(scanSources());
+  const allowed = hits.filter((h) => /^05-storage\.js:\d+: (try \{ )?localStorage\.(setItem|removeItem)\((key, value|key|PD_WRITER_KEY, id)\);/.test(h));
   assert.deepStrictEqual(hits.filter((h) => allowed.indexOf(h) === -1), []);
-  assert.strictEqual(allowed.length, 2, 'pdSetItem and pdRemoveItem each write once');
+  assert.strictEqual(allowed.length, 3, 'pdSetItem, pdRemoveItem and pdClaimWriter each write once');
+});
+
+test('the localStorage scan catches aliases, bracket calls, multi-line calls, delete, Object.assign and Storage.prototype', () => {
+  const bad = [
+    "var s = localStorage;\ns.setItem('a', 1);",
+    "localStorage['setItem']('a', 1);",
+    'localStorage["removeItem"]("a");',
+    "localStorage\n  .setItem('a',\n 1);",
+    'delete localStorage.pt_x;',
+    'Object.assign(localStorage, { a: 1 });',
+    "Storage.prototype.setItem.call(localStorage, 'a', 1);",
+    "localStorage.pt_x = '1';",
+    "localStorage['pt_x'] = '1';",
+    'const { setItem } = window.localStorage;',
+    'localStorage.clear();',
+  ];
+  bad.forEach((code) => assert.ok(lsWriteHits([{ name: 'x.js', text: code }]).length > 0, code));
+  const ok = [
+    "localStorage.getItem('pt_cases');",
+    'for (var i = 0; i < localStorage.length; i++) localStorage.key(i);',
+    '_pdUsage = lsUsage(localStorage);',
+    "if (localStorage.getItem('a') === localStorage.getItem('b')) {}",
+  ];
+  ok.forEach((code) => assert.deepStrictEqual(lsWriteHits([{ name: 'x.js', text: code }]), [], code));
+});
+
+// ── IndexedDB- og filskriving: hver skriver er vaktet ──
+// Hver 'readwrite'-transaksjon, createWritable(, removeEntry( og { create: true }
+// i src/js må ligge i en toppnivåfunksjon som sjekker isReadOnlyTab(), eller
+// stå på listen under med en begrunnelse (som tomme catch-blokker).
+const WRITE_GUARD_ALLOW = {
+  _cpcSaveToDb: 'CPC database: reference data, loaded in a read-only tab too (decision)',
+};
+test('every IndexedDB / file write sits in a function that checks isReadOnlyTab() (or is allow-listed)', () => {
+  const { extractFunctionSource } = require('./extractFunctions');
+  const dir = path.join(__dirname, '..', 'src', 'js');
+  const re = /\.transaction\s*\([^)]*['"]readwrite['"]|createWritable\s*\(|removeEntry\s*\(|\bcreate\s*:\s*true/g;
+  const bad = [];
+  const seen = {};
+  fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    const tops = [];
+    const fre = /^function\s+([\w$]+)\s*\(/gm;
+    let fm;
+    while ((fm = fre.exec(text))) {
+      const src = extractFunctionSource(text.slice(fm.index), fm[1]);
+      tops.push({ name: fm[1], start: fm.index, end: fm.index + src.length, src });
+    }
+    let m;
+    while ((m = re.exec(text))) {
+      const fn = tops.find((t) => m.index >= t.start && m.index < t.end);
+      const where = f + ':' + lineOf(text, m.index) + ' ' + m[0];
+      if (!fn) { bad.push(where + ' (top-level code)'); continue; }
+      seen[fn.name] = true;
+      if (WRITE_GUARD_ALLOW[fn.name]) continue;
+      if (!/isReadOnlyTab\(\)/.test(fn.src)) bad.push(where + ' in ' + fn.name);
+    }
+  });
+  assert.deepStrictEqual(bad, []);
+  ['_fhSave', '_bkSaveSnapshot', '_fsWriteText', '_wfEnsureDailyCopy'].forEach((n) => assert.ok(seen[n], n + ' is scanned'));
 });
 
 // ── pdBannersDefer ──────────────────────────────────
@@ -301,4 +390,105 @@ test('pdBannersDefer: a late folder/yellow banner waits while the page is scroll
   assert.strictEqual(pdBannersDefer([], [ro, folder], true), false);
   assert.strictEqual(pdBannersDefer(['folder:warn'], [folder], true), false, 'nothing new');
   assert.strictEqual(pdBannersDefer(['folder:warn'], [], true), false, 'removal shows at once');
+});
+
+// ── Skrivelåsens livsløp (opus-gjennomgang 1, sikkerhetsgjennomgang 1) ──
+const plain = (o) => JSON.parse(JSON.stringify(o));
+test('tabModeAfter: a read-only tab whose queued lock is stolen keeps its reason (no «stolen» text for a reload)', () => {
+  assert.deepStrictEqual(plain(tabModeAfter({ readOnly: true, reason: 'other' }, 'stolen')), { readOnly: true, reason: 'other' });
+  assert.deepStrictEqual(plain(tabModeAfter({ readOnly: true, reason: 'closed' }, 'stolen')), { readOnly: true, reason: 'stolen' });
+  assert.deepStrictEqual(plain(tabModeAfter({ readOnly: true, reason: 'stolen' }, 'stolen')), { readOnly: true, reason: 'stolen' });
+});
+
+test('tabModeAfter: yield → steal → freed: the old writer stays read-only and only learns that the other tab closed', () => {
+  let m = tabModeAfter({ readOnly: false, reason: null }, 'granted');
+  m = tabModeAfter(m, 'stolen');   // gave way on «yield»
+  assert.deepStrictEqual(plain(m), { readOnly: true, reason: 'stolen' });
+  m = tabModeAfter(m, 'stolen');   // the steal itself arrives later
+  assert.deepStrictEqual(plain(m), { readOnly: true, reason: 'stolen' });
+  m = tabModeAfter(m, 'freed');    // the new writer closed
+  assert.deepStrictEqual(plain(m), { readOnly: true, reason: 'closed' });
+});
+
+function fenced(store, writerId, hooks) {
+  const tab = { readOnly: false, writerId: writerId };
+  const calls = { lost: 0 };
+  const fns = loadFunctions(['pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk', 'pdClaimWriter'], { vars: ['PD_WRITER_KEY'], globals: Object.assign({
+    localStorage: store, _pdTab: tab,
+  }, hooks === false ? {} : { onWriterLost: () => { calls.lost++; tab.readOnly = true; } }) });
+  return Object.assign(fns, { tab, calls });
+}
+
+test('fencing: a writer whose token was taken by another tab writes nothing and turns read-only', () => {
+  const s = fakeStore({ pt_writer: 'B', pt_cases: 'fra B', pt_sak_1: 'x' });
+  const g = fenced(s, 'A');
+  assert.strictEqual(g.pdSetItem('pt_cases', 'gammelt fra A'), false);
+  assert.strictEqual(g.pdRemoveItem('pt_sak_1'), false);
+  assert.deepStrictEqual(Object.fromEntries(s.map), { pt_writer: 'B', pt_cases: 'fra B', pt_sak_1: 'x' });
+  assert.strictEqual(g.calls.lost, 1, 'told once, then read-only');
+});
+
+test('fencing: without the hook (early start) the tab still turns read-only at once', () => {
+  const s = fakeStore({ pt_writer: 'B' });
+  const g = fenced(s, 'A', false);
+  assert.strictEqual(g.pdSetItem('pt_cases', 'x'), false);
+  assert.strictEqual(g.tab.readOnly, true);
+});
+
+test('fencing: own token or no token → writes; a tab that never claimed (no Locks API) is not fenced', () => {
+  const s = fakeStore({ pt_writer: 'A' });
+  assert.strictEqual(fenced(s, 'A').pdSetItem('pt_cases', '1'), true);
+  const s2 = fakeStore();
+  assert.strictEqual(fenced(s2, 'A').pdSetItem('pt_cases', '1'), true, 'token removed (e.g. by another app): keep writing');
+  const s3 = fakeStore({ pt_writer: 'B' });
+  assert.strictEqual(fenced(s3, null).pdSetItem('pt_cases', '1'), true, 'no Locks API: unchanged');
+  assert.strictEqual(s3.getItem('pt_cases'), '1');
+});
+
+test('pdClaimWriter: stores the token and fences this tab with it', () => {
+  const s = fakeStore({ pt_writer: 'old' });
+  const g = fenced(s, null);
+  g.pdClaimWriter('A');
+  assert.strictEqual(s.getItem('pt_writer'), 'A');
+  assert.strictEqual(g.tab.writerId, 'A');
+  s.setItem('pt_writer', 'B');
+  assert.strictEqual(g.pdSetItem('pt_cases', 'x'), false);
+});
+
+const { pdStartMode, pdFreedWait } = loadFunctions(['pdStartMode', 'pdFreedWait'], { vars: ['PD_RELOAD_FRESH_MS', 'PD_FREED_GRACE_MS', 'PD_RELOAD_GRACE_MS'] });
+
+test('pdStartMode: «Ta over» or a fresh writer-reload mark → steal; otherwise ask if free', () => {
+  const now = 1000000;
+  assert.strictEqual(pdStartMode('1', null, now), 'steal');
+  assert.strictEqual(pdStartMode(null, String(now - 500), now), 'steal', 'the writer reloaded (F5, «Installer»)');
+  assert.strictEqual(pdStartMode(null, String(now - 60000), now), 'ifAvailable', 'old mark (a tab restored much later)');
+  assert.strictEqual(pdStartMode(null, 'rubbish', now), 'ifAvailable');
+  assert.strictEqual(pdStartMode(null, String(now + 5000), now), 'ifAvailable', 'clock moved back');
+  assert.strictEqual(pdStartMode(null, null, now), 'ifAvailable');
+});
+
+test('pdFreedWait: a freed lock is announced after a short grace, longer when the writer said it reloads', () => {
+  const g = 5000;
+  assert.strictEqual(pdFreedWait(0, g, g), 1000);
+  assert.strictEqual(pdFreedWait(0, g, g + 1000), 0, 'closed for real: announce');
+  assert.strictEqual(pdFreedWait(g - 50, g, g + 1000), 4950 - 1000, 'writer reloading: wait for it to take the lock back');
+  assert.strictEqual(pdFreedWait(g + 300, g, g + 1000), 4300, 'the reload message may come just after the lock');
+  assert.strictEqual(pdFreedWait(g - 60000, g, g + 1000), 0, 'an old reload message does not count');
+  assert.strictEqual(pdFreedWait(g - 50, g, g + 20000), 0, 'never waits forever');
+});
+
+test('lsSetSafe: old Firefox quota code 1014 counts as full storage', () => {
+  const s = fakeStore();
+  s.setItem = () => { const e = new Error('full'); e.name = 'NS_ERROR_DOM_QUOTA_REACHED_OLD'; e.code = 1014; throw e; };
+  const g = safe(false, s);
+  assert.strictEqual(g.lsSetSafe('pt_cases', 'x'), false);
+  assert.strictEqual(g.calls.full, 1);
+});
+
+test('_fhSave: a read-only tab does not overwrite the stored case-folder handle', () => {
+  let opened = 0, err = null;
+  const { _fhSave } = loadFunctions(['_fhSave'], { globals: { isReadOnlyTab: () => true, _fhOpenDb: () => { opened++; } } });
+  _fhSave({}, (e) => { err = e; });
+  assert.strictEqual(opened, 0);
+  assert.ok(err && /Kun lesing/.test(err.message));
 });

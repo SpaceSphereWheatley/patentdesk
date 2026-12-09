@@ -12,6 +12,7 @@
   showSaved();
   // e er change-hendelsen fra et felt; «Test» kaller save() uten
   function save(e) {
+    if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return; }
     saveOpsCreds({ key: keyInp.value.trim(), secret: secInp.value.trim() });
     showSaved();
     if (e) pulseConfirm(e.target);

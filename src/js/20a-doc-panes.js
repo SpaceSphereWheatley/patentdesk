@@ -500,6 +500,7 @@ function _fhOpenDb(cb) {
 }
 // handle = null fjerner det lagrede håndtaket.
 function _fhSave(handle, cb) {
+  if (isReadOnlyTab()) { cb(new Error('Kun lesing')); return; } // mappehåndtaket eies av fanen som skriver
   _fhOpenDb(function(err, db) {
     if (err) { cb(err); return; }
     var tx;

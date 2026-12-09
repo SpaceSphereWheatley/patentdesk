@@ -5,11 +5,20 @@
 // kopiene likeså, og dispatch kjører bare visningshandlinger.
 //
 // «Ta over»: fanen ber skriveren gi fra seg (BroadcastChannel «yield»; den
-// lagrer ventende redigering og blir kun-lesing), laster seg selv på nytt og
-// tar låsen med steal ved oppstart — så den skriver med ferske data. Lukkes
-// skriveren, får en kun-lesing-fane låsen fra køen, men blir kun-lesing til
-// brukeren trykker «Rediger her»: minnet kan være eldre enn det den lukkede
-// fanen lagret. Uten Web Locks (eldre nettleser, eller file:// der det
+// lagrer ventende redigering, skriver ventende arbeidsfil og blir kun-lesing),
+// laster seg selv på nytt og tar låsen med steal ved oppstart — så den skriver
+// med ferske data. Svarer ikke skriveren (frosset fane), tas låsen likevel;
+// gjerdet i pdSetItem (pt_writer, 05-storage.js) stopper da det den gamle
+// skriveren ellers ville skrevet når den våkner.
+//
+// Laster skriveren seg selv inn på nytt (F5, «Installer»), merker den det i
+// sessionStorage ved pagehide og tar låsen tilbake med steal. En kun-lesing-
+// fane som får låsen fra køen i mellomtiden, venter litt før den sier at den
+// andre fanen er lukket (pdFreedWait), så den ikke melder det feilaktig.
+//
+// Lukkes skriveren, får en kun-lesing-fane låsen fra køen, men blir kun-lesing
+// til brukeren trykker «Rediger her»: minnet kan være eldre enn det den
+// lukkede fanen lagret. Uten Web Locks (eldre nettleser, eller file:// der det
 // kaster): som før — fanen skriver, og flerfanevarselet (17-…) gjelder.
 //
 // Varsellinjene (kun-lesing, lagringsplass, datamappe) står i én tynn rad
@@ -18,7 +27,15 @@
 var PD_LOCK_NAME     = 'patentdesk-writer';
 var PD_CHANNEL_NAME  = 'patentdesk-tabs';
 var PD_TAKEOVER_FLAG = 'pt_takeover'; // sessionStorage: denne fanen tar over ved oppstart
-var PD_YIELD_WAIT_MS = 1000;
+var PD_RELOAD_FLAG   = 'pt_writer_reload'; // sessionStorage: skriveren lastet seg inn på nytt (tidspunkt)
+// Så lenge venter «Ta over» på at skriveren har lagret og gitt fra seg (arbeidsfilen skrives først)
+var PD_YIELD_WAIT_MS = 3000;
+// Et merke om omlasting gjelder så lenge (en fane som gjenåpnes senere, tar ikke låsen)
+var PD_RELOAD_FRESH_MS = 10000;
+// Låsen fra køen: så lenge venter fanen før den sier at skriveren er lukket,
+// og så lenge når skriveren har sagt at den laster seg inn på nytt
+var PD_FREED_GRACE_MS  = 1000;
+var PD_RELOAD_GRACE_MS = 5000;
 
 // Handlinger som bare endrer visningen; de kjører også i en kun-lesing-fane.
 var READ_ONLY_VIEW_ACTIONS = ['TAG_FILTER_SET', 'HOME_DEADLINE_FILTER_SET', 'DOC_LAYOUT_SET'];
@@ -36,10 +53,31 @@ function tabModeAfter(prev, event) {
     case 'granted':
     case 'unsupported': return { readOnly: false, reason: null };
     case 'denied':      return { readOnly: true, reason: 'other' };
-    case 'stolen':      return { readOnly: true, reason: 'stolen' };
+    // En kun-lesing-fane som mister låsen den fikk fra køen (skriveren tok den
+    // tilbake etter F5), er fortsatt «åpen i en annen fane»
+    case 'stolen':      return prev && prev.readOnly && prev.reason === 'other' ? prev : { readOnly: true, reason: 'stolen' };
     case 'freed':       return prev && prev.readOnly ? { readOnly: true, reason: 'closed' } : prev;
     default:            return prev;
   }
+}
+
+// Hvordan fanen ber om låsen ved oppstart: steal etter «Ta over» eller når
+// skriveren nettopp lastet seg inn på nytt; ellers bare hvis den er ledig.
+// Ren funksjon — se test/dataSafety.test.js.
+function pdStartMode(takeover, reloadMark, now) {
+  if (takeover === '1') return 'steal';
+  var t = Number(reloadMark);
+  if (reloadMark && isFinite(t) && t <= now && now - t < PD_RELOAD_FRESH_MS) return 'steal';
+  return 'ifAvailable';
+}
+
+// Hvor lenge (ms) en fane som fikk låsen fra køen ved grantedAt, skal vente
+// før den sier at skriveren er lukket. reloadingAt: når skriveren sist sa at
+// den laster seg inn på nytt (0 = aldri). Ren funksjon — se test/dataSafety.test.js.
+function pdFreedWait(reloadingAt, grantedAt, now) {
+  var until = grantedAt + PD_FREED_GRACE_MS;
+  if (reloadingAt && reloadingAt > grantedAt - PD_RELOAD_GRACE_MS) until = Math.max(until, reloadingAt + PD_RELOAD_GRACE_MS);
+  return Math.max(0, until - now);
 }
 
 // Varsellinjene i rekkefølge. s = { readOnly, roReason, usage: {total}|null,
@@ -92,6 +130,8 @@ function pdBanners(s) {
 var _pdModeKnown = false, _pdModeWaiters = [];
 var _pdChannel = null;
 var _pdQueued = false;
+var _pdTabId = Math.random().toString(36).slice(2);
+var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;
 
@@ -128,24 +168,57 @@ function _pdApply(event) {
 
 function _pdHold() { return new Promise(function() {}); } // låsen holdes til fanen lukkes
 
-// Står i kø for låsen, så fanen merker når skriveren lukkes.
+// Gjerdet i pdSetItem fant en annen skriver: denne fanen har mistet låsen.
+function onWriterLost() { _pdApply('stolen'); }
+
+// Står i kø for låsen, så fanen merker når skriveren lukkes. Låsen holdes
+// (en tredje fane forblir kun-lesing), men «lukket» meldes først etter en
+// kort pause: en skriver som laster seg inn på nytt, tar den straks tilbake.
 function _pdQueue() {
   _pdQueued = true;
   try {
-    navigator.locks.request(PD_LOCK_NAME, function() { _pdApply('freed'); return _pdHold(); })
-      .catch(function(e) { _pdQueued = false; if (e && e.name === 'AbortError') _pdApply('stolen'); });
-  } catch(e) { _pdQueued = false; }
+    navigator.locks.request(PD_LOCK_NAME, function() {
+      _pdFreedAt = Date.now();
+      _pdFreedCheck();
+      return _pdHold();
+    }).catch(function(e) {
+      _pdQueued = false;
+      if (_pdFreedTimer) { clearTimeout(_pdFreedTimer); _pdFreedTimer = null; }
+      if (e && e.name === 'AbortError') { _pdApply('stolen'); return; }
+      console.warn('PatentDesk: kø for skrivelåsen virker ikke', e && e.name);
+    });
+  } catch(e) { _pdQueued = false; console.warn('PatentDesk: kø for skrivelåsen virker ikke', e && e.name); }
+}
+
+function _pdFreedCheck() {
+  _pdFreedTimer = null;
+  var wait = pdFreedWait(_pdWriterReloadingAt, _pdFreedAt, Date.now());
+  if (wait > 0) { _pdFreedTimer = setTimeout(_pdFreedCheck, wait); return; }
+  _pdApply('freed');
+}
+
+// Skriveren som lastes inn på nytt, merker det, så den tar låsen tilbake
+// (pdStartMode) og den andre fanen ikke melder den lukket.
+function _pdOnPageHide() {
+  if (!_pdTab.lockSupported || _pdTab.readOnly || !_pdModeKnown) return;
+  try { sessionStorage.setItem(PD_RELOAD_FLAG, String(Date.now())); } catch(e) { /* uten sessionStorage: låsen tas ved neste ledige */ }
+  try { if (_pdChannel) _pdChannel.postMessage({ type: 'reloading', from: _pdTabId }); } catch(e) { /* kanalen er lukket */ }
 }
 
 function tabLockInit() {
   var locks = typeof navigator !== 'undefined' ? navigator.locks : null;
   if (!locks || typeof locks.request !== 'function') { _pdTab.lockSupported = false; _pdModeSettled(); return; }
   var steal = false;
-  try { steal = sessionStorage.getItem(PD_TAKEOVER_FLAG) === '1'; sessionStorage.removeItem(PD_TAKEOVER_FLAG); } catch(e) { /* uten sessionStorage: vanlig oppstart */ }
+  try {
+    steal = pdStartMode(sessionStorage.getItem(PD_TAKEOVER_FLAG), sessionStorage.getItem(PD_RELOAD_FLAG), Date.now()) === 'steal';
+    sessionStorage.removeItem(PD_TAKEOVER_FLAG);
+    sessionStorage.removeItem(PD_RELOAD_FLAG);
+  } catch(e) { /* uten sessionStorage: vanlig oppstart */ }
   var p;
   try {
     p = locks.request(PD_LOCK_NAME, steal ? { steal: true } : { ifAvailable: true }, function(lock) {
       if (!lock) { _pdApply('denied'); return null; }
+      pdClaimWriter(_pdTabId);
       _pdApply('granted');
       return _pdHold();
     });
@@ -162,19 +235,35 @@ function tabLockInit() {
       _pdChannel.onmessage = _pdOnMessage;
     }
   } catch(e) { _pdChannel = null; }
+  window.addEventListener('pagehide', _pdOnPageHide);
 }
 
-// Skriveren gir fra seg: lagrer det som venter og blir kun-lesing før den
-// andre fanen laster inn data på nytt.
+// Skriveren gir fra seg: lagrer det som venter (redigering, kopi, arbeidsfil)
+// og blir kun-lesing før den andre fanen laster inn data på nytt.
 function _pdOnMessage(e) {
   var m = e && e.data;
-  if (!m || m.type !== 'yield' || _pdTab.readOnly || !_pdTab.lockSupported) return;
-  try { if (typeof flushPendingSakEdits === 'function') flushPendingSakEdits(); } catch(err) { console.warn('PatentDesk: ventende redigering ble ikke lagret før overtakelse', err && err.name); }
-  _pdApply('stolen');
-  try { _pdChannel.postMessage({ type: 'yielded', to: m.from }); } catch(err) { /* kanalen er lukket */ }
+  if (!m) return;
+  if (m.type === 'reloading') { _pdWriterReloadingAt = Date.now(); return; }
+  if (m.type !== 'yield' || _pdTab.readOnly || !_pdTab.lockSupported || _pdYielding) return;
+  _pdYielding = true;
+  _pdFlushForYield().then(function() {
+    _pdYielding = false;
+    _pdApply('stolen');
+    try { _pdChannel.postMessage({ type: 'yielded', to: m.from }); } catch(err) { /* kanalen er lukket */ }
+  });
 }
 
-var _pdTabId = Math.random().toString(36).slice(2);
+// Det som venter i skriveren, lagres nå: redigering i et felt, kopien i
+// IndexedDB og arbeidsfilen (som ellers ville blitt forkastet).
+var _pdYielding = false;
+function _pdFlushForYield() {
+  try { if (typeof flushPendingSakEdits === 'function') flushPendingSakEdits(); } catch(err) { console.warn('PatentDesk: ventende redigering ble ikke lagret før overtakelse', err && err.name); }
+  try { if (_bkTimer) { clearTimeout(_bkTimer); runAutoBackup(); } } catch(err) { console.warn('PatentDesk: ventende kopi ble ikke tatt før overtakelse', err && err.name); }
+  if (!_wfTimer) return Promise.resolve();
+  clearTimeout(_wfTimer); _wfTimer = null;
+  if (!_wfReady || !_bkDirHandle) return Promise.resolve();
+  return _wfWrite().catch(function(err) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet før overtakelse', err && err.name); });
+}
 
 function pdTakeOver() {
   if (!isReadOnlyTab()) return;
@@ -296,7 +385,7 @@ function pdBannersDefer(prevKinds, list, scrolled) {
   return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.level === 'warn'; });
 }
 
-var _pdShownKinds = [];
+var _pdShownKinds = [], _pdShownSig = null;
 function pdBannersRender(fromPlace) {
   var row = document.getElementById('pd-banners');
   if (!row) return;
@@ -304,6 +393,11 @@ function pdBannersRender(fromPlace) {
     folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed });
   if (!fromPlace && pdBannersDefer(_pdShownKinds, list, (window.scrollY || 0) > 0)) return;
   _pdShownKinds = list.map(function(b) { return b.kind + ':' + b.level; });
+  // Samme linjer som sist: rør ikke DOM-en (skjermlesere leser role=alert/status
+  // på nytt, og en knapp med fokus ville mistet det)
+  var sig = JSON.stringify(list);
+  if (sig === _pdShownSig && row.childElementCount === list.length) return;
+  _pdShownSig = sig;
   row.textContent = '';
   list.forEach(function(b) {
     var el = document.createElement('div');

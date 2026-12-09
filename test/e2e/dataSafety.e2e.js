@@ -131,7 +131,7 @@ e2e('when the writer closes, the read-only tab says so and stays read-only until
   const a = await openTab(ctx);
   const b = await openTab(ctx);
   await a.close();
-  await b.waitForTimeout(400);
+  await b.waitForTimeout(6000); // the closing writer may have said it reloads (pagehide): B waits up to 5 s
   assert.equal(await b.evaluate(() => isReadOnlyTab()), true);
   const ro = b.locator('#pd-banners .pdb[data-kind="readonly"]');
   assert.match(await ro.textContent(), /andre fanen er lukket/);
@@ -223,5 +223,125 @@ e2e('storage full on save: a message that the change was NOT saved stays until c
   assert.equal(await full.isVisible(), true);
   await full.locator('[data-pdb-action="close-full"]').click();
   assert.equal(await full.isVisible(), false);
+  await ctx.close();
+});
+
+// ── Writer/lock lifecycle (opus review 1, security review 1) ──────────────
+const roReason = (p) => p.evaluate(() => _pdTab.reason);
+
+e2e('reloading the writer (F5) with a second tab open: the writer stays the writer, the other tab never says it closed', async () => {
+  const ctx = await context();
+  const a = await openTab(ctx);
+  const b = await openTab(ctx);
+  assert.equal(await a.evaluate(() => isReadOnlyTab()), false);
+  assert.equal(await b.evaluate(() => isReadOnlyTab()), true);
+  // B notes every reason it shows while A reloads
+  await b.evaluate(() => { window.__reasons = []; const ap = _pdApply; _pdApply = function(ev) { ap(ev); window.__reasons.push(_pdTab.reason); }; });
+  await a.reload();
+  await a.waitForTimeout(600);
+  assert.equal(await a.evaluate(() => isReadOnlyTab()), false, 'the reloaded writer is the writer again');
+  assert.equal(await b.evaluate(() => isReadOnlyTab()), true);
+  await b.waitForTimeout(2500); // past any grace period
+  assert.equal(await roReason(b), 'other');
+  assert.ok(!(await b.evaluate(() => window.__reasons)).includes('closed'), 'B never claimed that A closed');
+  assert.doesNotMatch(await b.locator('#pd-banners .pdb[data-kind="readonly"]').textContent(), /lukket/);
+  await a.evaluate((id) => dispatch('CASE_FIELD_UPDATE', { id: id, patch: { title: 'Etter F5' } }), CASE_ID);
+  assert.match(await casesRaw(a), /Etter F5/);
+  // B still learns when A really closes
+  await a.close();
+  await b.waitForTimeout(6000);
+  assert.equal(await roReason(b), 'closed');
+  await ctx.close();
+});
+
+// A fake data folder: records each file write (after a short delay, like a disk).
+async function fakeFolder(p) {
+  await p.evaluate(() => {
+    window.__wf = [];
+    const fileFor = (name) => ({
+      createWritable: async () => ({
+        write: async (t) => { await new Promise((r) => setTimeout(r, 300)); window.__wf.push({ name, t, at: Date.now() }); },
+        close: async () => {},
+      }),
+      getFile: async () => ({ text: async () => '' }),
+    });
+    _bkDirHandle = {
+      name: 'fake', queryPermission: async () => 'granted',
+      getFileHandle: async (n) => fileFor(n),
+      getDirectoryHandle: async () => _bkDirHandle,
+    };
+    _wfDailyDoneFor = todayStr();
+    _wfReady = true;
+  });
+}
+
+e2e('«Ta over» with a work-file write pending: the old writer writes it before the new writer loads', async () => {
+  const ctx = await context();
+  const a = await openTab(ctx);
+  const b = await openTab(ctx);
+  await fakeFolder(a);
+  await a.evaluate((id) => dispatch('CASE_FIELD_UPDATE', { id: id, patch: { title: 'Venter i A' } }), CASE_ID);
+  assert.equal(await a.evaluate(() => !!_wfTimer), true, 'the work-file write is pending (debounce)');
+  await Promise.all([b.waitForEvent('load'), b.locator('#pd-banners [data-pdb-action="takeover"]').click()]);
+  await b.waitForTimeout(400);
+  const writes = await a.evaluate(() => window.__wf);
+  const wf = writes.filter((w) => w.name === 'patentdesk-data.json');
+  assert.equal(wf.length, 1, 'the pending write was flushed, not dropped');
+  assert.match(wf[0].t, /Venter i A/);
+  assert.ok(wf[0].at <= await b.evaluate(() => performance.timeOrigin), 'written before B reloaded');
+  assert.equal(await b.evaluate(() => isReadOnlyTab()), false);
+  assert.equal(await a.evaluate(() => isReadOnlyTab()), true);
+  await ctx.close();
+});
+
+e2e('a frozen old writer cannot write after «Ta over» (fencing token)', async () => {
+  const ctx = await context();
+  const a = await openTab(ctx);
+  const b = await openTab(ctx);
+  // A is "frozen": it never hears «yield», so B takes the lock after the wait.
+  await a.evaluate(() => { _pdChannel.onmessage = null; });
+  await Promise.all([b.waitForEvent('load', { timeout: 10000 }), b.locator('#pd-banners [data-pdb-action="takeover"]').click()]);
+  await b.waitForTimeout(400);
+  assert.equal(await b.evaluate(() => isReadOnlyTab()), false);
+  await b.evaluate((id) => dispatch('CASE_FIELD_UPDATE', { id: id, patch: { title: 'Fra B' } }), CASE_ID);
+  // A wakes: a timer queued earlier runs before A has handled the lost lock
+  // (forced here, so the order is certain).
+  const r = await a.evaluate(() => {
+    _pdTab.readOnly = false; _pdTab.reason = null;
+    return { set: pdSetItem('pt_cases', '[]'), rm: pdRemoveItem('pt_sak_dsA'), ro: isReadOnlyTab(), reason: _pdTab.reason };
+  });
+  assert.deepEqual(r, { set: false, rm: false, ro: true, reason: 'stolen' }, 'the stale writes were refused; A is read-only');
+  assert.match(await casesRaw(b), /Fra B/, 'B\'s data is intact');
+  assert.equal(await b.evaluate(() => localStorage.getItem('pt_sak_dsA') !== null), true);
+  await ctx.close();
+});
+
+e2e('banners are not rebuilt when nothing changed (focus and screen readers keep their place)', async () => {
+  const ctx = await context({ fillerChars: Math.round(0.75 * 5 * 1024 * 1024 / 2) });
+  const p = await openTab(ctx);
+  await p.locator('#pd-banners [data-pdb-action="storage-settings"]').focus();
+  const same = await p.evaluate(() => {
+    const el = document.querySelector('#pd-banners .pdb[data-kind="storage"]');
+    pdBannersRender(); pdBannersRender(true);
+    return el === document.querySelector('#pd-banners .pdb[data-kind="storage"]') && document.activeElement.dataset.pdbAction === 'storage-settings';
+  });
+  assert.equal(same, true);
+  // A real change still redraws
+  await p.locator('#pd-banners [data-pdb-action="dismiss-folder"]').click();
+  assert.deepEqual(await banners(p), ['storage:warn']);
+  await ctx.close();
+});
+
+e2e('read-only tab: saving the OPS keys says it was not saved (and writes nothing)', async () => {
+  const ctx = await context();
+  const a = await openTab(ctx);
+  const b = await openTab(ctx);
+  await b.evaluate(() => {
+    const k = document.getElementById('input-ops-key');
+    k.value = 'nokkel';
+    k.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  assert.match(await b.locator('.save-toast').allTextContents().then((x) => x.join(' ')), /Kun lesing — endringen ble ikke lagret/);
+  assert.equal(await a.evaluate(() => Object.keys(localStorage).some((k) => /ops/i.test(k))), false);
   await ctx.close();
 });

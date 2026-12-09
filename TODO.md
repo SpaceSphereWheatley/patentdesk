@@ -33,6 +33,7 @@ How to use this file:
 
 - **Shared origin with other apps on `Start-Apper.ps1`** (security team, out of scope).
   - Every app the server serves runs on `http://localhost:8080` and shares localStorage/IndexedDB with PatentDesk, so any of them can read `pt_*` case data. A CSP can't separate them.
+  - The tab lock (`patentdesk-writer`, channel `patentdesk-tabs`, token `pt_writer`) is not a security boundary: any page on the origin can post «yield», steal the lock or rewrite the token. It only keeps PatentDesk's own tabs from overwriting each other.
   - Options: a port per app, or only serving trusted apps. Also: `frame-ancestors` is ignored in a meta CSP; clickjacking protection would need a header from the server.
   - Waiting on: owner decision (`.ps1` changes are manual).
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
