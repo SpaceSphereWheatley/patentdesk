@@ -1006,7 +1006,7 @@ function claimFormalPopHtml(c, types) {
   }).join('');
   return '<span class="doc-pop">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
-    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? fjerner typene.</span>' +
+    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';
 }
 

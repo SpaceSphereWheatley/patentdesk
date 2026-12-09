@@ -134,12 +134,13 @@ function applyClaimChange(claim, next, round, docs) {
   var lost = false;
   if (verdicts) {
     CLAIM_VERDICT_KEYS.forEach(function(k) {
-      var was = claim[k];
+      // Skjulte typer (formal ikke ja) er ikke en synlig vurdering
+      var was = k === 'formalTypes' ? activeFormalTypes(claim) : claim[k];
       var set = Array.isArray(was) ? was.length > 0 : (was !== null && was !== undefined);
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
       out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
-    // formalTypes står bare på krav med formelle feil
+    // Rydd formalTypes (tom liste står bare på krav med formelle feil)
     normalizeClaimFormal(out);
   }
   return { claim: out, lost: lost };

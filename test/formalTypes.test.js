@@ -399,3 +399,40 @@ test('AC16 snarveisarket har en linje for tastene 4–7', () => {
   assert.ok(src.includes('<kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd>'), 'tastene 4–7');
   assert.match(src, /Formelle feil: klarhet[^<]*støtte i beskrivelsen[^<]*enhetlighet[^<]*annet/);
 });
+
+// ── Eierens regel (runde 2): typetast på nei/ikke vurdert ──────────────────
+test('D14 typetast på nei gir ja med bare den typen; skjult liste erstattes', () => {
+  const c = claim(1, { formal: true, formalTypes: ['klarhet', 'stotte'] });
+  F.setClaimFormal(c, false);
+  F.toggleFormalType(c, 'klarhet');
+  assert.strictEqual(c.formal, true);
+  eq(c.formalTypes, ['klarhet']);
+});
+
+test('D14 typetast på ikke vurdert gir ja med bare den typen', () => {
+  const c = claim(1, { formal: true, formalTypes: ['klarhet', 'stotte'] });
+  F.setClaimFormal(c, null);
+  F.toggleFormalType(c, 'enhet');
+  assert.strictEqual(c.formal, true);
+  eq(c.formalTypes, ['enhet']);
+});
+
+test('D14 Y gir fortsatt hele den skjulte listen tilbake; typetast på ja slår av/på som før', () => {
+  const c = claim(1, { formal: true, formalTypes: ['klarhet', 'stotte'] });
+  F.setClaimFormal(c, false);
+  F.setClaimFormal(c, true);
+  eq(c.formalTypes, ['klarhet', 'stotte']);
+  F.toggleFormalType(c, 'stotte');
+  eq(c.formalTypes, ['klarhet']);
+});
+
+test('applyClaimChange: bare skjulte typer som faller bort, gir ikke «lost»', () => {
+  const r1 = round(1, [claim(1, { novelty: true, inventive: true, formal: false })],
+    { response: { date: '2026-08-20', changes: ['claims'] } });
+  const cur = claim(1, { formal: null, formalTypes: ['klarhet'] });
+  const res = F.applyClaimChange(cur, { origin: [1], change: 'endret', round: 1 }, r1, []);
+  assert.strictEqual(res.lost, false);
+  const cur2 = claim(1, { formal: true, formalTypes: ['klarhet'] });
+  assert.strictEqual(F.applyClaimChange(cur2, { origin: [1], change: 'endret', round: 1 }, r1, []).lost, true,
+    'synlige typer som faller bort, teller fortsatt');
+});
