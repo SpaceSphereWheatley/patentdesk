@@ -73,8 +73,6 @@
 .wf-compare tbody th { color: var(--muted-text); font-weight: 400; }
 .wf-compare tr:last-child th,
 .wf-compare tr:last-child td { border-bottom: none; }
-.undo-toast.wf-perm-bar { top: var(--space-6); bottom: auto; }
-.wf-perm-bar .wf-later { background: transparent; color: var(--muted-text); border: 1px solid var(--border2); }
 
 /* Innstillinger: felles kontrollhøyde 32px */
 .s-btn, .s-inp, .s-sel {

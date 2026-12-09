@@ -47,15 +47,20 @@ var AppState = {
 // stempler lagringstidspunktet og planlegger sikkerhetskopi og skriving av
 // arbeidsfilen etter hver handling.
 function dispatch(action, payload) {
+  // Kun lesing (en annen fane skriver): bare visningshandlinger kjører, så
+  // minnet aldri glir fra det som er lagret
+  if (isReadOnlyTab() && !readOnlyAllowsAction(action)) { onReadOnlyWriteBlocked(); return; }
   if (undoInvalidatedBy(undoSnapshot, action, payload)) dropUndo();
   // Et forslag fra «Planlegg» gjelder dataene slik de var; endres noe annet,
   // forkastes det (valgene i menyen regner det bare ut på nytt)
   if (_planPreview && action !== 'SETTINGS_PLAN_RULES_CHANGE' && action !== 'CASES_PLAN_APPLY') planEnd();
   _dispatch(action, payload);
+  if (isReadOnlyTab()) return;
   _wfStampSaved();
   scheduleAutoBackup();
   scheduleWorkFileWrite();
   noteSaved();
+  pdStorageCheck(false);
 }
 
 function savedLabelText(d) {
@@ -287,7 +292,7 @@ function _dispatch(action, payload) {
         medlLog: medlLog
       };
       AppState.cases = cases.filter(function(c) { return c.id !== payload.id; });
-      try { localStorage.removeItem(sakKey(payload.id)); } catch(e) {}
+      try { pdRemoveItem(sakKey(payload.id)); } catch(e) {}
       saveCases();
       render();
       showUndoToast('Sak ' + AppState.undoSnapshot.label + ' slettet');
@@ -1195,7 +1200,7 @@ function _dispatch(action, payload) {
           // Med navnet tilbake er det ingen grunn til å vise velkomstdialogen igjen
           // (den kan allerede være åpnet ved oppstart, før arbeidsfilen er lest)
           if (s.userName) {
-            try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e) {}
+            try { pdSetItem(ONBOARDING_KEY, '1'); } catch(e) {}
             var ob = document.getElementById('onboarding-backdrop');
             if (ob && ob.classList.contains('open')) { closeBackdrop('onboarding-backdrop'); _cpcShowNotice(); }
           }

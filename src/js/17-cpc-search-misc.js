@@ -47,7 +47,7 @@ function initOnboarding() {
   }
 
   function finish() {
-    localStorage.setItem(ONBOARDING_KEY, '1');
+    pdSetItem(ONBOARDING_KEY, '1');
     closeBackdrop('onboarding-backdrop');
     _cpcShowNotice();
   }
@@ -58,7 +58,7 @@ function initOnboarding() {
   btnNext.addEventListener('click', function() {
     persistStep(current);
     if (current === steps.length - 1) {
-      localStorage.setItem(ONBOARDING_KEY, '1');
+      pdSetItem(ONBOARDING_KEY, '1');
       closeBackdrop('onboarding-backdrop');
       document.getElementById('cpc-file-input').click();
     } else {
@@ -363,8 +363,10 @@ function isDataStorageKey(key) {
          key === MEDLESING_KEY || key === MEDL_LOG_KEY || key === MEDLESERE_KEY ||
          key.indexOf(SAK_KEY_PREFIX) === 0;
 }
+// Med Web Locks erstattes varselet av kun-lesing-linjen (09c-tab-lock-banners.js);
+// uten dem gjelder det som før.
 window.addEventListener('storage', function(e) {
-  if (_multiTabWarned || !e.key) return;
+  if (_pdTab.lockSupported || _multiTabWarned || !e.key) return;
   if (!isDataStorageKey(e.key)) return;
   _multiTabWarned = true;
   showToast('⚠ Dataene ble endret i en annen fane. Last inn siden på nytt for å unngå å overskrive.', true);
