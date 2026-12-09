@@ -106,7 +106,7 @@ function _pdModeSettled() {
   if (_pdModeKnown) return;
   _pdModeKnown = true;
   var w = _pdModeWaiters; _pdModeWaiters = [];
-  w.forEach(function(fn) { try { fn(); } catch(e) { console.warn('PatentDesk: etter skrivelås', e); } });
+  w.forEach(function(fn) { try { fn(); } catch(e) { console.warn('PatentDesk: etter skrivelås', e && e.name); } });
 }
 
 function _pdApply(event) {
@@ -169,7 +169,7 @@ function tabLockInit() {
 function _pdOnMessage(e) {
   var m = e && e.data;
   if (!m || m.type !== 'yield' || _pdTab.readOnly || !_pdTab.lockSupported) return;
-  try { if (typeof flushPendingSakEdits === 'function') flushPendingSakEdits(); } catch(err) { console.warn(err); }
+  try { if (typeof flushPendingSakEdits === 'function') flushPendingSakEdits(); } catch(err) { console.warn('PatentDesk: ventende redigering ble ikke lagret før overtakelse', err && err.name); }
   _pdApply('stolen');
   try { _pdChannel.postMessage({ type: 'yielded', to: m.from }); } catch(err) { /* kanalen er lukket */ }
 }

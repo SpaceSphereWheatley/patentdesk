@@ -185,8 +185,11 @@ e2e('AC2: a Hjem upcoming row grows into the case', async () => {
 async function openFromScrolled(s) {
   await s.page.evaluate(() => window.scrollTo(0, 600));
   await s.page.waitForTimeout(50);
-  const y = await s.page.evaluate(() => window.scrollY);
   const c = card(s.page, 'ny12');
+  // Hovering first lets Playwright scroll the card out from under the fixed
+  // dock (or a banner) before the position is read, so y is where the click happens
+  await c.hover({ position: { x: 300, y: 10 } });
+  const y = await s.page.evaluate(() => window.scrollY);
   await c.click({ position: { x: 300, y: 10 } });
   await settle(s.page);
   return y;
