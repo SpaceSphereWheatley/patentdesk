@@ -273,7 +273,7 @@ function makeExportPayload() {
   var sakDetails = {};
   cases.forEach(function(c) {
     var sd = loadSakData(c.id);
-    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) {} }
+    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) { console.warn('PatentDesk: saksdata ble ikke med i eksporten (' + c.id + ')', e && e.name); } }
   });
   return {
     version: 2, exported: new Date().toISOString(),

@@ -9,6 +9,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Added
 - **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»
 
+### Changed
+- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
+
+### Security
+- **Innholdssikkerhet (CSP).** Siden har nå en Content-Security-Policy: den kan bare snakke med EPO OPS (ops.epo.org), oppdateringssjekken (raw.githubusercontent.com) og den lokale serveren, bare vise dokumenter fra den lokale serveren eller fra disk, og ingen skript utenfra eller `eval` er tillatt. Fungerer både når filen åpnes direkte og via `Start-Apper.ps1`.
+
 ## [4.95.1] - 2026-12-08
 ### Fixed
 - **Medlesing fra en tidligere runde holder ikke saken ute av belegget.** Mangler byttet til Viderebehandling i sakens historikk (gamle eller importerte saker), vet ikke appen når runden startet. Da holdes saken bare ute av belegget mens den faktisk er hos medleser. En medlesing som er kommet tilbake, kan være fra en tidligere runde og teller ikke. Saker med fullstendig historikk og Ny-saker er uendret.

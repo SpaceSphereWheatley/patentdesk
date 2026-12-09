@@ -275,7 +275,7 @@ function _dispatch(action, payload) {
     case 'CASE_DELETE': {
       var theCase = cases.find(function(c) { return c.id === payload.id; });
       var rawSak = null;
-      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) {}
+      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) { console.warn('PatentDesk: saksdata kunne ikke leses; angre gjenoppretter ikke detaljene', e && e.name); }
       if (!theCase) break;
       AppState.undoSnapshot = {
         mode: 'reinsert', caseId: payload.id, index: cases.indexOf(theCase),
@@ -287,7 +287,7 @@ function _dispatch(action, payload) {
         medlLog: medlLog
       };
       AppState.cases = cases.filter(function(c) { return c.id !== payload.id; });
-      try { localStorage.removeItem(sakKey(payload.id)); } catch(e) {}
+      try { localStorage.removeItem(sakKey(payload.id)); } catch(e) { /* foreldreløse nøkler ryddes ved oppstart */ }
       saveCases();
       render();
       showUndoToast('Sak ' + AppState.undoSnapshot.label + ' slettet');
@@ -1217,7 +1217,7 @@ function _dispatch(action, payload) {
           // Med navnet tilbake er det ingen grunn til å vise velkomstdialogen igjen
           // (den kan allerede være åpnet ved oppstart, før arbeidsfilen er lest)
           if (s.userName) {
-            try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e) {}
+            try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e) { /* bare et visningsflagg */ }
             var ob = document.getElementById('onboarding-backdrop');
             if (ob && ob.classList.contains('open')) { closeBackdrop('onboarding-backdrop'); _cpcShowNotice(); }
           }
