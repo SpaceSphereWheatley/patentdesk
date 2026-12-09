@@ -7518,10 +7518,12 @@ function setClaimFormal(c, value) {
 }
 
 // Slår én type av/på; kravet får formelle feil = ja.
+// På nei/ikke vurdert gir en typetast ja med bare den typen: den skjulte
+// listen erstattes (eierens valg). Y/ja gir den skjulte listen tilbake.
 function toggleFormalType(c, type) {
   if (FORMAL_TYPES.indexOf(type) === -1) return c;
+  var cur = activeFormalTypes(c);
   c.formal = true;
-  var cur = normalizeFormalTypes(c.formalTypes);
   var i = cur.indexOf(type);
   if (i === -1) cur.push(type); else cur.splice(i, 1);
   c.formalTypes = normalizeFormalTypes(cur);
@@ -7693,12 +7695,13 @@ function applyClaimChange(claim, next, round, docs) {
   var lost = false;
   if (verdicts) {
     CLAIM_VERDICT_KEYS.forEach(function(k) {
-      var was = claim[k];
+      // Skjulte typer (formal ikke ja) er ikke en synlig vurdering
+      var was = k === 'formalTypes' ? activeFormalTypes(claim) : claim[k];
       var set = Array.isArray(was) ? was.length > 0 : (was !== null && was !== undefined);
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
       out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
-    // formalTypes står bare på krav med formelle feil
+    // Rydd formalTypes (tom liste står bare på krav med formelle feil)
     normalizeClaimFormal(out);
   }
   return { claim: out, lost: lost };
@@ -22205,7 +22208,7 @@ function claimFormalPopHtml(c, types) {
   }).join('');
   return '<span class="doc-pop">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
-    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? fjerner typene.</span>' +
+    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';
 }
 

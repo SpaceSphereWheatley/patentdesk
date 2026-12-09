@@ -532,10 +532,12 @@ function setClaimFormal(c, value) {
 }
 
 // Slår én type av/på; kravet får formelle feil = ja.
+// På nei/ikke vurdert gir en typetast ja med bare den typen: den skjulte
+// listen erstattes (eierens valg). Y/ja gir den skjulte listen tilbake.
 function toggleFormalType(c, type) {
   if (FORMAL_TYPES.indexOf(type) === -1) return c;
+  var cur = activeFormalTypes(c);
   c.formal = true;
-  var cur = normalizeFormalTypes(c.formalTypes);
   var i = cur.indexOf(type);
   if (i === -1) cur.push(type); else cur.splice(i, 1);
   c.formalTypes = normalizeFormalTypes(cur);
