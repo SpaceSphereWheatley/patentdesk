@@ -11,13 +11,13 @@ How to use this file:
 ## Blocked
 
 - **SANT diff: reader for the SANT case-list format.**
-  - What exists: the comparison, the dialog and apply-by-choice are built on branch `claude/assessment-2026-12-santdiff`. `parseSantOverview` is a stub that refuses all input.
+  - What exists: the comparison, the dialog and apply-by-choice are merged into `claude/assessment-2026-12`, marked «Under arbeid». `parseSantOverview` is a stub that refuses all input.
   - Why it's blocked: the bulk paste in «Legg til sak» reads a separate SharePoint table, not SANT.
   - Waiting on: the owner, for a sample of text copied from the SANT case list (anonymised is fine; keep the layout and the dates).
-  - Then: write the reader with tests in `test/santDiff.test.js`, review it on opus, and merge the branch into `claude/assessment-2026-12`.
+  - Then: write the reader with tests in `test/santDiff.test.js` and review it on opus.
   - Reader contract: `parseSantOverview(text)` returns rows of `{caseNo, dueDate?, status?, title?, kind?}`. Dates are `YYYY-MM-DD` or `YYYY.MM.DD`. A status is returned only when SANT states it for certain, and a missing field is not compared.
   - If SANT also gives the OP inndato, add it to the row and to `santDiff`.
-  - Before merging without a working reader, hide the «Sjekk mot SANT» button.
+  - When the reader lands, remove the «Under arbeid» marker: set `SANT_READER_READY = true` in `src/js/19b-sant-diff.js` (the badge on the button and the note in the dialog follow it; `test/santDiff.test.js` checks the flag matches the stub).
 
 ## Planned
 

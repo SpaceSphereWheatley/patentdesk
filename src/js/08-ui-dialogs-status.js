@@ -52,7 +52,7 @@ var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-b
 var STAGED_DIALOGS = ['about-backdrop', 'onboarding-backdrop', 'import-backdrop',
   'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
   'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
-  'workfile-conflict-backdrop'];
+  'workfile-conflict-backdrop', 'sant-backdrop'];
 
 // 'quick' eller 'staged'. Ukjente dialoger får den rolige standarden.
 // Ren funksjon — se test/dialogMotion.test.js.
@@ -100,7 +100,7 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
    'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
-   'big-tl-backdrop'];
+   'big-tl-backdrop','sant-backdrop'];
 
 function closeAllBackdrops() {
   // Esc på «Fjerne krav?» betyr behold: antall krav settes tilbake i feltet
