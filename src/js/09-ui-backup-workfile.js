@@ -306,7 +306,7 @@ function _wfWrite() {
 var _wfDailyWarned = false;
 function _wfEnsureDailyCopy(dir) {
   var today = todayStr();
-  if (!backupEnabled() || _wfDailyDoneFor === today) return Promise.resolve();
+  if (!backupEnabled() || _wfDailyDoneFor === today || isReadOnlyTab()) return Promise.resolve();
   var name = 'patentdesk-backup-' + today + '.json';
   return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
     return bdir.getFileHandle(name).then(function() {

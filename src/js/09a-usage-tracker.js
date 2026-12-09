@@ -379,6 +379,7 @@ function _usageReadFile(dir, forFlush) {
     try { parsed = JSON.parse(text); log = usageNormalizeLog(parsed); } catch(e) { log = null; }
     if (!forFlush) return log || _usageEmpty();
     if (log && usageIsLossless(parsed)) return log;
+    if (isReadOnlyTab()) return log || _usageEmpty(); // kopien i backup/ tas av fanen som skriver
     return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
       return _fsWriteText(bdir, 'usage-ulesbar-' + todayStr() + '-' + Date.now() + '.json', text);
     }).then(function() {
