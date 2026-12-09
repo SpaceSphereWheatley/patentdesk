@@ -308,6 +308,7 @@ e2e('AC9: a browser without View Transitions opens and goes back as today', asyn
   const s = await newPage({ noVt: true });
   assert.equal(await s.page.evaluate(() => typeof document.startViewTransition), 'undefined');
   await s.page.evaluate(() => window.scrollTo(0, 600));
+  await card(s.page, 'ny12').hover({ position: { x: 300, y: 10 } }); // as openFromScrolled
   const y = await s.page.evaluate(() => window.scrollY);
   await card(s.page, 'ny12').click({ position: { x: 300, y: 10 } });
   await settle(s.page);
