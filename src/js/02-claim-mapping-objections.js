@@ -268,7 +268,7 @@ function deriveObjections(round, rounds) {
       var o = { id: 'r' + round.n + '-k' + c.num + '-' + kind, round: round.n, claim: c.num, kind: kind,
                 docs: docs, firstRaised: firstRaised(c, kind) };
       // Formelle feil: én innvending per krav (id-en er uendret), med typene
-      if (kind === 'formelt') o.types = normalizeFormalTypes(c.formalTypes);
+      if (kind === 'formelt') o.types = activeFormalTypes(c);
       out.push(o);
     };
     if (c.novelty === false) {
@@ -567,7 +567,7 @@ function refusalWarnings(c, data, rounds) {
           // En type søker ikke er hørt om. Uspesifisert i brevet kan ikke sjekkes.
           var raisedTypes = normalizeFormalTypes(obj.types);
           if (!raisedTypes.length) return;
-          var notRaised = normalizeFormalTypes(cl.formalTypes).filter(function(t) { return raisedTypes.indexOf(t) === -1; });
+          var notRaised = activeFormalTypes(cl).filter(function(t) { return raisedTypes.indexOf(t) === -1; });
           if (notRaised.length) out.push('Krav ' + cl.num + ': formelle feil (' + formalTypesText(notRaised) + ') er ikke reist i brev ' + L.n);
           return;
         }

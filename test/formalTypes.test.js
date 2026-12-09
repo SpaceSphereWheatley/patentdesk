@@ -66,12 +66,13 @@ function load(names, opts) {
 const plain = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expected, msg);
 
-const FNS = ['FORMAL_TYPES', 'FORMAL_TYPE_LABEL', 'normalizeFormalTypes', 'normalizeClaimFormal',
+const FNS = ['FORMAL_TYPES', 'FORMAL_TYPE_LABEL', 'normalizeFormalTypes', 'normalizeClaimFormal', 'activeFormalTypes',
+  'claimFormalCellHtml',
   'toggleFormalType', 'setClaimFormal', 'formalTypesText', 'migrateFormalTypes', 'formalSummary',
   'normalizeClaim', 'makeRoundSnapshot', 'normalizeImportSakDetails', 'applyClaimChange',
   'deriveObjections', 'groupObjections', 'objectionRowText', 'refusalWarnings', 'claimKeyAction',
   'claimResultLabel', 'undoInvalidatedBy', 'SCHEMA_VERSION', 'effectiveClaimValue', 'claimsAffectedBy'];
-const F = load(FNS, { globals: { isNonWorkday: () => false } });
+const F = load(FNS, { globals: { isNonWorkday: () => false, _sakOpenDocPop: null } });
 
 function claim(num, over) {
   return Object.assign({
@@ -107,18 +108,29 @@ test('AC1 normalizeClaimFormal: formal true uten typer blir uspesifisert ([])', 
   assert.strictEqual(F.normalizeClaimFormal(c), false, 'idempotent');
 });
 
-test('AC1 normalizeClaimFormal: formal false/null har ingen typer; typer gjetter aldri formal', () => {
+test('AC1 normalizeClaimFormal: formal nei/ikke vurdert beholder valgte typer i ro; tomme og ugyldige lister fjernes', () => {
   [false, null].forEach((v) => {
-    const c = claim(1, { formal: v, formalTypes: ['klarhet'] });
+    const c = claim(1, { formal: v, formalTypes: ['enhet', 'klarhet', 'x'] });
     assert.strictEqual(F.normalizeClaimFormal(c), true);
-    assert.strictEqual('formalTypes' in c, false);
-    assert.strictEqual(c.formal, v);
+    eq(c.formalTypes, ['klarhet', 'enhet'], 'i ro, ryddet');
+    assert.strictEqual(c.formal, v, 'typer gjør aldri formal til ja');
+    const e = claim(1, { formal: v, formalTypes: [] });
+    assert.strictEqual(F.normalizeClaimFormal(e), true);
+    assert.strictEqual('formalTypes' in e, false);
   });
   const c2 = claim(1, { formal: null });
   assert.strictEqual(F.normalizeClaimFormal(c2), false, 'ingenting å endre');
   const c3 = claim(1, { formal: true, formalTypes: ['annet', 'x', 'stotte'] });
   F.normalizeClaimFormal(c3);
   eq(c3.formalTypes, ['stotte', 'annet']);
+});
+
+test('activeFormalTypes: typene gjelder bare når formal er ja', () => {
+  eq(F.activeFormalTypes(claim(1, { formal: true, formalTypes: ['enhet'] })), ['enhet']);
+  eq(F.activeFormalTypes(claim(1, { formal: false, formalTypes: ['enhet'] })), []);
+  eq(F.activeFormalTypes(claim(1, { formal: null, formalTypes: ['enhet'] })), []);
+  eq(F.activeFormalTypes(claim(1, { formal: true })), []);
+  eq(F.activeFormalTypes(null), []);
 });
 
 test('AC7 toggleFormalType: setter formal = ja og slår typen av/på; siste type av gir uspesifisert', () => {
@@ -140,18 +152,29 @@ test('AC7 toggleFormalType: setter formal = ja og slår typen av/på; siste type
   eq(c2.formalTypes, ['annet'], 'ukjent type ignoreres');
 });
 
-test('AC8 setClaimFormal: nei og ikke vurdert fjerner typene; ja beholder dem', () => {
-  const c = claim(1, { formal: true, formalTypes: ['klarhet'] });
-  F.setClaimFormal(c, true);
-  eq(c.formalTypes, ['klarhet']);
+test('AC8 setClaimFormal: et feilklikk til nei eller ikke vurdert koster ingenting — ja igjen gir typene tilbake', () => {
+  const c = claim(1, { formal: true, formalTypes: ['klarhet', 'stotte', 'enhet'] });
   F.setClaimFormal(c, false);
   assert.strictEqual(c.formal, false);
-  assert.strictEqual('formalTypes' in c, false);
-  F.setClaimFormal(c, true);
-  eq(c.formalTypes, []);
+  eq(F.activeFormalTypes(c), [], 'teller ikke ved nei');
   F.setClaimFormal(c, null);
-  assert.strictEqual(c.formal, null);
-  assert.strictEqual('formalTypes' in c, false);
+  eq(F.activeFormalTypes(c), [], 'teller ikke ved ikke vurdert');
+  F.setClaimFormal(c, true);
+  eq(c.formalTypes, ['klarhet', 'stotte', 'enhet'], 'tilbake etter full syklus');
+  const u = claim(2, { formal: true, formalTypes: [] });
+  F.setClaimFormal(u, false);
+  assert.strictEqual('formalTypes' in u, false, 'uspesifisert etterlater ingenting');
+  F.setClaimFormal(u, true);
+  eq(u.formalTypes, []);
+});
+
+test('AC8 typer i ro vises og telles ikke: sammendrag, resultattekst, innvendinger', () => {
+  const dormant = claim(1, { novelty: true, inventive: true, formal: false, formalTypes: ['klarhet'] });
+  eq(F.formalSummary([dormant]), { klarhet: [], stotte: [], enhet: [], annet: [], uspesifisert: [] });
+  assert.strictEqual(F.claimResultLabel(dormant), 'patenterbar');
+  eq(F.deriveObjections(round(1, [dormant]), []), []);
+  const snap = F.makeRoundSnapshot(1, { docs: [], claims: [dormant] }, '2026-06-01', '2026-09-01');
+  assert.strictEqual('formalTypes' in snap.claims[0], false, 'runden fryser bare typer som gjelder');
 });
 
 // ── AC2/AC3 migrering 9 → 10 ───────────────────────────────────────────────
@@ -164,7 +187,7 @@ test('AC2 migrateFormalTypes: gjeldende krav og alle runder; formal røres ikke'
   assert.strictEqual(F.migrateFormalTypes(d), true);
   eq(d.claims[0].formalTypes, []);
   assert.strictEqual('formalTypes' in d.claims[1], false);
-  assert.strictEqual('formalTypes' in d.claims[2], false);
+  eq(d.claims[2].formalTypes, ['klarhet'], 'typer i ro beholdes');
   eq(d.claims.map((c) => c.formal), [true, false, null]);
   eq(d.rounds[0].claims[0].formalTypes, []);
   eq(d.rounds[0].claims[1].formalTypes, ['enhet']);
@@ -352,4 +375,27 @@ test('AC14 formalSummary: krav per type og uspesifisert; tom liste gir tomme lis
   eq(F.formalSummary(claims), { klarhet: [1, 2], stotte: [2], enhet: [4], annet: [], uspesifisert: [5] });
   eq(F.formalSummary([]), { klarhet: [], stotte: [], enhet: [], annet: [], uspesifisert: [] });
   eq(F.formalSummary(undefined), { klarhet: [], stotte: [], enhet: [], annet: [], uspesifisert: [] });
+});
+
+// ── AC1 tegning av ikke-migrerte data ──────────────────────────────────────
+test('AC1 claimFormalCellHtml: formal: true uten formalTypes-felt (gammel import) viser ✗ og «velg»', () => {
+  const html = F.claimFormalCellHtml({ num: 3, formal: true }, '');
+  assert.match(html, /sak-tri-btn-no/);
+  assert.match(html, /✗/);
+  assert.match(html, /data-doc-pop="3" data-field="formal"/);
+  assert.match(html, />velg<\/button>/);
+  assert.match(html, /uspesifisert/);
+});
+
+test('AC1 claimFormalCellHtml: nei med typer i ro viser bare knappen, uten chip', () => {
+  const html = F.claimFormalCellHtml({ num: 2, formal: false, formalTypes: ['klarhet'] }, '');
+  assert.doesNotMatch(html, /claim-doc-chip/);
+  assert.doesNotMatch(html, /claim-ftype/);
+});
+
+// ── AC16 snarveisarket ─────────────────────────────────────────────────────
+test('AC16 snarveisarket har en linje for tastene 4–7', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  assert.ok(src.includes('<kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd>'), 'tastene 4–7');
+  assert.match(src, /Formelle feil: klarhet[^<]*støtte i beskrivelsen[^<]*enhetlighet[^<]*annet/);
 });

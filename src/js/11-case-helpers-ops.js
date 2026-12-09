@@ -9,7 +9,7 @@ function claimResultLabel(c) {
   if (c.novelty   === false) issues.push('Mangler nyhet');
   if (c.inventive === false) issues.push('Mangler oppfinnelseshøyde');
   if (c.formal    === true) {
-    var ft = formalTypesText(c.formalTypes);
+    var ft = formalTypesText(activeFormalTypes(c));
     issues.push('Formelle feil' + (ft ? ' (' + ft + ')' : ''));
   }
   if (!issues.length) return 'patenterbar';
@@ -34,7 +34,7 @@ function formalSummary(claims) {
   FORMAL_TYPES.forEach(function(t) { out[t] = []; });
   (Array.isArray(claims) ? claims : []).forEach(function(c) {
     if (!c || c.formal !== true) return;
-    var types = normalizeFormalTypes(c.formalTypes);
+    var types = activeFormalTypes(c);
     if (!types.length) out.uspesifisert.push(c.num);
     types.forEach(function(t) { out[t].push(c.num); });
   });

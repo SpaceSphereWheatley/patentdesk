@@ -892,8 +892,8 @@ function migrateDocTitles(sakData) {
   return changed;
 }
 
-// Schema 10: formelle feil har undertyper. Håndhever regelen (formalTypes
-// bare når formal === true; gamle formal: true blir uspesifisert, []) på de
+// Schema 10: formelle feil har undertyper. Håndhever formen (normalizeClaimFormal:
+// gamle formal: true blir uspesifisert, []; ugyldige lister ryddes) på de
 // nåværende kravene og kravene i hver frosne runde. Muterer; returnerer true
 // hvis noe ble endret. Ren funksjon — se test/formalTypes.test.js.
 function migrateFormalTypes(sakData) {
