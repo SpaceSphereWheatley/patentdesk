@@ -23,7 +23,7 @@ function loadSettingsTab() {
 
 function showSettingsTab(id, focus) {
   id = normalizeSettingsTab(id);
-  try { localStorage.setItem(SETTINGS_TAB_KEY, id); } catch(e) {}
+  try { localStorage.setItem(SETTINGS_TAB_KEY, id); } catch(e) { /* bare et visningsvalg */ }
   document.querySelectorAll('[data-settings-tab]').forEach(function(btn) {
     var on = btn.dataset.settingsTab === id;
     btn.classList.toggle('is-active', on);

@@ -13,6 +13,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Changed
 - **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».
 - **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.
+- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
+
+### Security
+- **Innholdssikkerhet (CSP).** Siden har nå en Content-Security-Policy: den kan bare snakke med EPO OPS (ops.epo.org), oppdateringssjekken (raw.githubusercontent.com) og den lokale serveren, bare vise dokumenter fra den lokale serveren eller fra disk, og ingen skript utenfra eller `eval` er tillatt. Fungerer både når filen åpnes direkte og via `Start-Apper.ps1`.
 
 ## [4.95.1] - 2026-12-08
 ### Fixed

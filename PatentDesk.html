@@ -2,6 +2,11 @@
 <html lang="no">
 <head>
   <meta charset="UTF-8" />
+  <!-- Innholdssikkerhet (CSP): bare innebygd skript/stil, ingen eval. Nett bare
+       til EPO OPS, oppdateringssjekken (raw.githubusercontent.com) og den lokale
+       serveren ('self'). PDF-paneler: /docs på localhost eller file:. Nye verter
+       må legges inn her (test/csp.test.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://ops.epo.org https://raw.githubusercontent.com; frame-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatentDesk — Sakslogg</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15 5 80 95'%3E%3Cpolygon points='50,10 80,27 80,62 50,78 20,62 20,27' fill='%232563eb' opacity='.9'/%3E%3Cpolygon points='60,26 90,43 90,78 60,94 30,78 30,43' fill='%23b08040'/%3E%3Ctext x='60' y='80' font-family='system-ui,sans-serif' font-size='50' font-weight='500' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" sizes="any">
@@ -12,7 +17,7 @@
     try {
       var _pal = localStorage.getItem('pt_palette');
       if (_pal && _pal !== 'standard' && /^[a-z]+$/.test(_pal)) document.documentElement.setAttribute('data-palette', _pal);
-    } catch (e) {}
+    } catch (e) { /* lagring sperret: Standard-paletten brukes */ }
   </script>
   <style>
 /* ══════════════════════════════════════════════════
@@ -8905,7 +8910,7 @@ function makeExportPayload() {
   var sakDetails = {};
   cases.forEach(function(c) {
     var sd = loadSakData(c.id);
-    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) {} }
+    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) { console.warn('PatentDesk: saksdata ble ikke med i eksporten (' + c.id + ')', e); } }
   });
   return {
     version: 2, exported: new Date().toISOString(),
@@ -11758,7 +11763,7 @@ function migrateAll() {
       }
     }
     v++;
-    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) {}
+    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e); }
   }
   console.log('PatentDesk: Schema på v' + SCHEMA_VERSION);
 }
@@ -11786,7 +11791,7 @@ function loadSakData(id) {
   try { return JSON.parse(raw); }
   catch(e) {
     // Korrupt JSON: bevar råteksten under egen nøkkel så senere lagring ikke overskriver den
-    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) {}
+    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2); }
     if (!_warnedCorruptSak[id]) {
       _warnedCorruptSak[id] = true;
       console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e);
@@ -11811,7 +11816,7 @@ function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e); }
   return CHECKLIST_DEFAULT;
 }
 
@@ -11824,7 +11829,7 @@ function loadMedlesing() {
   try {
     var raw = localStorage.getItem(MEDLESING_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: medlesingslisten kunne ikke leses', e); }
   return [];
 }
 
@@ -11833,7 +11838,7 @@ function saveMedlesing(list) {
 }
 
 function resetChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_KEY); } catch(e) {}
+  try { localStorage.removeItem(CHECKLIST_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // Malen for OP-saker, lagret for seg (CHECKLIST_OP_KEY). Ugyldig eller
@@ -11845,14 +11850,14 @@ function saveOpChecklistTemplate(tpl) {
   lsSetSafe(CHECKLIST_OP_KEY, JSON.stringify(tpl));
 }
 function resetOpChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_OP_KEY); } catch(e) {}
+  try { localStorage.removeItem(CHECKLIST_OP_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // ── Tema og visning ────────────────────────────────
 
 // ── Drawer ─────────────────────────────────────────
 function loadDrawerCollapsed()    { return localStorage.getItem('pt_drawer_collapsed') === '1'; }
-function saveDrawerCollapsed(v)   { try { localStorage.setItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) {} }
+function saveDrawerCollapsed(v)   { try { localStorage.setItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) { /* bare et visningsvalg */ } }
 
 // ── Saksdokumenter ─────────────────────────────────
 function loadDocRoot() { return localStorage.getItem(DOC_ROOT_KEY) || DEFAULT_DOC_ROOT; }
@@ -11878,7 +11883,7 @@ function normalizeCaseSourceUrl(v) {
   var kept = query.split('&').filter(function(p) {
     if (!p) return false;
     var k = p.split('=')[0];
-    try { k = decodeURIComponent(k); } catch(e) {}
+    try { k = decodeURIComponent(k); } catch(e) { /* ugyldig koding: behold nøkkelen som den er */ }
     return CASE_SOURCE_TRACKING_PARAMS.indexOf(k.toLowerCase()) === -1;
   });
   return (s + (kept.length ? '?' + kept.join('&') : '') + hash).replace(/ /g, '%20');
@@ -12246,8 +12251,8 @@ function keysForDeleteAll(keys, scope) {
 
 function deleteAllData(scope) {
   var keys = [];
-  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) {}
-  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e); }
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e); } });
   _cpcResetState();
 }
 
@@ -12350,7 +12355,7 @@ function saveBeleggHorizon(val) {
 // globale bufferen for begge typene, så oppgraderingen ikke flytter noen frister.
 function loadTypeBuffers() {
   var raw = null, legacy;
-  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) { console.warn('PatentDesk: typebuffere kunne ikke leses; bruker standard', e); }
   if (!raw) {
     var v = parseInt(localStorage.getItem(BUFFER_KEY), 10);
     if (!isNaN(v)) legacy = v;
@@ -12362,7 +12367,7 @@ function saveTypeBuffers(b) {
 }
 function loadWorkWindows() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) { console.warn('PatentDesk: arbeidsvinduer kunne ikke leses; bruker standard', e); }
   // Engangsoppgradering fra kalenderdager (se migrateWorkWindowsToWorkdays).
   // Flagget hindrer at en 14 brukeren velger senere, blir gjort om igjen.
   try {
@@ -12371,7 +12376,7 @@ function loadWorkWindows() {
       if (migrated !== raw) { raw = migrated; localStorage.setItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
       localStorage.setItem(WORK_WINDOW_UNIT_KEY, 'workdays');
     }
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e); }
   return normalizeWorkWindows(raw);
 }
 function saveWorkWindows(w) {
@@ -12379,7 +12384,7 @@ function saveWorkWindows(w) {
 }
 function loadDeadlines() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) { console.warn('PatentDesk: fristinnstillinger kunne ikke leses; bruker standard', e); }
   return normalizeDeadlines(raw);
 }
 function saveDeadlines(d) {
@@ -12387,7 +12392,7 @@ function saveDeadlines(d) {
 }
 function loadOpPlan() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) { console.warn('PatentDesk: OP-planen kunne ikke leses; bruker standard', e); }
   return normalizeOpPlan(raw);
 }
 function saveOpPlan(p) {
@@ -12435,7 +12440,7 @@ function loadActiveCase() {
 }
 function loadUnassignedReminder() {
   var raw = null;
-  try { raw = localStorage.getItem(UNASSIGNED_REMINDER_KEY); } catch(e) {}
+  try { raw = localStorage.getItem(UNASSIGNED_REMINDER_KEY); } catch(e) { /* bare en påminnelse */ }
   return normalizeUnassignedReminder(raw === null ? null : Number(raw));
 }
 function saveUnassignedReminder(days) {
@@ -12443,7 +12448,7 @@ function saveUnassignedReminder(days) {
 }
 function saveActiveCase(mark) {
   if (mark) lsSetSafe(ACTIVE_CASE_KEY, JSON.stringify(mark));
-  else { try { localStorage.removeItem(ACTIVE_CASE_KEY); } catch(e) {} }
+  else { try { localStorage.removeItem(ACTIVE_CASE_KEY); } catch(e) { /* beste forsøk */ } }
 }
 function loadMedleserList() {
   try { return normalizeMedleserList(JSON.parse(localStorage.getItem(MEDLESERE_KEY))); }
@@ -13477,7 +13482,7 @@ function orphanSakKeys(keys, ids, prefix) {
   catch(e) { return; } // korrupt sakliste — ikke rydd
   var keys = [];
   for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { /* beste forsøk; prøves igjen ved neste oppstart */ } });
 })();
 
 // ── CPC-database ───────────────────────────────────
@@ -13586,9 +13591,9 @@ function _cpcTryLoadFromDb() {
         d.classes = d.classes.map(function(c) { return { code: c.code, inUse: c.inUse }; });
         localStorage.setItem(key, JSON.stringify(d));
       }
-    } catch(e) {}
+    } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }
   }
-  try { localStorage.setItem('pt_desc_stripped', '1'); } catch(e) {}
+  try { localStorage.setItem('pt_desc_stripped', '1'); } catch(e) { /* flagget mangler: jobben kjøres igjen neste gang */ }
 })();
 
 var stats = loadStats();
@@ -13929,7 +13934,7 @@ function planStripText(r) {
 
 function loadPlanRules() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) { console.warn('PatentDesk: planleggingsreglene kunne ikke leses; bruker standard', e); }
   return normalizePlanRules(raw);
 }
 function savePlanRules(r) {
@@ -14213,7 +14218,7 @@ function _dispatch(action, payload) {
     case 'CASE_DELETE': {
       var theCase = cases.find(function(c) { return c.id === payload.id; });
       var rawSak = null;
-      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) {}
+      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) { console.warn('PatentDesk: saksdata kunne ikke leses; angre gjenoppretter ikke detaljene', e); }
       if (!theCase) break;
       AppState.undoSnapshot = {
         mode: 'reinsert', caseId: payload.id, index: cases.indexOf(theCase),
@@ -14225,7 +14230,7 @@ function _dispatch(action, payload) {
         medlLog: medlLog
       };
       AppState.cases = cases.filter(function(c) { return c.id !== payload.id; });
-      try { localStorage.removeItem(sakKey(payload.id)); } catch(e) {}
+      try { localStorage.removeItem(sakKey(payload.id)); } catch(e) { /* foreldreløse nøkler ryddes ved oppstart */ }
       saveCases();
       render();
       showUndoToast('Sak ' + AppState.undoSnapshot.label + ' slettet');
@@ -15145,7 +15150,7 @@ function _dispatch(action, payload) {
           // Med navnet tilbake er det ingen grunn til å vise velkomstdialogen igjen
           // (den kan allerede være åpnet ved oppstart, før arbeidsfilen er lest)
           if (s.userName) {
-            try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e) {}
+            try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch(e) { /* bare et visningsflagg */ }
             var ob = document.getElementById('onboarding-backdrop');
             if (ob && ob.classList.contains('open')) { closeBackdrop('onboarding-backdrop'); _cpcShowNotice(); }
           }
@@ -16185,7 +16190,7 @@ function _removeFocusTrap() {
     _focusTrapHandler = null;
   }
   if (_focusTrapPrevEl && typeof _focusTrapPrevEl.focus === 'function') {
-    try { _focusTrapPrevEl.focus(); } catch(e) {}
+    try { _focusTrapPrevEl.focus(); } catch(e) { /* elementet kan være borte */ }
     _focusTrapPrevEl = null;
   }
 }
@@ -16898,7 +16903,7 @@ function _bkSaveSnapshot(payload) {
     tx.onerror = function() { _bkWarnSaveFailed(); };
     tx.oncomplete = function() {
       _bkWarnedFail = false; // vellykket lagring → varsle igjen ved senere feil
-      try { localStorage.setItem(BACKUP_LAST_KEY, payload.exported); } catch(e) {}
+      try { localStorage.setItem(BACKUP_LAST_KEY, payload.exported); } catch(e) { /* bare tidspunktet som vises */ }
       _bkUpdateSettingsUI();
     };
   });
@@ -17059,7 +17064,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { localStorage.setItem(key, v); } catch(e) {} }
+function _lsSet(key, v) { try { localStorage.setItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 
@@ -17081,7 +17086,7 @@ function _wfFlush() {
   _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
     if (perm !== 'granted') { _wfReady = false; _wfShowPermBar(); _bkUpdateSettingsUI(); return; }
     return _wfWrite();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet', e); });
 }
 
 var _wfWarnedFail = false;
@@ -17124,7 +17129,7 @@ function _wfEnsureDailyCopy(dir) {
           return Promise.all(dailyBackupsToPrune(names, DAILY_BACKUP_KEEP).map(function(n) {
             return bdir.removeEntry(n);
           }));
-        }).catch(function() {}); // mislykket opprydding er ikke kritisk
+        }).catch(function() { /* mislykket opprydding er ikke kritisk */ });
       });
     });
   }).catch(function() {
@@ -17283,7 +17288,7 @@ function _wfRequestAccess() {
     _bkUpdateSettingsUI();
     usageScheduleFlush();
     _wfSync();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke gitt', e); });
 }
 
 // Første klikk i appen ber også om tilgang, så brukeren slipper å treffe linjen.
@@ -17308,7 +17313,7 @@ function _wfAutoAskOnClick(e) {
     if (!wfShouldAutoAsk({ supported: _bkFsaSupported(), hasHandle: !!_bkDirHandle, permGranted: granted,
       attempted: _wfPermAsked, dismissed: _wfPermDismissed, onPermBar: onPermBar })) return;
     _wfRequestAccess(); // setter _wfPermAsked før requestPermission
-  }).catch(function() {});
+  }).catch(function() { /* beste forsøk; tilgangslinjen står fortsatt */ });
 }
 document.addEventListener('click', _wfAutoAskOnClick, true);
 
@@ -17628,7 +17633,7 @@ function _usageBufWrite(key, log) {
   try {
     if (usageIsEmpty(log)) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(log));
-  } catch(e) {}
+  } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageRecord(id) {
@@ -17642,11 +17647,11 @@ function usageRecord(id) {
 // Sidevisning, kalt fra navigateTo. Bare sidetypen (sak/<id> blir «sak»).
 function usageRecordNav(page) {
   if (typeof page !== 'string' || !page) return;
-  try { usageRecord('page:' + page.split('/')[0]); } catch(e) {}
+  try { usageRecord('page:' + page.split('/')[0]); } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageSetEnabled(on) {
-  try { localStorage.setItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) {}
+  try { localStorage.setItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) { /* bare et valg */ }
   return on ? Promise.resolve() : usageFlush(); // det som er talt hittil, skal ikke gå tapt
 }
 
@@ -17657,7 +17662,7 @@ document.addEventListener('click', function(e) {
     var key = usageFeatureKey(t);
     // Sidevisninger telles i navigateTo (også saker som åpnes fra kort og rader)
     if (key && key.indexOf('usage-') !== 0 && key.indexOf('page:') !== 0) usageRecord(key);
-  } catch(err) {}
+  } catch(err) { /* bruksmåling er valgfri og beste forsøk */ }
 }, true);
 
 // ── Fil ────────────────────────────────────────────
@@ -18213,7 +18218,7 @@ function _bkUpdateSettingsUI() {
           (dayLast ? ' · siste: ' + _bkFmtTime(dayLast).split(' kl.')[0] : '');
     }
     setBtn('Bytt mappe');
-  }).catch(function() {});
+  }).catch(function() { /* bare statusteksten */ });
 }
 
 function _bkOpenRestoreModal() {
@@ -18253,7 +18258,7 @@ function _bkRestoreSnapshot(key, btn) {
 }
 
 document.getElementById('backup-enabled-cb').addEventListener('change', function() {
-  try { localStorage.setItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) {}
+  try { localStorage.setItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) { /* bare et valg */ }
   _backupEnabledCache = this.checked;
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
@@ -18284,13 +18289,13 @@ document.getElementById('btn-backup-folder').addEventListener('click', function(
         localStorage.removeItem(BACKUP_LAST_FILE_KEY);
         localStorage.removeItem(WORKFILE_LAST_KEY);
         localStorage.removeItem(WORKFILE_SYNCED_KEY);
-      } catch(e) {}
+      } catch(e) { /* beste forsøk */ }
       _wfDailyDoneFor = null;
       _wfHidePermBar();
       _bkUpdateSettingsUI();
       showToast('✓ Datamappe valgt: ' + handle.name);
       _wfSync();
-    }).catch(function() {}); // avbrutt av bruker
+    }).catch(function(e) { if (!e || e.name !== 'AbortError') console.warn('PatentDesk: datamappen ble ikke valgt', e); }); // avbrutt av bruker: stille
   };
   if (_bkDirHandle) {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
@@ -18332,7 +18337,7 @@ function _bkInit() {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') _wfSync();
       else _wfShowPermBar();
-    }).catch(function() {});
+    }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e); });
   });
 }
 
@@ -20942,7 +20947,7 @@ function _cpcResetState() {
   _cpcDb = null;
   _cpcKeys = null;
   _cpcKeysNorm = null;
-  try { indexedDB.deleteDatabase(_CPC_DB_NAME); } catch(e) {}
+  try { indexedDB.deleteDatabase(_CPC_DB_NAME); } catch(e) { /* beste forsøk */ }
   _cpcSetBanner(
     '<span class="cpc-banner-text">Autofullfør ikke tilgjengelig</span>' +
     '<button class="cpc-load-banner-btn" id="btn-cpc-load">Last inn</button>'
@@ -21325,7 +21330,7 @@ function renderClaimRows(data, claimNums) {
     if (again) {
       again.focus();
       if (again.setSelectionRange && keep.start !== null && keep.start !== undefined) {
-        try { again.setSelectionRange(keep.start, keep.end); } catch(e) {}
+        try { again.setSelectionRange(keep.start, keep.end); } catch(e) { /* bare markeringen */ }
       }
     }
   }
@@ -21443,7 +21448,7 @@ function loadMhView() {
   try { return mhViewMode(localStorage.getItem(MH_VIEW_KEY)); } catch (e) { return 'full'; }
 }
 function saveMhView(v) {
-  try { localStorage.setItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) {}
+  try { localStorage.setItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
 }
 // Velgeren i overskriften og «Legg til mothold» følger visningen.
 function syncMhViewControls(view) {
@@ -22939,7 +22944,7 @@ function mhCopyValue(el) {
     var r = document.createRange(); r.selectNodeContents(el);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     var res = false;
-    try { res = document.execCommand('copy'); } catch (e) {}
+    try { res = document.execCommand('copy'); } catch (e) { /* res forblir false og meldes under */ }
     s.removeAllRanges();
     if (res) ok(); else showToast('Kunne ikke kopiere til utklippstavle.');
   };
@@ -25107,7 +25112,7 @@ function loadSettingsTab() {
 
 function showSettingsTab(id, focus) {
   id = normalizeSettingsTab(id);
-  try { localStorage.setItem(SETTINGS_TAB_KEY, id); } catch(e) {}
+  try { localStorage.setItem(SETTINGS_TAB_KEY, id); } catch(e) { /* bare et visningsvalg */ }
   document.querySelectorAll('[data-settings-tab]').forEach(function(btn) {
     var on = btn.dataset.settingsTab === id;
     btn.classList.toggle('is-active', on);
@@ -27383,13 +27388,13 @@ function _runMorph(cls, update) {
   document.documentElement.classList.add(cls);
   var vt = document.startViewTransition(update);
   _caseMorphVt = vt;
-  vt.finished.catch(function() {}).then(function() {
+  vt.finished.catch(function() { /* overgangen ble hoppet over */ }).then(function() {
     if (_caseMorphVt !== vt) return;
     _caseMorphVt = null;
     _clearMorphNames();
   });
-  vt.ready.catch(function() {});
-  vt.updateCallbackDone.catch(function() {});
+  vt.ready.catch(function() { /* overgangen ble hoppet over */ });
+  vt.updateCallbackDone.catch(function() { /* overgangen ble hoppet over */ });
   return vt;
 }
 
@@ -27439,7 +27444,7 @@ function caseHistoryRender(leaving, arriving, scrollY) {
     if (row && _elInView(row)) { target = row; row.style.viewTransitionName = CASE_MORPH_NAME; }
   });
   vt.updateCallbackDone.then(function() { if (!target) vt.skipTransition(); });
-  vt.finished.catch(function() {}).then(function() { if (target && target.isConnected) caseMarkBack(target); });
+  vt.finished.catch(function() { /* overgangen ble hoppet over */ }).then(function() { if (target && target.isConnected) caseMarkBack(target); });
 }
 
 // Kortet du kom fra får en kantlinje som blekner.
@@ -28387,7 +28392,7 @@ function loadModalSizes() {
 }
 function saveModalSizes(sizes) {
   if (Object.keys(sizes).length) lsSetSafe(MODAL_SIZE_KEY, JSON.stringify(sizes));
-  else { try { localStorage.removeItem(MODAL_SIZE_KEY); } catch(e) {} }
+  else { try { localStorage.removeItem(MODAL_SIZE_KEY); } catch(e) { /* bare et visningsvalg */ } }
 }
 
 // Tidslinjen i en dialog følger bredden (samme justering som ved vindusendring).
@@ -29410,7 +29415,7 @@ function dpSyncFolder(id) {
   } else {
     return;
   }
-  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function() {});
+  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function(e) { console.warn('PatentDesk: fillisten for saksmappen kunne ikke leses', e); });
 }
 
 function _dpApplyListing(id, key, raw) {

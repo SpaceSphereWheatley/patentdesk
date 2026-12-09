@@ -35,7 +35,7 @@ function _removeFocusTrap() {
     _focusTrapHandler = null;
   }
   if (_focusTrapPrevEl && typeof _focusTrapPrevEl.focus === 'function') {
-    try { _focusTrapPrevEl.focus(); } catch(e) {}
+    try { _focusTrapPrevEl.focus(); } catch(e) { /* elementet kan være borte */ }
     _focusTrapPrevEl = null;
   }
 }

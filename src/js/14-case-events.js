@@ -756,7 +756,7 @@ function mhCopyValue(el) {
     var r = document.createRange(); r.selectNodeContents(el);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     var res = false;
-    try { res = document.execCommand('copy'); } catch (e) {}
+    try { res = document.execCommand('copy'); } catch (e) { /* res forblir false og meldes under */ }
     s.removeAllRanges();
     if (res) ok(); else showToast('Kunne ikke kopiere til utklippstavle.');
   };

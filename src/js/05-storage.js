@@ -132,7 +132,7 @@ function migrateAll() {
       }
     }
     v++;
-    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) {}
+    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e); }
   }
   console.log('PatentDesk: Schema på v' + SCHEMA_VERSION);
 }
@@ -160,7 +160,7 @@ function loadSakData(id) {
   try { return JSON.parse(raw); }
   catch(e) {
     // Korrupt JSON: bevar råteksten under egen nøkkel så senere lagring ikke overskriver den
-    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) {}
+    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2); }
     if (!_warnedCorruptSak[id]) {
       _warnedCorruptSak[id] = true;
       console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e);
@@ -185,7 +185,7 @@ function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e); }
   return CHECKLIST_DEFAULT;
 }
 
@@ -198,7 +198,7 @@ function loadMedlesing() {
   try {
     var raw = localStorage.getItem(MEDLESING_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: medlesingslisten kunne ikke leses', e); }
   return [];
 }
 
@@ -207,7 +207,7 @@ function saveMedlesing(list) {
 }
 
 function resetChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_KEY); } catch(e) {}
+  try { localStorage.removeItem(CHECKLIST_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // Malen for OP-saker, lagret for seg (CHECKLIST_OP_KEY). Ugyldig eller
@@ -219,14 +219,14 @@ function saveOpChecklistTemplate(tpl) {
   lsSetSafe(CHECKLIST_OP_KEY, JSON.stringify(tpl));
 }
 function resetOpChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_OP_KEY); } catch(e) {}
+  try { localStorage.removeItem(CHECKLIST_OP_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // ── Tema og visning ────────────────────────────────
 
 // ── Drawer ─────────────────────────────────────────
 function loadDrawerCollapsed()    { return localStorage.getItem('pt_drawer_collapsed') === '1'; }
-function saveDrawerCollapsed(v)   { try { localStorage.setItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) {} }
+function saveDrawerCollapsed(v)   { try { localStorage.setItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) { /* bare et visningsvalg */ } }
 
 // ── Saksdokumenter ─────────────────────────────────
 function loadDocRoot() { return localStorage.getItem(DOC_ROOT_KEY) || DEFAULT_DOC_ROOT; }
@@ -252,7 +252,7 @@ function normalizeCaseSourceUrl(v) {
   var kept = query.split('&').filter(function(p) {
     if (!p) return false;
     var k = p.split('=')[0];
-    try { k = decodeURIComponent(k); } catch(e) {}
+    try { k = decodeURIComponent(k); } catch(e) { /* ugyldig koding: behold nøkkelen som den er */ }
     return CASE_SOURCE_TRACKING_PARAMS.indexOf(k.toLowerCase()) === -1;
   });
   return (s + (kept.length ? '?' + kept.join('&') : '') + hash).replace(/ /g, '%20');
@@ -620,8 +620,8 @@ function keysForDeleteAll(keys, scope) {
 
 function deleteAllData(scope) {
   var keys = [];
-  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) {}
-  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e); }
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e); } });
   _cpcResetState();
 }
 
@@ -724,7 +724,7 @@ function saveBeleggHorizon(val) {
 // globale bufferen for begge typene, så oppgraderingen ikke flytter noen frister.
 function loadTypeBuffers() {
   var raw = null, legacy;
-  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) { console.warn('PatentDesk: typebuffere kunne ikke leses; bruker standard', e); }
   if (!raw) {
     var v = parseInt(localStorage.getItem(BUFFER_KEY), 10);
     if (!isNaN(v)) legacy = v;
@@ -736,7 +736,7 @@ function saveTypeBuffers(b) {
 }
 function loadWorkWindows() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) { console.warn('PatentDesk: arbeidsvinduer kunne ikke leses; bruker standard', e); }
   // Engangsoppgradering fra kalenderdager (se migrateWorkWindowsToWorkdays).
   // Flagget hindrer at en 14 brukeren velger senere, blir gjort om igjen.
   try {
@@ -745,7 +745,7 @@ function loadWorkWindows() {
       if (migrated !== raw) { raw = migrated; localStorage.setItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
       localStorage.setItem(WORK_WINDOW_UNIT_KEY, 'workdays');
     }
-  } catch(e) {}
+  } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e); }
   return normalizeWorkWindows(raw);
 }
 function saveWorkWindows(w) {
@@ -753,7 +753,7 @@ function saveWorkWindows(w) {
 }
 function loadDeadlines() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) { console.warn('PatentDesk: fristinnstillinger kunne ikke leses; bruker standard', e); }
   return normalizeDeadlines(raw);
 }
 function saveDeadlines(d) {
@@ -761,7 +761,7 @@ function saveDeadlines(d) {
 }
 function loadOpPlan() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) { console.warn('PatentDesk: OP-planen kunne ikke leses; bruker standard', e); }
   return normalizeOpPlan(raw);
 }
 function saveOpPlan(p) {
@@ -809,7 +809,7 @@ function loadActiveCase() {
 }
 function loadUnassignedReminder() {
   var raw = null;
-  try { raw = localStorage.getItem(UNASSIGNED_REMINDER_KEY); } catch(e) {}
+  try { raw = localStorage.getItem(UNASSIGNED_REMINDER_KEY); } catch(e) { /* bare en påminnelse */ }
   return normalizeUnassignedReminder(raw === null ? null : Number(raw));
 }
 function saveUnassignedReminder(days) {
@@ -817,7 +817,7 @@ function saveUnassignedReminder(days) {
 }
 function saveActiveCase(mark) {
   if (mark) lsSetSafe(ACTIVE_CASE_KEY, JSON.stringify(mark));
-  else { try { localStorage.removeItem(ACTIVE_CASE_KEY); } catch(e) {} }
+  else { try { localStorage.removeItem(ACTIVE_CASE_KEY); } catch(e) { /* beste forsøk */ } }
 }
 function loadMedleserList() {
   try { return normalizeMedleserList(JSON.parse(localStorage.getItem(MEDLESERE_KEY))); }
@@ -1851,7 +1851,7 @@ function orphanSakKeys(keys, ids, prefix) {
   catch(e) { return; } // korrupt sakliste — ikke rydd
   var keys = [];
   for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) {} });
+  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { /* beste forsøk; prøves igjen ved neste oppstart */ } });
 })();
 
 // ── CPC-database ───────────────────────────────────
@@ -1960,9 +1960,9 @@ function _cpcTryLoadFromDb() {
         d.classes = d.classes.map(function(c) { return { code: c.code, inUse: c.inUse }; });
         localStorage.setItem(key, JSON.stringify(d));
       }
-    } catch(e) {}
+    } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }
   }
-  try { localStorage.setItem('pt_desc_stripped', '1'); } catch(e) {}
+  try { localStorage.setItem('pt_desc_stripped', '1'); } catch(e) { /* flagget mangler: jobben kjøres igjen neste gang */ }
 })();
 
 var stats = loadStats();

@@ -300,7 +300,7 @@ function planStripText(r) {
 
 function loadPlanRules() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) {}
+  try { raw = JSON.parse(localStorage.getItem(PLAN_RULES_KEY)); } catch(e) { console.warn('PatentDesk: planleggingsreglene kunne ikke leses; bruker standard', e); }
   return normalizePlanRules(raw);
 }
 function savePlanRules(r) {
