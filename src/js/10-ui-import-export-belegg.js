@@ -55,6 +55,7 @@ function _bkUpdateSettingsUI() {
     if (label) btn.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> ' + label;
   }
   function show(n) {
+    pdSetFolderNotice(n, _bkDirHandle && _bkDirHandle.name);
     row.classList.toggle('is-data-risk', !!(n && n.warn));
     if (!n) return;
     if (sub1) sub1.textContent = n.sub;
@@ -116,7 +117,7 @@ function _bkRestoreSnapshot(key, btn) {
 }
 
 document.getElementById('backup-enabled-cb').addEventListener('change', function() {
-  try { localStorage.setItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) { /* bare et valg */ }
+  try { pdSetItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) { /* bare et valg */ }
   _backupEnabledCache = this.checked;
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
@@ -127,6 +128,7 @@ document.getElementById('backup-enabled-cb').addEventListener('change', function
 // ventende skriving fullføres først, så arbeidsfilen er à jour.
 document.getElementById('btn-backup-folder-disconnect').addEventListener('click', function() {
   if (!_bkDirHandle) return;
+  if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return; }
   var name = _bkDirHandle.name;
   var pending = !!_wfTimer && _wfReady;
   if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
@@ -138,18 +140,18 @@ document.getElementById('btn-backup-folder-disconnect').addEventListener('click'
 
 document.getElementById('btn-backup-folder').addEventListener('click', function() {
   if (!_bkFsaSupported()) return;
+  if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return; }
   var pick = function() {
     window.showDirectoryPicker({ mode: 'readwrite' }).then(function(handle) {
       _bkDirHandle = handle;
       _bkSaveDirHandle(handle);
       // Ny mappe: ingen kjent arbeidsfil eller daglig kopi ennå
       try {
-        localStorage.removeItem(BACKUP_LAST_FILE_KEY);
-        localStorage.removeItem(WORKFILE_LAST_KEY);
-        localStorage.removeItem(WORKFILE_SYNCED_KEY);
+        pdRemoveItem(BACKUP_LAST_FILE_KEY);
+        pdRemoveItem(WORKFILE_LAST_KEY);
+        pdRemoveItem(WORKFILE_SYNCED_KEY);
       } catch(e) { /* beste forsøk */ }
       _wfDailyDoneFor = null;
-      _wfHidePermBar();
       _bkUpdateSettingsUI();
       showToast('✓ Datamappe valgt: ' + handle.name);
       _wfSync();
@@ -160,7 +162,7 @@ document.getElementById('btn-backup-folder').addEventListener('click', function(
       if (perm === 'granted') { pick(); return; } // bytt mappe
       _wfPermAsked = true; // ingen ny automatisk forespørsel etter denne
       _bkDirHandle.requestPermission({ mode: 'readwrite' }).then(function(p2) {
-        if (p2 === 'granted') { _wfHidePermBar(); _bkUpdateSettingsUI(); _wfSync(); }
+        if (p2 === 'granted') { _bkUpdateSettingsUI(); _wfSync(); }
         else pick();
       }).catch(pick);
     }).catch(pick);
@@ -186,6 +188,14 @@ document.addEventListener('visibilitychange', function() {
 });
 
 function _bkInit() {
+  // Venter på skrivelåsen: en kun-lesing-fane avstemmer, skriver og kopierer ikke
+  whenTabModeKnown(function() {
+    if (isReadOnlyTab()) { _bkLoadDirHandle(_bkUpdateSettingsUI); return; }
+    _bkInitWriter();
+  });
+}
+
+function _bkInitWriter() {
   _bkLoadDirHandle(function() {
     _bkUpdateSettingsUI();
     usageScheduleFlush(); // tellere som ventet på datamappen
@@ -194,7 +204,7 @@ function _bkInit() {
     // Arbeidsfilen avstemmes mot nettleseren før noe skrives til den
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') _wfSync();
-      else _wfShowPermBar();
+      else _bkUpdateSettingsUI(); // datamappe-linjen ber om tilgang
     }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e && e.name); });
   });
 }
@@ -912,8 +922,8 @@ function migrateDocTitles(sakData) {
   return changed;
 }
 
-// Schema 10: formelle feil har undertyper. Håndhever regelen (formalTypes
-// bare når formal === true; gamle formal: true blir uspesifisert, []) på de
+// Schema 10: formelle feil har undertyper. Håndhever formen (normalizeClaimFormal:
+// gamle formal: true blir uspesifisert, []; ugyldige lister ryddes) på de
 // nåværende kravene og kravene i hver frosne runde. Muterer; returnerer true
 // hvis noe ble endret. Ren funksjon — se test/formalTypes.test.js.
 function migrateFormalTypes(sakData) {

@@ -4,6 +4,75 @@
 // migrate(), load*(), save*(), reset()
 // ════════════════════════════════════════════════════════════════════════════
 
+// ── Skrivevakt ─────────────────────────────────────
+// All skriving til localStorage går gjennom pdSetItem/pdRemoveItem (test/
+// dataSafety.test.js sjekker at ingen andre skriver). I en fane som er åpnet
+// som kun-lesing (en annen fane holder skrivelåsen, 09c-tab-lock-banners.js),
+// skrives ingenting: kallet gir false. Andre feil (full lagring) kastes som før.
+// Før låsen har svart, regnes fanen som skriver, som før denne vakten fantes.
+var _pdTab = { readOnly: false, reason: null, lockSupported: null };
+
+function pdSetItem(key, value) {
+  if (typeof _pdTab !== 'undefined' && _pdTab && _pdTab.readOnly) return false;
+  localStorage.setItem(key, value);
+  return true;
+}
+
+function pdRemoveItem(key) {
+  if (typeof _pdTab !== 'undefined' && _pdTab && _pdTab.readOnly) return false;
+  localStorage.removeItem(key);
+  return true;
+}
+
+// ── Lagringsplass ──────────────────────────────────
+// Antatt grense for localStorage (eieren godkjente ~5 MB). Chrome teller i
+// UTF-16-tegn; vi regner 2 byte per tegn, så tallet er på den forsiktige siden.
+var LS_LIMIT_BYTES   = 5 * 1024 * 1024;
+// Lagringsplassen måles høyst hvert 30. sekund
+var STORAGE_CHECK_MS = 30000;
+
+// Hvor mye som ligger i localStorage, i byte (nøkkel + verdi, 2 byte per tegn):
+// saker (pt_cases), saksdetaljer (pt_sak_*), annet i PatentDesk (pt_*) og
+// andre apper på samme opprinnelse (localhost:8080 deles med andre HTML-apper).
+// Ren funksjon — se test/dataSafety.test.js.
+function lsUsage(store) {
+  var u = { cases: 0, details: 0, other: 0, foreign: 0, total: 0 };
+  if (!store) return u;
+  var n = 0;
+  try { n = store.length || 0; } catch(e) { return u; }
+  for (var i = 0; i < n; i++) {
+    var key = null, val = null;
+    try { key = store.key(i); } catch(e) { key = null; }
+    if (typeof key !== 'string') continue;
+    try { val = store.getItem(key); } catch(e) { val = null; }
+    var bytes = (key.length + (typeof val === 'string' ? val.length : 0)) * 2;
+    var part = key === STORAGE_KEY ? 'cases'
+      : key.indexOf(SAK_KEY_PREFIX) === 0 ? 'details'
+      : key.indexOf('pt_') === 0 ? 'other' : 'foreign';
+    u[part] += bytes;
+    u.total += bytes;
+  }
+  return u;
+}
+
+// Andel brukt og varselnivå: ok under 70 %, warn fra 70 %, danger fra 90 %.
+// Ren funksjon — se test/dataSafety.test.js.
+function storageLevel(total, limit) {
+  if (!(limit > 0) || !(total >= 0)) return { pct: 0, level: 'ok' };
+  var pct = Math.min(100, Math.floor(total / limit * 100));
+  return { pct: pct, level: pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : 'ok' };
+}
+
+// Byte som MB med én desimal og komma. Ren funksjon — se test/dataSafety.test.js.
+function fmtMB(bytes) {
+  return (Math.round((bytes || 0) / (1024 * 1024) * 10) / 10).toFixed(1).replace('.', ',');
+}
+
+// Om lagringsplassen skal måles nå. Ren funksjon — se test/dataSafety.test.js.
+function storageCheckDue(lastAt, now, force) {
+  return !!force || lastAt === null || lastAt === undefined || now - lastAt >= STORAGE_CHECK_MS;
+}
+
 // ── Migrasjon v3 → v4 ──────────────────────────────
 // Migrasjoner kjøres sekvensielt: SCHEMA_MIGRATIONS[n] løfter data fra
 // schema-versjon n til n+1. Legg til nye steg her når SCHEMA_VERSION økes —
@@ -22,9 +91,9 @@ var SCHEMA_MIGRATIONS = {
       });
       return c;
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(upgraded));
-    localStorage.removeItem(AUTOSAVE_KEY);
-    localStorage.removeItem('pt_cpc_welcomed');
+    pdSetItem(STORAGE_KEY, JSON.stringify(upgraded));
+    pdRemoveItem(AUTOSAVE_KEY);
+    pdRemoveItem('pt_cpc_welcomed');
   },
   // v4 → v5: kravnotater lagret på `note` flyttes til `notes`, som er feltet
   // kravstabellen faktisk leser. Notatene har ligget der hele tiden uten å bli
@@ -37,7 +106,7 @@ var SCHEMA_MIGRATIONS = {
       if (!raw) continue;
       var data;
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
-      if (migrateClaimNotes(data)) localStorage.setItem(key, JSON.stringify(data));
+      if (migrateClaimNotes(data)) pdSetItem(key, JSON.stringify(data));
     }
   },
   // v5 → v6: motholdenes tittelfelt er fjernet fra saksvisningen. En tittel
@@ -51,7 +120,7 @@ var SCHEMA_MIGRATIONS = {
       if (!raw) continue;
       var data;
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
-      if (migrateDocTitles(data)) localStorage.setItem(key, JSON.stringify(data));
+      if (migrateDocTitles(data)) pdSetItem(key, JSON.stringify(data));
     }
   },
   // v6 → v7: avsluttede saker kan ha `outcome` (meddelt/avslått/henlagt). Feltet
@@ -72,7 +141,7 @@ var SCHEMA_MIGRATIONS = {
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
       if (!data || typeof data !== 'object' || Array.isArray(data) || Array.isArray(data.rounds)) continue;
       data.rounds = [];
-      localStorage.setItem(key, JSON.stringify(data));
+      pdSetItem(key, JSON.stringify(data));
     }
   },
   // v8 → v9: ny sakstype OP (innsigelser), type 'op' med egne faser som status
@@ -84,7 +153,7 @@ var SCHEMA_MIGRATIONS = {
     if (!raw) return;
     var v;
     try { v = JSON.parse(raw); } catch(e) { return; } // ugyldig JSON røres ikke
-    localStorage.setItem(TL_VIEW_KEY, JSON.stringify(migrateTlViewAddOp(v)));
+    pdSetItem(TL_VIEW_KEY, JSON.stringify(migrateTlViewAddOp(v)));
     // Visningen er alt lest inn (loadTlView) når migreringen kjører: rett den også
     if (typeof _tlConfig !== 'undefined' && _tlConfig['home-timeline']) {
       var h = _tlConfig['home-timeline'];
@@ -103,7 +172,7 @@ var SCHEMA_MIGRATIONS = {
       if (!raw) continue;
       var data;
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
-      if (migrateFormalTypes(data)) localStorage.setItem(key, JSON.stringify(data));
+      if (migrateFormalTypes(data)) pdSetItem(key, JSON.stringify(data));
     }
   }
 };
@@ -132,7 +201,7 @@ function migrateAll() {
       }
     }
     v++;
-    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e && e.name); }
+    try { pdSetItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e && e.name); }
   }
   console.log('PatentDesk: Schema på v' + SCHEMA_VERSION);
 }
@@ -141,12 +210,17 @@ function migrateAll() {
 function sakKey(id) { return SAK_KEY_PREFIX + id; }
 
 // Felles localStorage-skriving med brukervarsel ved feil
+// Full lagring: en melding som blir stående (showStorageFull) og en ny måling.
+// Kun-lesing: ingenting skrives, stille — linjen øverst sier det allerede, og
+// visningen lagrer også ting av seg selv (åpne/lukke-tilstand o.l.). Det
+// brukeren selv gjør, stoppes med melding i dispatch.
 function lsSetSafe(key, value) {
-  try { localStorage.setItem(key, value); return true; }
-  catch(e) {
-    showToast(e && e.name === 'QuotaExceededError'
-      ? '✗ Lagring feilet — lagringsplass full'
-      : '✗ Lagring feilet', true);
+  try {
+    return pdSetItem(key, value);
+  } catch(e) {
+    var quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
+    if (quota) { showStorageFull(); pdStorageCheck(true); }
+    else showToast('✗ Lagring feilet', true);
     return false;
   }
 }
@@ -160,7 +234,7 @@ function loadSakData(id) {
   try { return JSON.parse(raw); }
   catch(e) {
     // Korrupt JSON: bevar råteksten under egen nøkkel så senere lagring ikke overskriver den
-    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2 && e2.name); }
+    try { pdSetItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2 && e2.name); }
     if (!_warnedCorruptSak[id]) {
       _warnedCorruptSak[id] = true;
       console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e && e.name);
@@ -230,7 +304,7 @@ function saveMedlesing(list) {
 }
 
 function resetChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_KEY); } catch(e) { /* beste forsøk */ }
+  try { pdRemoveItem(CHECKLIST_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // Malen for OP-saker, lagret for seg (CHECKLIST_OP_KEY). Ugyldig eller
@@ -242,14 +316,14 @@ function saveOpChecklistTemplate(tpl) {
   lsSetSafe(CHECKLIST_OP_KEY, JSON.stringify(tpl));
 }
 function resetOpChecklistTemplate() {
-  try { localStorage.removeItem(CHECKLIST_OP_KEY); } catch(e) { /* beste forsøk */ }
+  try { pdRemoveItem(CHECKLIST_OP_KEY); } catch(e) { /* beste forsøk */ }
 }
 
 // ── Tema og visning ────────────────────────────────
 
 // ── Drawer ─────────────────────────────────────────
 function loadDrawerCollapsed()    { return localStorage.getItem('pt_drawer_collapsed') === '1'; }
-function saveDrawerCollapsed(v)   { try { localStorage.setItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) { /* bare et visningsvalg */ } }
+function saveDrawerCollapsed(v)   { try { pdSetItem('pt_drawer_collapsed', v ? '1' : '0'); } catch(e) { /* bare et visningsvalg */ } }
 
 // ── Saksdokumenter ─────────────────────────────────
 function loadDocRoot() { return localStorage.getItem(DOC_ROOT_KEY) || DEFAULT_DOC_ROOT; }
@@ -644,7 +718,7 @@ function keysForDeleteAll(keys, scope) {
 function deleteAllData(scope) {
   var keys = [];
   try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e && e.name); }
-  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e && e.name); } });
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { pdRemoveItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e && e.name); } });
   _cpcResetState();
 }
 
@@ -765,8 +839,8 @@ function loadWorkWindows() {
   try {
     if (localStorage.getItem(WORK_WINDOW_UNIT_KEY) !== 'workdays') {
       var migrated = migrateWorkWindowsToWorkdays(raw);
-      if (migrated !== raw) { raw = migrated; localStorage.setItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
-      localStorage.setItem(WORK_WINDOW_UNIT_KEY, 'workdays');
+      if (migrated !== raw) { raw = migrated; pdSetItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
+      pdSetItem(WORK_WINDOW_UNIT_KEY, 'workdays');
     }
   } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e && e.name); }
   return normalizeWorkWindows(raw);
@@ -840,7 +914,7 @@ function saveUnassignedReminder(days) {
 }
 function saveActiveCase(mark) {
   if (mark) lsSetSafe(ACTIVE_CASE_KEY, JSON.stringify(mark));
-  else { try { localStorage.removeItem(ACTIVE_CASE_KEY); } catch(e) { /* beste forsøk */ } }
+  else { try { pdRemoveItem(ACTIVE_CASE_KEY); } catch(e) { /* beste forsøk */ } }
 }
 function loadMedleserList() {
   try { return normalizeMedleserList(JSON.parse(localStorage.getItem(MEDLESERE_KEY))); }
@@ -1893,7 +1967,7 @@ function orphanSakKeys(keys, ids, prefix) {
   catch(e) { return; } // korrupt sakliste — ikke rydd
   var keys = [];
   for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { /* beste forsøk; prøves igjen ved neste oppstart */ } });
+  orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { pdRemoveItem(k); } catch(e) { /* beste forsøk; prøves igjen ved neste oppstart */ } });
 })();
 
 // ── CPC-database ───────────────────────────────────
@@ -2000,11 +2074,11 @@ function _cpcTryLoadFromDb() {
       var d = JSON.parse(localStorage.getItem(key));
       if (d && Array.isArray(d.classes) && d.classes.some(function(c) { return c.desc !== undefined; })) {
         d.classes = d.classes.map(function(c) { return { code: c.code, inUse: c.inUse }; });
-        localStorage.setItem(key, JSON.stringify(d));
+        pdSetItem(key, JSON.stringify(d));
       }
     } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }
   }
-  try { localStorage.setItem('pt_desc_stripped', '1'); } catch(e) { /* flagget mangler: jobben kjøres igjen neste gang */ }
+  try { pdSetItem('pt_desc_stripped', '1'); } catch(e) { /* flagget mangler: jobben kjøres igjen neste gang */ }
 })();
 
 var stats = loadStats();

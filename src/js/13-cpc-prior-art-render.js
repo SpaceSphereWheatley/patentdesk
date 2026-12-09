@@ -578,7 +578,7 @@ function loadMhView() {
   try { return mhViewMode(localStorage.getItem(MH_VIEW_KEY)); } catch (e) { return 'full'; }
 }
 function saveMhView(v) {
-  try { localStorage.setItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
+  try { pdSetItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
 }
 // Velgeren i overskriften og «Legg til mothold» følger visningen.
 function syncMhViewControls(view) {
@@ -980,7 +980,7 @@ function claimFormalCellHtml(c, aria) {
 // feil = ja; «velg» = uspesifisert. Velgeren er den samme som for
 // motholdene (_sakOpenDocPop med field 'formal').
 function claimFormalChipHtml(c) {
-  var types = normalizeFormalTypes(c.formalTypes);
+  var types = activeFormalTypes(c);
   var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === 'formal';
   var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
   return '<span class="claim-doc-wrap">' +

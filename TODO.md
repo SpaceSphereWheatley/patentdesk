@@ -31,14 +31,20 @@ How to use this file:
   - Waiting on: owner decision (`.ps1` changes are manual).
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
+- **Data safety follow-ups** (datasafety team, not started).
+  - A read-only tab does not refresh when the writing tab saves; it shows the data from when it opened until «Ta over» / reload. A live refresh (storage event → reload data) was out of scope.
+  - Banner buttons share one usage key (`storage-banner`); per-button counts would need the usage scan to accept a per-action key.
+  - Real localStorage size per browser is still not measured; the meter assumes 5 MiB at 2 bytes/char (conservative for Chrome).
+  - Waiting on: owner, if wanted.
+
 ## Test health
 
-- **Already failing on `main`:** `test/e2e/claimMapping2b.e2e.js` «AC1 Ny: claims table HTML identical to v4.53.0». CI does not run e2e tests, so it went unnoticed. The Formal sub-types team has been asked to fix it.
 - **Load-sensitive timing tests:**
   - `test/claimChart.test.js` «avvises raskt» (300 ms)
   - `test/e2e/caseMorph.e2e.js` AC14 (frame time) and, once, AC11
   - `test/docx.test.js` «render in linear time» / «unclosed field codes» (both linear-time checks)
   - `test/e2e/timelinePopup.e2e.js` «keyboard focus on a bar scrolled out of view…» and `test/e2e/folderSync.e2e.js` «files found in the folder…» (fail only in a full parallel run; pass alone)
+  - `test/e2e/mhReportView.e2e.js` «valget huskes etter omlasting…», `test/e2e/listTimeline.e2e.js` AC2/AC3 and `test/e2e/objections2c.e2e.js` AC11 «state buttons…» (each failed now and then, also on the base build for the first two; pass alone)
 
   They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
 

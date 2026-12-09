@@ -38,7 +38,7 @@ const claimOf = (page, n) => page.evaluate(([id, num]) => {
   return { formal: c.formal, types: c.formalTypes };
 }, [h.CASE_ID, n]);
 
-e2e('4 og 5 i kravtabellen setter klarhet og støtte; chipen viser KS; N fjerner typene', async () => {
+e2e('4 og 5 i kravtabellen setter klarhet og støtte; chipen viser KS; N skjuler typene, Y gir dem tilbake', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   await page.focus(TRI(2, 'novelty'));
   await page.keyboard.press('4');
@@ -47,8 +47,12 @@ e2e('4 og 5 i kravtabellen setter klarhet og støtte; chipen viser KS; N fjerner
   assert.equal((await page.locator(CHIP(2)).textContent()).trim(), 'KS');
   await page.keyboard.press('3');
   await page.keyboard.press('n');
-  assert.deepEqual(await claimOf(page, 2), { formal: false, types: undefined });
+  assert.equal((await claimOf(page, 2)).formal, false);
   assert.equal(await page.locator(CHIP(2)).count(), 0, 'ingen chip når formelle feil = nei');
+  assert.doesNotMatch(await page.locator('#sak-result-summary').textContent(), /Klarhet/, 'typer i ro telles ikke');
+  // Et feilklikk koster ingenting: ja igjen gir typene tilbake
+  await page.keyboard.press('y');
+  assert.equal((await page.locator(CHIP(2)).textContent()).trim(), 'KS');
   await close();
 });
 
@@ -85,5 +89,17 @@ e2e('@960: knapp og chip med alle fire typer holder seg inne i den smale kolonne
   assert.ok(box.btn.left >= box.td.left, 'button inside cell');
   assert.ok(Math.abs(box.chip.top - box.btn.top) < 8, 'same line');
   assert.equal(Math.round(box.thW), 72, 'kolonnen er like smal som før');
+  await close();
+});
+
+e2e('velgeren lukkes ved klikk utenfor', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  await page.focus(TRI(2, 'novelty'));
+  await page.keyboard.press('4');
+  await page.click(CHIP(2));
+  assert.equal(await page.locator('#sak-claims-tbody .doc-pop').count(), 1);
+  await page.click('#sak-th-novelty');
+  assert.equal(await page.locator('#sak-claims-tbody .doc-pop').count(), 0);
+  assert.deepEqual(await claimOf(page, 2), { formal: true, types: ['klarhet'] }, 'klikket utenfor endrer ingenting');
   await close();
 });

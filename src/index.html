@@ -24,6 +24,7 @@
 <!-- @include css/01a-palettes.css -->
 <!-- @include css/02-shell-components.css -->
 <!-- @include css/03-settings-toast-responsive.css -->
+<!-- @include css/03a-storage-banners.css -->
 <!-- @include css/04-home-lists.css -->
 <!-- @include css/05-cards-track-medlesing.css -->
 <!-- @include css/06-case-detail.css -->
@@ -207,6 +208,8 @@
 
     <!-- ══ INNHOLD ══ -->
     <main class="main-content">
+      <!-- Varsellinjer: kun lesing, lagringsplass, datamappe (09c-tab-lock-banners.js; flyttes under sidens topplinje) -->
+      <div id="pd-banners" class="pdb-row" hidden></div>
 
       <!-- Hjem -->
       <div id="view-hjem" style="display:none;">
@@ -846,6 +849,21 @@
               <section class="settings-section">
                 <h2 class="settings-section-title">Sikkerhetskopiering</h2>
                 <div class="settings-group">
+                  <div class="settings-row">
+                    <div class="lsu" id="storage-usage">
+                      <span class="settings-label-title lsu-title">Nettleserlagring</span>
+                      <div class="lsu-bar" role="img" aria-label="Nettleserlagring">
+                        <span class="lsu-seg lsu-seg-cases" data-seg></span><span class="lsu-seg lsu-seg-details" data-seg></span><span class="lsu-seg lsu-seg-other" data-seg></span><span class="lsu-seg lsu-seg-foreign" data-seg></span>
+                      </div>
+                      <div class="lsu-legend">
+                        <span class="lsu-key"><i class="lsu-seg-cases"></i>Saker <span data-lsu="cases"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-details"></i>Saksdetaljer <span data-lsu="details"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-other"></i>Annet i PatentDesk <span data-lsu="other"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-foreign"></i>Andre apper <span data-lsu="foreign"></span></span>
+                      </div>
+                      <span class="settings-label-sub">Grensen er anslått. Datamappen og eksport har ingen slik grense.</span>
+                    </div>
+                  </div>
                   <div class="settings-row" id="backup-folder-row" style="display:none;">
                     <div class="settings-label">
                       <span class="settings-label-title">Datamappe</span>
@@ -2199,6 +2217,7 @@
 <!-- @include js/09-ui-backup-workfile.js -->
 <!-- @include js/09a-usage-tracker.js -->
 <!-- @include js/09b-dev-todos.js -->
+<!-- @include js/09c-tab-lock-banners.js -->
 <!-- @include js/10-ui-import-export-belegg.js -->
 <!-- @include js/11-case-helpers-ops.js -->
 <!-- @include js/12-case-render.js -->

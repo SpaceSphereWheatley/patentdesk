@@ -41,9 +41,12 @@ imports, modules, external dependencies or CDN links; the owner downloads
   `rounds[]` (frozen per-office-action snapshots of claim assessment and
   citations, plus claim mappings and objections).
   Each claim (in `claims[]` and in every `rounds[].claims[]`) has `formal`
-  (`true|false|null`, formelle feil ja/nei/ikke vurdert) and, **only when
-  `formal === true`**, `formalTypes`: a subset of `FORMAL_TYPES`
-  (`klarhet`, `stotte`, `enhet`, `annet`, in that order); `[]` = uspesifisert.
+  (`true|false|null`, formelle feil ja/nei/ikke vurdert) and `formalTypes`: a
+  subset of `FORMAL_TYPES` (`klarhet`, `stotte`, `enhet`, `annet`, in that
+  order). The types count and show **only when `formal === true`**
+  (`activeFormalTypes`); then the list always exists and `[]` = uspesifisert.
+  With `formal` nei/ikke vurdert a non-empty list is kept dormant (like a
+  claim's docs), so ja again restores it; frozen rounds keep it only for ja.
   Old `formal: true` data migrates to `[]` (schema 10, `migrateFormalTypes`),
   never guessed. Sub-types never cascade to dependent claims
   (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
@@ -88,6 +91,14 @@ in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
 buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 
 These two stores have distinct responsibilities. Do not conflate them.
+
+**Writes and tabs.** All localStorage writes go through `pdSetItem`/`pdRemoveItem`
+(`src/js/05-storage.js`; `test/dataSafety.test.js` fails on any other). The first tab
+holds the Web Lock `patentdesk-writer`; another tab is read-only (`isReadOnlyTab()`):
+those two write nothing, `_fsWriteText`, snapshots and usage flushing refuse, and
+`dispatch` runs only `READ_ONLY_VIEW_ACTIONS` (`src/js/09c-tab-lock-banners.js`). New
+write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
+`#pd-banners` (read-only, storage %, data folder) sits under the active page's top bar.
 
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.
