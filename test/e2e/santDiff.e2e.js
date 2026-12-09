@@ -59,6 +59,8 @@ e2e('button only on Alle saker; pasted text gets the "not supported yet" message
   assert.match(await page.textContent('#sd-wip-note'), /ikke støttet ennå/);
   assert.match(await page.textContent('#sd-result'), /Lim inn saksoversikten/);
   await page.fill('#sd-paste', '20261406\n<img src=x onerror="window.__x=1">\n25.05.2027');
+  // the input handler is debounced (150 ms)
+  await page.waitForFunction(() => /ikke støttet ennå/.test(document.getElementById('sd-result').textContent));
   assert.match(await page.textContent('#sd-result'), /ikke støttet ennå/);
   assert.equal(await page.isDisabled('#btn-sd-apply'), true);
   await page.keyboard.press('Escape');
@@ -108,6 +110,7 @@ e2e('ticks survive a single-row «Bruk», and «Angre» refreshes the open list'
     { caseNo: '20261406', dueDate: '2027-05-25', title: 'Mobile device for storage' },
     { caseNo: '20250533', dueDate: '2027-03-10' },
   ]));
+  await page.waitForSelector('#sd-result .sd-check'); // input is debounced
   const ticks = () => page.$$eval('#sd-result .sd-check', (els) => els.map((e) => [e.dataset.sdId, e.checked]));
   assert.deepEqual(await ticks(), [['c1:dueDate', true], ['c1:title', false], ['c2:dueDate', true]]);
   await page.uncheck('.sd-check[data-sd-id="c2:dueDate"]');
@@ -118,6 +121,34 @@ e2e('ticks survive a single-row «Bruk», and «Angre» refreshes the open list'
   await page.click('#btn-undo-action');
   // The date difference is back, and the other ticks are as the owner left them
   assert.deepEqual(await ticks(), [['c1:dueDate', true], ['c1:title', true], ['c2:dueDate', false]]);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+e2e('attribute break-out: ids and case numbers with quotes add no attributes and no elements (parsed DOM)', async () => {
+  const { page, errors, close } = await freshApp();
+  const out = await page.evaluate(() => {
+    const evilId = 'x" onfocus="window.__x=1" data-y="';
+    const evilCn = '1" onmouseover="window.__x=2" z="';
+    const cs = [
+      { id: evilId, caseNumber: '20261406', type: 'sak', status: 'ny', title: 'A', dueDate: '2027-01-01', history: [] },
+      { id: 'c2', caseNumber: evilCn, type: 'sak', status: 'ny', title: 'B', dueDate: '2027-01-01', history: [] },
+      { id: evilId + '3', caseNumber: '20269999', type: 'sak', status: 'ny', title: 'C', dueDate: '2027-01-01', history: [] },
+    ];
+    const res = santDiff([{ caseNo: '20261406', dueDate: '2027-06-01', title: 'N' }, { caseNo: evilCn, title: 'M' }], cs, '2026-12-08');
+    const box = document.createElement('div');
+    box.innerHTML = santDiffHtml(res);
+    const tags = new Set(), bad = [];
+    box.querySelectorAll('*').forEach((el) => {
+      tags.add(el.tagName.toLowerCase());
+      for (const a of el.attributes) if (/^on/i.test(a.name) || !/^(class|type|data-sd-id|data-sd-open|data-sd-apply|data-feature|aria-label|aria-hidden|checked|disabled)$/.test(a.name)) bad.push(a.name);
+    });
+    return { tags: [...tags].sort(), bad, ids: [...box.querySelectorAll('[data-sd-id]')].map((e) => e.getAttribute('data-sd-id')), n: box.querySelectorAll('*').length };
+  });
+  assert.deepEqual(out.bad, []);
+  assert.ok(out.tags.every((t) => ['button', 'div', 'h3', 'input', 'p', 'section', 'span', 'strong'].includes(t)), out.tags.join());
+  assert.ok(out.ids.includes('x" onfocus="window.__x=1" data-y=":dueDate'));
+  assert.equal(await page.evaluate(() => window.__x), undefined);
   assert.deepEqual(errors, []);
   await close();
 });

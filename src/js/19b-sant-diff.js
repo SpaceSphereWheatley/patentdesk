@@ -34,24 +34,39 @@
 // den ferdig når det finnes en ekte kopi fra SANT — ikke gjett formatet, og
 // ikke gjenbruk «Flere saker»-tolkningen (den er for en SharePoint-tabell).
 // Ren funksjon — se test/santDiff.test.js.
+// Krav til leseren (sikkerhet, se også TODO.md): bare ren tekst fra utklippstavlen,
+// aldri text/html (må det likevel til: DOMParser og textContent, aldri innerHTML
+// på et levende element); regexer uten nøstede kvantorer, linje for linje;
+// status bare fra en fast liste; feil er faste meldinger, aldri e.message eller
+// linjen som feilet.
 var SANT_FORMAT_UNSUPPORTED = 'Formatet fra SANT er ikke støttet ennå.';
 // Settes til true i samme PR som skriver adapteren ferdig. Så lenge den er
 // false, er «Sjekk mot SANT» merket «Under arbeid» (knappen og dialogen),
 // se santWipSync og test/santDiff.test.js.
 var SANT_READER_READY = false;
+// Største innliming som behandles, og lengste tittel som tas imot fra SANT
+// (samme grense som tittelfeltet i «Rediger sak»).
+var SANT_MAX_CHARS = 1000000;
+var SANT_TITLE_MAX = 200;
 function parseSantOverview(text) {
   if (!String(text || '').trim()) return { rows: [], empty: true };
   return { rows: [], error: SANT_FORMAT_UNSUPPORTED };
 }
 
 // Nøkkelen et saksnummer sammenlignes på.
+// Tekst fra SANT uten usynlige tegn (nullbreddemellomrom, bløt bindestrek, BOM,
+// retningstegn som kan snu teksten) og med samme tegnform (NFKC).
+function santClean(s) {
+  return String(s == null ? '' : s).normalize('NFKC').replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '');
+}
+
 function santCnKey(cn) {
-  return String(cn == null ? '' : cn).replace(/\s+/g, '').toLowerCase();
+  return santClean(cn).replace(/\s+/g, '').toLowerCase();
 }
 
 // Titler er like når bare mellomrom og store/små bokstaver skiller.
 function santNormTitle(t) {
-  return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase();
+  return santClean(t).replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 function _santHas(v) { return v != null && String(v).trim() !== ''; }
@@ -108,7 +123,9 @@ function santDiff(rows, cases, todayIso) {
     var r = firstByKey[k];
     var list = byKey[k] || [];
     var rDate = _santHas(r.dueDate) ? String(r.dueDate).trim() : '';
+    // Status fra en fast liste: alt annet regnes som manglende
     var rStatus = _santHas(r.status) ? String(r.status).trim() : '';
+    if (rStatus && !Object.prototype.hasOwnProperty.call(STATUS_CONFIG, rStatus)) rStatus = '';
     if (conflict[k]) { unclear(list.length === 1 ? list[0] : null, r, 'paste-conflict'); return; }
     if (!list.length) {
       // 20261406P mot 20261406 (eller omvendt): kanskje samme sak
@@ -154,10 +171,14 @@ function santDiff(rows, cases, todayIso) {
         }));
       }
     }
-    if (_santHas(r.title) && santNormTitle(r.title) !== santNormTitle(c.title)) {
+    var rTitle = _santHas(r.title) ? santClean(r.title).replace(/\s+/g, ' ').trim() : '';
+    if (rTitle.length > SANT_TITLE_MAX) {
+      found++;
+      unclear(c, r, 'long-title', { sant: '' });
+    } else if (rTitle && santNormTitle(rTitle) !== santNormTitle(c.title)) {
       found++;
       out.diffs.push(Object.assign(base(c, r), {
-        id: c.id + ':title', field: 'title', pd: c.title || '', sant: String(r.title).replace(/\s+/g, ' ').trim(),
+        id: c.id + ':title', field: 'title', pd: c.title || '', sant: rTitle,
         delta: null, overdue: false, checked: false
       }));
     }
@@ -206,8 +227,9 @@ function santApplyPatch(c, change) {
     }
   }
   if (typeof change.title === 'string') {
-    var t = sanitizeText(change.title).replace(/\s+/g, ' ').trim();
-    if (t && t !== c.title) patch.title = t;
+    var t = sanitizeText(santClean(change.title)).replace(/\s+/g, ' ').trim();
+    // For lang tittel: nektes, ikke kuttet
+    if (t && t.length <= SANT_TITLE_MAX && t !== c.title) patch.title = t;
   }
   return Object.keys(patch).length ? patch : null;
 }
@@ -217,7 +239,7 @@ function santApplyPatch(c, change) {
 function _santStatusPill(type, status) {
   if (status === 'avsluttet') return '<span class="status-pill s-avsluttet">Avsluttet</span>';
   if (type === 'oppdrag') return '<span class="status-pill s-oppdrag">Oppdrag</span>';
-  var cfg = STATUS_CONFIG[status] || {};
+  var cfg = Object.prototype.hasOwnProperty.call(STATUS_CONFIG, status) ? STATUS_CONFIG[status] : {};
   return '<span class="status-pill ' + esc(cfg.pill || '') + '">' + esc(cfg.label || status || '') + '</span>';
 }
 
@@ -228,8 +250,10 @@ function _santCaseCell(cn, type, status, kind) {
     (meta ? '<span class="sd-meta">' + meta + '</span>' : '') + '</div>';
 }
 
-function santDiffHtml(res) {
+function santDiffHtml(res, opts) {
   if (!res) return '';
+  var ro = !!(opts && opts.readOnly);
+  var dis = ro ? ' disabled' : '';
   function chip(n, label, cls) {
     return '<span class="sd-chip' + (cls ? ' ' + cls : '') + '"><strong>' + n + '</strong> ' + label + '</span>';
   }
@@ -249,6 +273,7 @@ function santDiffHtml(res) {
   }
 
   if (res.diffs.length) {
+    if (ro) html += '<p class="sd-note">Denne fanen er skrivebeskyttet, så «Bruk» er av. Ta over fanen først.</p>';
     html += '<section class="sd-sec"><h3 class="sd-sec-title"><span>Avvik</span></h3><div class="sd-rows">' +
       res.diffs.map(function(x) {
         var isDate = x.field === 'dueDate';
@@ -262,12 +287,12 @@ function santDiffHtml(res) {
             '<span class="sd-new sd-title-txt">' + esc(x.sant) + '</span>';
         var what = isDate ? 'frist' : 'tittel';
         return '<div class="sd-row">' +
-          '<input type="checkbox" class="sd-check" data-sd-id="' + esc(x.id) + '"' + (x.checked ? ' checked' : '') +
+          '<input type="checkbox" class="sd-check" data-sd-id="' + esc(x.id) + '"' + (x.checked ? ' checked' : '') + dis +
             ' aria-label="' + esc('Bruk SANT-' + what + ' for ' + x.cn) + '" data-feature="sant-select-row"/>' +
           _santCaseCell(x.cn, x.type, x.status, x.kind) +
           '<span class="sd-field">' + (isDate ? 'Frist' : 'Tittel') + '</span>' +
           '<div class="sd-change">' + change + '</div>' +
-          '<button type="button" class="sd-btn" data-sd-apply="' + esc(x.id) + '" data-feature="sant-apply-row">Bruk</button>' +
+          '<button type="button" class="sd-btn" data-sd-apply="' + esc(x.id) + '" data-feature="sant-apply-row"' + dis + '>Bruk</button>' +
         '</div>';
       }).join('') + '</div></section>';
   }
@@ -284,6 +309,7 @@ function santDiffHtml(res) {
             break;
           case 'closed': why = 'Står i saksoversikten i SANT, men er avsluttet i PatentDesk.'; break;
           case 'status': why = 'Status i SANT: ' + _santStatusPill(u.type, u.sant) + '. Endre status på sakssiden, så føres byttet i historikken.'; break;
+          case 'long-title': why = 'Tittelen fra SANT er for lang (over ' + SANT_TITLE_MAX + ' tegn), så tittelen er ikke sammenlignet.'; break;
           case 'bad-date': why = 'Fristen fra SANT (' + esc(u.sant) + ') er ikke en gyldig dato, så fristen er ikke sammenlignet.'; break;
           case 'near': why = 'Finnes ikke i PatentDesk, men ' + esc(u.near) + ' gjør. Er det samme sak?'; break;
           case 'paste-conflict': why = 'Limt inn flere ganger med ulik frist eller tittel. Ingenting er sammenlignet.'; break;
@@ -339,26 +365,31 @@ var _santRes = null;
 function openSantCheck(text) {
   var ta = document.getElementById('sd-paste');
   ta.value = text || '';
+  clearTimeout(_santInputTimer);
   _santRefresh();
   openBackdrop('sant-backdrop');
 }
 
 // Hva dialogen viser for en innliming: { html, res }. res er null når
 // adapteren ikke ga rader. Ren funksjon — se test/santDiff.test.js.
-function santRefreshView(text, cases, todayIso) {
+function santRefreshView(text, cases, todayIso, opts) {
+  if (String(text || '').length > SANT_MAX_CHARS) {
+    return { res: null, html: '<div class="sd-empty is-warn">Teksten er for lang (over ' + SANT_MAX_CHARS + ' tegn). Lim inn bare saksoversikten.</div>' };
+  }
   var p = parseSantOverview(text);
   if (p.empty) return { res: null, html: '<div class="sd-empty">Lim inn saksoversikten for å se forskjellene.</div>' };
   if (p.error) return { res: null, html: '<div class="sd-empty is-warn">' + esc(p.error) + '</div>' };
   if (!p.rows.length) return { res: null, html: '<div class="sd-empty is-warn">Fant ingen saker i det du limte inn.</div>' };
   var res = santDiff(p.rows, cases, todayIso);
-  return { res: res, html: santDiffHtml(res) };
+  return { res: res, html: santDiffHtml(res, opts) };
 }
 
 // keepTicks: etter «Bruk» og «Angre» beholdes avkryssingen; ny innliming
 // starter på nytt
 function _santRefresh(keepTicks) {
-  var v = santRefreshView(document.getElementById('sd-paste').value, cases, todayStr());
-  if (keepTicks && v.res) v.html = santDiffHtml(santCarryTicks(_santRes, v.res));
+  var opts = { readOnly: isReadOnlyTab() };
+  var v = santRefreshView(document.getElementById('sd-paste').value, cases, todayStr(), opts);
+  if (keepTicks && v.res) v.html = santDiffHtml(santCarryTicks(_santRes, v.res), opts);
   _santRes = v.res;
   document.getElementById('sd-result').innerHTML = v.html;
   _santSyncApplyBtn();
@@ -368,15 +399,15 @@ function _santSyncApplyBtn() {
   var n = santCountChecked(_santRes);
   var btn = document.getElementById('btn-sd-apply');
   btn.textContent = n ? 'Bruk valgte (' + n + ')' : 'Bruk valgte';
-  btn.disabled = !n;
+  btn.disabled = !n || isReadOnlyTab();
 }
 
 // Endringene på de valgte radene, samlet per sak, i én handling (én «Angre»).
 function _santApply(ids) {
   if (!_santRes) return;
-  var want = {};
+  var want = Object.create(null);
   ids.forEach(function(id) { want[id] = true; });
-  var byCase = {}, order = [];
+  var byCase = Object.create(null), order = [];
   _santRes.diffs.forEach(function(x) {
     if (!want[x.id]) return;
     if (!byCase[x.caseId]) { byCase[x.caseId] = { id: x.caseId }; order.push(x.caseId); }
@@ -393,7 +424,12 @@ function santRefreshIfOpen() {
   if (bd && bd.classList.contains('open')) _santRefresh(true);
 }
 
-document.getElementById('sd-paste').addEventListener('input', function() { _santRefresh(false); });
+// Ikke på hvert tastetrykk: en stor innliming skal ikke regnes ut flere ganger
+var _santInputTimer = null;
+document.getElementById('sd-paste').addEventListener('input', function() {
+  clearTimeout(_santInputTimer);
+  _santInputTimer = setTimeout(function() { _santRefresh(false); }, 150);
+});
 document.getElementById('btn-sant-check').addEventListener('click', function() { openSantCheck(''); });
 document.getElementById('btn-sd-close').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
 document.getElementById('btn-sd-cancel').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
