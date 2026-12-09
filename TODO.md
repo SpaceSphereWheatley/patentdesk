@@ -1,0 +1,46 @@
+# TODO
+
+Open work on PatentDesk that is not done yet, or is waiting on something.
+This file is for development work. The in-app «Utviklingsliste» (`pt_dev_todos`) is the owner's personal list in the app, which is separate.
+
+How to use this file:
+- Add an item when work is parked, blocked, or found but not started.
+- Remove the item in the same PR that finishes it. `CHANGELOG.md` records what was done.
+- **Waiting on** says who or what the item needs before it can move.
+
+## Blocked
+
+- **SANT diff: reader for the SANT case-list format.**
+  - What exists: the comparison, the dialog and apply-by-choice are built on branch `claude/assessment-2026-12-santdiff`. `parseSantOverview` is a stub that refuses all input.
+  - Why it's blocked: the bulk paste in «Legg til sak» reads a separate SharePoint table, not SANT.
+  - Waiting on: the owner, for a sample of text copied from the SANT case list (anonymised is fine; keep the layout and the dates).
+  - Then: write the reader with tests in `test/santDiff.test.js`, review it on opus, and merge the branch into `claude/assessment-2026-12`.
+  - Reader contract: `parseSantOverview(text)` returns rows of `{caseNo, dueDate?, status?, title?, kind?}`. Dates are `YYYY-MM-DD` or `YYYY.MM.DD`. A status is returned only when SANT states it for certain, and a missing field is not compared.
+  - If SANT also gives the OP inndato, add it to the row and to `santDiff`.
+  - Before merging without a working reader, hide the «Sjekk mot SANT» button.
+
+## Planned
+
+- **Split `_dispatch` into a map of action handlers** (assessment 2026-12-08, §E.1).
+  - Do it in the same file, with no behaviour change. The reviewer runs on opus.
+  - Waiting on: all assessment teams having merged into `claude/assessment-2026-12`, to avoid conflicts.
+
+- **Shared origin with other apps on `Start-Apper.ps1`** (security team, out of scope).
+  - Every app the server serves runs on `http://localhost:8080` and shares localStorage/IndexedDB with PatentDesk, so any of them can read `pt_*` case data. A CSP can't separate them.
+  - Options: a port per app, or only serving trusted apps. Also: `frame-ancestors` is ignored in a meta CSP; clickjacking protection would need a header from the server.
+  - Waiting on: owner decision (`.ps1` changes are manual).
+- **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
+
+## Test health
+
+- **Already failing on `main`:** `test/e2e/claimMapping2b.e2e.js` «AC1 Ny: claims table HTML identical to v4.53.0». CI does not run e2e tests, so it went unnoticed. The Formal sub-types team has been asked to fix it.
+- **Load-sensitive timing tests:**
+  - `test/claimChart.test.js` «avvises raskt» (300 ms)
+  - `test/e2e/caseMorph.e2e.js` AC14 (frame time) and, once, AC11
+
+  They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
+
+## Ideas (not decided)
+
+- Belegg: should Oppdrag count in the belegg figure? Today `countsInBelegg` leaves them out. Owner decision.
+- Statistics: count formal defects per sub-type across cases. This needs reading every `pt_sak_*` record, so it was left out of the first version.

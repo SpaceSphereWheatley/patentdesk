@@ -328,6 +328,7 @@ asked.
 | `src/` | Source: `index.html` (markup + include lines), `css/`, `js/`, `vendor/` |
 | `scripts/build.js` | Joins `src/` into `PatentDesk.html` (`npm run build`) |
 | `CHANGELOG.md` | Version history (Keep a Changelog 1.1.0 format) |
+| `TODO.md` | Open, parked and blocked development work; remove an item in the PR that finishes it |
 | `CLAUDE.md` | These instructions |
 | `.claude/agents/reviewer.md` | Independent reviewer agent (see Workflow) |
 | `scripts/codemap.js` | Function/section map of `src/` (`npm run codemap`) |
