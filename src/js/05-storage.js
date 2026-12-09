@@ -10,18 +10,43 @@
 // som kun-lesing (en annen fane holder skrivelåsen, 09c-tab-lock-banners.js),
 // skrives ingenting: kallet gir false. Andre feil (full lagring) kastes som før.
 // Før låsen har svart, regnes fanen som skriver, som før denne vakten fantes.
-var _pdTab = { readOnly: false, reason: null, lockSupported: null };
+//
+// Gjerde (fencing): fanen som får låsen, skriver sin id i pt_writer
+// (pdClaimWriter). Før hver skriving sjekker skriveren at id-en fortsatt er
+// dens egen. Har en annen fane tatt over mens denne var frosset eller treg
+// (hendelsen om tapt lås er ikke behandlet ennå), skrives ingenting, og fanen
+// blir kun-lesing. Uten Web Locks gjøres ingen krav, og ingen sjekk.
+var PD_WRITER_KEY = 'pt_writer';
+var _pdTab = { readOnly: false, reason: null, lockSupported: null, writerId: null };
+
+function pdWriterFenceOk() {
+  if (typeof _pdTab === 'undefined' || !_pdTab || !_pdTab.writerId) return true;
+  var w = null;
+  try { w = localStorage.getItem(PD_WRITER_KEY); } catch(e) { return true; } // uleselig: som før gjerdet
+  if (w === null || w === _pdTab.writerId) return true;
+  if (typeof onWriterLost === 'function') onWriterLost();
+  else _pdTab.readOnly = true;
+  return false;
+}
 
 function pdSetItem(key, value) {
   if (typeof _pdTab !== 'undefined' && _pdTab && _pdTab.readOnly) return false;
+  if (!pdWriterFenceOk()) return false;
   localStorage.setItem(key, value);
   return true;
 }
 
 function pdRemoveItem(key) {
   if (typeof _pdTab !== 'undefined' && _pdTab && _pdTab.readOnly) return false;
+  if (!pdWriterFenceOk()) return false;
   localStorage.removeItem(key);
   return true;
+}
+
+// Fanen fikk skrivelåsen: merk den som skriver (09c-tab-lock-banners.js).
+function pdClaimWriter(id) {
+  _pdTab.writerId = id;
+  try { localStorage.setItem(PD_WRITER_KEY, id); } catch(e) { console.warn('PatentDesk: skrivermerket ble ikke lagret', e && e.name); }
 }
 
 // ── Lagringsplass ──────────────────────────────────
@@ -34,6 +59,7 @@ var STORAGE_CHECK_MS = 30000;
 // Hvor mye som ligger i localStorage, i byte (nøkkel + verdi, 2 byte per tegn):
 // saker (pt_cases), saksdetaljer (pt_sak_*), annet i PatentDesk (pt_*) og
 // andre apper på samme opprinnelse (localhost:8080 deles med andre HTML-apper).
+// Av verdiene brukes bare lengden; innholdet (også andre appers) leses aldri videre.
 // Ren funksjon — se test/dataSafety.test.js.
 function lsUsage(store) {
   var u = { cases: 0, details: 0, other: 0, foreign: 0, total: 0 };
@@ -214,12 +240,16 @@ function sakKey(id) { return SAK_KEY_PREFIX + id; }
 // Kun-lesing: ingenting skrives, stille — linjen øverst sier det allerede, og
 // visningen lagrer også ting av seg selv (åpne/lukke-tilstand o.l.). Det
 // brukeren selv gjør, stoppes med melding i dispatch.
+// Full lagring, slik nettleserne melder den (1014: eldre Firefox).
+function lsIsQuotaError(e) {
+  return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+}
+
 function lsSetSafe(key, value) {
   try {
     return pdSetItem(key, value);
   } catch(e) {
-    var quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
-    if (quota) { showStorageFull(); pdStorageCheck(true); }
+    if (lsIsQuotaError(e)) { showStorageFull(); pdStorageCheck(true); }
     else showToast('✗ Lagring feilet', true);
     return false;
   }
@@ -1957,8 +1987,10 @@ function orphanSakKeys(keys, ids, prefix) {
   });
 }
 
-// Rydd opp foreldreløse pt_sak_*-nøkler (saker slettet før opprydding ble innført)
-(function() {
+// Rydd opp foreldreløse pt_sak_*-nøkler (saker slettet før opprydding ble innført).
+// Kjøres fra init() når fanen vet at den skriver: en annen fane kan stå midt
+// mellom å skrive pt_sak_X og pt_cases, og da ville X sett foreldreløs ut.
+function cleanupOrphanSakKeys() {
   var raw = null;
   try { raw = localStorage.getItem(STORAGE_KEY); } catch(e) { return; }
   if (!raw) return; // ingen sakliste — ikke rydd (kan være første oppstart)
@@ -1968,7 +2000,7 @@ function orphanSakKeys(keys, ids, prefix) {
   var keys = [];
   for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
   orphanSakKeys(keys, ids, SAK_KEY_PREFIX).forEach(function(k) { try { pdRemoveItem(k); } catch(e) { /* beste forsøk; prøves igjen ved neste oppstart */ } });
-})();
+}
 
 // ── CPC-database ───────────────────────────────────
 var _cpcDb = null;
@@ -2064,7 +2096,8 @@ function _cpcTryLoadFromDb() {
 
 // Migrer pt_sak_*: fjern desc fra klasser i eksisterende data.
 // Engangsjobb — flagget hindrer at alle nøkler itereres ved hver oppstart.
-(function() {
+// Kjøres fra init() når fanen vet at den skriver.
+function stripStoredClassDescs() {
   // NB: flagget må ikke starte med pt_sak_ — da ville oppryddingen av foreldreløse nøkler slettet det
   try { if (localStorage.getItem('pt_desc_stripped') === '1') return; } catch(e) { return; }
   for (var i = 0; i < localStorage.length; i++) {
@@ -2079,7 +2112,7 @@ function _cpcTryLoadFromDb() {
     } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }
   }
   try { pdSetItem('pt_desc_stripped', '1'); } catch(e) { /* flagget mangler: jobben kjøres igjen neste gang */ }
-})();
+}
 
 var stats = loadStats();
 var medlesing = loadMedlesing();
