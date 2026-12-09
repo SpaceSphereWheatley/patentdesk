@@ -1017,7 +1017,7 @@ function _dispatch(action, payload) {
       // «Sjekk mot SANT»: frist og/eller tittel fra SANT på flere saker i én
       // handling, med én «Angre» for alle (santApplyPatch)
       var santItems = [];
-      var santById = {};
+      var santById = Object.create(null);
       (payload.changes || []).forEach(function(ch) {
         var sc = ch && cases.find(function(c) { return c.id === ch.id; });
         var sp = santApplyPatch(sc, ch);
