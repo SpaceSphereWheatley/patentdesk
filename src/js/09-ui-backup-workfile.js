@@ -256,7 +256,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
+function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { if (e && e.name === 'QuotaExceededError') showStorageFull(); else console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 

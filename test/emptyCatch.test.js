@@ -11,7 +11,19 @@ const { loadFunctions } = require('./extractFunctions');
 
 const ROOT = path.join(__dirname, '..');
 
-const CATCH_RE = /(?:\bcatch\s*(?:\([^)]*\))?\s*\{([^{}]*)\})|(?:\.catch\(\s*(?:function\s*\([^)]*\)|\([^)]*\)\s*=>|\w+\s*=>)\s*\{([^{}]*)\}\s*\))/g;
+// The scanner works on lines of text with regexes, not on parsed code: a `{`
+// or `}` inside a comment or string in a catch body can hide or mis-read it.
+// That is accepted; it is a guard against forgetting, not a parser.
+const FN = '(?:async\\s+)?(?:function\\s*\\([^)]*\\)|\\([^)]*\\)\\s*=>|\\w+\\s*=>)';
+const CATCH_RE = new RegExp(
+  '(?:\\bcatch\\s*(?:\\([^)]*\\))?\\s*\\{([^{}]*)\\})' +                    // catch (e) { … }
+  '|(?:\\.catch\\(\\s*' + FN + '\\s*\\{([^{}]*)\\}\\s*\\))' +                // .catch(function () { … })
+  '|(?:\\.then\\(\\s*\\w+\\s*,\\s*' + FN + '\\s*\\{([^{}]*)\\}\\s*\\))' +    // .then(ok, function () { … })
+  '|(?:\\.catch\\(\\s*(?:async\\s+)?(?:\\([^)]*\\)|\\w+)\\s*=>\\s*(?:null|undefined|void 0|-?\\d+|true|false|\'[^\']*\'|"[^"]*")\\s*\\))' + // .catch(() => null)
+  '|(?:\\.catch\\(\\s*(\\w+)\\s*\\))', // .catch(noop)
+  'g');
+// A bare handler that is a real fallback action, not a way to ignore the error.
+const CATCH_HANDLER_ALLOW = ['reportError', 'pick'];
 
 // Empty catches in text: [{ line, commented }].
 function findEmptyCatches(text) {
@@ -19,10 +31,19 @@ function findEmptyCatches(text) {
   CATCH_RE.lastIndex = 0;
   let m;
   while ((m = CATCH_RE.exec(text))) {
-    const body = m[1] !== undefined ? m[1] : m[2];
+    const line = text.slice(0, m.index).split('\n').length;
+    if (m[4] !== undefined) { // .catch(identifier)
+      if (!CATCH_HANDLER_ALLOW.includes(m[4])) out.push({ line, commented: false });
+      continue;
+    }
+    const body = [m[1], m[2], m[3]].find((x) => x !== undefined);
+    if (body === undefined) { out.push({ line, commented: false }); continue; } // expression body
     const code = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').trim();
-    if (code) continue;
-    out.push({ line: text.slice(0, m.index).split('\n').length, commented: body.trim() !== '' });
+    // Only `;`, a lone identifier or nothing counts as empty. A bare
+    // return/continue/break is control flow (a decision), not silence.
+    if (!/^;*\s*[\w$.]*\s*;*$/.test(code) || /^(?:return|continue|break)\b/.test(code)) continue;
+    const comments = (body.match(/\/\*[\s\S]*?\*\/|\/\/.*$/gm) || []).join(' ');
+    out.push({ line, commented: /[A-Za-zÆØÅæøå]{3,}/.test(comments) });
   }
   return out;
 }
@@ -48,6 +69,28 @@ test('scanner finds empty catches in every form', () => {
     { line: 7, commented: false },
     { line: 8, commented: false },
   ]);
+});
+
+test('scanner also finds the quiet forms (expression bodies, bare handlers, .then rejection, stray tokens)', () => {
+  const silent = [
+    'p.catch(() => null);', 'p.catch(() => undefined);', 'p.catch(() => 0);', 'p.catch(e => false);',
+    'p.catch(noop);', 'p.catch(Boolean);', 'p.catch(async () => {});', 'p.catch(async function () {});',
+    'p.then(ok, function() {});', 'p.then(ok, (e) => {});',
+    'try { a(); } catch (e) { ; }', 'try { a(); } catch (e) { e; }',
+  ];
+  for (const s of silent) assert.deepEqual(findEmptyCatches(s), [{ line: 1, commented: false }], s);
+});
+
+test('scanner does not flag handled catches or allow-listed handlers', () => {
+  for (const s of ['p.catch(reportError);', 'p.catch(pick);', 'p.catch(() => fallback());', 'p.then(ok, function(e) { return 1; });',
+    'try { a(); } catch (e) { handle(e); }']) assert.deepEqual(findEmptyCatches(s), [], s);
+});
+
+test('a comment must say something to count as a reason', () => {
+  assert.deepEqual(findEmptyCatches('try { a(); } catch (e) { /**/ }'), [{ line: 1, commented: false }]);
+  assert.deepEqual(findEmptyCatches('try { a(); } catch (e) { // }\n}'), [{ line: 1, commented: false }]);
+  assert.deepEqual(findEmptyCatches('try { a(); } catch (e) { /* ok */ }'), [{ line: 1, commented: false }]);
+  assert.deepEqual(findEmptyCatches('try { a(); } catch (e) { /* bruker avbrøt */ }'), [{ line: 1, commented: true }]);
 });
 
 test('every empty catch in src/ has a comment saying why it is silent', () => {
@@ -143,15 +186,57 @@ test('warnings never contain the corrupt input', () => {
   }
 });
 
-test('every new PatentDesk warning in a catch logs only the error name', () => {
+// Console calls in src/ (warn, error, log, info): [{ text, line }], arguments
+// found by counting parentheses, so a call split over several lines is seen.
+function consoleCalls(text) {
+  const out = [];
+  const re = /console\.(?:warn|error|log|info|debug)\s*\(/g;
+  let m;
+  while ((m = re.exec(text))) {
+    let depth = 1, i = re.lastIndex, q = null;
+    for (; i < text.length && depth; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '\\') i++; else if (ch === q) q = null; }
+      else if (ch === '\'' || ch === '"' || ch === '`') q = ch;
+      else if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+    }
+    out.push({ text: text.slice(re.lastIndex, i - 1), line: text.slice(0, m.index).split('\n').length });
+  }
+  return out;
+}
+// Leaks: a catch variable that is not used as `v.name`. Strings are blanked
+// first, so words inside messages do not count.
+const CATCH_VAR = /\b(e|e2|err|error|ex|exc)\b(?!\s*\.\s*name\b)(?!\s*&&\s*\1\s*\.\s*name\b)/;
+function leakyConsoleCalls(text) {
+  return consoleCalls(text).filter((c) => {
+    const noStrings = c.text.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, '""');
+    return CATCH_VAR.test(noStrings);
+  }).map((c) => c.line);
+}
+
+test('log guard catches every way of logging stored text', () => {
+  const bad = [
+    "console.warn('PatentDesk: x', e)", "console.warn('PatentDesk: x', e2)", "console.warn('PatentDesk: x', err)",
+    "console.warn('PatentDesk: x', e.message)", "console.warn('PatentDesk: x', e && e.stack)",
+    "console.warn('PatentDesk: x ' + e)", "console.error('PatentDesk: x', e)", "console.log('x', e)",
+    "console.warn(\n  'PatentDesk: x',\n  e\n)", "console.warn('PatentDesk: x', String(e))",
+  ];
+  for (const b of bad) assert.deepEqual(leakyConsoleCalls(b).length, 1, b);
+  const good = [
+    "console.warn('PatentDesk: x', e && e.name)", "console.warn('PatentDesk: x', e2 && e2.name)", "console.warn('PatentDesk: x', e.name)",
+    "console.warn('PatentDesk: e is the error')", "console.log('PatentDesk: Schema på v' + V)",
+    "console.warn(\n  'PatentDesk: x',\n  e && e.name\n)",
+  ];
+  for (const g of good) assert.deepEqual(leakyConsoleCalls(g), [], g);
+});
+
+test('no console call in src/ logs a caught error other than by name', () => {
   const offenders = [];
   for (const f of fs.readdirSync(path.join(ROOT, 'src', 'js')).filter((x) => x.endsWith('.js'))) {
-    fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8').split('\n').forEach((l, i) => {
-      // The migration warning keeps the whole error: it comes from code, not from stored text.
-      if (/console\.warn\('PatentDesk: /.test(l) && !/Migrasjon v/.test(l) && /, e2?\)/.test(l)) offenders.push(f + ':' + (i + 1));
-    });
+    for (const line of leakyConsoleCalls(fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8'))) offenders.push(f + ':' + line);
   }
-  assert.deepEqual(offenders, [], 'log e && e.name, not the error object (it may quote stored data)');
+  assert.deepEqual(offenders, [], 'log e && e.name, not the error object, message or stack (they may quote stored data)');
 });
 
 module.exports = { findEmptyCatches };
