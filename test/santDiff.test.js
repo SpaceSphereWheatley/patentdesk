@@ -10,8 +10,12 @@ const { loadFunctions } = require('./extractFunctions');
 const F = loadFunctions([
   'parseSantOverview', 'santCnKey', 'santNormTitle', '_santHas', 'santDiff', 'santApplyPatch',
   'santCountChecked', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
-  'appendHistory', 'isValidDate', 'parseDate', 'sanitizeText', 'esc', 'toDisplay', 'daysBetweenIso',
-], { vars: ['STATUS_CONFIG', 'SANT_FORMAT_UNSUPPORTED'] });
+  'appendHistory', 'isValidDate', 'parseDate', 'sanitizeText', 'esc', 'toDisplay', 'daysBetweenIso', '_santDateKey',
+  'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
+  'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
+], { vars: ['STATUS_CONFIG', 'SANT_FORMAT_UNSUPPORTED'],
+  globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
+    isNonWorkday: (d) => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay()), vacations: [] } });
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const TODAY = '2026-12-08';
 
@@ -309,4 +313,66 @@ test('santWipSync shows the markers and labels the button until the reader is re
   W.santWipSync(true);
   assert.deepStrictEqual(marks.map((m) => m.hidden), [true, true]);
   assert.doesNotMatch(btn.attrs['aria-label'], /under arbeid/i);
+});
+
+// ── Review fixes ──────────────────────────────────
+// Real deadline logic (deadlineFor/effDueFor) with weekends off, no vacations
+const weekend = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
+const R = loadFunctions([
+  'santCnKey', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
+  'isValidDate', 'parseDate', 'daysBetweenIso',
+  'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
+  'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
+], { globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
+  isNonWorkday: weekend, vacations: [] } });
+
+test('overdue flag follows deadlineFor: a buffered Ny case whose planned date has passed is flagged', () => {
+  const c = mk({ caseNumber: '20261406', dueDate: '2026-12-10', caseBuffer: 3 });
+  assert.ok(R.deadlineFor(c) < TODAY, 'precondition: the planned date is before today');
+  const r = R.santDiff([row('20261406', { dueDate: '2026-12-17' })], [c], TODAY);
+  assert.strictEqual(r.diffs[0].overdue, true);
+  assert.strictEqual(r.diffs[0].pd, '2026-12-10', 'compared on the real dueDate');
+});
+
+test('Fristarkiv is never flagged overdue (applicant\'s deadline); a passed date is marked neutrally', () => {
+  const c = mk({ caseNumber: '20250002', status: 'fristarkiv', dueDate: '2026-12-01' });
+  const r = R.santDiff([row('20250002', { dueDate: '2027-01-15' })], [c], TODAY);
+  assert.strictEqual(r.diffs[0].overdue, false);
+  assert.strictEqual(r.diffs[0].applicantPast, true);
+  const html = F.santDiffHtml(Object.assign(r, { diffs: r.diffs.map((d) => Object.assign({}, d)) }));
+  assert.ok(!/is-overdue/.test(html));
+  assert.ok(/søkerens frist/i.test(html));
+});
+
+test('prototype-like case numbers neither crash nor vanish (both directions)', () => {
+  for (const cn of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    const onlySant = R.santDiff([row(cn)], [], TODAY);
+    assert.deepStrictEqual(plain(onlySant.onlySant.map((x) => x.cn)), [cn], 'only in SANT: ' + cn);
+    const onlyPd = R.santDiff([], [mk({ caseNumber: cn })], TODAY);
+    assert.deepStrictEqual(plain(onlyPd.onlyPd.map((x) => x.cn)), [cn], 'only in PatentDesk: ' + cn);
+    const both = R.santDiff([row(cn, { dueDate: '2027-06-01' })], [mk({ caseNumber: cn })], TODAY);
+    assert.deepStrictEqual(plain(both.diffs.map((d) => d.field)), ['dueDate'], 'matched: ' + cn);
+    const twice = R.santDiff([row(cn), row(cn)], [mk({ caseNumber: cn })], TODAY);
+    assert.strictEqual(twice.same, 1, 'duplicate: ' + cn);
+  }
+});
+
+test('the same date written two ways is not a paste conflict', () => {
+  const r = R.santDiff([row('20261406', { dueDate: '2027-01-05' }), row('20261406', { dueDate: '2027.01.05' })],
+    [mk({ caseNumber: '20261406', dueDate: '2027-01-05' })], TODAY);
+  assert.strictEqual(r.unclear.length, 0);
+  assert.strictEqual(r.same, 1);
+});
+
+test('santCarryTicks keeps the owner\'s ticks for rows that are still there', () => {
+  const cases = [mk({ caseNumber: '20261406', dueDate: '2027-01-01' }), mk({ caseNumber: '20250002', dueDate: '2027-01-01' })];
+  const rows = [row('20261406', { title: 'New A' }), row('20250002', { title: 'New B' })];
+  const before = R.santDiff(rows, cases, TODAY);
+  before.diffs.forEach((d) => { d.checked = !d.checked; }); // owner flips every tick
+  // «Bruk» on the first case's date only
+  const after = R.santDiff(rows, [Object.assign({}, cases[0], { dueDate: '2027-05-25' }), cases[1]], TODAY);
+  R.santCarryTicks(before, after);
+  assert.deepStrictEqual(plain(after.diffs.map((d) => [d.id, d.checked])),
+    [['id_20261406:title', true], ['id_20250002:dueDate', false], ['id_20250002:title', true]]);
+  assert.strictEqual(R.santCarryTicks(null, after), after);
 });
