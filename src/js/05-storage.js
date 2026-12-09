@@ -132,7 +132,7 @@ function migrateAll() {
       }
     }
     v++;
-    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e); }
+    try { localStorage.setItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e && e.name); }
   }
   console.log('PatentDesk: Schema på v' + SCHEMA_VERSION);
 }
@@ -160,10 +160,10 @@ function loadSakData(id) {
   try { return JSON.parse(raw); }
   catch(e) {
     // Korrupt JSON: bevar råteksten under egen nøkkel så senere lagring ikke overskriver den
-    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2); }
+    try { localStorage.setItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2 && e2.name); }
     if (!_warnedCorruptSak[id]) {
       _warnedCorruptSak[id] = true;
-      console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e);
+      console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e && e.name);
       showToast('✗ Saksdetaljer kunne ikke leses — rådata er bevart', true);
     }
     return null;
@@ -185,7 +185,7 @@ function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e); }
+  } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e && e.name); }
   return CHECKLIST_DEFAULT;
 }
 
@@ -198,7 +198,7 @@ function loadMedlesing() {
   try {
     var raw = localStorage.getItem(MEDLESING_KEY);
     if (raw) return JSON.parse(raw);
-  } catch(e) { console.warn('PatentDesk: medlesingslisten kunne ikke leses', e); }
+  } catch(e) { console.warn('PatentDesk: medlesingslisten kunne ikke leses', e && e.name); }
   return [];
 }
 
@@ -620,8 +620,8 @@ function keysForDeleteAll(keys, scope) {
 
 function deleteAllData(scope) {
   var keys = [];
-  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e); }
-  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e); } });
+  try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e && e.name); }
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { localStorage.removeItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e && e.name); } });
   _cpcResetState();
 }
 
@@ -724,7 +724,7 @@ function saveBeleggHorizon(val) {
 // globale bufferen for begge typene, så oppgraderingen ikke flytter noen frister.
 function loadTypeBuffers() {
   var raw = null, legacy;
-  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) { console.warn('PatentDesk: typebuffere kunne ikke leses; bruker standard', e); }
+  try { raw = JSON.parse(localStorage.getItem(TYPE_BUFFER_KEY)); } catch(e) { console.warn('PatentDesk: typebuffere kunne ikke leses; bruker standard', e && e.name); }
   if (!raw) {
     var v = parseInt(localStorage.getItem(BUFFER_KEY), 10);
     if (!isNaN(v)) legacy = v;
@@ -736,7 +736,7 @@ function saveTypeBuffers(b) {
 }
 function loadWorkWindows() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) { console.warn('PatentDesk: arbeidsvinduer kunne ikke leses; bruker standard', e); }
+  try { raw = JSON.parse(localStorage.getItem(WORK_WINDOW_KEY)); } catch(e) { console.warn('PatentDesk: arbeidsvinduer kunne ikke leses; bruker standard', e && e.name); }
   // Engangsoppgradering fra kalenderdager (se migrateWorkWindowsToWorkdays).
   // Flagget hindrer at en 14 brukeren velger senere, blir gjort om igjen.
   try {
@@ -745,7 +745,7 @@ function loadWorkWindows() {
       if (migrated !== raw) { raw = migrated; localStorage.setItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
       localStorage.setItem(WORK_WINDOW_UNIT_KEY, 'workdays');
     }
-  } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e); }
+  } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e && e.name); }
   return normalizeWorkWindows(raw);
 }
 function saveWorkWindows(w) {
@@ -753,7 +753,7 @@ function saveWorkWindows(w) {
 }
 function loadDeadlines() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) { console.warn('PatentDesk: fristinnstillinger kunne ikke leses; bruker standard', e); }
+  try { raw = JSON.parse(localStorage.getItem(DEADLINES_KEY)); } catch(e) { console.warn('PatentDesk: fristinnstillinger kunne ikke leses; bruker standard', e && e.name); }
   return normalizeDeadlines(raw);
 }
 function saveDeadlines(d) {
@@ -761,7 +761,7 @@ function saveDeadlines(d) {
 }
 function loadOpPlan() {
   var raw = null;
-  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) { console.warn('PatentDesk: OP-planen kunne ikke leses; bruker standard', e); }
+  try { raw = JSON.parse(localStorage.getItem(OP_PLAN_KEY)); } catch(e) { console.warn('PatentDesk: OP-planen kunne ikke leses; bruker standard', e && e.name); }
   return normalizeOpPlan(raw);
 }
 function saveOpPlan(p) {

@@ -102,4 +102,56 @@ test('getChecklistTemplate: a missing key is not a failure (no warning)', () => 
   assert.equal(spy.calls.length, 0);
 });
 
+test('loadPlanRules: corrupt JSON still gives the defaults and warns', () => {
+  const spy = warnSpy();
+  const { loadPlanRules, normalizePlanRules } = loadFunctions(['loadPlanRules', 'normalizePlanRules'], {
+    vars: ['PLAN_RULES_KEY', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX'], globals: { localStorage: brokenStorage('{oops'), console: spy.console },
+  });
+  assert.equal(JSON.stringify(loadPlanRules()), JSON.stringify(normalizePlanRules(null)));
+  assert.equal(spy.calls.length, 1);
+  assert.match(spy.calls[0][0], /^PatentDesk: /);
+});
+
+test('loadPlanRules: a missing key is not a failure (no warning)', () => {
+  const spy = warnSpy();
+  const { loadPlanRules } = loadFunctions(['loadPlanRules', 'normalizePlanRules'], {
+    vars: ['PLAN_RULES_KEY', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX'], globals: { localStorage: brokenStorage(null), console: spy.console },
+  });
+  loadPlanRules();
+  assert.equal(spy.calls.length, 0);
+});
+
+// The JSON SyntaxError message can quote the stored text (case numbers, names,
+// file names). Warnings log only the error name, never the input.
+test('warnings never contain the corrupt input', () => {
+  const SECRET = 'NO 20261234 Hemmelig'; // V8 quotes short invalid input in the message
+  const loaders = [
+    ['loadMedlesing', ['MEDLESING_KEY'], {}],
+    ['getChecklistTemplate', ['CHECKLIST_KEY'], { CHECKLIST_DEFAULT: [] }],
+    ['loadPlanRules', ['PLAN_RULES_KEY', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX'], {}, ['normalizePlanRules']],
+  ];
+  for (const [name, vars, extra, more] of loaders) {
+    const spy = warnSpy();
+    const fns = loadFunctions([name].concat(more || []), {
+      vars, globals: Object.assign({ localStorage: brokenStorage(SECRET), console: spy.console }, extra),
+    });
+    fns[name]();
+    assert.equal(spy.calls.length, 1, name);
+    const text = spy.calls[0].map((a) => (a instanceof Error || (a && a.message) ? String(a.message) + String(a.stack) : String(a))).join(' ');
+    assert.ok(!/20261234|Hemmelig/.test(text), name + ' leaks the input: ' + text);
+    assert.equal(spy.calls[0][1], 'SyntaxError', name);
+  }
+});
+
+test('every new PatentDesk warning in a catch logs only the error name', () => {
+  const offenders = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'src', 'js')).filter((x) => x.endsWith('.js'))) {
+    fs.readFileSync(path.join(ROOT, 'src', 'js', f), 'utf8').split('\n').forEach((l, i) => {
+      // The migration warning keeps the whole error: it comes from code, not from stored text.
+      if (/console\.warn\('PatentDesk: /.test(l) && !/Migrasjon v/.test(l) && /, e2?\)/.test(l)) offenders.push(f + ':' + (i + 1));
+    });
+  }
+  assert.deepEqual(offenders, [], 'log e && e.name, not the error object (it may quote stored data)');
+});
+
 module.exports = { findEmptyCatches };
