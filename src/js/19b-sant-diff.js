@@ -55,18 +55,24 @@ function parseSantOverview(text) {
 
 // Nøkkelen et saksnummer sammenlignes på.
 // Tekst fra SANT uten usynlige tegn (nullbreddemellomrom, bløt bindestrek, BOM,
-// retningstegn som kan snu teksten) og med samme tegnform (NFKC).
+// retningstegn som kan snu teksten). Dette er teksten som vises og lagres:
+// SANTs egne tegn beholdes (CO₂ forblir CO₂).
 function santClean(s) {
-  return String(s == null ? '' : s).normalize('NFKC').replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '');
+  return String(s == null ? '' : s).normalize('NFC').replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '');
+}
+
+// Bare til sammenligning: samme tegnform (NFKC) på toppen av santClean.
+function santFold(s) {
+  return santClean(s).normalize('NFKC');
 }
 
 function santCnKey(cn) {
-  return santClean(cn).replace(/\s+/g, '').toLowerCase();
+  return santFold(cn).replace(/\s+/g, '').toLowerCase();
 }
 
 // Titler er like når bare mellomrom og store/små bokstaver skiller.
 function santNormTitle(t) {
-  return santClean(t).replace(/\s+/g, ' ').trim().toLowerCase();
+  return santFold(t).replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 function _santHas(v) { return v != null && String(v).trim() !== ''; }
@@ -137,7 +143,7 @@ function santDiff(rows, cases, todayIso) {
         return;
       }
       if (rStatus === 'avsluttet') return; // avsluttet i SANT og ikke her: ingenting å gjøre
-      out.onlySant.push({ cn: String(r.caseNo), title: r.title ? String(r.title) : '', date: rDate,
+      out.onlySant.push({ cn: santClean(r.caseNo), title: r.title ? santClean(r.title) : '', date: rDate,
         kind: r.kind ? String(r.kind) : '', status: rStatus });
       return;
     }
@@ -365,7 +371,7 @@ var _santRes = null;
 function openSantCheck(text) {
   var ta = document.getElementById('sd-paste');
   ta.value = text || '';
-  clearTimeout(_santInputTimer);
+  santCancelPending();
   _santRefresh();
   openBackdrop('sant-backdrop');
 }
@@ -404,6 +410,7 @@ function _santSyncApplyBtn() {
 
 // Endringene på de valgte radene, samlet per sak, i én handling (én «Angre»).
 function _santApply(ids) {
+  santCancelPending();
   if (!_santRes) return;
   var want = Object.create(null);
   ids.forEach(function(id) { want[id] = true; });
@@ -426,14 +433,17 @@ function santRefreshIfOpen() {
 
 // Ikke på hvert tastetrykk: en stor innliming skal ikke regnes ut flere ganger
 var _santInputTimer = null;
-document.getElementById('sd-paste').addEventListener('input', function() {
+function santCancelPending() { clearTimeout(_santInputTimer); _santInputTimer = null; }
+function santScheduleRefresh() {
   clearTimeout(_santInputTimer);
-  _santInputTimer = setTimeout(function() { _santRefresh(false); }, 150);
-});
+  _santInputTimer = setTimeout(function() { _santInputTimer = null; _santRefresh(false); }, 150);
+}
+function _santClose() { santCancelPending(); closeBackdrop('sant-backdrop'); }
+document.getElementById('sd-paste').addEventListener('input', santScheduleRefresh);
 document.getElementById('btn-sant-check').addEventListener('click', function() { openSantCheck(''); });
-document.getElementById('btn-sd-close').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
-document.getElementById('btn-sd-cancel').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
-document.getElementById('sant-backdrop').addEventListener('click', function(e) { if (e.target === this) closeBackdrop('sant-backdrop'); });
+document.getElementById('btn-sd-close').addEventListener('click', _santClose);
+document.getElementById('btn-sd-cancel').addEventListener('click', _santClose);
+document.getElementById('sant-backdrop').addEventListener('click', function(e) { if (e.target === this) _santClose(); });
 document.getElementById('btn-sd-apply').addEventListener('click', function() {
   if (!_santRes) return;
   _santApply(_santRes.diffs.filter(function(x) { return x.checked; }).map(function(x) { return x.id; }));
@@ -448,6 +458,6 @@ document.getElementById('sd-result').addEventListener('click', function(e) {
   var apply = e.target.closest('[data-sd-apply]');
   if (apply) { _santApply([apply.dataset.sdApply]); return; }
   var open = e.target.closest('[data-sd-open]');
-  if (open) { closeBackdrop('sant-backdrop'); navigateTo('sak/' + open.dataset.sdOpen); return; }
+  if (open) { _santClose(); navigateTo('sak/' + open.dataset.sdOpen); return; }
 });
 

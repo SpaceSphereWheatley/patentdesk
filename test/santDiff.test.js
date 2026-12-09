@@ -9,7 +9,7 @@ const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
   'parseSantOverview', 'santCnKey', 'santNormTitle', '_santHas', 'santDiff', 'santApplyPatch',
-  'santCountChecked', 'santClean', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
+  'santCountChecked', 'santClean', 'santFold', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
   'appendHistory', 'isValidDate', 'parseDate', 'sanitizeText', 'esc', 'toDisplay', 'daysBetweenIso', '_santDateKey',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
@@ -321,7 +321,7 @@ test('santWipSync shows the markers and labels the button until the reader is re
 // Real deadline logic (deadlineFor/effDueFor) with weekends off, no vacations
 const weekend = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
 const R = loadFunctions([
-  'santCnKey', 'santClean', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
+  'santCnKey', 'santClean', 'santFold', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
   'isValidDate', 'parseDate', 'daysBetweenIso',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
@@ -500,4 +500,44 @@ test('read-only tab: «Bruk» and the checkboxes are disabled, with a note', () 
   assert.ok(/skrivebeskyttet/.test(ro));
   assert.ok(!/skrivebeskyttet/.test(open));
   assert.ok(!/skrivebeskyttet/.test(F.santDiffHtml(diff([row('20261406')], [mk({ caseNumber: '20261406' })]), { readOnly: true })), 'no note when nothing to apply');
+});
+
+test('the stored/offered title is SANT\'s text: NFKC only folds the comparison keys', () => {
+  const t = 'Method for CO\u2082 capture in 5 \u00B5m \u00BD m\u00B2 \u2163';
+  const p = F.santApplyPatch(mk({ caseNumber: 'x' }), { title: t });
+  assert.strictEqual(p.title, t);
+  const r = diff([row('x', { dueDate: '', title: t })], [mk({ caseNumber: 'x', title: 'Other' })]);
+  assert.strictEqual(r.diffs[0].sant, t);
+  // same text in compatibility form is not a difference
+  assert.strictEqual(diff([row('x', { dueDate: '', title: 'Method for CO\u2082 capture' })],
+    [mk({ caseNumber: 'x', title: 'Method for CO2 capture' })]).diffs.length, 0);
+  assert.strictEqual(F.santClean('CO\u2082\u200B'), 'CO\u2082');
+});
+
+test('_santStatusPill escapes the status label directly', () => {
+  const XSS2 = '<img src=x onerror=alert(1)>';
+  const h = F._santStatusPill('sak', XSS2);
+  assert.ok(h.indexOf('<img') === -1 && /&lt;img/.test(h));
+});
+
+test('only-in-SANT row shows the cleaned case number and title (no bidi reversal)', () => {
+  const r = diff([row('\u202E20269999', { title: 'A\u202Eb' })], []);
+  assert.strictEqual(r.onlySant[0].cn, '20269999');
+  assert.strictEqual(r.onlySant[0].title, 'Ab');
+});
+
+test('debounce: a pending refresh is cancelled on close/apply and never runs late', () => {
+  let timers = [], calls = [];
+  const D = loadFunctions(['santScheduleRefresh', 'santCancelPending'], { vars: ['_santInputTimer'],
+    globals: { _santRefresh: (k) => calls.push(k),
+      setTimeout: (fn) => { timers.push(fn); return timers.length; },
+      clearTimeout: (id) => { if (id) timers[id - 1] = null; } } });
+  D.santScheduleRefresh();
+  D.santCancelPending();
+  timers.forEach((f) => f && f());
+  assert.deepStrictEqual(calls, []);
+  D.santScheduleRefresh();
+  D.santScheduleRefresh();
+  timers.forEach((f) => f && f());
+  assert.deepStrictEqual(calls, [false]);
 });
