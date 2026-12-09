@@ -1011,7 +1011,7 @@ var _sakKeyField = 'novelty';
 function sakClaimCursorActive() {
   if (activePage !== 'sak' || _sakActiveClaimNum === null) return false;
   // Et uthevet krav er ikke nok: så lenge fokus står utenfor tabellen skal
-  // 1–5 og ? bety det de betyr ellers i appen. Dette er også det
+  // 1–7 og ? bety det de betyr ellers i appen. Dette er også det
   // snarveismodalen lover — «tabb inn i den eller klikk en ja/nei-knapp».
   var tbody = document.getElementById('sak-claims-tbody');
   var el    = document.activeElement;

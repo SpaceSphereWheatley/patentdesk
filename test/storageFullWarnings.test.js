@@ -31,7 +31,7 @@ test('_lsSet: quota -> storage-full message; other error -> warning with the nam
 test('loadSakData: corrupt data + full storage -> the lost backup copy is announced', () => {
   const s = spies();
   const ls = { getItem: () => '{oops' };
-  const fns = loadFunctions(['loadSakData', 'sakKey', 'lsSetSafe'], {
+  const fns = loadFunctions(['loadSakData', 'sakKey', 'lsSetSafe', 'lsIsQuotaError'], {
     vars: ['SAK_KEY_PREFIX', '_warnedCorruptSak'],
     globals: Object.assign({ localStorage: ls, pdSetItem: () => { throw quotaErr(); } }, s.globals),
   });
@@ -41,7 +41,7 @@ test('loadSakData: corrupt data + full storage -> the lost backup copy is announ
 
 test('loadSakData: corrupt data, readable storage -> copy saved, no storage-full message', () => {
   const s = spies(); const saved = {};
-  const fns = loadFunctions(['loadSakData', 'sakKey', 'lsSetSafe'], {
+  const fns = loadFunctions(['loadSakData', 'sakKey', 'lsSetSafe', 'lsIsQuotaError'], {
     vars: ['SAK_KEY_PREFIX', '_warnedCorruptSak'],
     globals: Object.assign({ localStorage: { getItem: () => '{oops' }, pdSetItem: (k, v) => { saved[k] = v; return true; } }, s.globals),
   });

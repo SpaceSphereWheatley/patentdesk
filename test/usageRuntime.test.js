@@ -8,8 +8,8 @@ const { loadFunctions } = require('./extractFunctions');
 const NAMES = ['_usageBadKey', 'usageIsEmpty', 'usageNormalizeLog', 'usageIsLossless', 'usageMerge', 'usageBump',
   'usageEnabled', '_usageEmpty', '_usageBufRead', '_usageBufWrite', 'usageRecord', 'usageRecordNav', 'usageSetEnabled',
   'usageScheduleFlush', '_usageDirReady', '_usageWithLock', '_usageReadFile', 'usageFlush', '_usageFlushLocked',
-  'usageLoadAll', '_usageReset', 'pdSetItem', 'pdRemoveItem'];
-const VARS = ['USAGE_ENABLED_KEY', 'USAGE_BUF_KEY', 'USAGE_INFLIGHT_KEY', 'USAGE_FILE_NAME', '_USAGE_FLUSH_MS', '_usageFlushing', '_usageTimer'];
+  'usageLoadAll', '_usageReset', 'pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk'];
+const VARS = ['PD_WRITER_KEY', 'USAGE_ENABLED_KEY', 'USAGE_BUF_KEY', 'USAGE_INFLIGHT_KEY', 'USAGE_FILE_NAME', '_USAGE_FLUSH_MS', '_usageFlushing', '_usageTimer'];
 
 const TODAY = '2026-11-13';
 const BUF = 'pt_usage_buf', INF = 'pt_usage_inflight', FILE = 'usage.json';
