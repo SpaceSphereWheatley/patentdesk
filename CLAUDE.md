@@ -55,7 +55,7 @@ must be set in every palette, and component CSS/JS uses only `var(--…)` colour
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 
 `pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
-opened from the left bar). Exported as `devTodos`; «Importer» merges by id (local
+Innstillinger › Utviklingsliste, under «Eierverktøy» next to «Bruk»). Exported as `devTodos`; «Importer» merges by id (local
 items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touches no case data.
 
 The «Kravkart» tab (`src/js/04d-claimchart.js` pure logic, `src/js/20b-claimchart-tab.js`
