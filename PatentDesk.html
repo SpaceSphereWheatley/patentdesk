@@ -3110,7 +3110,8 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .sak-claims-table th { text-align: center; }
 .sak-th-krav        { width: 40px; text-align: center; }
 /* Smale kolonner så tabellen passer ved siden av PDF-en (960–1280 px).
-   Formelle feil har ingen chip og trenger bare knappen. */
+   Formelle feil trenger bare knappen; typechipen (KS …) får plass ved at
+   knappen krymper når den vises (.sak-tri-btn-ftyped). */
 .sak-th-check       { width: 108px; text-align: center; }
 .sak-th-check.sak-th-formal { width: 72px; }
 /* Overskriften brytes heller enn å gjøre kolonnen bredere. */
@@ -3499,6 +3500,15 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                       border-radius: 3px; display: inline-flex; align-items: center; justify-content: center;
                       font-size: 10px; color: var(--surface); }
 .doc-pop-opt[aria-checked="true"] .doc-pop-box { background: var(--primary); border-color: var(--primary); }
+/* Formelle feil = ja: knappen krymper og typechipen står ved siden av, innenfor
+   den smale kolonnen (72 px). Uten typer viser chipen «velg». */
+.claim-ftype-wrap   { gap: 2px; }
+.sak-tri-btn.sak-tri-btn-ftyped { min-width: 0; padding-left: 6px; padding-right: 6px; }
+.claim-doc-chip.claim-ftype-chip { min-width: 0; padding: 2px 3px; }
+/* Tasten for en type formelle feil i velgeren */
+.doc-pop-kbd        { margin-left: auto; font-family: var(--font-body); font-size: var(--text-2xs); color: var(--muted-text);
+                      border: 1px solid var(--border2); border-radius: 3px; padding: 0 4px; }
+.res-formal-type    { padding-left: var(--space-3); }
 .doc-pop-hint       { font-size: var(--text-2xs); color: var(--muted-text); padding: var(--space-2) var(--space-3) 0;
                       border-top: 1px solid var(--border); margin-top: var(--space-2); }
 
@@ -6913,6 +6923,7 @@ button.pulse-ok::before {
           <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Nyhet / oppfinnelseshøyde / formelle feil</td></tr>
           <tr><td><kbd>Y</kbd> / <kbd>N</kbd> / <kbd>?</kbd></td><td>Ja / nei / ikke vurdert</td></tr>
           <tr><td><kbd>Mellomrom</kbd></td><td>Veksle verdien</td></tr>
+          <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></td><td>Formelle feil: klarhet / støtte i beskrivelsen / enhetlighet / annet (av/på)</td></tr>
           <tr><td><kbd>C</kbd></td><td>Kopier mothold fra kravet over (nyhet / oppfinnelseshøyde)</td></tr>
           <tr><td><kbd>S</kbd></td><td>Bytt selvstendig / uselvstendig (også klikk på kravnummeret)</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Forlat tabellen</td></tr>
@@ -6951,7 +6962,7 @@ button.pulse-ok::before {
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
 var APP_VERSION    = 'v4.95.1';
-var SCHEMA_VERSION = 9;
+var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -7418,6 +7429,62 @@ function roundTriState(v) {
   return v === true || v === false ? v : null;
 }
 
+// ── Formelle feil: undertyper (schema 10) ──────────
+// Et krav har `formal` (true|false|null) som før. Når formal === true har det
+// også `formalTypes`: hvilke formelle feil, i fast rekkefølge. [] betyr
+// uspesifisert — slik blir gamle data, aldri gjettet. Andre verdier av formal
+// har ingen typer. Typene arves ikke til uselvstendige krav.
+// Klarhet og støtte: patl. § 8 annet ledd første punktum (manglende forgjenger
+// og kategori hører under klarhet). Enhetlighet: patl. § 10, pf. § 8.
+// Rene funksjoner — se test/formalTypes.test.js.
+var FORMAL_TYPES = ['klarhet', 'stotte', 'enhet', 'annet'];
+var FORMAL_TYPE_LABEL = { klarhet: 'Klarhet', stotte: 'Støtte i beskrivelsen', enhet: 'Enhetlighet', annet: 'Annet' };
+var FORMAL_TYPE_SHORT = { klarhet: 'K', stotte: 'S', enhet: 'E', annet: 'A' };
+var FORMAL_TYPE_KEYS = { '4': 'klarhet', '5': 'stotte', '6': 'enhet', '7': 'annet' };
+
+function normalizeFormalTypes(v) {
+  if (!Array.isArray(v)) return [];
+  return FORMAL_TYPES.filter(function(t) { return v.indexOf(t) !== -1; });
+}
+
+// Håndhever regelen på ett krav (muterer). Returnerer true hvis noe endret seg.
+function normalizeClaimFormal(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  var has = Object.prototype.hasOwnProperty.call(c, 'formalTypes');
+  if (c.formal !== true) {
+    if (!has) return false;
+    delete c.formalTypes;
+    return true;
+  }
+  var next = normalizeFormalTypes(c.formalTypes);
+  if (has && JSON.stringify(c.formalTypes) === JSON.stringify(next)) return false;
+  c.formalTypes = next;
+  return true;
+}
+
+// Ja/nei/ikke vurdert på formelle feil. Nei og ikke vurdert fjerner typene.
+function setClaimFormal(c, value) {
+  c.formal = value === true || value === false ? value : null;
+  normalizeClaimFormal(c);
+  return c;
+}
+
+// Slår én type av/på; kravet får formelle feil = ja.
+function toggleFormalType(c, type) {
+  if (FORMAL_TYPES.indexOf(type) === -1) return c;
+  c.formal = true;
+  var cur = normalizeFormalTypes(c.formalTypes);
+  var i = cur.indexOf(type);
+  if (i === -1) cur.push(type); else cur.splice(i, 1);
+  c.formalTypes = normalizeFormalTypes(cur);
+  return c;
+}
+
+// «klarhet, støtte i beskrivelsen» — til innvendinger og merknader
+function formalTypesText(types) {
+  return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
+}
+
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
 // og krav uten nyhet låses til ingen oppfinnelseshøyde.
 function normalizeClaim(raw, i) {
@@ -7437,6 +7504,8 @@ function normalizeClaim(raw, i) {
   // nøyaktig samme form som før.
   var mapping = normalizeClaimMapping(raw.mapping);
   if (mapping) out.mapping = mapping;
+  // Undertypene bare når kravet har formelle feil (schema 10)
+  if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
   return out;
 }
 
@@ -7521,7 +7590,7 @@ function claimMapping(claim, round) {
   return m;
 }
 
-var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'noveltyDoc', 'inventiveDocs'];
+var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'noveltyDoc', 'inventiveDocs'];
 
 function claimVerdictsEqual(a, b) {
   return CLAIM_VERDICT_KEYS.every(function(k) { return JSON.stringify(a[k]) === JSON.stringify(b[k]); });
@@ -7532,7 +7601,7 @@ function claimVerdictsEqual(a, b) {
 function roundClaimVerdicts(round, k, docs) {
   var list = Array.isArray(round && round.claims) ? round.claims : [];
   var src = list.find(function(x) { return x && x.num === k; });
-  if (!src) return { novelty: null, inventive: null, formal: null, noveltyDoc: null, inventiveDocs: [] };
+  if (!src) return { novelty: null, inventive: null, formal: null, formalTypes: [], noveltyDoc: null, inventiveDocs: [] };
   var live = function(id) {
     return (docs || []).some(function(d) { return d && d.id === id && !d.withdrawn; });
   };
@@ -7544,6 +7613,7 @@ function roundClaimVerdicts(round, k, docs) {
   });
   return {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
+    formalTypes: src.formal === true ? normalizeFormalTypes(src.formalTypes) : [],
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
@@ -7570,7 +7640,7 @@ function applyClaimChange(claim, next, round, docs) {
       verdicts = roundClaimVerdicts(round, nm.origin[0], docs);
     }
   } else if (prevChange === null || prevChange === 'uendret') {
-    verdicts = { novelty: null, inventive: null, formal: null, noveltyDoc: null, inventiveDocs: [] };
+    verdicts = { novelty: null, inventive: null, formal: null, formalTypes: [], noveltyDoc: null, inventiveDocs: [] };
   }
   var lost = false;
   if (verdicts) {
@@ -7578,8 +7648,10 @@ function applyClaimChange(claim, next, round, docs) {
       var was = claim[k];
       var set = Array.isArray(was) ? was.length > 0 : (was !== null && was !== undefined);
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
-      out[k] = verdicts[k];
+      out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
+    // formalTypes står bare på krav med formelle feil
+    normalizeClaimFormal(out);
   }
   return { claim: out, lost: lost };
 }
@@ -7704,8 +7776,11 @@ function deriveObjections(round, rounds) {
   round.claims.forEach(function(c) {
     if (!c || !isPositiveInt(c.num)) return;
     var add = function(kind, docs) {
-      out.push({ id: 'r' + round.n + '-k' + c.num + '-' + kind, round: round.n, claim: c.num, kind: kind,
-                 docs: docs, firstRaised: firstRaised(c, kind) });
+      var o = { id: 'r' + round.n + '-k' + c.num + '-' + kind, round: round.n, claim: c.num, kind: kind,
+                docs: docs, firstRaised: firstRaised(c, kind) };
+      // Formelle feil: én innvending per krav (id-en er uendret), med typene
+      if (kind === 'formelt') o.types = normalizeFormalTypes(c.formalTypes);
+      out.push(o);
     };
     if (c.novelty === false) {
       add('nyhet', isRoundDocId(c.noveltyDoc) ? [c.noveltyDoc] : []);
@@ -7884,11 +7959,13 @@ function groupObjections(list) {
       return;
     }
     var docs = o.docs.slice().sort(function(a, b) { return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10); });
-    var key = [o.kind, docs.join('+'), o.firstRaised, o.state || 'open'].join('|');
+    var types = normalizeFormalTypes(o.types);
+    var key = [o.kind, docs.join('+'), types.join('+'), o.firstRaised, o.state || 'open'].join('|');
     var g = byKey[key];
     if (!g) {
       g = byKey[key] = { manual: false, ids: [], kind: o.kind, docs: docs, firstRaised: o.firstRaised,
                          state: o.state || 'open', claims: [] };
+      if (o.kind === 'formelt') g.types = types;
       groups.push(g);
     }
     g.ids.push(o.id);
@@ -7916,6 +7993,8 @@ var OBJECTION_KIND_LABEL = { nyhet: 'Mangler nyhet', oh: 'Mangler OH', formelt: 
 function objectionRowParts(group, L, targets) {
   if (group.manual) return { head: '', ground: group.text, map: '' };
   var ground = OBJECTION_KIND_LABEL[group.kind] + (group.docs.length ? ' (' + group.docs.join('+') + ')' : '');
+  var typesTxt = group.kind === 'formelt' ? formalTypesText(group.types) : '';
+  if (typesTxt) ground += ' (' + typesTxt + ')';
   if (group.firstRaised < L) ground += ' (først i brev ' + group.firstRaised + ')';
   var t = targets || {}, now = [], struck = [];
   group.claims.forEach(function(n) {
@@ -7995,7 +8074,14 @@ function refusalWarnings(c, data, rounds) {
       kinds.forEach(function(kind) {
         var obj = raised(oldNum, kind);
         if (!obj) { out.push('Krav ' + cl.num + ': ' + OBJECTION_WARN_LABEL[kind] + ' er ikke reist i brev ' + L.n); return; }
-        if (kind === 'formelt') return;
+        if (kind === 'formelt') {
+          // En type søker ikke er hørt om. Uspesifisert i brevet kan ikke sjekkes.
+          var raisedTypes = normalizeFormalTypes(obj.types);
+          if (!raisedTypes.length) return;
+          var notRaised = normalizeFormalTypes(cl.formalTypes).filter(function(t) { return raisedTypes.indexOf(t) === -1; });
+          if (notRaised.length) out.push('Krav ' + cl.num + ': formelle feil (' + formalTypesText(notRaised) + ') er ikke reist i brev ' + L.n);
+          return;
+        }
         var ids = kind === 'nyhet' ? [cl.noveltyDoc] : (Array.isArray(cl.inventiveDocs) ? cl.inventiveDocs : []);
         var seen = [];
         ids.forEach(function(id) {
@@ -8142,6 +8228,8 @@ function normalizeImportSakDetails(sd) {
         var m = normalizeClaimMapping(c.mapping);
         if (m) copy.mapping = m; else delete copy.mapping;
       }
+      // Formelle feil: gammel eksport (uten typer) blir uspesifisert
+      normalizeClaimFormal(copy);
       return copy;
     });
   }
@@ -9088,7 +9176,7 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
   }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
-  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
+  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_FORMAL_TYPE_TOGGLE', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
     'CLAIM_LABEL_CHANGE', 'CLAIM_NOTE_CHANGE',
     'DOC_ADD', 'DOC_ADD_FROM_CHART', 'DOC_REMOVE', 'DOC_RESTORE', 'DOC_FIELD_CHANGE',
     'SAK_CLAIM_COUNT_CHANGE', 'CLAIM_MAPPING_CHANGE'].indexOf(actionType) !== -1;
@@ -11724,6 +11812,21 @@ var SCHEMA_MIGRATIONS = {
     if (typeof _tlConfig !== 'undefined' && _tlConfig['home-timeline']) {
       var h = _tlConfig['home-timeline'];
       if (Array.isArray(h.typeFilter) && h.typeFilter.indexOf('op') === -1) h.typeFilter = h.typeFilter.concat(['op']);
+    }
+  },
+  // v9 → v10: formelle feil får undertyper (formalTypes). Et krav med
+  // formal: true — også i de frosne rundene — får formalTypes: [] =
+  // uspesifisert; typen gjettes aldri, og formal selv er urørt. Bare
+  // pt_sak_* som faktisk endres skrives. Idempotent.
+  9: function() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(SAK_KEY_PREFIX) !== 0) continue;
+      var raw = localStorage.getItem(key);
+      if (!raw) continue;
+      var data;
+      try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
+      if (migrateFormalTypes(data)) localStorage.setItem(key, JSON.stringify(data));
     }
   }
 };
@@ -14467,7 +14570,7 @@ function _dispatch(action, payload) {
       var claim = data.claims.find(function(c) { return c.num === claimNum; });
       if (!claim) break;
       if (field === 'formal') {
-        claim.formal = triToggleFormal(claim.formal);
+        setClaimFormal(claim, triToggleFormal(claim.formal));
       } else {
         var isCascade = claim[field] === null && getClaimCascadeValue(data.claims, claimNum, field) === true;
         claim[field] = isCascade ? false : triToggle(claim[field]);
@@ -14476,6 +14579,17 @@ function _dispatch(action, payload) {
       }
       saveSakData(id, data);
       renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
+      break;
+    }
+
+    case 'CLAIM_FORMAL_TYPE_TOGGLE': {
+      // Undertype på formelle feil (taster 4–7 eller velgeren ved knappen)
+      var ftData = loadSakData(payload.id) || defaultSakData(0);
+      var ftClaim = (ftData.claims || []).find(function(c) { return c.num === payload.claimNum; });
+      if (!ftClaim || FORMAL_TYPES.indexOf(payload.formalType) === -1) break;
+      toggleFormalType(ftClaim, payload.formalType);
+      saveSakData(payload.id, ftData);
+      renderSakAssessmentRows(ftData, [payload.claimNum]);
       break;
     }
 
@@ -14627,7 +14741,8 @@ function _dispatch(action, payload) {
       // knappen håndhever.
       if (payload.field === 'inventive' &&
           effectiveClaimValue(data.claims, claim, 'novelty') === false) break;
-      claim[payload.field] = payload.value;
+      if (payload.field === 'formal') setClaimFormal(claim, payload.value);
+      else claim[payload.field] = payload.value;
       if (payload.field === 'novelty') {
         claim.inventive = payload.value === false ? false : null;
       }
@@ -17402,6 +17517,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-doc-popover-copy': 'Krav: Kopier mothold fra forrige krav',
   'claim-doc-popover-option': 'Krav: Velg ett mothold i listen',
   'claim-formal': 'Krav: Formell vurdering',
+  'claim-formal-type-option': 'Krav: Velg type formelle feil i listen',
+  'claim-formal-types': 'Krav: Type formelle feil',
   'claim-inventive': 'Krav: Oppfinnelseshøyde',
   'claim-inventive-inherited': 'Krav: Oppfinnelseshøyde (arvet)',
   'claim-novelty': 'Krav: Nyhet',
@@ -18901,6 +19018,24 @@ function migrateDocTitles(sakData) {
   return changed;
 }
 
+// Schema 10: formelle feil har undertyper. Håndhever regelen (formalTypes
+// bare når formal === true; gamle formal: true blir uspesifisert, []) på de
+// nåværende kravene og kravene i hver frosne runde. Muterer; returnerer true
+// hvis noe ble endret. Ren funksjon — se test/formalTypes.test.js.
+function migrateFormalTypes(sakData) {
+  if (!sakData || typeof sakData !== 'object' || Array.isArray(sakData)) return false;
+  var changed = false;
+  var fix = function(list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function(c) { if (normalizeClaimFormal(c)) changed = true; });
+  };
+  fix(sakData.claims);
+  if (Array.isArray(sakData.rounds)) {
+    sakData.rounds.forEach(function(r) { if (r && typeof r === 'object') fix(r.claims); });
+  }
+  return changed;
+}
+
 // Feltene i kravtabellen har bare plassholdere («—», «Notat…»), så de trenger
 // et navn som sier hvilket krav og hvilken kolonne de står i.
 // Ren funksjon — se test/sakFristCountdown.test.js.
@@ -18972,7 +19107,10 @@ function claimResultLabel(c) {
   var issues = [];
   if (c.novelty   === false) issues.push('Mangler nyhet');
   if (c.inventive === false) issues.push('Mangler oppfinnelseshøyde');
-  if (c.formal    === true)  issues.push('Formelle feil');
+  if (c.formal    === true) {
+    var ft = formalTypesText(c.formalTypes);
+    issues.push('Formelle feil' + (ft ? ' (' + ft + ')' : ''));
+  }
   if (!issues.length) return 'patenterbar';
   return issues.join(', ');
 }
@@ -18985,6 +19123,21 @@ function claimResultClass(c) {
   if (c.inventive === false) issues.push(1);
   if (c.formal    === true)  issues.push(1);
   return issues.length ? 'claim-rejected' : 'claim-ok';
+}
+
+// Kravene med formelle feil fordelt på type; uspesifisert = ja uten type.
+// Et krav med flere typer står under hver av dem. Ren funksjon — se
+// test/formalTypes.test.js.
+function formalSummary(claims) {
+  var out = { uspesifisert: [] };
+  FORMAL_TYPES.forEach(function(t) { out[t] = []; });
+  (Array.isArray(claims) ? claims : []).forEach(function(c) {
+    if (!c || c.formal !== true) return;
+    var types = normalizeFormalTypes(c.formalTypes);
+    if (!types.length) out.uspesifisert.push(c.num);
+    types.forEach(function(t) { out[t].push(c.num); });
+  });
+  return out;
 }
 
 function triToggle(current) {
@@ -21167,7 +21320,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check"><button class="' + triButtonClass(c.formal, true)    + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + ariaFor('formal', c.formal, false, false) + ' data-feature="claim-formal">' + triLabel(c.formal,   true)  + '</button></td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ariaFor('formal', c.formal, false, false)) + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -21803,6 +21956,50 @@ function claimDocChipHtml(data, c, field, effNovelty) {
   '</span>';
 }
 
+// Cellen for formelle feil. Uten feil er den nøyaktig som før (bare knappen);
+// med feil krymper knappen og typechipen står ved siden av, så kolonnen
+// beholder bredden.
+function claimFormalCellHtml(c, aria) {
+  var on = c.formal === true;
+  var btn = '<button class="' + triButtonClass(c.formal, true) + (on ? ' sak-tri-btn-ftyped' : '') + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + aria + ' data-feature="claim-formal">' + triLabel(c.formal, true) + '</button>';
+  if (!on) return btn;
+  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c) + '</span>';
+}
+
+// Chip ved formelle feil-knappen: hvilke typer (KS …). Bare når formelle
+// feil = ja; «velg» = uspesifisert. Velgeren er den samme som for
+// motholdene (_sakOpenDocPop med field 'formal').
+function claimFormalChipHtml(c) {
+  var types = normalizeFormalTypes(c.formalTypes);
+  var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === 'formal';
+  var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
+  return '<span class="claim-doc-wrap">' +
+    '<button class="claim-doc-chip claim-ftype-chip' + (types.length ? '' : ' claim-doc-chip-empty') + '" data-doc-pop=\"' + esc(c.num) + '\" data-field="formal"' +
+      ' title="' + esc((names || 'Uspesifisert') + ' — velg type (taster 4–7)') + '"' +
+      ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
+      (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
+    '</button>' +
+    (open ? claimFormalPopHtml(c, types) : '') +
+  '</span>';
+}
+
+function claimFormalPopHtml(c, types) {
+  var keyOf = {};
+  Object.keys(FORMAL_TYPE_KEYS).forEach(function(k) { keyOf[FORMAL_TYPE_KEYS[k]] = k; });
+  var opts = FORMAL_TYPES.map(function(t) {
+    var on = types.indexOf(t) !== -1;
+    return '<button class="doc-pop-opt" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' +
+      ' data-formal-pick="' + t + '" data-claim=\"' + esc(c.num) + '\" data-feature="claim-formal-type-option">' +
+      '<span class="doc-pop-box">' + (on ? '✓' : '') + '</span>' +
+      FORMAL_TYPE_LABEL[t] + '<kbd class="doc-pop-kbd">' + keyOf[t] + '</kbd>' +
+    '</button>';
+  }).join('');
+  return '<span class="doc-pop">' +
+    '<span class="doc-pop-title">Formelle feil</span>' + opts +
+    '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? fjerner typene.</span>' +
+  '</span>';
+}
+
 function claimDocPopHtml(data, c, field, ids) {
   var isNovelty  = field === 'novelty';
   var selectable = claimDocSelectable(data.docs, field);
@@ -21911,6 +22108,12 @@ function renderSakResultSummary(data) {
     else                             notPatentable.push(c.num);
   });
 
+  // Undertypene med antall, bare de som forekommer (samme krav som «Ja»)
+  var fSum = formalSummary(data.claims.filter(function(c) { return formalYes.indexOf(c.num) !== -1; }));
+  var formalTypeRows = FORMAL_TYPES.concat(['uspesifisert']).filter(function(t) { return fSum[t].length; }).map(function(t) {
+    return { label: '· ' + (FORMAL_TYPE_LABEL[t] || 'Uspesifisert') + ' (' + fSum[t].length + ')', nums: fSum[t], cls: 'res-formal-yes res-formal-type' };
+  });
+
   var sections = [
     {
       title: 'Nyhet',
@@ -21932,8 +22135,8 @@ function renderSakResultSummary(data) {
       title: 'Formelle feil',
       rows: [
         { label: 'Nei', nums: formalNo,  cls: 'res-ok' },
-        { label: 'Ja',  nums: formalYes, cls: 'res-formal-yes' }
-      ]
+        { label: 'Ja' + (formalYes.length ? ' (' + formalYes.length + ')' : ''), nums: formalYes, cls: 'res-formal-yes' }
+      ].concat(formalTypeRows)
     },
     {
       title: 'Resultat',
@@ -22983,6 +23186,12 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
       field: pick.dataset.field, docId: pick.dataset.docPick });
     return;
   }
+  var fPick = e.target.closest('[data-formal-pick]');
+  if (fPick) {
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: parseInt(fPick.dataset.claim, 10),
+      formalType: fPick.dataset.formalPick });
+    return;
+  }
   var copyBtn = e.target.closest('[data-doc-copy]');
   if (copyBtn) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: parseInt(copyBtn.dataset.docCopy, 10), field: copyBtn.dataset.field });
@@ -23194,6 +23403,14 @@ document.addEventListener('keydown', function(e) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: _sakActiveClaimNum, field: _sakKeyField });
     var cb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
     if (cb && !cb.disabled) cb.focus();
+    paintClaimCursor();
+    return;
+  }
+  if (action.type === 'formalType') {
+    // 4–7: undertype på formelle feil, uansett hvilken kolonne markøren står i
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: _sakActiveClaimNum, formalType: action.formalType });
+    var fb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
+    if (fb && !fb.disabled) fb.focus();
     paintClaimCursor();
     return;
   }
@@ -25898,6 +26115,7 @@ function claimKeyAction(key) {
     case 'c': case 'C': return { type: 'copyDocs' };
     case 's': case 'S': return { type: 'toggleDep' };
     case 'Escape': return { type: 'exit' };
+    case '4': case '5': case '6': case '7': return { type: 'formalType', formalType: FORMAL_TYPE_KEYS[key] };
     default: return null;
   }
 }

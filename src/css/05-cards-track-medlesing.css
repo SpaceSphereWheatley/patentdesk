@@ -491,7 +491,8 @@
 .sak-claims-table th { text-align: center; }
 .sak-th-krav        { width: 40px; text-align: center; }
 /* Smale kolonner så tabellen passer ved siden av PDF-en (960–1280 px).
-   Formelle feil har ingen chip og trenger bare knappen. */
+   Formelle feil trenger bare knappen; typechipen (KS …) får plass ved at
+   knappen krymper når den vises (.sak-tri-btn-ftyped). */
 .sak-th-check       { width: 108px; text-align: center; }
 .sak-th-check.sak-th-formal { width: 72px; }
 /* Overskriften brytes heller enn å gjøre kolonnen bredere. */

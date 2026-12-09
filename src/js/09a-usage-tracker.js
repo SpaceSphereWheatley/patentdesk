@@ -82,6 +82,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-doc-popover-copy': 'Krav: Kopier mothold fra forrige krav',
   'claim-doc-popover-option': 'Krav: Velg ett mothold i listen',
   'claim-formal': 'Krav: Formell vurdering',
+  'claim-formal-type-option': 'Krav: Velg type formelle feil i listen',
+  'claim-formal-types': 'Krav: Type formelle feil',
   'claim-inventive': 'Krav: Oppfinnelseshøyde',
   'claim-inventive-inherited': 'Krav: Oppfinnelseshøyde (arvet)',
   'claim-novelty': 'Krav: Nyhet',

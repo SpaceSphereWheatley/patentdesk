@@ -7,9 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 ### Added
+- **Formelle feil har typer.** I kravtabellen står en liten merkelapp ved ✗ i «Formelle feil» som viser hvilken feil det gjelder: Klarhet (K), Støtte i beskrivelsen (S), Enhetlighet (E) eller Annet (A). Klikk merkelappen for å velge, eller trykk 4, 5, 6 eller 7 når markøren står i kravtabellen. «velg» betyr at typen ikke er valgt ennå. Typene arves ikke til uselvstendige krav.
+- **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».
 - **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Funksjonen er ikke ferdig og er merket «Under arbeid» på knappen og i dialogen: formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»
 
 ### Changed
+- **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».
+- **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.
 - **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
 
 ### Security

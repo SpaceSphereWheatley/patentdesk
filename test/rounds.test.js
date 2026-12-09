@@ -584,10 +584,11 @@ function fakeStorage(init) {
   };
 }
 
-// Rundene kom i v8; OP-sakene (test/opCases.test.js) løftet den til 9.
-test('AC8 SCHEMA_VERSION is 9', () => {
+// Rundene kom i v8; OP-sakene (test/opCases.test.js) løftet den til 9;
+// undertypene på formelle feil (test/formalTypes.test.js) til 10.
+test('AC8 SCHEMA_VERSION is 10', () => {
   const S = load(['SCHEMA_VERSION']);
-  assert.strictEqual(S.SCHEMA_VERSION, 9);
+  assert.strictEqual(S.SCHEMA_VERSION, 10);
 });
 
 test('AC8 SCHEMA_MIGRATIONS[7] adds rounds: [] and changes nothing else; idempotent', () => {

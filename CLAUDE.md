@@ -40,6 +40,13 @@ imports, modules, external dependencies or CDN links; the owner downloads
 - `pt_sak_{id}` in localStorage — full per-case detail data, including
   `rounds[]` (frozen per-office-action snapshots of claim assessment and
   citations, plus claim mappings and objections).
+  Each claim (in `claims[]` and in every `rounds[].claims[]`) has `formal`
+  (`true|false|null`, formelle feil ja/nei/ikke vurdert) and, **only when
+  `formal === true`**, `formalTypes`: a subset of `FORMAL_TYPES`
+  (`klarhet`, `stotte`, `enhet`, `annet`, in that order); `[]` = uspesifisert.
+  Old `formal: true` data migrates to `[]` (schema 10, `migrateFormalTypes`),
+  never guessed. Sub-types never cascade to dependent claims
+  (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
 - IndexedDB — CPC classification database (`cpc_v2.json`, 253 K+ symbols).
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
@@ -88,7 +95,7 @@ These two stores have distinct responsibilities. Do not conflate them.
 
 ### Versioning
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
-- Schema version: `SCHEMA_VERSION` (integer, currently `9`)
+- Schema version: `SCHEMA_VERSION` (integer, currently `10`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
   meaningful features, major for breaking changes. Every PR that changes the
   app is its own release: it bumps the version itself (see *Release*), so a
