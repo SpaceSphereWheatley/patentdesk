@@ -472,10 +472,13 @@ function roundTriState(v) {
 }
 
 // ── Formelle feil: undertyper (schema 10) ──────────
-// Et krav har `formal` (true|false|null) som før. Når formal === true har det
-// også `formalTypes`: hvilke formelle feil, i fast rekkefølge. [] betyr
-// uspesifisert — slik blir gamle data, aldri gjettet. Andre verdier av formal
-// har ingen typer. Typene arves ikke til uselvstendige krav.
+// Et krav har `formal` (true|false|null) som før, og `formalTypes`: hvilke
+// formelle feil, i fast rekkefølge. Typene teller og vises bare når
+// formal === true; da finnes alltid listen, og [] betyr uspesifisert — slik
+// blir gamle data, aldri gjettet. Settes formal til nei eller ikke vurdert,
+// blir valgte typer liggende i ro (som motholdene ved nyhet), så et feilklikk
+// ikke koster noe: ja igjen gir dem tilbake. Typene arves ikke til
+// uselvstendige krav.
 // Klarhet og støtte: patl. § 8 annet ledd første punktum (manglende forgjenger
 // og kategori hører under klarhet). Enhetlighet: patl. § 10, pf. § 8.
 // Rene funksjoner — se test/formalTypes.test.js.
@@ -489,22 +492,26 @@ function normalizeFormalTypes(v) {
   return FORMAL_TYPES.filter(function(t) { return v.indexOf(t) !== -1; });
 }
 
-// Håndhever regelen på ett krav (muterer). Returnerer true hvis noe endret seg.
+// Håndhever formen på ett krav (muterer): formal === true har alltid en
+// ren liste; ellers beholdes en ikke-tom liste i ro, og en tom eller ugyldig
+// fjernes. Returnerer true hvis noe endret seg.
 function normalizeClaimFormal(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
   var has = Object.prototype.hasOwnProperty.call(c, 'formalTypes');
-  if (c.formal !== true) {
-    if (!has) return false;
-    delete c.formalTypes;
-    return true;
-  }
+  if (c.formal !== true && !has) return false;
   var next = normalizeFormalTypes(c.formalTypes);
+  if (c.formal !== true && !next.length) { delete c.formalTypes; return true; }
   if (has && JSON.stringify(c.formalTypes) === JSON.stringify(next)) return false;
   c.formalTypes = next;
   return true;
 }
 
-// Ja/nei/ikke vurdert på formelle feil. Nei og ikke vurdert fjerner typene.
+// Typene som gjelder: bare når formal === true.
+function activeFormalTypes(c) {
+  return c && c.formal === true ? normalizeFormalTypes(c.formalTypes) : [];
+}
+
+// Ja/nei/ikke vurdert på formelle feil. Typene står i ro til det blir ja igjen.
 function setClaimFormal(c, value) {
   c.formal = value === true || value === false ? value : null;
   normalizeClaimFormal(c);
