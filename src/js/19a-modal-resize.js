@@ -86,7 +86,7 @@ function loadModalSizes() {
 }
 function saveModalSizes(sizes) {
   if (Object.keys(sizes).length) lsSetSafe(MODAL_SIZE_KEY, JSON.stringify(sizes));
-  else { try { pdRemoveItem(MODAL_SIZE_KEY); } catch(e) {} }
+  else { try { pdRemoveItem(MODAL_SIZE_KEY); } catch(e) { /* bare et visningsvalg */ } }
 }
 
 // Tidslinjen i en dialog følger bredden (samme justering som ved vindusendring).

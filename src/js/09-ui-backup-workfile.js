@@ -92,7 +92,7 @@ function _bkSaveSnapshot(payload) {
     tx.onerror = function() { _bkWarnSaveFailed(); };
     tx.oncomplete = function() {
       _bkWarnedFail = false; // vellykket lagring → varsle igjen ved senere feil
-      try { pdSetItem(BACKUP_LAST_KEY, payload.exported); } catch(e) {}
+      try { pdSetItem(BACKUP_LAST_KEY, payload.exported); } catch(e) { /* bare tidspunktet som vises */ }
       _bkUpdateSettingsUI();
     };
   });
@@ -256,7 +256,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) {} }
+function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 
@@ -278,7 +278,7 @@ function _wfFlush() {
   _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
     if (perm !== 'granted') { _wfReady = false; _bkUpdateSettingsUI(); return; } // datamappe-linjen ber om tilgang
     return _wfWrite();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet', e && e.name); });
 }
 
 var _wfWarnedFail = false;
@@ -322,7 +322,7 @@ function _wfEnsureDailyCopy(dir) {
           return Promise.all(dailyBackupsToPrune(names, DAILY_BACKUP_KEEP).map(function(n) {
             return bdir.removeEntry(n);
           }));
-        }).catch(function() {}); // mislykket opprydding er ikke kritisk
+        }).catch(function() { /* mislykket opprydding er ikke kritisk */ });
       });
     });
   }).catch(function() {
@@ -455,7 +455,7 @@ function _wfRequestAccess() {
     _bkUpdateSettingsUI();
     usageScheduleFlush();
     _wfSync();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke gitt', e && e.name); });
 }
 
 // Første klikk i appen ber også om tilgang, så brukeren slipper å treffe linjen.
@@ -480,7 +480,7 @@ function _wfAutoAskOnClick(e) {
     if (!wfShouldAutoAsk({ supported: _bkFsaSupported(), hasHandle: !!_bkDirHandle, permGranted: granted,
       attempted: _wfPermAsked, dismissed: _wfPermDismissed, onPermBar: onPermBar })) return;
     _wfRequestAccess(); // setter _wfPermAsked før requestPermission
-  }).catch(function() {});
+  }).catch(function() { /* beste forsøk; tilgangslinjen står fortsatt */ });
 }
 document.addEventListener('click', _wfAutoAskOnClick, true);
 

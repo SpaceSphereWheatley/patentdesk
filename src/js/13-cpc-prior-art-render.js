@@ -77,7 +77,7 @@ function _cpcResetState() {
   _cpcDb = null;
   _cpcKeys = null;
   _cpcKeysNorm = null;
-  try { indexedDB.deleteDatabase(_CPC_DB_NAME); } catch(e) {}
+  try { indexedDB.deleteDatabase(_CPC_DB_NAME); } catch(e) { /* beste forsøk */ }
   _cpcSetBanner(
     '<span class="cpc-banner-text">Autofullfør ikke tilgjengelig</span>' +
     '<button class="cpc-load-banner-btn" id="btn-cpc-load">Last inn</button>'
@@ -460,7 +460,7 @@ function renderClaimRows(data, claimNums) {
     if (again) {
       again.focus();
       if (again.setSelectionRange && keep.start !== null && keep.start !== undefined) {
-        try { again.setSelectionRange(keep.start, keep.end); } catch(e) {}
+        try { again.setSelectionRange(keep.start, keep.end); } catch(e) { /* bare markeringen */ }
       }
     }
   }
@@ -578,7 +578,7 @@ function loadMhView() {
   try { return mhViewMode(localStorage.getItem(MH_VIEW_KEY)); } catch (e) { return 'full'; }
 }
 function saveMhView(v) {
-  try { pdSetItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) {}
+  try { pdSetItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
 }
 // Velgeren i overskriften og «Legg til mothold» følger visningen.
 function syncMhViewControls(view) {

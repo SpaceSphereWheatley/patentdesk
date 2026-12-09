@@ -77,7 +77,7 @@ function _bkUpdateSettingsUI() {
           (dayLast ? ' · siste: ' + _bkFmtTime(dayLast).split(' kl.')[0] : '');
     }
     setBtn('Bytt mappe');
-  }).catch(function() {});
+  }).catch(function() { /* bare statusteksten */ });
 }
 
 function _bkOpenRestoreModal() {
@@ -117,7 +117,7 @@ function _bkRestoreSnapshot(key, btn) {
 }
 
 document.getElementById('backup-enabled-cb').addEventListener('change', function() {
-  try { pdSetItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) {}
+  try { pdSetItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) { /* bare et valg */ }
   _backupEnabledCache = this.checked;
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
@@ -150,12 +150,12 @@ document.getElementById('btn-backup-folder').addEventListener('click', function(
         pdRemoveItem(BACKUP_LAST_FILE_KEY);
         pdRemoveItem(WORKFILE_LAST_KEY);
         pdRemoveItem(WORKFILE_SYNCED_KEY);
-      } catch(e) {}
+      } catch(e) { /* beste forsøk */ }
       _wfDailyDoneFor = null;
       _bkUpdateSettingsUI();
       showToast('✓ Datamappe valgt: ' + handle.name);
       _wfSync();
-    }).catch(function() {}); // avbrutt av bruker
+    }).catch(function(e) { if (!e || e.name !== 'AbortError') console.warn('PatentDesk: datamappen ble ikke valgt', e && e.name); }); // avbrutt av bruker: stille
   };
   if (_bkDirHandle) {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
@@ -205,7 +205,7 @@ function _bkInitWriter() {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') _wfSync();
       else _bkUpdateSettingsUI(); // datamappe-linjen ber om tilgang
-    }).catch(function() {});
+    }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e && e.name); });
   });
 }
 

@@ -141,7 +141,7 @@ function tabLockInit() {
   var locks = typeof navigator !== 'undefined' ? navigator.locks : null;
   if (!locks || typeof locks.request !== 'function') { _pdTab.lockSupported = false; _pdModeSettled(); return; }
   var steal = false;
-  try { steal = sessionStorage.getItem(PD_TAKEOVER_FLAG) === '1'; sessionStorage.removeItem(PD_TAKEOVER_FLAG); } catch(e) {}
+  try { steal = sessionStorage.getItem(PD_TAKEOVER_FLAG) === '1'; sessionStorage.removeItem(PD_TAKEOVER_FLAG); } catch(e) { /* uten sessionStorage: vanlig oppstart */ }
   var p;
   try {
     p = locks.request(PD_LOCK_NAME, steal ? { steal: true } : { ifAvailable: true }, function(lock) {

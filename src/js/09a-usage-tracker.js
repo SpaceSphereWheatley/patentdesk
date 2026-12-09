@@ -311,7 +311,7 @@ function _usageBufWrite(key, log) {
   try {
     if (usageIsEmpty(log)) pdRemoveItem(key);
     else pdSetItem(key, JSON.stringify(log));
-  } catch(e) {}
+  } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageRecord(id) {
@@ -325,11 +325,11 @@ function usageRecord(id) {
 // Sidevisning, kalt fra navigateTo. Bare sidetypen (sak/<id> blir «sak»).
 function usageRecordNav(page) {
   if (typeof page !== 'string' || !page) return;
-  try { usageRecord('page:' + page.split('/')[0]); } catch(e) {}
+  try { usageRecord('page:' + page.split('/')[0]); } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageSetEnabled(on) {
-  try { pdSetItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) {}
+  try { pdSetItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) { /* bare et valg */ }
   return on ? Promise.resolve() : usageFlush(); // det som er talt hittil, skal ikke gå tapt
 }
 
@@ -340,7 +340,7 @@ document.addEventListener('click', function(e) {
     var key = usageFeatureKey(t);
     // Sidevisninger telles i navigateTo (også saker som åpnes fra kort og rader)
     if (key && key.indexOf('usage-') !== 0 && key.indexOf('page:') !== 0) usageRecord(key);
-  } catch(err) {}
+  } catch(err) { /* bruksmåling er valgfri og beste forsøk */ }
 }, true);
 
 // ── Fil ────────────────────────────────────────────
