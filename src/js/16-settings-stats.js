@@ -1,7 +1,7 @@
 // ── Innstillinger ──────────────────────────────────
 // ── Innstillinger: venstremeny ─────────────────────
 // Rekkefølgen følger menyen; piltastene går i denne rekkefølgen.
-var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk'];
+var SETTINGS_TABS = ['arbeidsmengde', 'frister', 'saksbehandling', 'utseende', 'data', 'bruk', 'utvikling'];
 // v4.35.0 lagret underseksjonen; den åpner nå hovedseksjonen den hører til.
 var SETTINGS_TAB_LEGACY = { produksjon: 'arbeidsmengde', sakstype: 'arbeidsmengde', ferie: 'arbeidsmengde', medlesere: 'saksbehandling', sjekkliste: 'saksbehandling', saksmappe: 'saksbehandling', cpc: 'saksbehandling', sikkerhetskopi: 'data', eksport: 'data', faresone: 'data', om: 'data' };
 
@@ -37,6 +37,7 @@ function showSettingsTab(id, focus) {
   if (id === 'bruk') renderUsageView();
   if (id === 'utseende') renderPalettePicker();
   if (id === 'data') pdStorageCheck(true);
+  if (id === 'utvikling') { _devTodoEditing = null; renderDevTodos(); }
 }
 
 // ── Innstillinger › Utseende: fargepalett ─────────

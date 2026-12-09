@@ -43,6 +43,8 @@ How to use this file:
 - **Load-sensitive timing tests:**
   - `test/claimChart.test.js` «avvises raskt» (300 ms)
   - `test/e2e/caseMorph.e2e.js` AC14 (frame time) and, once, AC11
+  - `test/docx.test.js` «render in linear time» / «unclosed field codes» (both linear-time checks)
+  - `test/e2e/timelinePopup.e2e.js` «keyboard focus on a bar scrolled out of view…» and `test/e2e/folderSync.e2e.js` «files found in the folder…» (fail only in a full parallel run; pass alone)
 
   They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
 

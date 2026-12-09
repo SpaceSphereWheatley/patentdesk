@@ -255,10 +255,33 @@ function saveSakData(id, data) {
 }
 
 // ── Sjekkliste-mal ─────────────────────────────────
+// Rettede standardtekster i en lagret mal. Avkrysningen lagres per id, så id
+// beholdes; en lagret mal har sine egne tekster, så den gamle standardteksten
+// rettes når malen leses. Bare nøyaktig den gamle teksten på riktig id: en
+// tekst du har skrevet selv, røres ikke. Ingenting skrives; neste lagring av
+// malen tar med rettelsen. Ren funksjon — se test/checklistLabels.test.js.
+var CHECKLIST_LABEL_FIXES = [{ id: 'iprrally', from: 'Søk i IPRrally', to: 'Søk i IPRally' }];
+function fixChecklistLabels(tpl) {
+  if (!Array.isArray(tpl)) return tpl;
+  var changed = false;
+  var out = tpl.map(function(phase) {
+    if (!phase || !Array.isArray(phase.items)) return phase;
+    var items = phase.items.map(function(it) {
+      var fix = it && CHECKLIST_LABEL_FIXES.filter(function(f) { return f.id === it.id && f.from === it.label; })[0];
+      if (!fix) return it;
+      changed = true;
+      return Object.assign({}, it, { label: fix.to });
+    });
+    return items.some(function(it, i) { return it !== phase.items[i]; }) ? Object.assign({}, phase, { items: items }) : phase;
+  });
+  return changed ? out : tpl;
+}
+
 function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
-    if (raw) return JSON.parse(raw);
+    var tpl = raw ? JSON.parse(raw) : null;
+    if (tpl) return fixChecklistLabels(tpl);
   } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e && e.name); }
   return CHECKLIST_DEFAULT;
 }
@@ -1312,6 +1335,25 @@ function countsInBelegg(c, log) {
   if (isUnassigned(c)) return false;
   if (log && log.length && isMedlDone(c, log)) return false;
   return c.status === 'ny' || c.status === 'viderebehandling';
+}
+
+// beleggExclusionReason: hvorfor saken ikke teller i belegget, eller null når
+// den teller. Bygger på countsInBelegg, så de to kan aldri være uenige; den
+// sier bare hvorfor. Vises i «Hva teller?» på Belegg-kortet. «later» (teller,
+// men arbeidet ligger etter perioden) settes av beleggBreakdown.
+// Ren funksjon — se test/beleggBreakdown.test.js.
+var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'no_due', 'other', 'avsluttet'];
+function beleggExclusionReason(c, log) {
+  if (countsInBelegg(c, log)) return null;
+  if (!c) return 'other';
+  if (c.status === 'avsluttet') return 'avsluttet';
+  if (c.type === 'oppdrag') return 'oppdrag';
+  if (!c.dueDate) return 'no_due';
+  if (isOpCase(c)) return isOpWaitPhase(c) ? 'op_wait' : 'other';
+  if (isUnassigned(c)) return 'unassigned';
+  if (c.status === 'fristarkiv') return 'fristarkiv';
+  if (log && log.length && isMedlDone(c, log)) return 'medl';
+  return 'other';
 }
 
 // timelineSpanDays: hvor mange dager bjelken til en sak dekker på tidslinjen.
