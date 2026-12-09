@@ -813,6 +813,8 @@ function migrateCases(arr) {
       out.unassigned = true;
       out.unassignedSince = typeof n.unassignedSince === 'string' ? n.unassignedSince : null;
     }
+    // «Prioritet fra annen søknad» tas også bare med når det er satt
+    if (n.hasPriority === true && isApplication(out)) out.hasPriority = true;
     return out;
   });
 }
@@ -1063,6 +1065,7 @@ var POSTPONE_WARN_DAYS = 14;
 // bare Viderebehandling. Oppdrag og OP-saker kan aldri utsettes.
 function canPostpone(c) {
   if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  if (isPrioritySoft(c)) return true;
   var soft = (typeof planRules !== 'undefined' && planRules && planRules.soft) || {};
   if (c.status === 'viderebehandling') return soft.viderebehandling !== false;
   if (c.status === 'ny') return soft.ny === true;
@@ -1379,9 +1382,10 @@ function countsInBelegg(c, log) {
 // beleggExclusionReason: hvorfor saken ikke teller i belegget, eller null når
 // den teller. Bygger på countsInBelegg, så de to kan aldri være uenige; den
 // sier bare hvorfor. Vises i «Hva teller?» på Belegg-kortet. «later» (teller,
-// men arbeidet ligger etter perioden) settes av beleggBreakdown.
+// men arbeidet ligger etter perioden) og «prio_overdue» (Ny med prioritet der
+// planen er passert, beleggCaseDays) settes av beleggBreakdown.
 // Ren funksjon — se test/beleggBreakdown.test.js.
-var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'no_due', 'other', 'avsluttet'];
+var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
 function beleggExclusionReason(c, log) {
   if (countsInBelegg(c, log)) return null;
   if (!c) return 'other';
@@ -1625,6 +1629,8 @@ function timelineRange(cas, now, horizon, past) {
     // Streken fra fristen bort til bjelken trenger plass i raden
     laneStart:   postponed ? Math.max(-past, Math.min(timelineBarStart(cas, effDue, now), tlDueOffset(cas.dueDate, now))) : null,
     unassigned:  isUnassigned(cas),
+    // Ny med prioritet: myk frist, ingen straff for forfalt (isPrioritySoft)
+    prio:        isPrioritySoft(cas),
     id:          cas.id,
     caseNumber:  cas.caseNumber,
     title:       cas.title || '',
@@ -1808,6 +1814,14 @@ function timelineBarLabel(caseNumber, widthPx) {
   return '…' + cn.slice(-(room - 1));
 }
 
+// timelineBarText: etiketten for en sak, med « · prio» for en Ny-sak med
+// prioritet når hele teksten får plass; ellers som timelineBarLabel.
+function timelineBarText(caseNumber, prio, widthPx) {
+  var withPrio = String(caseNumber || '') + ' · prio';
+  if (prio && Math.floor((widthPx - TL_LABEL_PAD_PX) / TL_LABEL_CHAR_PX) >= withPrio.length) return withPrio;
+  return timelineBarLabel(caseNumber, widthPx);
+}
+
 // Hvor mange piksler av en bjelke som må synes før den regnes som synlig.
 // En stripe på et par piksler i kanten ser du ikke, så da vises kantpilen.
 var TL_EDGE_MIN_VISIBLE_PX = 6;
@@ -1912,7 +1926,7 @@ function timelineOverdueBands(ranges, penaltyOffsets) {
   if (!segs.length) return [];
   var seen = {};
   return (ranges || []).filter(function(r) {
-    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone &&
+    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone && !r.prio &&
       (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
     // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
     if (seen[r.id]) return false;

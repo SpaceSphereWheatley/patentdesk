@@ -223,6 +223,7 @@ function act_CASE_CREATE(payload) {
     newCase.dueDate = opSyncDue(newCase);
   }
   if (p.unassigned) Object.assign(newCase, unassignedPatch(newCase, true, newCase.createdAt));
+  if (p.hasPriority && isApplication(newCase)) newCase.hasPriority = true;
   AppState.cases = cases.concat([newCase]);
   saveCases();
   if (p.filingDate || p.priorityDate) {
@@ -254,6 +255,7 @@ function act_CASE_EDIT(payload) {
     else                      { patch.status = p.status;  delete patch.duration; }
     patch.outcome = normaliseOutcome(patch.status, c.outcome);
     Object.assign(patch, unassignedPatch(Object.assign({}, c, patch), !!p.unassigned, new Date().toISOString()));
+    Object.assign(patch, priorityPatch(Object.assign({}, c, patch), !!p.hasPriority));
     // Record frist change in history if dueDate changed
     var histPatch = {};
     if (patch.dueDate !== c.dueDate) {

@@ -51,6 +51,13 @@ function isOpCase(c) { return !!c && c.type === 'op'; }
 // har krav, runder, mothold, CPC og medlesing.
 function isApplication(c) { return !!c && c.type !== 'oppdrag' && c.type !== 'op'; }
 
+// «Prioritet fra annen søknad» (hasPriority): søknaden krever prioritet fra en
+// annen søknad. Flagget hører til søknaden, men virker bare i Ny
+// (isPrioritySoft): fristen er myk uten grense, «⇄ Planlegg» skyver den
+// først, og når planen er passert koster den ingenting i belegget.
+function hasPriorityClaim(c) { return isApplication(c) && c.hasPriority === true; }
+function isPrioritySoft(c) { return hasPriorityClaim(c) && c.status === 'ny'; }
+
 function opPhaseIndex(status) {
   for (var i = 0; i < OP_PHASES.length; i++) if (OP_PHASES[i].status === status) return i;
   return -1;

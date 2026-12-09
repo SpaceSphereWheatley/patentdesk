@@ -172,6 +172,16 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   `soft.viderebehandling` (default true), plus `maxPostpone` (default 14).
   `canPostpone` follows this, so dragging, «Rediger sak» and «⇄ Planlegg»
   always agree. Oppdrag and OP cases are always firm.
+- **Prioritet fra annen søknad** (`hasPriority` on the case in `cases[]`, stored
+  only when true; no `SCHEMA_VERSION` impact; `isPrioritySoft`, `src/js/04a-op-cases.js`):
+  a Ny application with the flag is always soft, with no postponement limit,
+  and «⇄ Planlegg» places it last (so it is the one pushed). Once its planned
+  date has passed it costs nothing: no overdue penalty in belegg
+  (`beleggCaseDays` kind `prio_overdue`), no overdue band, not in the plan. It
+  still shows as overdue from `dueDate`. Owner's decision (4.96.0), an
+  exception to «missing a deadline never makes belegg look better». Auto-ticked
+  when the priority date is before the filing date; never auto-cleared. Only
+  active in Ny.
 - **«⇄ Planlegg»** (`planSchedule`) only proposes new `caseBuffer` values; the
   owner applies them with «Bruk» (one undo, `CASES_PLAN_APPLY`). It lowers the
   peak number of simultaneous cases first, then overlap days (both measured
