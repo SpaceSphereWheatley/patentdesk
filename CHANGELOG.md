@@ -24,6 +24,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.
 - **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
 - **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).
+- **Full lagring meldes også for sikkerhetskopier og små innstillinger.** Kopien av korrupt saksdata (`pt_korrupt_*`), skjemaversjonen etter datamigrering, arbeidsvindu-oppgraderingen og synkroniseringsmerkene for arbeidsfilen bruker nå den vanlige meldingen «ikke lagret, lagringen er full». Migreringsfeil logges med bare feilnavnet, aldri lagret tekst, og «Slett alt» gir én advarsel i stedet for én per nøkkel. Vaktene i testene er strengere (alle former for å logge en feil, og flere stille `.catch`).
 
 ### Fixed
 - **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.
