@@ -336,13 +336,14 @@ document.addEventListener('keydown', function(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (_isTypingTarget(e.target)) return;
   if (_anyBackdropOpen()) return;
-  // Står markøren i kravtabellen, eier den 1–5 og ?; sidenavigasjonen viker.
+  // Står markøren i kravtabellen, eier den 1–7 og ? (8 gjør ingenting der);
+  // sidenavigasjonen viker.
   if (sakClaimCursorActive()) return;
+  var page = navShortcutPage(e.key);
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
     default:
-      var page = navShortcutPage(e.key);
       if (page) { e.preventDefault(); navigateTo(page); }
   }
 });

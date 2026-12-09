@@ -273,7 +273,7 @@
             </div>
             <div class="home-card-sub" id="belegg-sub"></div>
             <button type="button" class="belegg-why-btn" id="belegg-why-btn" aria-expanded="false" aria-controls="belegg-why" data-feature="belegg-why">Hva teller?</button>
-            <div class="belegg-why" id="belegg-why" role="dialog" aria-labelledby="belegg-why-title" hidden></div>
+            <div class="belegg-why" id="belegg-why" role="region" aria-labelledby="belegg-why-title" hidden></div>
           </div>
         </div>
 
@@ -497,9 +497,9 @@
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
             <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
-            <div class="settings-nav-group" aria-hidden="true">Eierverktøy</div>
-            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
-            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" hidden></span></button>
+            <div class="settings-nav-group" id="settings-nav-group-owner" aria-hidden="true">Eierverktøy</div>
+            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk" aria-describedby="settings-nav-group-owner">Bruk</button>
+            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling" aria-describedby="settings-nav-group-owner">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" aria-hidden="true" hidden></span></button>
           </nav>
           <div class="settings-panes">
             <div class="settings-pane" id="settings-pane-arbeidsmengde" data-settings-pane="arbeidsmengde" role="tabpanel" aria-labelledby="settings-tab-arbeidsmengde">

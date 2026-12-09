@@ -5108,7 +5108,7 @@ button.pulse-ok::before {
             </div>
             <div class="home-card-sub" id="belegg-sub"></div>
             <button type="button" class="belegg-why-btn" id="belegg-why-btn" aria-expanded="false" aria-controls="belegg-why" data-feature="belegg-why">Hva teller?</button>
-            <div class="belegg-why" id="belegg-why" role="dialog" aria-labelledby="belegg-why-title" hidden></div>
+            <div class="belegg-why" id="belegg-why" role="region" aria-labelledby="belegg-why-title" hidden></div>
           </div>
         </div>
 
@@ -5332,9 +5332,9 @@ button.pulse-ok::before {
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
             <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
-            <div class="settings-nav-group" aria-hidden="true">Eierverktøy</div>
-            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
-            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" hidden></span></button>
+            <div class="settings-nav-group" id="settings-nav-group-owner" aria-hidden="true">Eierverktøy</div>
+            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk" aria-describedby="settings-nav-group-owner">Bruk</button>
+            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling" aria-describedby="settings-nav-group-owner">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" aria-hidden="true" hidden></span></button>
           </nav>
           <div class="settings-panes">
             <div class="settings-pane" id="settings-pane-arbeidsmengde" data-settings-pane="arbeidsmengde" role="tabpanel" aria-labelledby="settings-tab-arbeidsmengde">
@@ -12125,6 +12125,9 @@ function getChecklistTemplate() {
   return CHECKLIST_DEFAULT;
 }
 
+// Merk: getChecklistTemplate retter gamle standardtekster ved lesing
+// (fixChecklistLabels). Det lagrede kan derfor avvike fra det som vises, til
+// malen lagres neste gang. Sammenlign aldri de to som «ulagrede endringer».
 function saveChecklistTemplate(tpl) {
   lsSetSafe(CHECKLIST_KEY, JSON.stringify(tpl));
 }
@@ -18366,6 +18369,9 @@ function renderDevTodoBadge() {
   var n = devTodoOpenCount(devTodos);
   b.textContent = n ? String(n) : '';
   b.hidden = !n;
+  // Fanens navn for skjermleser: «Utviklingsliste, 3 åpne» (merket er skjult for den)
+  var tab = document.getElementById('settings-tab-utvikling');
+  if (tab) tab.setAttribute('aria-label', 'Utviklingsliste' + (n ? ', ' + n + ' åpne' : ''));
 }
 
 var _devTodoFocusNext = null;
@@ -18403,9 +18409,22 @@ function renderDevTodos() {
   }
 }
 
+// En fane som bare leser, lagrer ikke: da tegnes lista på nytt, så et kryss
+// eller en redigering som ble stoppet, ikke ser lagret ut.
 function _devTodoSet(next) {
   if (next === devTodos) { renderDevTodos(); return; }
+  if (typeof isReadOnlyTab === 'function' && isReadOnlyTab()) { onReadOnlyWriteBlocked(); renderDevTodos(); return; }
   dispatch('DEV_TODOS_SET', { list: next });
+}
+
+// Nytt punkt fra feltet. I en fane som bare leser, blir teksten stående.
+function _devTodoAddFrom(input) {
+  var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
+  if (next === devTodos) { input.focus(); return; }
+  if (typeof isReadOnlyTab === 'function' && isReadOnlyTab()) { onReadOnlyWriteBlocked(); input.focus(); return; }
+  input.value = '';
+  _devTodoSet(next);
+  input.focus();
 }
 
 function _devTodoCommitEdit(inp, nextEl) {
@@ -18424,13 +18443,7 @@ function initDevTodos() {
   var list = document.getElementById('dt-list');
   if (!input || !list) return;
   renderDevTodoBadge();
-  function add() {
-    var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
-    if (next === devTodos) { input.focus(); return; }
-    input.value = '';
-    _devTodoSet(next);
-    input.focus();
-  }
+  function add() { _devTodoAddFrom(input); }
   document.getElementById('dt-add').addEventListener('click', add);
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
 
@@ -19247,10 +19260,12 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   return { kind: 'window', days: n, planDue: planDue };
 }
 
-function computeBelegg(horizonDays, log) {
+// today (valgfri, lokal midnatt): dagen det regnes fra. beleggBreakdown gir
+// sin, så tallet og delene regnes fra samme dag også rundt midnatt.
+function computeBelegg(horizonDays, log, today) {
   // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
-  var today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!today) { today = new Date(); today.setHours(0, 0, 0, 0); }
 
   // Beregn arbeidsdager i perioden (ekskl. helger, røde dager, ferie)
   function workdaysInRange(startOffset, endOffset) {
@@ -19314,8 +19329,8 @@ function computeBelegg(horizonDays, log) {
 // cases/medlLog/isNonWorkday — se test/beleggBreakdown.test.js.
 function beleggBreakdown(horizonDays, log) {
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
-  var res   = computeBelegg(horizonDays, log);
   var today = new Date(); today.setHours(0, 0, 0, 0);
+  var res   = computeBelegg(horizonDays, log, today);
   var excluded = {};
   BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
   function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
@@ -19357,8 +19372,8 @@ var BELEGG_EXCLUSION_LABELS = {
   fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
   medl:       'Sendt til medlesing — så godt som ferdig',
   op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
-  unassigned: 'Ikke fordelt ennå — vises som tillegget over',
-  oppdrag:    'Oppdrag — holdes utenfor belegget',
+  unassigned: 'Ikke fordelt ennå',
+  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
   later:      'Arbeidet ligger etter perioden',
   no_due:     'Mangler frist',
   other:      'Annen status',
@@ -19472,6 +19487,7 @@ function renderBeleggCard() {
 // «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
 // det på nytt når tallene endres.
 // Fokus og åpne grupper beholdes når panelet tegnes på nytt mens det er åpent.
+var _beleggWhyHtml = '';
 function renderBeleggWhy() {
   var panel = document.getElementById('belegg-why');
   if (!panel || panel.hidden) return;
@@ -19481,8 +19497,14 @@ function renderBeleggWhy() {
     else if (act.dataset && act.dataset.sakId) focusSel = '.bw-case[data-sak-id="' + CSS.escape(act.dataset.sakId) + '"]';
     else if (act.tagName === 'SUMMARY' && act.parentNode.dataset.group) focusSel = 'details[data-group="' + act.parentNode.dataset.group + '"] > summary';
   }
+  var html = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  // Uendret innhold: ingen ny tegning, så åpne grupper, rulling og fokus står
+  if (panel.innerHTML && _beleggWhyHtml === html) return;
+  _beleggWhyHtml = html;
   var openGroups = Array.prototype.map.call(panel.querySelectorAll('details[open][data-group]'), function(d) { return d.dataset.group; });
-  panel.innerHTML = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  var scroll = panel.scrollTop;
+  panel.innerHTML = html;
+  panel.scrollTop = scroll;
   openGroups.forEach(function(g) { var d = panel.querySelector('details[data-group="' + g + '"]'); if (d) d.open = true; });
   if (act && panel.contains(act) === false && focusSel) {
     var t = panel.querySelector(focusSel) || document.getElementById('belegg-why-title');
@@ -24063,7 +24085,7 @@ var _sakKeyField = 'novelty';
 function sakClaimCursorActive() {
   if (activePage !== 'sak' || _sakActiveClaimNum === null) return false;
   // Et uthevet krav er ikke nok: så lenge fokus står utenfor tabellen skal
-  // 1–5 og ? bety det de betyr ellers i appen. Dette er også det
+  // 1–7 og ? bety det de betyr ellers i appen. Dette er også det
   // snarveismodalen lover — «tabb inn i den eller klikk en ja/nei-knapp».
   var tbody = document.getElementById('sak-claims-tbody');
   var el    = document.activeElement;
@@ -26887,13 +26909,14 @@ document.addEventListener('keydown', function(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (_isTypingTarget(e.target)) return;
   if (_anyBackdropOpen()) return;
-  // Står markøren i kravtabellen, eier den 1–5 og ?; sidenavigasjonen viker.
+  // Står markøren i kravtabellen, eier den 1–7 og ? (8 gjør ingenting der);
+  // sidenavigasjonen viker.
   if (sakClaimCursorActive()) return;
+  var page = navShortcutPage(e.key);
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
     default:
-      var page = navShortcutPage(e.key);
       if (page) { e.preventDefault(); navigateTo(page); }
   }
 });

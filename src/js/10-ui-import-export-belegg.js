@@ -407,10 +407,12 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   return { kind: 'window', days: n, planDue: planDue };
 }
 
-function computeBelegg(horizonDays, log) {
+// today (valgfri, lokal midnatt): dagen det regnes fra. beleggBreakdown gir
+// sin, så tallet og delene regnes fra samme dag også rundt midnatt.
+function computeBelegg(horizonDays, log, today) {
   // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
-  var today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!today) { today = new Date(); today.setHours(0, 0, 0, 0); }
 
   // Beregn arbeidsdager i perioden (ekskl. helger, røde dager, ferie)
   function workdaysInRange(startOffset, endOffset) {
@@ -474,8 +476,8 @@ function computeBelegg(horizonDays, log) {
 // cases/medlLog/isNonWorkday — se test/beleggBreakdown.test.js.
 function beleggBreakdown(horizonDays, log) {
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
-  var res   = computeBelegg(horizonDays, log);
   var today = new Date(); today.setHours(0, 0, 0, 0);
+  var res   = computeBelegg(horizonDays, log, today);
   var excluded = {};
   BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
   function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
@@ -517,8 +519,8 @@ var BELEGG_EXCLUSION_LABELS = {
   fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
   medl:       'Sendt til medlesing — så godt som ferdig',
   op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
-  unassigned: 'Ikke fordelt ennå — vises som tillegget over',
-  oppdrag:    'Oppdrag — holdes utenfor belegget',
+  unassigned: 'Ikke fordelt ennå',
+  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
   later:      'Arbeidet ligger etter perioden',
   no_due:     'Mangler frist',
   other:      'Annen status',
@@ -632,6 +634,7 @@ function renderBeleggCard() {
 // «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
 // det på nytt når tallene endres.
 // Fokus og åpne grupper beholdes når panelet tegnes på nytt mens det er åpent.
+var _beleggWhyHtml = '';
 function renderBeleggWhy() {
   var panel = document.getElementById('belegg-why');
   if (!panel || panel.hidden) return;
@@ -641,8 +644,14 @@ function renderBeleggWhy() {
     else if (act.dataset && act.dataset.sakId) focusSel = '.bw-case[data-sak-id="' + CSS.escape(act.dataset.sakId) + '"]';
     else if (act.tagName === 'SUMMARY' && act.parentNode.dataset.group) focusSel = 'details[data-group="' + act.parentNode.dataset.group + '"] > summary';
   }
+  var html = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  // Uendret innhold: ingen ny tegning, så åpne grupper, rulling og fokus står
+  if (panel.innerHTML && _beleggWhyHtml === html) return;
+  _beleggWhyHtml = html;
   var openGroups = Array.prototype.map.call(panel.querySelectorAll('details[open][data-group]'), function(d) { return d.dataset.group; });
-  panel.innerHTML = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  var scroll = panel.scrollTop;
+  panel.innerHTML = html;
+  panel.scrollTop = scroll;
   openGroups.forEach(function(g) { var d = panel.querySelector('details[data-group="' + g + '"]'); if (d) d.open = true; });
   if (act && panel.contains(act) === false && focusSel) {
     var t = panel.querySelector(focusSel) || document.getElementById('belegg-why-title');
