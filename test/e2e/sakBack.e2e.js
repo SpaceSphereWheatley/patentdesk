@@ -100,9 +100,16 @@ for (const noVt of [false, true]) {
     const y = await s.page.evaluate(() => window.scrollY);
     assert.ok(y > 0, 'the list is scrolled');
     const hit = await s.page.evaluate(() => {
-      const c = Array.from(document.querySelectorAll('#case-list .case-card')).find((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < 400; });
-      const r = c.getBoundingClientRect();
-      return { id: c.dataset.id, x: r.left + 200, y: r.top + r.height / 2 };
+      // A card near the top of the screen, clicked on a point that is really
+      // on it (not under the fixed timeline dock or a banner)
+      for (const e of document.querySelectorAll('#case-list .case-card')) {
+        const r = e.getBoundingClientRect();
+        if (r.bottom < 60 || r.top > 400) continue;
+        for (let y = Math.max(r.top, 61) + 4; y < Math.min(r.bottom, 400); y += 4) {
+          if (e.contains(document.elementFromPoint(r.left + 200, y))) return { id: e.dataset.id, x: r.left + 200, y };
+        }
+      }
+      return null;
     });
     const id = hit.id;
     await s.page.mouse.click(hit.x, hit.y);

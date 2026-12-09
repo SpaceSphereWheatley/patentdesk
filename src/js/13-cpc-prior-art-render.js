@@ -578,7 +578,7 @@ function loadMhView() {
   try { return mhViewMode(localStorage.getItem(MH_VIEW_KEY)); } catch (e) { return 'full'; }
 }
 function saveMhView(v) {
-  try { localStorage.setItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
+  try { pdSetItem(MH_VIEW_KEY, mhViewMode(v)); } catch (e) { /* bare et visningsvalg */ }
 }
 // Velgeren i overskriften og «Legg til mothold» følger visningen.
 function syncMhViewControls(view) {

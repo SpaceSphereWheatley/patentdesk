@@ -31,6 +31,12 @@ How to use this file:
   - Waiting on: owner decision (`.ps1` changes are manual).
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
+- **Data safety follow-ups** (datasafety team, not started).
+  - A read-only tab does not refresh when the writing tab saves; it shows the data from when it opened until «Ta over» / reload. A live refresh (storage event → reload data) was out of scope.
+  - Banner buttons share one usage key (`storage-banner`); per-button counts would need the usage scan to accept a per-action key.
+  - Real localStorage size per browser is still not measured; the meter assumes 5 MiB at 2 bytes/char (conservative for Chrome).
+  - Waiting on: owner, if wanted.
+
 ## Test health
 
 - **Load-sensitive timing tests:**

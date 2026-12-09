@@ -21,7 +21,7 @@ function load(storage) {
     'opChecklistGroupOpen', 'opChecklistHtml', 'getOpChecklistTemplate', 'saveOpChecklistTemplate',
     'resetOpChecklistTemplate', '_customOpChecklistTemplate', 'isValidChecklistTemplate', 'readImportSettings',
     '_checklistFoldHtml', '_checklistItemsHtml', 'checklistGroupCounts', 'checklistOpenKey', 'esc',
-    'getChecklistTemplate', 'lsSetSafe',
+    'getChecklistTemplate', 'lsSetSafe', 'pdSetItem', 'pdRemoveItem',
   ], {
     vars: ['OP_CHECKLIST_DEFAULT', 'CHECKLIST_OP_KEY', 'CHECKLIST_KEY', 'CHECKLIST_DEFAULT', 'OP_PHASES'],
     globals: { localStorage: storage || fakeStorage(), showToast: () => {} },
