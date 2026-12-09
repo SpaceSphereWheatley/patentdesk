@@ -35,6 +35,10 @@
 // ikke gjenbruk «Flere saker»-tolkningen (den er for en SharePoint-tabell).
 // Ren funksjon — se test/santDiff.test.js.
 var SANT_FORMAT_UNSUPPORTED = 'Formatet fra SANT er ikke støttet ennå.';
+// Settes til true i samme PR som skriver adapteren ferdig. Så lenge den er
+// false, er «Sjekk mot SANT» merket «Under arbeid» (knappen og dialogen),
+// se santWipSync og test/santDiff.test.js.
+var SANT_READER_READY = false;
 function parseSantOverview(text) {
   if (!String(text || '').trim()) return { rows: [], empty: true };
   return { rows: [], error: SANT_FORMAT_UNSUPPORTED };
@@ -292,6 +296,20 @@ function santDiffHtml(res) {
 }
 
 // ── Dialogen ──────────────────────────────────────
+// «Under arbeid»: alle elementer med data-sant-wip vises bare mens leseren
+// for SANT-teksten mangler. Knappen får en tekst som sier det samme.
+function santWipSync(ready) {
+  document.querySelectorAll('[data-sant-wip]').forEach(function(el) { el.hidden = !!ready; });
+  var btn = document.getElementById('btn-sant-check');
+  if (btn) {
+    var t = ready ? 'Lim inn saksoversikten fra SANT og se forskjellene'
+      : 'Sjekk mot SANT — under arbeid: lesing av tekst fra SANT er ikke støttet ennå';
+    btn.title = t;
+    btn.setAttribute('aria-label', t);
+  }
+}
+santWipSync(SANT_READER_READY);
+
 var _santRes = null;
 
 function openSantCheck(text) {

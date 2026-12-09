@@ -50,8 +50,13 @@ e2e('button only on Alle saker; pasted text gets the "not supported yet" message
   await page.evaluate(() => navigateTo('ny'));
   assert.equal(await page.isVisible('#btn-sant-check'), false);
   await page.evaluate(() => navigateTo('avsluttet'));
+  // Not finished yet: the badge and the note are visible, and the button says so
+  assert.equal(await page.isVisible('#btn-sant-check .sd-wip-badge'), true);
+  assert.match(await page.getAttribute('#btn-sant-check', 'aria-label'), /under arbeid/i);
   await page.click('#btn-sant-check');
   await page.waitForSelector('#sant-backdrop.open');
+  assert.equal(await page.isVisible('#sd-wip-note'), true);
+  assert.match(await page.textContent('#sd-wip-note'), /ikke støttet ennå/);
   assert.match(await page.textContent('#sd-result'), /Lim inn saksoversikten/);
   await page.fill('#sd-paste', '20261406\n<img src=x onerror="window.__x=1">\n25.05.2027');
   assert.match(await page.textContent('#sd-result'), /ikke støttet ennå/);

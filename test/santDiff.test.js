@@ -285,3 +285,28 @@ test('one undo restores dueDate, title and history of every case (multi snapshot
   const undone = U.casesAfterUndo(after, { mode: 'multi', items });
   assert.deepStrictEqual(plain(undone), plain(before));
 });
+
+// ── «Under arbeid» while the reader is a stub ─────
+test('the "Under arbeid" marker stays on while parseSantOverview is the stub', () => {
+  const W = loadFunctions(['parseSantOverview', 'santWipSync'], { vars: ['SANT_FORMAT_UNSUPPORTED', 'SANT_READER_READY'] });
+  const stub = !!W.parseSantOverview('20261406\n25.05.2027').error;
+  // Flip SANT_READER_READY in the same PR that writes the reader
+  assert.strictEqual(W.SANT_READER_READY, !stub);
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  assert.match(html, /id="btn-sant-check"[^>]*>Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip[^>]*>Under arbeid<\/span>/);
+  assert.match(html, /id="sd-wip-note" data-sant-wip[\s\S]{0,200}ikke støttet ennå/);
+});
+
+test('santWipSync shows the markers and labels the button until the reader is ready', () => {
+  function el() { return { hidden: null, title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }; }
+  const marks = [el(), el()], btn = el();
+  const doc = { querySelectorAll: () => marks, getElementById: () => btn };
+  const W = loadFunctions(['santWipSync'], { globals: { document: doc } });
+  W.santWipSync(false);
+  assert.deepStrictEqual(marks.map((m) => m.hidden), [false, false]);
+  assert.match(btn.attrs['aria-label'], /under arbeid/i);
+  assert.strictEqual(btn.title, btn.attrs['aria-label']);
+  W.santWipSync(true);
+  assert.deepStrictEqual(marks.map((m) => m.hidden), [true, true]);
+  assert.doesNotMatch(btn.attrs['aria-label'], /under arbeid/i);
+});

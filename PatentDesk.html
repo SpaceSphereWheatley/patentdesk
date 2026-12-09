@@ -1719,6 +1719,16 @@ button.dt-nav {
   .sd-row .sd-field { display: none; }
   .sd-row .sd-change, .sd-row .sd-why, .sd-row .sd-title-txt { grid-column: 2 / -1; }
 }
+/* «Under arbeid» (SANT_READER_READY = false) */
+.sd-open-btn { display: inline-flex; align-items: center; gap: var(--space-3); }
+.sd-wip-badge { display: inline-block; padding: 0 var(--space-3); border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-warn); background: var(--notice-warn-bg); color: var(--notice-warn-text);
+  font-size: var(--text-2xs); line-height: 1.6; letter-spacing: var(--tracking-normal); white-space: nowrap; }
+.sd-wip-badge[hidden], .sd-wip-note[hidden] { display: none; }
+.sd-wip-note { display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-4) var(--space-5);
+  background: var(--notice-warn-bg); border: 1px solid var(--color-warn); border-radius: var(--radius);
+  font-size: var(--text-xs); line-height: var(--line-snug); color: var(--notice-warn-text); }
+.sd-wip-note .sd-wip-badge { flex-shrink: 0; margin-top: 1px; }
 /* ── 19. Innstillinger ────────────────────────────── */
 #view-innstillinger { width: 100%; max-width: 1000px; align-self: center; }
 
@@ -5084,7 +5094,7 @@ button.pulse-ok::before {
           </div>
           <div class="top-bar-actions">
             <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
-            <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT</button>
+            <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
             </div>
@@ -6433,6 +6443,10 @@ button.pulse-ok::before {
         <button class="modal-close" id="btn-sd-close" aria-label="Lukk">✕</button>
       </div>
       <div class="modal-body sd-body">
+        <div class="sd-wip-note" id="sd-wip-note" data-sant-wip role="note">
+          <span class="sd-wip-badge">Under arbeid</span>
+          <span>Lesing av tekst fra SANT er ikke støttet ennå. Sammenligningen virker når formatet er på plass. Til da gir all innliming en melding, og ingenting endres.</span>
+        </div>
         <label class="field-label" for="sd-paste">Saksoversikten fra SANT</label>
         <textarea class="field-input sd-paste" id="sd-paste" data-autofocus spellcheck="false" placeholder="Merk hele saksoversikten i SANT (Ctrl+A), kopier og lim inn her."></textarea>
         <p class="sd-hint">Sammenligner frist, status og tittel med sakene dine, og viser saker som bare finnes på én side. SANT er fasit. Bare frist og tittel kan brukes herfra; status endrer du på sakssiden. Ingenting endres før du klikker «Bruk», og ingenting sendes til SANT.</p>
@@ -28474,6 +28488,10 @@ var MR_EDGE_LABELS = { w: 'venstre kant', e: 'høyre kant', s: 'nedre kant', sw:
 // ikke gjenbruk «Flere saker»-tolkningen (den er for en SharePoint-tabell).
 // Ren funksjon — se test/santDiff.test.js.
 var SANT_FORMAT_UNSUPPORTED = 'Formatet fra SANT er ikke støttet ennå.';
+// Settes til true i samme PR som skriver adapteren ferdig. Så lenge den er
+// false, er «Sjekk mot SANT» merket «Under arbeid» (knappen og dialogen),
+// se santWipSync og test/santDiff.test.js.
+var SANT_READER_READY = false;
 function parseSantOverview(text) {
   if (!String(text || '').trim()) return { rows: [], empty: true };
   return { rows: [], error: SANT_FORMAT_UNSUPPORTED };
@@ -28731,6 +28749,20 @@ function santDiffHtml(res) {
 }
 
 // ── Dialogen ──────────────────────────────────────
+// «Under arbeid»: alle elementer med data-sant-wip vises bare mens leseren
+// for SANT-teksten mangler. Knappen får en tekst som sier det samme.
+function santWipSync(ready) {
+  document.querySelectorAll('[data-sant-wip]').forEach(function(el) { el.hidden = !!ready; });
+  var btn = document.getElementById('btn-sant-check');
+  if (btn) {
+    var t = ready ? 'Lim inn saksoversikten fra SANT og se forskjellene'
+      : 'Sjekk mot SANT — under arbeid: lesing av tekst fra SANT er ikke støttet ennå';
+    btn.title = t;
+    btn.setAttribute('aria-label', t);
+  }
+}
+santWipSync(SANT_READER_READY);
+
 var _santRes = null;
 
 function openSantCheck(text) {
