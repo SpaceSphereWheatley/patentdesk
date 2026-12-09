@@ -9,11 +9,11 @@ const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
   'parseSantOverview', 'santCnKey', 'santNormTitle', '_santHas', 'santDiff', 'santApplyPatch',
-  'santCountChecked', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
+  'santCountChecked', 'santClean', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
   'appendHistory', 'isValidDate', 'parseDate', 'sanitizeText', 'esc', 'toDisplay', 'daysBetweenIso', '_santDateKey',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
-], { vars: ['STATUS_CONFIG', 'SANT_FORMAT_UNSUPPORTED'],
+], { vars: ['STATUS_CONFIG', 'SANT_FORMAT_UNSUPPORTED', 'SANT_MAX_CHARS', 'SANT_TITLE_MAX'],
   globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
     isNonWorkday: (d) => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay()), vacations: [] } });
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -242,7 +242,8 @@ test('santDiffHtml escapes every text from SANT and from the cases', () => {
     row('20261511', { title: XSS + '"><script>alert(2)</script>', kind: XSS, status: XSS }),
     row('20261777P', { title: XSS, kind: XSS }),
     row('OP 2026/00012', { title: XSS, kind: XSS, dueDate: '2026-12-20' }),
-    row('20262222', { status: XSS, kind: XSS }),
+    row('20262222', { status: 'fristarkiv', kind: XSS }),
+    row('20264444', { status: XSS, kind: XSS }),
     row('20263333', { dueDate: XSS }),
     row(XSS, { title: XSS }),
   ];
@@ -252,6 +253,7 @@ test('santDiffHtml escapes every text from SANT and from the cases', () => {
     mk({ caseNumber: 'OP 2026/00012', type: 'op', status: 'op_formalia', dueDate: '2026-10-21', title: XSS }),
     mk({ caseNumber: '20262222' }),
     mk({ caseNumber: '20263333' }),
+    mk({ caseNumber: '20264444' }),
     mk({ caseNumber: '<b>PD-only</b>', title: XSS }),
   ];
   const r = diff(rows, cases);
@@ -272,7 +274,7 @@ test('santDiffHtml: nothing to show gives the "alt stemmer" message', () => {
 
 test('one undo restores dueDate, title and history of every case (multi snapshot)', () => {
   const U = loadFunctions(['santApplyPatch', 'undoPatchSnapshot', 'casesAfterUndo', 'appendHistory',
-    'isValidDate', 'parseDate', 'sanitizeText']);
+    'isValidDate', 'parseDate', 'sanitizeText', 'santClean'], { vars: ['SANT_TITLE_MAX'] });
   const before = [mk({ caseNumber: 'a', dueDate: '2027-01-01', title: 'Old', history: [] }),
     mk({ caseNumber: 'b', status: 'fristarkiv', dueDate: '2027-02-01' })];
   const changes = [{ id: 'id_a', dueDate: '2027-01-08', title: 'New' }, { id: 'id_b', dueDate: '2027-03-01' }];
@@ -319,11 +321,11 @@ test('santWipSync shows the markers and labels the button until the reader is re
 // Real deadline logic (deadlineFor/effDueFor) with weekends off, no vacations
 const weekend = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
 const R = loadFunctions([
-  'santCnKey', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
+  'santCnKey', 'santClean', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
   'isValidDate', 'parseDate', 'daysBetweenIso',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
-], { globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
+], { vars: ['STATUS_CONFIG', 'SANT_TITLE_MAX'], globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
   isNonWorkday: weekend, vacations: [] } });
 
 test('overdue flag follows deadlineFor: a buffered Ny case whose planned date has passed is flagged', () => {
@@ -375,4 +377,127 @@ test('santCarryTicks keeps the owner\'s ticks for rows that are still there', ()
   assert.deepStrictEqual(plain(after.diffs.map((d) => [d.id, d.checked])),
     [['id_20261406:title', true], ['id_20250002:dueDate', false], ['id_20250002:title', true]]);
   assert.strictEqual(R.santCarryTicks(null, after), after);
+});
+
+// ── Cross-review (security): hardening ────────────
+// A small quote-aware tag scanner, so attribute break-outs show up as extra
+// attributes (a raw-string check for "<img" cannot see them).
+const ALLOWED_TAGS = new Set(['div', 'span', 'section', 'h3', 'p', 'button', 'input', 'strong']);
+function scanTags(html) {
+  const tags = [];
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s"'=<>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g;
+  let m, last = 0;
+  while ((m = re.exec(html))) {
+    // everything between tags must be text without a stray "<"
+    assert.ok(html.slice(last, m.index).indexOf('<') === -1, 'stray < in text: ' + html.slice(last, m.index));
+    last = re.lastIndex;
+    const attrs = {};
+    const dec = (v) => v == null ? v : v.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const ar = /([^\s"'=<>\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let a;
+    while ((a = ar.exec(m[3]))) attrs[a[1].toLowerCase()] = dec(a[2] != null ? a[2] : a[3] != null ? a[3] : a[4] != null ? a[4] : '');
+    if (!m[1]) tags.push({ name: m[2].toLowerCase(), attrs });
+  }
+  assert.ok(html.slice(last).indexOf('<') === -1, 'stray < at the end');
+  return tags;
+}
+const EVIL_ID = 'x" onfocus="alert(1)" data-x="';
+const EVIL_CN = '1" onmouseover="alert(2)" x="';
+
+test('santDiffHtml: no attribute break-out from ids or case numbers (parsed tags and attributes)', () => {
+  const cases = [
+    mk({ id: EVIL_ID, caseNumber: '20261406', title: 'Plain', dueDate: '2027-01-01' }),
+    mk({ id: 'c2', caseNumber: EVIL_CN, title: 'Plain', dueDate: '2027-01-01' }),
+    mk({ id: EVIL_ID + '2', caseNumber: '20261777', title: XSS }),
+    mk({ id: EVIL_ID + '3', caseNumber: '20269999', title: 'Only PD' }),
+  ];
+  const r = diff([row('20261406', { dueDate: '2027-06-01', title: 'New' }), row(EVIL_CN, { title: 'Other' }),
+    row('20261777P', {})], cases);
+  const tags = scanTags(F.santDiffHtml(r));
+  assert.ok(tags.length > 10);
+  const allowedAttrs = new Set(['class', 'type', 'data-sd-id', 'data-sd-open', 'data-sd-apply', 'data-feature', 'aria-label', 'aria-hidden', 'checked', 'disabled']);
+  tags.forEach((t) => {
+    assert.ok(ALLOWED_TAGS.has(t.name), 'unexpected tag ' + t.name);
+    Object.keys(t.attrs).forEach((k) => {
+      assert.ok(!/^on/.test(k), 'event attribute ' + k);
+      assert.ok(allowedAttrs.has(k), 'unexpected attribute ' + k);
+    });
+  });
+  // the ids survive as whole attribute values, not as extra attributes
+  assert.ok(tags.some((t) => t.attrs['data-sd-id'] === EVIL_ID + ':dueDate'));
+  assert.ok(tags.some((t) => t.attrs['data-sd-open'] === EVIL_ID + '3'));
+});
+
+test('santClean / santCnKey: zero-width, soft hyphen, BOM and bidi characters do not split a case number', () => {
+  assert.strictEqual(F.santCnKey('2026\u200B1406'), '20261406');
+  assert.strictEqual(F.santCnKey('\uFEFF20261406\u00AD'), '20261406');
+  assert.strictEqual(F.santCnKey('\u202E20261406\u202C\u2066'), '20261406');
+  const r = diff([row('20261\u200B406')], [mk({ caseNumber: '20261406' })]);
+  assert.strictEqual(r.onlySant.length, 0);
+  assert.strictEqual(r.onlyPd.length, 0);
+  assert.strictEqual(F.santClean('A\u202Eb\u200Bc'), 'Abc');
+});
+
+test('santApplyPatch: bidi/zero-width characters are stripped from an applied title', () => {
+  const p = F.santApplyPatch(mk({ caseNumber: 'x' }), { title: 'Heat \u202Eexchanger\u200B' });
+  assert.strictEqual(p.title, 'Heat exchanger');
+  // a title that differs only by invisible characters is not a change
+  assert.strictEqual(F.santApplyPatch(mk({ caseNumber: 'x' }), { title: 'Title\u200B of x' }), null);
+  assert.strictEqual(diff([row('x', { dueDate: '', title: 'Title\u200B of x' })], [mk({ caseNumber: 'x' })]).diffs.length, 0);
+});
+
+test('titles over SANT_TITLE_MAX are refused, not cut', () => {
+  assert.strictEqual(F.SANT_TITLE_MAX, 200);
+  const ok = 'a'.repeat(200), long = 'a'.repeat(201);
+  assert.strictEqual(F.santApplyPatch(mk({ caseNumber: 'x' }), { title: ok }).title, ok);
+  assert.strictEqual(F.santApplyPatch(mk({ caseNumber: 'x' }), { title: long }), null);
+  // a due date in the same change is still applied
+  const p = F.santApplyPatch(mk({ caseNumber: 'x' }), { title: long, dueDate: '2027-06-01' });
+  assert.ok(p.dueDate);
+  assert.strictEqual(p.title, undefined);
+  // the diff does not offer it as a change; it is shown as unclear
+  const r = diff([row('x', { dueDate: '', title: long })], [mk({ caseNumber: 'x' })]);
+  assert.strictEqual(r.diffs.length, 0);
+  assert.strictEqual(r.unclear.length, 1);
+  assert.strictEqual(r.unclear[0].reason, 'long-title');
+  assert.ok(/for lang/.test(F.santDiffHtml(r)));
+});
+
+test('santRefreshView: a paste over SANT_MAX_CHARS gets a message at once, without parsing', () => {
+  const big = 'x'.repeat(F.SANT_MAX_CHARS + 1);
+  const t0 = Date.now();
+  const v = F.santRefreshView(big, [], TODAY);
+  assert.ok(Date.now() - t0 < 500);
+  assert.strictEqual(v.res, null);
+  assert.ok(/for lang/.test(v.html));
+  assert.ok(v.html.indexOf('ikke støttet ennå') === -1, 'size check comes before the parser');
+});
+
+test('an unknown status from a row is dropped (treated as missing) and never reaches the pill', () => {
+  for (const bad of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'bogus']) {
+    const r = diff([row('20261406', { status: bad })], [mk({ caseNumber: '20261406' })]);
+    assert.strictEqual(r.unclear.length, 0, bad);
+    assert.strictEqual(r.same, 1, bad);
+    assert.strictEqual(r.onlySant.length, 0);
+  }
+  const r2 = diff([row('20269999', { status: 'constructor' })], []);
+  assert.strictEqual(r2.onlySant[0].status, '');
+});
+
+test('_santStatusPill does not read inherited properties of STATUS_CONFIG', () => {
+  assert.ok(F._santStatusPill('sak', 'constructor').indexOf('constructor') !== -1);
+  assert.ok(F._santStatusPill('sak', 'constructor').indexOf('function') === -1);
+  assert.ok(/s-ny/.test(F._santStatusPill('sak', 'ny')));
+});
+
+test('read-only tab: «Bruk» and the checkboxes are disabled, with a note', () => {
+  const r = diff([row('20261406', { dueDate: '2027-06-01' })], [mk({ caseNumber: '20261406' })]);
+  const open = F.santDiffHtml(r);
+  const ro = F.santDiffHtml(r, { readOnly: true });
+  assert.ok(!/disabled/.test(open));
+  assert.ok(/data-sd-apply="[^"]*"[^>]*disabled|disabled[^>]*data-sd-apply/.test(ro));
+  assert.ok(/class="sd-check"[^>]*disabled|disabled[^>]*class="sd-check"/.test(ro));
+  assert.ok(/skrivebeskyttet/.test(ro));
+  assert.ok(!/skrivebeskyttet/.test(open));
+  assert.ok(!/skrivebeskyttet/.test(F.santDiffHtml(diff([row('20261406')], [mk({ caseNumber: '20261406' })]), { readOnly: true })), 'no note when nothing to apply');
 });
