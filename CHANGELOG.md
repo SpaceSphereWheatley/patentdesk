@@ -26,6 +26,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).
 
 ### Fixed
+- **Omlasting av fanen som skriver (F5, eller etter «Installer») mens en fane til er åpen.** Før ble begge fanene kun for lesing, og den andre fanen sa feilaktig at den første var lukket. Nå tar fanen som lastes inn på nytt, skrivingen tilbake, og den andre fanen forblir «Åpen i en annen fane».
+- **«Ta over» venter til den andre fanen har lagret.** En arbeidsfil som ventet på å bli skrevet, skrives nå før fanen som tar over, laster inn data (før ble den forkastet).
+- **En frosset eller treg gammel fane kan ikke skrive etter «Ta over».** Fanen som skriver, merkes i nettleserlagringen; en fane som ikke lenger er merket, skriver ingenting og blir kun for lesing.
+- **En fane til rydder ikke ved oppstart.** Oppryddingen av saksdetaljer uten sak og andre oppstartsjobber som skriver, venter til fanen vet at den er den som skriver. Før kunne en fane som åpnet idet den andre lagret, slette detaljene til en ny sak.
+- **Lagrede OPS-nøkler i en fane som er kun for lesing** sier nå fra at endringen ikke ble lagret (før skjedde ingenting).
 - **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.
 - **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.
 
