@@ -153,7 +153,7 @@ document.getElementById('btn-backup-folder').addEventListener('click', function(
       _bkUpdateSettingsUI();
       showToast('✓ Datamappe valgt: ' + handle.name);
       _wfSync();
-    }).catch(function(e) { if (!e || e.name !== 'AbortError') console.warn('PatentDesk: datamappen ble ikke valgt', e); }); // avbrutt av bruker: stille
+    }).catch(function(e) { if (!e || e.name !== 'AbortError') console.warn('PatentDesk: datamappen ble ikke valgt', e && e.name); }); // avbrutt av bruker: stille
   };
   if (_bkDirHandle) {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
@@ -195,7 +195,7 @@ function _bkInit() {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') _wfSync();
       else _wfShowPermBar();
-    }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e); });
+    }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e && e.name); });
   });
 }
 

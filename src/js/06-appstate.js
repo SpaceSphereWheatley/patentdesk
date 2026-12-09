@@ -275,7 +275,7 @@ function _dispatch(action, payload) {
     case 'CASE_DELETE': {
       var theCase = cases.find(function(c) { return c.id === payload.id; });
       var rawSak = null;
-      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) { console.warn('PatentDesk: saksdata kunne ikke leses; angre gjenoppretter ikke detaljene', e); }
+      try { rawSak = localStorage.getItem(sakKey(payload.id)); } catch(e) { console.warn('PatentDesk: saksdata kunne ikke leses; angre gjenoppretter ikke detaljene', e && e.name); }
       if (!theCase) break;
       AppState.undoSnapshot = {
         mode: 'reinsert', caseId: payload.id, index: cases.indexOf(theCase),

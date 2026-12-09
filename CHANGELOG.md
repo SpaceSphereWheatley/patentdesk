@@ -13,7 +13,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.
 - **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.
 - **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.
-- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
+- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.
 
 ### Fixed
 - **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.
