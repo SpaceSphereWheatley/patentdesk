@@ -133,3 +133,24 @@ e2e('number keys follow the nav order', async () => {
   }
   await s.close();
 });
+
+e2e('review: Esc in a dialog over the panel leaves the panel; leaving Hjem closes it; re-render keeps focus', async () => {
+  const s = await openApp(1440);
+  const p = s.page;
+  await p.evaluate(() => navigateTo('hjem'));
+  await p.click('#belegg-why-btn');
+  await p.focus('#belegg-why .bw-case[data-sak-id="a"]');
+  await p.evaluate(() => renderBeleggCard());
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.sakId), 'a', 'focus kept after re-render');
+  await p.evaluate(() => openModal(null));
+  await p.waitForSelector('.modal-backdrop.open');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(150);
+  assert.equal(await p.isVisible('#belegg-why'), true, 'panel stays when Esc closed the dialog');
+  await p.evaluate(() => document.activeElement && document.activeElement.blur());
+  await p.keyboard.press('2');
+  await p.waitForTimeout(80);
+  assert.equal(await p.evaluate(() => document.getElementById('belegg-why').hidden), true, 'closed on leaving Hjem');
+  assert.equal(await p.getAttribute('#belegg-why-btn', 'aria-expanded'), 'false');
+  await s.close();
+});

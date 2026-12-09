@@ -480,10 +480,14 @@ function beleggBreakdown(horizonDays, log) {
   BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
   function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
 
+  var potentialCount = 0;
   (cases || []).forEach(function(c) {
     var why = beleggExclusionReason(c, log);
     if (why) excluded[why].push(ref(c));
+    // Tillegget nevner bare de ikke-fordelte som faktisk gir noe i perioden
+    if (why === 'unassigned' && countsAsPotentialBelegg(c) && beleggCaseDays(c, today, 0, horizonDays).days > 0) potentialCount++;
   });
+  var todayIso = isoLocalDate(today);
 
   var items = [];
   cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
@@ -495,14 +499,16 @@ function beleggBreakdown(horizonDays, log) {
       source: op ? (c.provisional ? 'op_provisional' : 'op') : c.status,
       phase: op ? opPhaseLabel(c.status) : '',
       provisional: !!c.provisional,
-      kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c)
+      kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c),
+      // Fristen som vises: den faktiske (deadlineFor), ikke planen tellingen følger
+      deadline: deadlineFor(c) || d.planDue, overdue: (deadlineFor(c) || d.planDue) < todayIso
     });
   });
   items.sort(function(a, b) { return b.days - a.days || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0); });
 
   return { horizon: horizonDays, busy: res.busy, avail: res.avail, pct: res.pct1,
            vac: res.vac, offDays: horizonDays - res.avail,
-           potentialPct: res.potentialPct, potentialCount: excluded.unassigned.length,
+           potentialPct: res.potentialPct, potentialCount: potentialCount,
            items: items, excluded: excluded };
 }
 
@@ -545,7 +551,9 @@ function beleggBreakdownHtml(b) {
         return '<tr' + (i.kind === 'overdue' ? ' class="bw-overdue"' : '') + '>' +
           '<td><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(i.id) + '">' + esc(i.caseNumber || '(uten nummer)') + '</a></td>' +
           '<td>' + esc(what(i)) + '</td>' +
-          '<td class="bw-date">' + esc(i.due ? formatDate(i.due) : '') + '</td>' +
+          '<td class="bw-date' + (i.overdue ? ' bw-date-late' : '') + '">' + esc(i.deadline ? formatDate(i.deadline) : '') +
+            (i.overdue ? ' <span class="bw-flag">forfalt</span>' : '') +
+            (i.due && i.due !== i.deadline ? '<span class="bw-plan">planlagt ' + esc(formatDate(i.due)) + '</span>' : '') + '</td>' +
           '<td class="bw-num">' + i.days + '</td></tr>';
       }).join('') +
       '</tbody><tfoot><tr><th scope="row" colspan="3">Sum</th><td class="bw-num">' + b.busy + '</td></tr></tfoot></table>';
@@ -562,7 +570,7 @@ function beleggBreakdownHtml(b) {
       var head = '<span class="bw-reason">' + esc(BELEGG_EXCLUSION_LABELS[k] || k) + '</span> <span class="bw-count">' + list.length + '</span>';
       // Avsluttede saker kan være hundrevis: bare antallet
       if (k === 'avsluttet') return '<div class="bw-excl-row">' + head + '</div>';
-      return '<details class="bw-excl-row"><summary data-feature="belegg-why-group">' + head + '</summary><ul class="bw-excl-list">' +
+      return '<details class="bw-excl-row" data-group="' + k + '"><summary data-feature="belegg-why-group">' + head + '</summary><ul class="bw-excl-list">' +
         list.map(function(x) {
           return '<li><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(x.id) + '">' + esc(x.caseNumber || '(uten nummer)') + '</a></li>';
         }).join('') + '</ul></details>';
@@ -623,10 +631,32 @@ function renderBeleggCard() {
 
 // «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
 // det på nytt når tallene endres.
+// Fokus og åpne grupper beholdes når panelet tegnes på nytt mens det er åpent.
 function renderBeleggWhy() {
   var panel = document.getElementById('belegg-why');
   if (!panel || panel.hidden) return;
+  var act = document.activeElement, focusSel = null;
+  if (act && panel.contains(act)) {
+    if (act.id) focusSel = '#' + act.id;
+    else if (act.dataset && act.dataset.sakId) focusSel = '.bw-case[data-sak-id="' + CSS.escape(act.dataset.sakId) + '"]';
+    else if (act.tagName === 'SUMMARY' && act.parentNode.dataset.group) focusSel = 'details[data-group="' + act.parentNode.dataset.group + '"] > summary';
+  }
+  var openGroups = Array.prototype.map.call(panel.querySelectorAll('details[open][data-group]'), function(d) { return d.dataset.group; });
   panel.innerHTML = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  openGroups.forEach(function(g) { var d = panel.querySelector('details[data-group="' + g + '"]'); if (d) d.open = true; });
+  if (act && panel.contains(act) === false && focusSel) {
+    var t = panel.querySelector(focusSel) || document.getElementById('belegg-why-title');
+    if (t) t.focus();
+  }
+}
+
+// Lukker panelet (ved sidebytte o.l.) uten å flytte fokus.
+function closeBeleggWhy() {
+  var panel = document.getElementById('belegg-why');
+  var btn = document.getElementById('belegg-why-btn');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
 // ── Hjem: saksflyt ─────────────────────────────────

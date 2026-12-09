@@ -539,8 +539,9 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
     if (!panel.hidden && !e.target.closest('#home-card-belegg')) setOpen(false);
   });
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); setOpen(false, true); }
-  });
+    // En dialog over panelet eier Esc; da blir panelet stående
+    if (e.key === 'Escape' && !panel.hidden && !_anyBackdropOpen()) setOpen(false, true);
+  }, true); // capture: avgjør før dialogens Esc-håndtering lukker dialogen
 })();
 
 // ── Tidslinje ↔ saksliste: markering ved hover og fokus ─────

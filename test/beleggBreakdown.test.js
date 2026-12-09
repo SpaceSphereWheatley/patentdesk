@@ -261,3 +261,40 @@ test('AC12: the panel lists items with the sum, reasons with counts, and escapes
   // Avsluttet: count only, no list of case numbers
   assert.doesNotMatch(html, /NO20250008/);
 });
+
+// ── Review follow-ups ───────────────────────────────────────────────────────
+
+test('R1: «Frist» is the real deadline; a postponed case that is overdue says so, with its plan date', () => {
+  const f = loadHtml(fixture());
+  const b = f.beleggBreakdown(60, MEDL);
+  const p = item(b, 'post');
+  assert.strictEqual(p.deadline, inDays(-2));
+  assert.strictEqual(p.overdue, true);
+  assert.strictEqual(p.due, inDays(3)); // counting still follows the plan
+  assert.strictEqual(item(b, 'ny').deadline, inDays(20));
+  assert.strictEqual(item(b, 'ny').overdue, false);
+  const html = f.beleggBreakdownHtml(b);
+  const row = html.split('<tr').find((r) => r.indexOf('data-sak-id="post"') > -1);
+  assert.match(row, /forfalt/);
+  assert.match(row, /planlagt/);
+  const nyRow = html.split('<tr').find((r) => r.indexOf('data-sak-id="ny"') > -1);
+  assert.doesNotMatch(nyRow, /planlagt|forfalt/);
+});
+
+// The app shows deadlineFor everywhere (Frister list, case page): with a
+// positive buffer that is the buffered date, so the panel shows the same.
+test('R1: a Ny case with a buffer shows the same date as the Frister list (deadlineFor)', () => {
+  const list = [sak({ id: 'buf', dueDate: inDays(30), caseBuffer: 5 })];
+  const f = loadHtml(list);
+  const b = f.beleggBreakdown(60, []);
+  assert.strictEqual(item(b, 'buf').deadline, f.deadlineFor(list[0]));
+  assert.strictEqual(item(b, 'buf').deadline, inDays(25));
+  assert.doesNotMatch(f.beleggBreakdownHtml(b), /planlagt/);
+});
+
+test('R5: potentialCount counts only unassigned cases that add something in the period', () => {
+  const list = [sak({ id: 'u1', unassigned: true, dueDate: inDays(10) }), sak({ id: 'u2', unassigned: true, dueDate: inDays(300) })];
+  const b = load(list).beleggBreakdown(60, []);
+  assert.strictEqual(b.excluded.unassigned.length, 2);
+  assert.strictEqual(b.potentialCount, 1);
+});

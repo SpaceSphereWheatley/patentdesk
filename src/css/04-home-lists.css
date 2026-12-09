@@ -361,6 +361,9 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .bw-table tfoot th, .bw-table tfoot td { border-bottom: none; font-weight: var(--weight-semibold); }
 .bw-table .bw-num { text-align: right; font-variant-numeric: tabular-nums; }
 .bw-date          { white-space: nowrap; color: var(--muted-text); }
+.bw-date-late     { color: var(--danger); }
+.bw-flag          { font-weight: var(--weight-medium); }
+.bw-plan          { display: block; color: var(--muted-text); font-size: var(--text-2xs); }
 .bw-overdue td:nth-child(2) { color: var(--danger); }
 .bw-case          { color: var(--text); white-space: nowrap; }
 .bw-sub           { margin: var(--space-2) 0 0; font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }

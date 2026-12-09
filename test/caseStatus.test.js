@@ -158,3 +158,11 @@ test('the confirm dialog markup no longer says «Bekreft handling»', () => {
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'index.html'), 'utf8');
   assert.ok(html.indexOf('Bekreft handling') === -1);
 });
+
+test('statusTransition: a cross-type move (not OP to OP) gets a neutral title', () => {
+  const t = statusTransition('ny', 'op_formalia', false);
+  assert.strictEqual(t.confirmTitle, 'Flytt til «Formalia»');
+  assert.strictEqual(t.confirmLabel, 'Flytt');
+  const u = statusTransition('op_skrift', 'viderebehandling', false);
+  if (u && u.needsConfirm) assert.ok(!/tilbake/.test(u.confirmTitle), u.confirmTitle);
+});
