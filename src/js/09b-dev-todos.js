@@ -211,21 +211,10 @@ function _devTodoCommitEdit(inp, nextEl) {
 }
 
 function initDevTodos() {
-  var openBtn = document.getElementById('nav-devtodo');
   var input = document.getElementById('dt-input');
   var list = document.getElementById('dt-list');
-  if (!openBtn || !input || !list) return;
+  if (!input || !list) return;
   renderDevTodoBadge();
-  openBtn.addEventListener('click', function() {
-    _devTodoEditing = null;
-    renderDevTodos();
-    openBackdrop('devtodo-backdrop');
-    input.focus();
-  });
-  document.getElementById('btn-devtodo-close').addEventListener('click', function() { closeBackdrop('devtodo-backdrop'); });
-  document.getElementById('devtodo-backdrop').addEventListener('click', function(e) {
-    if (e.target === this) closeBackdrop('devtodo-backdrop');
-  });
   function add() {
     var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
     if (next === devTodos) { input.focus(); return; }

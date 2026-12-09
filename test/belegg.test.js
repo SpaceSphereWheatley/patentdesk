@@ -8,7 +8,7 @@ const { loadFunctions } = require('./extractFunctions');
 // drift when a public holiday moves.
 function load(cases) {
   return loadFunctions(
-    ['computeBelegg', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
+    ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
     {
       vars: ['OVERDUE_PENALTY_WORKDAYS'],
       globals: {
@@ -94,7 +94,7 @@ test('computeBelegg counts viderebehandling as real work, over its own window', 
 
 test('computeBelegg follows the work window settings', () => {
   const fns = loadFunctions(
-    ['computeBelegg', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
+    ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
     { vars: ['OVERDUE_PENALTY_WORKDAYS'], globals: {
       cases: [makeCase({ id: 'a' }), makeCase({ id: 'b', status: 'viderebehandling' })],
       workWindows: { ny: 10, viderebehandling: 5, oppdrag: 2 },
@@ -195,7 +195,7 @@ test('computeBelegg counts the full workday window even when it stretches past d
   // Annenhver dag er fri: vinduet på 14 arbeidsdager strekker seg over 27
   // kalenderdager, men saken koster fortsatt 14 arbeidsdager.
   const { computeBelegg } = loadFunctions(
-    ['computeBelegg', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
+    ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
     {
       vars: ['OVERDUE_PENALTY_WORKDAYS'],
       globals: {

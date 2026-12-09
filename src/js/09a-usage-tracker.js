@@ -35,6 +35,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-target': 'Kravkart: Rangér på annet krav',
   'kk-summary-feature': 'Kravkart: Trekk i oppsummeringen',
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
+  'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',
   'palette-choose': 'Innstillinger: Velg fargepalett',
   'devtodo-delete': 'Utviklingsliste: Slett punkt',
   'devtodo-done': 'Utviklingsliste: Vis ferdige',

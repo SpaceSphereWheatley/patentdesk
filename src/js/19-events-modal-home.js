@@ -508,6 +508,41 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
   });
 })();
 
+// ── Hjem: «Hva teller?» på Belegg-kortet ──────────
+// Klikk, Enter eller Mellomrom på knappen åpner panelet og flytter fokus dit;
+// Esc, et nytt klikk eller et klikk utenfor lukker det. Saksnumrene åpner saken.
+(function() {
+  var btn   = document.getElementById('belegg-why-btn');
+  var panel = document.getElementById('belegg-why');
+  if (!btn || !panel) return;
+  function setOpen(open, focusBtn) {
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      renderBeleggWhy();
+      var t = document.getElementById('belegg-why-title');
+      if (t) t.focus();
+    } else if (focusBtn) btn.focus();
+  }
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    setOpen(panel.hidden, true);
+  });
+  panel.addEventListener('click', function(e) {
+    var a = e.target.closest('.bw-case');
+    if (!a) return;
+    e.preventDefault();
+    setOpen(false);
+    navigateTo('sak/' + a.dataset.sakId);
+  });
+  document.addEventListener('click', function(e) {
+    if (!panel.hidden && !e.target.closest('#home-card-belegg')) setOpen(false);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); setOpen(false, true); }
+  });
+})();
+
 // ── Tidslinje ↔ saksliste: markering ved hover og fokus ─────
 // Peker eller fokus på en rad i Frister-listen eller kortlisten markerer
 // sakens bjelke i tidslinjen (og demper de andre); peker på en bjelke markerer

@@ -184,11 +184,6 @@
           <svg class="ti" aria-hidden="true"><use href="#ti-settings"/></svg>
           <span class="nav-label">Innstillinger</span>
         </a>
-        <button type="button" class="nav-tab dt-nav" id="nav-devtodo" data-tooltip="Utviklingsliste" data-feature="devtodo-open" aria-label="Utviklingsliste">
-          <svg class="ti" aria-hidden="true"><use href="#ti-list-check"/></svg>
-          <span class="nav-label">Utviklingsliste</span>
-          <span class="dt-nav-count" id="nav-devtodo-count" hidden></span>
-        </button>
       </div>
 
       <div class="drawer-footer">
@@ -274,6 +269,8 @@
               <span class="belegg-bar-fill" id="belegg-bar-fill"></span><span class="belegg-bar-over" id="belegg-bar-over"></span><span class="belegg-bar-mark" id="belegg-bar-mark" title="100 %"></span>
             </div>
             <div class="home-card-sub" id="belegg-sub"></div>
+            <button type="button" class="belegg-why-btn" id="belegg-why-btn" aria-expanded="false" aria-controls="belegg-why" data-feature="belegg-why">Hva teller?</button>
+            <div class="belegg-why" id="belegg-why" role="dialog" aria-labelledby="belegg-why-title" hidden></div>
           </div>
         </div>
 
@@ -497,7 +494,9 @@
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
             <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
+            <div class="settings-nav-group" aria-hidden="true">Eierverktøy</div>
             <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
+            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" hidden></span></button>
           </nav>
           <div class="settings-panes">
             <div class="settings-pane" id="settings-pane-arbeidsmengde" data-settings-pane="arbeidsmengde" role="tabpanel" aria-labelledby="settings-tab-arbeidsmengde">
@@ -980,6 +979,20 @@
                   <button class="s-btn s-btn-danger" id="usage-reset">Nullstill</button>
                 </div>
                 <div id="usage-view" class="us-view"></div>
+              </section>
+            </div>
+            <div class="settings-pane" id="settings-pane-utvikling" data-settings-pane="utvikling" role="tabpanel" aria-labelledby="settings-tab-utvikling">
+              <section class="settings-section">
+                <h2 class="settings-section-title">Utviklingsliste</h2>
+                <p class="settings-pane-note">Din egen liste over det du vil endre i appen. Den lagres i nettleseren og følger med i eksporten.</p>
+                <div class="settings-group dt-body">
+                  <div class="dt-add-row">
+                    <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
+                    <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
+                      <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
+                  </div>
+                  <div id="dt-list" class="dt-list"></div>
+                </div>
               </section>
             </div>
           </div>
@@ -1772,7 +1785,7 @@
   <!-- Bekreft fullføring -->
   <div class="modal-backdrop" id="complete-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="complete-modal-title">
-      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft handling</h2></div>
+      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft statusendring</h2></div>
       <div class="modal-body">
         <p class="modal-text">Saken <strong id="complete-case-number"></strong> vil bli <span id="complete-action-desc"></span>.</p>
         <p class="modal-text modal-text-mt">Vil du fortsette?</p>
@@ -2073,24 +2086,6 @@
     </div>
   </div>
 
-  <!-- Utviklingsliste -->
-  <div class="modal-backdrop" id="devtodo-backdrop" aria-hidden="true">
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="devtodo-modal-title">
-      <div class="modal-header">
-        <h2 class="modal-title" id="devtodo-modal-title">Utviklingsliste</h2>
-        <button class="modal-close" id="btn-devtodo-close" aria-label="Lukk">✕</button>
-      </div>
-      <div class="modal-body dt-body">
-        <div class="dt-add-row">
-          <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
-          <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
-            <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
-        </div>
-        <div id="dt-list" class="dt-list"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Om PatentDesk (Konami-kode) -->
   <div class="modal-backdrop" id="about-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -2153,11 +2148,11 @@
           <tr><td><kbd>1</kbd></td><td>Hjem</td></tr>
           <tr><td><kbd>2</kbd></td><td>Nye saker</td></tr>
           <tr><td><kbd>3</kbd></td><td>Viderebehandling</td></tr>
-          <tr><td><kbd>4</kbd></td><td>Fristarkiv</td></tr>
-          <tr><td><kbd>5</kbd></td><td>Oppdrag</td></tr>
-          <tr><td><kbd>6</kbd></td><td>Alle saker</td></tr>
-          <tr><td><kbd>7</kbd></td><td>Medlesing</td></tr>
-          <tr><td><kbd>8</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>4</kbd></td><td>Oppdrag</td></tr>
+          <tr><td><kbd>5</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>6</kbd></td><td>Fristarkiv</td></tr>
+          <tr><td><kbd>7</kbd></td><td>Alle saker</td></tr>
+          <tr><td><kbd>8</kbd></td><td>Medlesing</td></tr>
           <tr><td><kbd>?</kbd></td><td>Denne oversikten</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Lukk dialog</td></tr>
         </table>
@@ -2264,7 +2259,7 @@
         </div>
 
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer onb-footer">
         <button class="btn-secondary" id="btn-onb-back" style="visibility:hidden;">Tilbake</button>
         <div style="flex:1;"></div>
         <button class="btn-secondary" id="btn-onb-skip">Hopp over</button>

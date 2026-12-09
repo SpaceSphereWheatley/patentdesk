@@ -366,6 +366,37 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 });
 
 // ── Belegg-beregning ───────────────────────────────
+// beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
+// [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
+// og beleggBreakdown, så tallet og forklaringen alltid er like.
+// kind: 'overdue' (fast straff) eller 'window' (arbeidsvinduet).
+function beleggCaseDays(c, today, startOffset, endOffset) {
+  var planDue = opPlanDue(c, isoLocalDate(today));
+  var due     = new Date(planDue + 'T00:00:00');
+  var dueOff  = Math.round((due - today) / 86400000);
+  var n = 0;
+
+  // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
+  // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
+  // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
+  // fortsatt forfalt i neste periode, er det neste periodes problem.
+  if (dueOff < 0) {
+    overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
+      if (j >= startOffset && j < endOffset) n++;
+    });
+    return { kind: 'overdue', days: n, planDue: planDue };
+  }
+
+  // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
+  // fristen; fridager inni det strekker det bakover (workWindowStart).
+  var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
+  var winStart = Math.round((ws - today) / 86400000);
+  for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, dueOff + 1); i++) {
+    if (!isNonWorkday(addDaysLocal(today, i))) n++;
+  }
+  return { kind: 'window', days: n, planDue: planDue };
+}
+
 function computeBelegg(horizonDays, log) {
   // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
@@ -397,29 +428,7 @@ function computeBelegg(horizonDays, log) {
     var busyCount = 0;
     // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
     cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
-      var planDue  = opPlanDue(c, isoLocalDate(today));
-      var due      = new Date(planDue + 'T00:00:00');
-      var dueOff   = Math.round((due - today) / 86400000);
-
-      // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
-      // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
-      // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
-      // fortsatt forfalt i neste periode, er det neste periodes problem.
-      if (dueOff < 0) {
-        overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
-          if (j >= startOffset && j < endOffset) busyCount++;
-        });
-        return;
-      }
-
-      // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
-      // fristen; fridager inni det strekker det bakover (workWindowStart).
-      var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
-      var winStart = Math.round((ws - today) / 86400000);
-      var winEnd   = dueOff;
-      for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, winEnd + 1); i++) {
-        if (!isNonWorkday(addDaysLocal(today, i))) busyCount++;
-      }
+      busyCount += beleggCaseDays(c, today, startOffset, endOffset).days;
     });
     return busyCount;
   }
@@ -445,6 +454,113 @@ function computeBelegg(horizonDays, log) {
 
   return { pct1: pct1, pct2: pct2, busy: busy1, avail: period1Work, vac: vacDays,
            potentialBusy: potentialBusy, potentialPct: potentialPct };
+}
+
+// beleggBreakdown: «Hva teller?» — hva belegget i periode 1 består av. Tallene
+// kommer fra computeBelegg og beleggCaseDays, så delene summerer til tallet på
+// kortet (items[].days → busy). Hver sak er enten et bidrag (items) eller holdt
+// utenfor med en grunn (excluded, se beleggExclusionReason); en OP-sak kan i
+// tillegg ha sin anslåtte Avgjørelse-blokk som bidrag. Ren funksjon gitt
+// cases/medlLog/isNonWorkday — se test/beleggBreakdown.test.js.
+function beleggBreakdown(horizonDays, log) {
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
+  var res   = computeBelegg(horizonDays, log);
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var excluded = {};
+  BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
+  function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
+
+  (cases || []).forEach(function(c) {
+    var why = beleggExclusionReason(c, log);
+    if (why) excluded[why].push(ref(c));
+  });
+
+  var items = [];
+  cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
+    var d = beleggCaseDays(c, today, 0, horizonDays);
+    if (d.days <= 0) { if (!c.provisional) excluded.later.push(ref(c)); return; }
+    var op = isOpCase(c);
+    items.push({
+      id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
+      source: op ? (c.provisional ? 'op_provisional' : 'op') : c.status,
+      phase: op ? opPhaseLabel(c.status) : '',
+      provisional: !!c.provisional,
+      kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c)
+    });
+  });
+  items.sort(function(a, b) { return b.days - a.days || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0); });
+
+  return { horizon: horizonDays, busy: res.busy, avail: res.avail, pct: res.pct1,
+           vac: res.vac, offDays: horizonDays - res.avail,
+           potentialPct: res.potentialPct, potentialCount: excluded.unassigned.length,
+           items: items, excluded: excluded };
+}
+
+// Teksten for hver grunn i «Teller ikke». Rekkefølgen er BELEGG_EXCLUSION_ORDER.
+var BELEGG_EXCLUSION_LABELS = {
+  fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
+  medl:       'Sendt til medlesing — så godt som ferdig',
+  op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
+  unassigned: 'Ikke fordelt ennå — vises som tillegget over',
+  oppdrag:    'Oppdrag — holdes utenfor belegget',
+  later:      'Arbeidet ligger etter perioden',
+  no_due:     'Mangler frist',
+  other:      'Annen status',
+  avsluttet:  'Avsluttet'
+};
+
+// beleggBreakdownHtml: innholdet i «Hva teller?»-panelet fra beleggBreakdown.
+// All sakstekst går gjennom esc. Ren funksjon — se test/beleggBreakdown.test.js.
+function beleggBreakdownHtml(b) {
+  function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
+  function what(i) {
+    if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
+    if (i.kind === 'overdue') return 'Forfalt · fast ' + OVERDUE_PENALTY_WORKDAYS + ' d';
+    if (i.source === 'op') return 'OP · ' + i.phase + ' · vindu ' + i.windowDays + ' d';
+    return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d';
+  }
+  var off = b.offDays > 0
+    ? ' ' + b.offDays + (b.offDays === 1 ? ' dag' : ' dager') + ' er helg, fridag eller ferie' +
+      (b.vac > 0 ? ' (herav ' + b.vac + ' feriedager)' : '') + '.'
+    : '';
+  var html = '<h3 class="bw-title" id="belegg-why-title" tabindex="-1">' + b.pct + ' % = ' + b.busy + ' av ' + dager(b.avail) + '</h3>' +
+    '<p class="bw-cap">Neste ' + b.horizon + ' dager: ' + dager(b.avail) + ' å jobbe på.' + off + '</p>';
+
+  if (!b.items.length) {
+    html += '<p class="bw-empty">Ingen saker teller i belegget nå.</p>';
+  } else {
+    html += '<table class="bw-table"><caption class="sr-only">Saker som teller i belegget</caption>' +
+      '<thead><tr><th scope="col">Sak</th><th scope="col">Hva</th><th scope="col">Frist</th><th scope="col" class="bw-num">Dager</th></tr></thead><tbody>' +
+      b.items.map(function(i) {
+        return '<tr' + (i.kind === 'overdue' ? ' class="bw-overdue"' : '') + '>' +
+          '<td><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(i.id) + '">' + esc(i.caseNumber || '(uten nummer)') + '</a></td>' +
+          '<td>' + esc(what(i)) + '</td>' +
+          '<td class="bw-date">' + esc(i.due ? formatDate(i.due) : '') + '</td>' +
+          '<td class="bw-num">' + i.days + '</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><th scope="row" colspan="3">Sum</th><td class="bw-num">' + b.busy + '</td></tr></tfoot></table>';
+  }
+  if (b.potentialPct > 0) {
+    html += '<p class="bw-extra">+' + b.potentialPct + ' % hvis du får ' +
+      (b.potentialCount === 1 ? 'den ikke-fordelte saken' : 'de ' + b.potentialCount + ' ikke-fordelte sakene') + '.</p>';
+  }
+
+  var groups = BELEGG_EXCLUSION_ORDER.filter(function(k) { return b.excluded[k] && b.excluded[k].length; });
+  if (groups.length) {
+    html += '<h4 class="bw-sub">Teller ikke</h4><div class="bw-excl">' + groups.map(function(k) {
+      var list = b.excluded[k];
+      var head = '<span class="bw-reason">' + esc(BELEGG_EXCLUSION_LABELS[k] || k) + '</span> <span class="bw-count">' + list.length + '</span>';
+      // Avsluttede saker kan være hundrevis: bare antallet
+      if (k === 'avsluttet') return '<div class="bw-excl-row">' + head + '</div>';
+      return '<details class="bw-excl-row"><summary data-feature="belegg-why-group">' + head + '</summary><ul class="bw-excl-list">' +
+        list.map(function(x) {
+          return '<li><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(x.id) + '">' + esc(x.caseNumber || '(uten nummer)') + '</a></li>';
+        }).join('') + '</ul></details>';
+    }).join('') + '</div>';
+  }
+  html += '<p class="bw-foot">Hver sak teller arbeidsdagene i arbeidsvinduet sitt som ligger i perioden; en forfalt sak teller fast ' +
+    OVERDUE_PENALTY_WORKDAYS + ' dager. Overlapp telles dobbelt med vilje, så belegget kan gå over 100 %.</p>';
+  return html;
 }
 
 // Belegg-søylen i prosent av sin egen bredde. Over 100 % vokser skalaen, så
@@ -492,6 +608,15 @@ function renderBeleggCard() {
     (res.potentialPct > 0
       ? '&nbsp;·&nbsp;<span class="belegg-potential" title="Saker du har meldt deg på, men ikke fått fordelt ennå">+' + res.potentialPct + '% hvis du får de ikke-fordelte</span>'
       : '');
+  renderBeleggWhy();
+}
+
+// «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
+// det på nytt når tallene endres.
+function renderBeleggWhy() {
+  var panel = document.getElementById('belegg-why');
+  if (!panel || panel.hidden) return;
+  panel.innerHTML = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
 }
 
 // ── Hjem: saksflyt ─────────────────────────────────

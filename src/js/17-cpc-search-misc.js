@@ -316,6 +316,13 @@ function claimKeyAction(key) {
 }
 
 // ── Tastatursnarveier ──────────────────────────────
+// Tallene følger rekkefølgen i menyen til venstre: 1 er øverst. Endres menyen,
+// endres denne lista og oversikten («?») med den (test/navShortcuts.test.js).
+var NAV_SHORTCUTS = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing'];
+function navShortcutPage(key) {
+  var i = /^[1-9]$/.test(key || '') ? Number(key) - 1 : -1;
+  return i >= 0 && i < NAV_SHORTCUTS.length ? NAV_SHORTCUTS[i] : null;
+}
 function _isTypingTarget(el) {
   if (!el) return false;
   var tag = el.tagName;
@@ -334,14 +341,9 @@ document.addEventListener('keydown', function(e) {
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
-    case '1': e.preventDefault(); navigateTo('hjem'); break;
-    case '2': e.preventDefault(); navigateTo('ny'); break;
-    case '3': e.preventDefault(); navigateTo('viderebehandling'); break;
-    case '4': e.preventDefault(); navigateTo('fristarkiv'); break;
-    case '5': e.preventDefault(); navigateTo('oppdrag'); break;
-    case '6': e.preventDefault(); navigateTo('avsluttet'); break;
-    case '7': e.preventDefault(); navigateTo('medlesing'); break;
-    case '8': e.preventDefault(); navigateTo('op'); break;
+    default:
+      var page = navShortcutPage(e.key);
+      if (page) { e.preventDefault(); navigateTo(page); }
   }
 });
 document.getElementById('btn-shortcuts-close').addEventListener('click', function() { closeBackdrop('shortcuts-backdrop'); });

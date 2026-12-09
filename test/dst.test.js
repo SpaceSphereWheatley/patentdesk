@@ -40,7 +40,7 @@ test('computeBelegg counts workdays correctly across the end of summer time', ()
     static now() { return new RealDate(2026, 8, 1, 9, 0).getTime(); }
   }
   const { computeBelegg } = loadFunctions(
-    ['computeBelegg', 'addDaysLocal', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned'],
+    ['computeBelegg', 'beleggCaseDays', 'addDaysLocal', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned'],
     {
       vars: ['OVERDUE_PENALTY_WORKDAYS'],
       globals: {

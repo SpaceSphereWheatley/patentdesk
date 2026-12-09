@@ -129,3 +129,32 @@ test('statusTransition: en frist foreslås aldri uten at needsDueDate er satt', 
     });
   });
 });
+
+// The confirm dialog names the action, never a generic «Bekreft handling».
+test('statusTransition: every confirmed transition has its own title and button text', () => {
+  const t1 = statusTransition('ny', 'fristarkiv', false);
+  assert.strictEqual(t1.confirmTitle, 'Send til Fristarkiv');
+  assert.strictEqual(t1.confirmLabel, 'Send til Fristarkiv');
+  const fwd = statusTransition('op_formalia', 'op_svar', false);
+  assert.strictEqual(fwd.confirmTitle, 'Fullfør «Formalia»');
+  assert.strictEqual(fwd.confirmLabel, 'Fullfør fasen');
+  const wait = statusTransition('op_svar', 'op_oppstart', false);
+  assert.strictEqual(wait.confirmTitle, 'Gå videre til «Oppstart»');
+  assert.strictEqual(wait.confirmLabel, 'Gå videre');
+  const back = statusTransition('op_oppstart', 'op_formalia', false);
+  assert.strictEqual(back.confirmTitle, 'Flytt tilbake til «Formalia»');
+  assert.strictEqual(back.confirmLabel, 'Flytt tilbake');
+  const statuses = ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet', 'op_formalia', 'op_svar', 'op_oppstart', 'op_skrift', 'op_avgjorelse'];
+  statuses.forEach((a) => statuses.forEach((b) => [false, true].forEach((opp) => {
+    const t = statusTransition(a, b, opp);
+    if (t && t.needsConfirm) {
+      assert.ok(t.confirmTitle && t.confirmTitle !== 'Bekreft handling', a + '→' + b);
+      assert.ok(t.confirmLabel, a + '→' + b);
+    }
+  })));
+});
+
+test('the confirm dialog markup no longer says «Bekreft handling»', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  assert.ok(html.indexOf('Bekreft handling') === -1);
+});
