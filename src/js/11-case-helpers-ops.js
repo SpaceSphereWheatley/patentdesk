@@ -8,7 +8,10 @@ function claimResultLabel(c) {
   var issues = [];
   if (c.novelty   === false) issues.push('Mangler nyhet');
   if (c.inventive === false) issues.push('Mangler oppfinnelseshøyde');
-  if (c.formal    === true)  issues.push('Formelle feil');
+  if (c.formal    === true) {
+    var ft = formalTypesText(c.formalTypes);
+    issues.push('Formelle feil' + (ft ? ' (' + ft + ')' : ''));
+  }
   if (!issues.length) return 'patenterbar';
   return issues.join(', ');
 }
@@ -21,6 +24,21 @@ function claimResultClass(c) {
   if (c.inventive === false) issues.push(1);
   if (c.formal    === true)  issues.push(1);
   return issues.length ? 'claim-rejected' : 'claim-ok';
+}
+
+// Kravene med formelle feil fordelt på type; uspesifisert = ja uten type.
+// Et krav med flere typer står under hver av dem. Ren funksjon — se
+// test/formalTypes.test.js.
+function formalSummary(claims) {
+  var out = { uspesifisert: [] };
+  FORMAL_TYPES.forEach(function(t) { out[t] = []; });
+  (Array.isArray(claims) ? claims : []).forEach(function(c) {
+    if (!c || c.formal !== true) return;
+    var types = normalizeFormalTypes(c.formalTypes);
+    if (!types.length) out.uspesifisert.push(c.num);
+    types.forEach(function(t) { out[t].push(c.num); });
+  });
+  return out;
 }
 
 function triToggle(current) {
