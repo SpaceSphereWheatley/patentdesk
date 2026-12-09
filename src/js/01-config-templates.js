@@ -269,9 +269,12 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
       : 'flyttet fra «' + (opPhaseLabel(fromStatus) || fromStatus) + '» til «' + opPhaseLabel(toStatus) + '»';
     // Dialogen sier hva som skjer: fullfør en arbeidsfase, gå videre fra en
     // ventefase, eller flytt tilbake.
-    if (fi !== -1 && ti > fi && OP_PHASES[fi].work) {
+    if (fi === -1 || ti === -1) {
+      // Mellom en OP-fase og noe annet: ingen vanlig vei i appen, nøytral tekst
+      t.confirmTitle = 'Flytt til «' + (opPhaseLabel(toStatus) || toStatus) + '»'; t.confirmLabel = 'Flytt';
+    } else if (ti > fi && OP_PHASES[fi].work) {
       t.confirmTitle = 'Fullfør «' + opPhaseLabel(fromStatus) + '»'; t.confirmLabel = 'Fullfør fasen';
-    } else if (fi !== -1 && ti > fi) {
+    } else if (ti > fi) {
       t.confirmTitle = 'Gå videre til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Gå videre';
     } else {
       t.confirmTitle = 'Flytt tilbake til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Flytt tilbake';
