@@ -538,6 +538,19 @@ function unassignedPatch(c, on, nowIso) {
   return { unassigned: true, unassignedSince: isUnassigned(c) && c.unassignedSince ? c.unassignedSince : nowIso };
 }
 
+// priorityPatch: feltet som lagres for «Prioritet fra annen søknad». Bare
+// søknader har det; tomt objekt-felt (undefined) fjerner det ved lagring.
+function priorityPatch(c, on) {
+  return { hasPriority: on && isApplication(c) ? true : undefined };
+}
+
+// priorityFromDates: en prioritetsdato før innleveringsdatoen betyr at
+// søknaden krever prioritet fra en annen søknad. Brukes til å krysse av
+// boksen i «Rediger sak»; den fjernes aldri av seg selv.
+function priorityFromDates(filingDate, priorityDate) {
+  return !!(filingDate && priorityDate && priorityDate < filingDate);
+}
+
 // Påminnelsen: antall dager før en sak som venter, merkes. 0 = av.
 function normalizeUnassignedReminder(v) {
   return (typeof v === 'number' && isFinite(v) && v >= 0 && v <= UNASSIGNED_REMINDER_MAX)

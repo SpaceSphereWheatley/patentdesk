@@ -357,7 +357,8 @@ document.getElementById('btn-save').addEventListener('click', function() {
   var payload = { caseNumber: cn, dueDate: internalDate, title: ti,
     notes: fNotes.value.trim(), tags: fModalTags.value,
     type: isOppdrag ? 'oppdrag' : 'sak', status: isOppdrag ? oppdragStatus : plan.status, duration: duration, caseBuffer: caseBuffer, filingDate: filingDate,
-    priorityDate: priorityDate, unassigned: plan.status === 'ny' && document.getElementById('f-unassigned').checked };
+    priorityDate: priorityDate, unassigned: plan.status === 'ny' && document.getElementById('f-unassigned').checked,
+    hasPriority: !isOppdrag && fHasPriority.checked };
   if (id) { payload.id = id; dispatch('CASE_EDIT', payload); }
   else    { dispatch('CASE_CREATE', payload); }
   if (medl) dispatch('MEDL_SET', { id: id, reader: medl.reader, date: medl.date, addToList: medl.addToList });

@@ -584,6 +584,17 @@ var fDuration   = document.getElementById('f-duration');
 var fCaseBuffer = document.getElementById('f-case-buffer');
 var fFilingDate = document.getElementById('f-filing-date');
 var fPriorityDate = document.getElementById('f-priority-date');
+var fHasPriority  = document.getElementById('f-has-priority');
+
+// «Prioritet fra annen søknad» krysses av når prioritetsdatoen er før
+// innleveringsdatoen (priorityFromDates); den fjernes aldri av seg selv.
+function _syncModalPriorityFromDates() {
+  if (fHasPriority.checked) return;
+  var filing = filingDateFromInput(fFilingDate.value), prio = filingDateFromInput(fPriorityDate.value);
+  if (priorityFromDates(filing, prio)) { fHasPriority.checked = true; _syncModalBuffer(); }
+}
+[fFilingDate, fPriorityDate].forEach(function(el) { el.addEventListener('change', _syncModalPriorityFromDates); });
+fHasPriority.addEventListener('change', function() { _syncModalBuffer(); });
 
 // Modal-tidslinje state
 // _tlModalHorizon / _tlModalAxisMode er nå i _tlConfig['modal-timeline']
@@ -607,6 +618,8 @@ function _setModalOppdrag(kind) {
   if (statusRow) statusRow.style.display = orig && isOpCase(orig) ? 'none' : '';
   var opRadio = document.querySelector('input[name="status"][value="op"]');
   if (opRadio) opRadio.closest('label').style.display = orig && !isOpCase(orig) ? 'none' : '';
+  var prioRow = document.getElementById('modal-row-priority');
+  if (prioRow) prioRow.style.display = isOppdrag || isOp ? 'none' : '';
   _syncModalBuffer();
   _syncModalUnassigned();
   _syncModalMedl();
@@ -680,8 +693,8 @@ function _syncModalBuffer() {
   var applies = st !== 'oppdrag' && st !== 'op' && st !== 'fristarkiv' && st !== 'avsluttet';
   fCaseBuffer.closest('.field-group').style.display = applies ? '' : 'none';
   fCaseBuffer.placeholder = 'Standard: ' + typeBufferFor({ status: st });
-  // Bare viderebehandling kan utsettes etter fristen (canPostpone)
-  var late = st === 'viderebehandling';
+  // Myk frist kan utsettes etter fristen (canPostpone)
+  var late = canPostpone({ type: 'sak', status: st, hasPriority: !!(fHasPriority && fHasPriority.checked) });
   if (late) fCaseBuffer.removeAttribute('min'); else fCaseBuffer.min = '0';
   var hint = document.getElementById('f-case-buffer-hint');
   if (hint) hint.hidden = !late;
@@ -761,10 +774,12 @@ function openModal(c) {
       document.getElementById('modal-adv-body').classList.add('open');
     }
     document.getElementById('f-unassigned').checked = isUnassigned(c);
+    fHasPriority.checked = hasPriorityClaim(c);
     _fillModalMedl(c);
     setSelectedStatus(isOppdrag ? 'oppdrag' : isOp ? 'op' : (c.status || 'ny'));
   } else {
     document.getElementById('f-unassigned').checked = UNASSIGNED_NEW_DEFAULT;
+    fHasPriority.checked = false;
     _fillModalMedl(null);
     editIdEl.value = fCaseNum.value = fDueDate.value = fTitle.value = fNotes.value = fModalTags.value = fDuration.value = fCaseBuffer.value = fFilingDate.value = fPriorityDate.value = '';
     document.getElementById('f-case-number-op').value = '';

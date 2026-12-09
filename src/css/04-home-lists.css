@@ -118,6 +118,7 @@
   border: 1px solid var(--badge-urgent-border);
 }
 .flag-postpone   { color: var(--s-videre-text); background: var(--s-videre-bg); border: 1px dashed var(--s-videre-border); }
+.flag-prio       { color: var(--muted-text); background: var(--surface2); }
 .flag-op-est     { color: var(--s-op-text); border: 1px dashed var(--s-op-border); }
 /* Hos medleser: nøytral, ikke aksent */
 .flag-medl       { background: var(--surface2); max-width: 120px; }

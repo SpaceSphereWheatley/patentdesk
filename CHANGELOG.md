@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+### Added
+- **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den planlagte datoen er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Saken vises fortsatt som forfalt fra den faktiske fristen. Boksen krysses av når prioritetsdatoen er før innleveringsdatoen, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.
+
+### Changed
+- **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».
+
 ## [4.96.0] - 2026-12-10
 ### Added
 - **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.
