@@ -12034,13 +12034,13 @@ function migrateAll() {
       try {
         step();
       } catch(e) {
-        console.warn('PatentDesk: Migrasjon v' + v + ' → v' + (v + 1) + ' feilet', e);
+        console.warn('PatentDesk: Migrasjon v' + v + ' → v' + (v + 1) + ' feilet', e && e.name); // bare navnet: meldingen kan sitere lagret tekst
         showToast('✗ Datamigrering feilet — eldre data er urørt, prøver igjen neste gang', true);
         return; // stopp; versjonen blir stående på siste vellykkede steg
       }
     }
     v++;
-    try { pdSetItem('pt_schema_version', String(v)); } catch(e) { console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e && e.name); }
+    try { pdSetItem('pt_schema_version', String(v)); } catch(e) { if (e && e.name === 'QuotaExceededError') showStorageFull(); else console.warn('PatentDesk: kunne ikke lagre skjemaversjonen; migreringen kjøres igjen', e && e.name); }
   }
   console.log('PatentDesk: Schema på v' + SCHEMA_VERSION);
 }
@@ -12073,7 +12073,7 @@ function loadSakData(id) {
   try { return JSON.parse(raw); }
   catch(e) {
     // Korrupt JSON: bevar råteksten under egen nøkkel så senere lagring ikke overskriver den
-    try { pdSetItem('pt_korrupt_' + id, raw); } catch(e2) { console.warn('PatentDesk: kunne ikke ta vare på korrupt saksdata', e2 && e2.name); }
+    lsSetSafe('pt_korrupt_' + id, raw); // eneste kopi av råteksten: full lagring/feil meldes via vanlig «ikke lagret»-vei
     if (!_warnedCorruptSak[id]) {
       _warnedCorruptSak[id] = true;
       console.warn('PatentDesk: Korrupte saksdetaljer for ' + id + ' — råtekst bevart under pt_korrupt_' + id, e && e.name);
@@ -12560,7 +12560,9 @@ function keysForDeleteAll(keys, scope) {
 function deleteAllData(scope) {
   var keys = [];
   try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch(e) { console.warn('PatentDesk: kunne ikke liste lagrede nøkler før sletting', e && e.name); }
-  keysForDeleteAll(keys, scope).forEach(function(k) { try { pdRemoveItem(k); } catch(e) { console.warn('PatentDesk: kunne ikke slette ' + k + '', e && e.name); } });
+  var failed = 0, firstErr = null;
+  keysForDeleteAll(keys, scope).forEach(function(k) { try { pdRemoveItem(k); } catch(e) { failed++; if (!firstErr) firstErr = e && e.name; } });
+  if (failed) console.warn('PatentDesk: ' + failed + ' nøkler kunne ikke slettes', firstErr);
   _cpcResetState();
 }
 
@@ -12684,7 +12686,7 @@ function loadWorkWindows() {
       if (migrated !== raw) { raw = migrated; pdSetItem(WORK_WINDOW_KEY, JSON.stringify(raw)); }
       pdSetItem(WORK_WINDOW_UNIT_KEY, 'workdays');
     }
-  } catch(e) { console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e && e.name); }
+  } catch(e) { if (e && e.name === 'QuotaExceededError') showStorageFull(); else console.warn('PatentDesk: arbeidsvinduer ble ikke lagret som arbeidsdager', e && e.name); }
   return normalizeWorkWindows(raw);
 }
 function saveWorkWindows(w) {
@@ -17428,7 +17430,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
+function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { if (e && e.name === 'QuotaExceededError') showStorageFull(); else console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 
