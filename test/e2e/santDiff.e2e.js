@@ -97,3 +97,27 @@ e2e('a diff renders, «Bruk valgte» applies both dates in one step, and one und
   assert.deepEqual(errors, []);
   await close();
 });
+
+e2e('ticks survive a single-row «Bruk», and «Angre» refreshes the open list', async () => {
+  const { page, errors, close } = await freshApp();
+  await page.evaluate(() => navigateTo('avsluttet'));
+  // Stand-in reader (the real one is a stub): JSON rows
+  await page.evaluate(() => { window.parseSantOverview = (t) => (String(t).trim() ? { rows: JSON.parse(t) } : { rows: [], empty: true }); });
+  await page.click('#btn-sant-check');
+  await page.fill('#sd-paste', JSON.stringify([
+    { caseNo: '20261406', dueDate: '2027-05-25', title: 'Mobile device for storage' },
+    { caseNo: '20250533', dueDate: '2027-03-10' },
+  ]));
+  const ticks = () => page.$$eval('#sd-result .sd-check', (els) => els.map((e) => [e.dataset.sdId, e.checked]));
+  assert.deepEqual(await ticks(), [['c1:dueDate', true], ['c1:title', false], ['c2:dueDate', true]]);
+  await page.uncheck('.sd-check[data-sd-id="c2:dueDate"]');
+  await page.check('.sd-check[data-sd-id="c1:title"]');
+  await page.click('[data-sd-apply="c1:dueDate"]');
+  assert.deepEqual(await ticks(), [['c1:title', true], ['c2:dueDate', false]]);
+  assert.equal(await page.textContent('#btn-sd-apply'), 'Bruk valgte (1)');
+  await page.click('#btn-undo-action');
+  // The date difference is back, and the other ticks are as the owner left them
+  assert.deepEqual(await ticks(), [['c1:dueDate', true], ['c1:title', true], ['c2:dueDate', false]]);
+  assert.deepEqual(errors, []);
+  await close();
+});

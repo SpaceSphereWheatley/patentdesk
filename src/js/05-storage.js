@@ -159,6 +159,21 @@ var SCHEMA_MIGRATIONS = {
       var h = _tlConfig['home-timeline'];
       if (Array.isArray(h.typeFilter) && h.typeFilter.indexOf('op') === -1) h.typeFilter = h.typeFilter.concat(['op']);
     }
+  },
+  // v9 → v10: formelle feil får undertyper (formalTypes). Et krav med
+  // formal: true — også i de frosne rundene — får formalTypes: [] =
+  // uspesifisert; typen gjettes aldri, og formal selv er urørt. Bare
+  // pt_sak_* som faktisk endres skrives. Idempotent.
+  9: function() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(SAK_KEY_PREFIX) !== 0) continue;
+      var raw = localStorage.getItem(key);
+      if (!raw) continue;
+      var data;
+      try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
+      if (migrateFormalTypes(data)) pdSetItem(key, JSON.stringify(data));
+    }
   }
 };
 

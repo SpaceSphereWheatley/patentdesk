@@ -602,6 +602,7 @@ function showUndoToast(msg) {
   undoBtn.addEventListener('click', function() {
     if (!undoSnapshot) return;
     dispatch('CASE_UNDO');
+    santRefreshIfOpen();
     clearTimeout(undoToastTimer);
     if (t.parentNode) t.parentNode.removeChild(t);
   });
@@ -763,6 +764,24 @@ function migrateDocTitles(sakData) {
     delete d.title;
     changed = true;
   });
+  return changed;
+}
+
+// Schema 10: formelle feil har undertyper. Håndhever regelen (formalTypes
+// bare når formal === true; gamle formal: true blir uspesifisert, []) på de
+// nåværende kravene og kravene i hver frosne runde. Muterer; returnerer true
+// hvis noe ble endret. Ren funksjon — se test/formalTypes.test.js.
+function migrateFormalTypes(sakData) {
+  if (!sakData || typeof sakData !== 'object' || Array.isArray(sakData)) return false;
+  var changed = false;
+  var fix = function(list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function(c) { if (normalizeClaimFormal(c)) changed = true; });
+  };
+  fix(sakData.claims);
+  if (Array.isArray(sakData.rounds)) {
+    sakData.rounds.forEach(function(r) { if (r && typeof r === 'object') fix(r.claims); });
+  }
   return changed;
 }
 

@@ -691,7 +691,6 @@ button.dt-nav {
 .sd-paste { min-height: 96px; resize: vertical; font-size: var(--text-xs); }
 .sd-hint { margin: 0; font-size: var(--text-xs); line-height: var(--line-snug); color: var(--muted-text); }
 .sd-open-btn[hidden] { display: none; }
-.sd-link { background: none; border: none; padding: 0; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
 #sd-result { display: flex; flex-direction: column; gap: var(--space-6); }
 .sd-summary { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
 .sd-chip { padding: 2px var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--border2); color: var(--muted-text); background: var(--surface2); }

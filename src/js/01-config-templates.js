@@ -4,7 +4,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
 var APP_VERSION    = 'v4.95.1';
-var SCHEMA_VERSION = 9;
+var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -471,6 +471,62 @@ function roundTriState(v) {
   return v === true || v === false ? v : null;
 }
 
+// ── Formelle feil: undertyper (schema 10) ──────────
+// Et krav har `formal` (true|false|null) som før. Når formal === true har det
+// også `formalTypes`: hvilke formelle feil, i fast rekkefølge. [] betyr
+// uspesifisert — slik blir gamle data, aldri gjettet. Andre verdier av formal
+// har ingen typer. Typene arves ikke til uselvstendige krav.
+// Klarhet og støtte: patl. § 8 annet ledd første punktum (manglende forgjenger
+// og kategori hører under klarhet). Enhetlighet: patl. § 10, pf. § 8.
+// Rene funksjoner — se test/formalTypes.test.js.
+var FORMAL_TYPES = ['klarhet', 'stotte', 'enhet', 'annet'];
+var FORMAL_TYPE_LABEL = { klarhet: 'Klarhet', stotte: 'Støtte i beskrivelsen', enhet: 'Enhetlighet', annet: 'Annet' };
+var FORMAL_TYPE_SHORT = { klarhet: 'K', stotte: 'S', enhet: 'E', annet: 'A' };
+var FORMAL_TYPE_KEYS = { '4': 'klarhet', '5': 'stotte', '6': 'enhet', '7': 'annet' };
+
+function normalizeFormalTypes(v) {
+  if (!Array.isArray(v)) return [];
+  return FORMAL_TYPES.filter(function(t) { return v.indexOf(t) !== -1; });
+}
+
+// Håndhever regelen på ett krav (muterer). Returnerer true hvis noe endret seg.
+function normalizeClaimFormal(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  var has = Object.prototype.hasOwnProperty.call(c, 'formalTypes');
+  if (c.formal !== true) {
+    if (!has) return false;
+    delete c.formalTypes;
+    return true;
+  }
+  var next = normalizeFormalTypes(c.formalTypes);
+  if (has && JSON.stringify(c.formalTypes) === JSON.stringify(next)) return false;
+  c.formalTypes = next;
+  return true;
+}
+
+// Ja/nei/ikke vurdert på formelle feil. Nei og ikke vurdert fjerner typene.
+function setClaimFormal(c, value) {
+  c.formal = value === true || value === false ? value : null;
+  normalizeClaimFormal(c);
+  return c;
+}
+
+// Slår én type av/på; kravet får formelle feil = ja.
+function toggleFormalType(c, type) {
+  if (FORMAL_TYPES.indexOf(type) === -1) return c;
+  c.formal = true;
+  var cur = normalizeFormalTypes(c.formalTypes);
+  var i = cur.indexOf(type);
+  if (i === -1) cur.push(type); else cur.splice(i, 1);
+  c.formalTypes = normalizeFormalTypes(cur);
+  return c;
+}
+
+// «klarhet, støtte i beskrivelsen» — til innvendinger og merknader
+function formalTypesText(types) {
+  return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
+}
+
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
 // og krav uten nyhet låses til ingen oppfinnelseshøyde.
 function normalizeClaim(raw, i) {
@@ -490,6 +546,8 @@ function normalizeClaim(raw, i) {
   // nøyaktig samme form som før.
   var mapping = normalizeClaimMapping(raw.mapping);
   if (mapping) out.mapping = mapping;
+  // Undertypene bare når kravet har formelle feil (schema 10)
+  if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
   return out;
 }
 

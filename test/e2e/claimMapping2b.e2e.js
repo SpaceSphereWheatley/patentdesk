@@ -195,7 +195,11 @@ e2e('AC1 Ny: claims table HTML identical to v4.53.0', async (t) => {
   // sammenligningen; resten skal fortsatt være likt.
   // Det samme gjelder rammen rundt «Avh. av»-feltet (plass til ↺); ingen krav
   // i denne saken er manuelle, så ↺ selv skal ikke finnes.
+  // data-feature (the optional usage tracker's key, 09a-usage-tracker.js) was
+  // added to the buttons after 4.53.0 on purpose; it changes neither look nor
+  // behaviour, so it is dropped before the comparison.
   const now = (await grab(APP_URL))
+    .replace(/ data-feature="[^"]*"/g, '')
     .replace(/<button[^>]*class="sak-num-tog[^>]*>(\d+)<\/button>/g, '<strong>$1</strong>')
     .replace(/<td class="sak-td-check sak-td-dep"><span class="sak-dep-wrap">(<input [^>]*>)<\/span><\/td>/g, '<td class="sak-td-check">$1</td>');
   const then = await grab(pathToFileURL(baseline).href);

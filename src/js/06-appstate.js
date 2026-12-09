@@ -540,7 +540,7 @@ function _dispatch(action, payload) {
       var claim = data.claims.find(function(c) { return c.num === claimNum; });
       if (!claim) break;
       if (field === 'formal') {
-        claim.formal = triToggleFormal(claim.formal);
+        setClaimFormal(claim, triToggleFormal(claim.formal));
       } else {
         var isCascade = claim[field] === null && getClaimCascadeValue(data.claims, claimNum, field) === true;
         claim[field] = isCascade ? false : triToggle(claim[field]);
@@ -549,6 +549,17 @@ function _dispatch(action, payload) {
       }
       saveSakData(id, data);
       renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
+      break;
+    }
+
+    case 'CLAIM_FORMAL_TYPE_TOGGLE': {
+      // Undertype på formelle feil (taster 4–7 eller velgeren ved knappen)
+      var ftData = loadSakData(payload.id) || defaultSakData(0);
+      var ftClaim = (ftData.claims || []).find(function(c) { return c.num === payload.claimNum; });
+      if (!ftClaim || FORMAL_TYPES.indexOf(payload.formalType) === -1) break;
+      toggleFormalType(ftClaim, payload.formalType);
+      saveSakData(payload.id, ftData);
+      renderSakAssessmentRows(ftData, [payload.claimNum]);
       break;
     }
 
@@ -700,7 +711,8 @@ function _dispatch(action, payload) {
       // knappen håndhever.
       if (payload.field === 'inventive' &&
           effectiveClaimValue(data.claims, claim, 'novelty') === false) break;
-      claim[payload.field] = payload.value;
+      if (payload.field === 'formal') setClaimFormal(claim, payload.value);
+      else claim[payload.field] = payload.value;
       if (payload.field === 'novelty') {
         claim.inventive = payload.value === false ? false : null;
       }
