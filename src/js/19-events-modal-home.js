@@ -350,7 +350,7 @@ document.getElementById('btn-save').addEventListener('click', function() {
   // den — avbrytes overgangen, er saken som før.
   var caseBuffer = isOppdrag ? null
     : plan.transitionTo ? (origCase.caseBuffer != null ? origCase.caseBuffer : null)
-    : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '');
+    : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '', fHasPriority.checked);
   // For oppdrag: bevar eksisterende status ved redigering, sett 'ny' for nye
   var existingOppdragStatus = id ? ((cases.find(function(c){return c.id===id;})||{}).status || null) : null;
   var oppdragStatus = (existingOppdragStatus && existingOppdragStatus !== 'oppdrag') ? existingOppdragStatus : 'ny';
@@ -709,6 +709,7 @@ function applyTimelineLink(id, force) {
         (postponed && !el.classList.contains('tl-overdue-band') ? '<span class="tl-popup-hint">Utsatt ' + postponed + (postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.</span>' : '') +
         (el.dataset.provisional ? '<span class="tl-popup-hint">Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.</span>'
           : el.dataset.est ? '<span class="tl-popup-hint">Anslag, regnet fra inndatoen.</span>' : '') +
+        (el.dataset.prio ? '<span class="tl-popup-hint">Prioritet fra annen søknad — myk frist, ingen straff når den er forfalt.</span>' : '') +
         (el.dataset.planHint ? '<span class="tl-popup-hint">' + esc(el.dataset.planHint) + '</span>' : '') +
         (el.classList.contains('draggable') ? '<span class="tl-popup-hint">Dra for å endre bufferen' + (canPostpone(caseObj) ? ', også forbi fristen' : '') + ' · <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd></span>' : '');
     }
