@@ -286,6 +286,9 @@ function getChecklistTemplate() {
   return CHECKLIST_DEFAULT;
 }
 
+// Merk: getChecklistTemplate retter gamle standardtekster ved lesing
+// (fixChecklistLabels). Det lagrede kan derfor avvike fra det som vises, til
+// malen lagres neste gang. Sammenlign aldri de to som «ulagrede endringer».
 function saveChecklistTemplate(tpl) {
   lsSetSafe(CHECKLIST_KEY, JSON.stringify(tpl));
 }

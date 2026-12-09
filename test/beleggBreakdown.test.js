@@ -298,3 +298,10 @@ test('R5: potentialCount counts only unassigned cases that add something in the 
   assert.strictEqual(b.excluded.unassigned.length, 2);
   assert.strictEqual(b.potentialCount, 1);
 });
+
+test('C4/C15: reason texts do not point at lines that may be missing, and explain Oppdrag', () => {
+  const f = loadHtml([sak({ id: 'u', unassigned: true, dueDate: inDays(300) }), sak({ id: 'o', type: 'oppdrag', dueDate: inDays(5) })]);
+  const html = f.beleggBreakdownHtml(f.beleggBreakdown(60, []));
+  assert.doesNotMatch(html, /tillegget over/);
+  assert.match(html, /Oppdrag — tar tid i planen, men teller ikke i belegget/);
+});
