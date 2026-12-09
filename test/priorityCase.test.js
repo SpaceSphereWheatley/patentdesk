@@ -252,3 +252,14 @@ test('beleggCaseDays: an overdue Ny case with priority is «prio_overdue» with 
   assert.ok(f.BELEGG_EXCLUSION_ORDER.indexOf('prio_overdue') >= 0);
   assert.ok(f.BELEGG_EXCLUSION_LABELS.prio_overdue);
 });
+
+test('modalCaseBuffer: a negative buffer is kept for a Ny case with priority even when Ny is firm', () => {
+  const f = loadFunctions(['modalCaseBuffer', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft'],
+    { globals: { planRules: { soft: { ny: false, viderebehandling: true } } } });
+  const orig = { id: 'a', type: 'sak', status: 'ny', caseBuffer: -10, hasPriority: true };
+  assert.strictEqual(f.modalCaseBuffer(orig, 'ny', '-10', true), -10);
+  assert.strictEqual(f.modalCaseBuffer(null, 'ny', '-10', true), -10);
+  // Uten avkrysning: fast frist, som før
+  assert.strictEqual(f.modalCaseBuffer(orig, 'ny', '-10', false), 0);
+  assert.strictEqual(f.modalCaseBuffer(null, 'ny', '-10'), 0);
+});

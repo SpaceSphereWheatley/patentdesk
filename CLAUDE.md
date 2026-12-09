@@ -178,7 +178,7 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   and «⇄ Planlegg» places it last (so it is the one pushed). Once its planned
   date has passed it costs nothing: no overdue penalty in belegg
   (`beleggCaseDays` kind `prio_overdue`), no overdue band, not in the plan. It
-  still shows as overdue from `dueDate`. Owner's decision (4.96.0), an
+  still shows as overdue from `dueDate`. Owner's decision (2026-12), an
   exception to «missing a deadline never makes belegg look better». Auto-ticked
   when the priority date is before the filing date; never auto-cleared. Only
   active in Ny.

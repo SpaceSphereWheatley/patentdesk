@@ -1220,13 +1220,14 @@ function statusChangePatch(toStatus, outcome, newDueDate) {
 // modalCaseBuffer: egen buffer fra «Rediger sak»-feltet. Byttes statusen i
 // samme lagring, forkastes den gamle verdien som står igjen i feltet — bare en
 // ny verdi skrevet inn nå beholdes. Fristarkiv har ingen buffer. Et negativt
-// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone).
-// Ren funksjon — se test/typeBuffers.test.js.
-function modalCaseBuffer(orig, newStatus, raw) {
+// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone);
+// hasPriority er avkrysningen «Prioritet fra annen søknad» i dialogen.
+// Ren funksjon — se test/autoplan.test.js og test/priorityCase.test.js.
+function modalCaseBuffer(orig, newStatus, raw, hasPriority) {
   if (newStatus === 'fristarkiv') return null;
   var t = (raw == null ? '' : String(raw)).trim();
   var v = t === '' ? null : parseInt(t, 10) || 0;
-  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus })) v = 0;
+  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus, hasPriority: !!hasPriority })) v = 0;
   if (orig && orig.status !== newStatus && v === (orig.caseBuffer != null ? orig.caseBuffer : null)) return null;
   return v;
 }

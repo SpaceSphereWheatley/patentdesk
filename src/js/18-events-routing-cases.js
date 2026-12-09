@@ -775,6 +775,7 @@ function openModal(c) {
     }
     document.getElementById('f-unassigned').checked = isUnassigned(c);
     fHasPriority.checked = hasPriorityClaim(c);
+    if (isApplication(c)) _syncModalPriorityFromDates();
     _fillModalMedl(c);
     setSelectedStatus(isOppdrag ? 'oppdrag' : isOp ? 'op' : (c.status || 'ny'));
   } else {
