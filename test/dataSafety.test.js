@@ -288,3 +288,17 @@ test('only pdSetItem / pdRemoveItem write to localStorage (src/js scan)', () => 
   assert.deepStrictEqual(hits.filter((h) => allowed.indexOf(h) === -1), []);
   assert.strictEqual(allowed.length, 2, 'pdSetItem and pdRemoveItem each write once');
 });
+
+// ── pdBannersDefer ──────────────────────────────────
+const { pdBannersDefer } = loadFunctions(['pdBannersDefer']);
+test('pdBannersDefer: a late folder/yellow banner waits while the page is scrolled; urgent ones never wait', () => {
+  const folder = { kind: 'folder', level: 'warn' }, warn = { kind: 'storage', level: 'warn' };
+  const red = { kind: 'storage', level: 'danger' }, ro = { kind: 'readonly', level: 'info' };
+  assert.strictEqual(pdBannersDefer([], [folder], true), true);
+  assert.strictEqual(pdBannersDefer([], [warn, folder], true), true);
+  assert.strictEqual(pdBannersDefer([], [folder], false), false, 'at the top: show at once');
+  assert.strictEqual(pdBannersDefer([], [red], true), false);
+  assert.strictEqual(pdBannersDefer([], [ro, folder], true), false);
+  assert.strictEqual(pdBannersDefer(['folder:warn'], [folder], true), false, 'nothing new');
+  assert.strictEqual(pdBannersDefer(['folder:warn'], [], true), false, 'removal shows at once');
+});

@@ -4,6 +4,9 @@
 .pdb-row        { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-5) 0 var(--space-7); }
 .pdb-row[hidden] { display: none; }
 #view-sak.is-focus > .pdb-row { grid-column: 1 / -1; }
+/* Dokumenter-fanen gir dokumentene høyden: bare kun-lesing og rød lagring vises der */
+#view-sak.is-docs-tab > .pdb-row .pdb:not(.pdb-info):not(.pdb-danger),
+#view-sak.is-docs-tab > .pdb-row:not(:has(.pdb-info, .pdb-danger)) { display: none; }
 .pdb            { flex: 1 1 340px; min-width: 0; display: flex; align-items: center; gap: var(--space-4);
                   min-height: 34px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5);
                   border: 1px solid var(--border2); border-radius: var(--radius);

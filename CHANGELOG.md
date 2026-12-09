@@ -6,6 +6,14 @@ Formatet er basert på [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
+### Added
+- **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.
+- **Varsellinje når lagringen fylles opp.** Fra 70 % vises en gul linje under sidens tittel på alle sider; fra 90 % blir den rød og ber deg eksportere JSON. Lagringen måles ved oppstart og etter lagring, høyst hvert 30. sekund.
+- **Varsellinje når dataene bare ligger i nettleseren.** Uten valgt datamappe, eller uten gitt tilgang, vises en linje med «Velg mappe» eller «Gi tilgang» og «Ikke nå» (skjuler den til neste oppstart). I en nettleser uten mappestøtte ber linjen deg eksportere JSON jevnlig. Linjen erstatter den gamle meldingen «Datamappen er ikke tilkoblet».
+- **En fane til er kun for lesing.** Åpner du PatentDesk i en fane til, kan den bare leses («Åpen i en annen fane — kun lesing», og «Kun lesing ·» foran fanetittelen). Ingenting lagres fra den fanen: ikke saker, innstillinger, arbeidsfil, daglig kopi, øyeblikksbilder eller brukstellere. «Ta over» laster fanen inn på nytt med ferske data og gjør den andre fanen kun for lesing. Lukkes den andre fanen, sier linjen fra, og «Rediger her» gjør fanen redigerbar. Uten støtte for Web Locks virker appen som før, med varselet om endringer i en annen fane.
+
+### Changed
+- **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).
 
 ## [4.95.1] - 2026-12-08
 ### Fixed

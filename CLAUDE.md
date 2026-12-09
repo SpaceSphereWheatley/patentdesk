@@ -82,6 +82,14 @@ buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 
 These two stores have distinct responsibilities. Do not conflate them.
 
+**Writes and tabs.** All localStorage writes go through `pdSetItem`/`pdRemoveItem`
+(`src/js/05-storage.js`; `test/dataSafety.test.js` fails on any other). The first tab
+holds the Web Lock `patentdesk-writer`; another tab is read-only (`isReadOnlyTab()`):
+those two write nothing, `_fsWriteText`, snapshots and usage flushing refuse, and
+`dispatch` runs only `READ_ONLY_VIEW_ACTIONS` (`src/js/09c-tab-lock-banners.js`). New
+write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
+`#pd-banners` (read-only, storage %, data folder) sits under the active page's top bar.
+
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.
 - No utility frameworks. All styles are hand-written in the `<style>` block.

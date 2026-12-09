@@ -286,11 +286,24 @@ function _pdBannerBody(b) {
   return frag;
 }
 
-function pdBannersRender() {
+// En linje som kommer sent (datamappen leses asynkront) mens siden er rullet,
+// ville skjøvet innholdet under brukeren. Er det bare datamappe- eller gul
+// lagringslinje som er ny, venter den til neste sidebytte (pdBannersPlace).
+// Kun-lesing og rød lagring vises straks. Ren funksjon — se test/dataSafety.test.js.
+function pdBannersDefer(prevKinds, list, scrolled) {
+  if (!scrolled) return false;
+  var added = list.filter(function(b) { return prevKinds.indexOf(b.kind + ':' + b.level) === -1; });
+  return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.level === 'warn'; });
+}
+
+var _pdShownKinds = [];
+function pdBannersRender(fromPlace) {
   var row = document.getElementById('pd-banners');
   if (!row) return;
   var list = pdBanners({ readOnly: isReadOnlyTab(), roReason: _pdTab.reason, usage: _pdUsage,
     folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed });
+  if (!fromPlace && pdBannersDefer(_pdShownKinds, list, (window.scrollY || 0) > 0)) return;
+  _pdShownKinds = list.map(function(b) { return b.kind + ':' + b.level; });
   row.textContent = '';
   list.forEach(function(b) {
     var el = document.createElement('div');
@@ -312,6 +325,7 @@ function pdBannersPlace(page) {
   var bar = view && view.querySelector(':scope > .top-bar');
   if (bar) { if (bar.nextElementSibling !== row) bar.insertAdjacentElement('afterend', row); }
   else if (view && row.parentNode !== view) view.insertBefore(row, view.firstChild);
+  pdBannersRender(true); // linjer som ventet (pdBannersDefer), kommer med på den nye siden
 }
 
 function _pdOnBannerClick(e) {
