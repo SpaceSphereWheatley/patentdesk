@@ -191,7 +191,8 @@ function fixChecklistLabels(tpl) {
 function getChecklistTemplate() {
   try {
     var raw = localStorage.getItem(CHECKLIST_KEY);
-    if (raw) return fixChecklistLabels(JSON.parse(raw));
+    var tpl = raw ? JSON.parse(raw) : null;
+    if (tpl) return fixChecklistLabels(tpl);
   } catch(e) { console.warn('PatentDesk: sjekklistemalen kunne ikke leses; bruker standard', e && e.name); }
   return CHECKLIST_DEFAULT;
 }
