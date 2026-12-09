@@ -252,7 +252,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { localStorage.setItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e); } }
+function _lsSet(key, v) { try { localStorage.setItem(key, v); } catch(e) { console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 
@@ -274,7 +274,7 @@ function _wfFlush() {
   _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
     if (perm !== 'granted') { _wfReady = false; _wfShowPermBar(); _bkUpdateSettingsUI(); return; }
     return _wfWrite();
-  }).catch(function(e) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet', e); });
+  }).catch(function(e) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet', e && e.name); });
 }
 
 var _wfWarnedFail = false;
@@ -476,7 +476,7 @@ function _wfRequestAccess() {
     _bkUpdateSettingsUI();
     usageScheduleFlush();
     _wfSync();
-  }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke gitt', e); });
+  }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke gitt', e && e.name); });
 }
 
 // Første klikk i appen ber også om tilgang, så brukeren slipper å treffe linjen.
