@@ -717,6 +717,7 @@ function showUndoToast(msg) {
   undoBtn.addEventListener('click', function() {
     if (!undoSnapshot) return;
     dispatch('CASE_UNDO');
+    santRefreshIfOpen();
     clearTimeout(undoToastTimer);
     if (t.parentNode) t.parentNode.removeChild(t);
   });

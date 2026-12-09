@@ -56,6 +56,12 @@ function santNormTitle(t) {
 
 function _santHas(v) { return v != null && String(v).trim() !== ''; }
 
+// En dato fra SANT til sammenligning: samme dato skrevet på to måter er lik.
+function _santDateKey(v) {
+  var t = _santHas(v) ? String(v).trim() : '';
+  return t && isValidDate(t) ? parseDate(t) : t;
+}
+
 // Forskjellene mellom radene fra SANT og sakene. todayIso: 'YYYY-MM-DD'. Gir
 //   total    – antall ulike saksnumre fra SANT
 //   same     – saker som stemmer
@@ -68,7 +74,8 @@ function _santHas(v) { return v != null && String(v).trim() !== ''; }
 // Ren funksjon — se test/santDiff.test.js.
 function santDiff(rows, cases, todayIso) {
   var out = { total: 0, same: 0, diffs: [], unclear: [], onlySant: [], onlyPd: [] };
-  var byKey = {};
+  // Uten prototype: saksnumre som «constructor» eller «__proto__» er vanlige nøkler
+  var byKey = Object.create(null);
   (cases || []).forEach(function(c) {
     if (!c || c.provisional) return;
     var k = santCnKey(c.caseNumber);
@@ -76,17 +83,17 @@ function santDiff(rows, cases, todayIso) {
     (byKey[k] = byKey[k] || []).push(c);
   });
   // Samme saksnummer flere ganger: likt teller én gang, ulikt er uklart
-  var order = [], firstByKey = {}, conflict = {};
+  var order = [], firstByKey = Object.create(null), conflict = Object.create(null);
   (rows || []).forEach(function(r) {
     var k = santCnKey(r && r.caseNo);
     if (!k) return;
     if (!firstByKey[k]) { firstByKey[k] = r; order.push(k); return; }
     var f = firstByKey[k];
-    if (String(f.dueDate || '') !== String(r.dueDate || '') || String(f.status || '') !== String(r.status || '') ||
+    if (_santDateKey(f.dueDate) !== _santDateKey(r.dueDate) || String(f.status || '') !== String(r.status || '') ||
         santNormTitle(f.title) !== santNormTitle(r.title)) conflict[k] = true;
   });
   out.total = order.length;
-  var pasted = {}, nearUsed = {};
+  var pasted = Object.create(null), nearUsed = Object.create(null);
   order.forEach(function(k) { pasted[k] = true; });
 
   function base(c, r) {
@@ -135,10 +142,15 @@ function santDiff(rows, cases, todayIso) {
       if (isOpCase(c)) {
         unclear(c, r, 'op-date', { pd: c.dueDate || '', sant: rDate, estimate: opDueIsEstimate(c) });
       } else {
+        // Forfalt følger deadlineFor (planen, eller den faktiske fristen for en
+        // utsatt sak). Fristarkiv er søkerens frist: aldri forfalt, bare passert.
+        var dl = c.dueDate ? deadlineFor(c) : '';
+        var applicant = c.status === 'fristarkiv' && c.type !== 'oppdrag';
         out.diffs.push(Object.assign(base(c, r), {
           id: c.id + ':dueDate', field: 'dueDate', pd: c.dueDate || '', sant: rDate,
           delta: c.dueDate ? daysBetweenIso(c.dueDate, rDate) : null,
-          overdue: !!c.dueDate && c.dueDate < todayIso, checked: true
+          overdue: !applicant && !!dl && dl < todayIso,
+          applicantPast: applicant && !!c.dueDate && c.dueDate < todayIso, checked: true
         }));
       }
     }
@@ -161,6 +173,17 @@ function santDiff(rows, cases, todayIso) {
       title: c.title || '', dueDate: c.dueDate || '' });
   });
   return out;
+}
+
+// Avkryssingen du har gjort, beholdes for radene som fortsatt er der når
+// lista regnes ut på nytt (etter «Bruk» eller «Angre»). Endrer newRes og
+// gir den tilbake. Ren funksjon — se test/santDiff.test.js.
+function santCarryTicks(oldRes, newRes) {
+  if (!oldRes || !newRes) return newRes;
+  var was = Object.create(null);
+  (oldRes.diffs || []).forEach(function(d) { was[d.id] = d.checked; });
+  (newRes.diffs || []).forEach(function(d) { if (d.id in was) d.checked = was[d.id]; });
+  return newRes;
 }
 
 // Antall avkryssede forskjeller («Bruk valgte (n)»).
@@ -233,7 +256,8 @@ function santDiffHtml(res) {
           ? '<span class="sd-old">' + d(x.pd) + '</span><span class="sd-arrow" aria-hidden="true">→</span>' +
             '<span class="sd-new">' + d(x.sant) + '</span>' +
             (x.delta != null ? '<span class="sd-delta">' + (x.delta > 0 ? '+' : '') + x.delta + (Math.abs(x.delta) === 1 ? ' dag' : ' dager') + '</span>' : '') +
-            (x.overdue ? '<span class="sd-flag is-overdue">forfalt i PatentDesk</span>' : '')
+            (x.overdue ? '<span class="sd-flag is-overdue">forfalt i PatentDesk</span>' : '') +
+            (x.applicantPast ? '<span class="sd-flag">søkerens frist er passert i PatentDesk</span>' : '')
           : '<span class="sd-old sd-title-txt">' + (esc(x.pd) || '—') + '</span><span class="sd-arrow" aria-hidden="true">→</span>' +
             '<span class="sd-new sd-title-txt">' + esc(x.sant) + '</span>';
         var what = isDate ? 'frist' : 'tittel';
@@ -330,8 +354,11 @@ function santRefreshView(text, cases, todayIso) {
   return { res: res, html: santDiffHtml(res) };
 }
 
-function _santRefresh() {
+// keepTicks: etter «Bruk» og «Angre» beholdes avkryssingen; ny innliming
+// starter på nytt
+function _santRefresh(keepTicks) {
   var v = santRefreshView(document.getElementById('sd-paste').value, cases, todayStr());
+  if (keepTicks && v.res) v.html = santDiffHtml(santCarryTicks(_santRes, v.res));
   _santRes = v.res;
   document.getElementById('sd-result').innerHTML = v.html;
   _santSyncApplyBtn();
@@ -357,10 +384,16 @@ function _santApply(ids) {
   });
   if (!order.length) return;
   dispatch('CASES_SANT_APPLY', { changes: order.map(function(id) { return byCase[id]; }) });
-  _santRefresh();
+  _santRefresh(true);
 }
 
-document.getElementById('sd-paste').addEventListener('input', _santRefresh);
+// Etter «Angre»: står dialogen åpen, regnes lista ut på nytt
+function santRefreshIfOpen() {
+  var bd = document.getElementById('sant-backdrop');
+  if (bd && bd.classList.contains('open')) _santRefresh(true);
+}
+
+document.getElementById('sd-paste').addEventListener('input', function() { _santRefresh(false); });
 document.getElementById('btn-sant-check').addEventListener('click', function() { openSantCheck(''); });
 document.getElementById('btn-sd-close').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
 document.getElementById('btn-sd-cancel').addEventListener('click', function() { closeBackdrop('sant-backdrop'); });
