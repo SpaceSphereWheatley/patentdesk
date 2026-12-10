@@ -589,3 +589,15 @@ test('heavy fixed load after the horizon never blocks the plan', () => {
   assert.ok(r.changes.length >= 2);
   assert.strictEqual(r.peakAfter, 1);
 });
+
+test('planMenuPlacement: the Planlegg menu opens upward when it would run off the bottom', () => {
+  const f = loadFunctions(['planMenuPlacement']);
+  const planMenuPlacement = (...a) => ({ ...f.planMenuPlacement(...a) });
+  // Plenty of room below: down, no height cap
+  assert.deepStrictEqual(planMenuPlacement({ top: 100, bottom: 124 }, 255, 1000), { up: false, maxHeight: null });
+  // Timeline docked at the bottom (the reported case): up, fits above
+  assert.deepStrictEqual(planMenuPlacement({ top: 560, bottom: 584 }, 255, 720), { up: true, maxHeight: null });
+  // Fits neither way: the side with more room, capped to that room
+  assert.deepStrictEqual(planMenuPlacement({ top: 200, bottom: 224 }, 255, 400), { up: true, maxHeight: 188 });
+  assert.deepStrictEqual(planMenuPlacement({ top: 150, bottom: 174 }, 255, 400), { up: false, maxHeight: 214 });
+});
