@@ -430,8 +430,6 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .home-upcoming-cn    { color: var(--accent-text); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); white-space: nowrap; width: 110px; flex-shrink: 0; }
 .home-upcoming-title { flex: 1; font-size: var(--text-sm); color: var(--text); min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-upcoming-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
-.home-upcoming-row .trk-mini   { margin-left: auto; }
-.case-card .trk-mini           { margin-left: auto; }
 .home-upcoming-row .vac-badge  { flex-shrink: 0; }
 .home-empty          { color: var(--muted-text); font-size: var(--text-sm); padding: var(--space-3) 0; }
 
