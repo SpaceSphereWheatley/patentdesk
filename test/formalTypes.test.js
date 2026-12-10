@@ -67,7 +67,7 @@ const plain = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)
 const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expected, msg);
 
 const FNS = ['FORMAL_TYPES', 'FORMAL_TYPE_LABEL', 'normalizeFormalTypes', 'normalizeClaimFormal', 'activeFormalTypes',
-  'claimFormalCellHtml',
+  'claimFormalCellHtml', 'claimFormalChipHtml', 'claimFormalPopHtml', 'formalAriaLabel', 'triAriaLabel',
   'toggleFormalType', 'setClaimFormal', 'formalTypesText', 'migrateFormalTypes', 'formalSummary',
   'normalizeClaim', 'makeRoundSnapshot', 'normalizeImportSakDetails', 'applyClaimChange',
   'deriveObjections', 'groupObjections', 'objectionRowText', 'refusalWarnings', 'claimKeyAction',
@@ -397,7 +397,93 @@ test('AC1 claimFormalCellHtml: nei med typer i ro viser bare knappen, uten chip'
 test('AC16 snarveisarket har en linje for tastene 4–7', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
   assert.ok(src.includes('<kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd>'), 'tastene 4–7');
-  assert.match(src, /Formelle feil: klarhet[^<]*støtte i beskrivelsen[^<]*enhetlighet[^<]*annet/);
+  assert.match(src, /Formelle feil: klarhet[^<]*støtte[^<]*enhetlighet[^<]*annet/);
+});
+
+// ── Cross-review (formal-2) ────────────────────────────────────────────────
+test('ux#3 snarveisarket: 4–7 står rett under 1 2 3, og notatet sier at sifrene betyr noe annet utenfor tabellen', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  const i123 = src.indexOf('<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>');
+  const i47 = src.indexOf('<kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd>');
+  assert.ok(i123 > 0 && i47 > i123);
+  assert.strictEqual(src.slice(i123, i47).split('<tr>').length, 2, 'ingen annen rad mellom');
+  assert.match(src, /Der betyr 1–7 dette, ikke sidene over/);
+  assert.match(src, /<kbd>4<\/kbd> <kbd>5<\/kbd> <kbd>6<\/kbd> <kbd>7<\/kbd><\/td><td>Formelle feil: klarhet \/ støtte \/ enhetlighet \/ annet/);
+});
+
+test('santdiff#2/ux#4 typechipen: tooltip nevner sifrene og at de gjelder i tabellen; aria-haspopup/expanded', () => {
+  const html = F.claimFormalChipHtml({ num: 3, formal: true, formalTypes: ['klarhet'] });
+  assert.match(html, /title="[^"]*4 klarhet[^"]*5 støtte[^"]*6 enhetlighet[^"]*7 annet[^"]*"/i);
+  assert.match(html, /[Nn]år markøren står i kravtabellen/);
+  assert.match(html, /aria-haspopup="true"/);
+  assert.match(html, /aria-expanded="false"/);
+  const open = load(['claimFormalChipHtml', 'claimFormalPopHtml', 'activeFormalTypes', 'FORMAL_TYPES', 'FORMAL_TYPE_LABEL', 'FORMAL_TYPE_SHORT', 'FORMAL_TYPE_KEYS', 'normalizeFormalTypes'],
+    { globals: { _sakOpenDocPop: { claimNum: 3, field: 'formal' }, esc: (x) => String(x) } });
+  assert.match(open.claimFormalChipHtml({ num: 3, formal: true, formalTypes: [] }), /aria-expanded="true"/);
+});
+
+test('santdiff#14 velgeren er en gruppe med navn', () => {
+  const html = F.claimFormalPopHtml({ num: 4, formal: true, formalTypes: [] }, []);
+  assert.match(html, /<span class="doc-pop" role="group" aria-label="Formelle feil, krav 4">/);
+});
+
+test('ux#5 formelle feil-knappen leser opp typene når formelle feil = ja', () => {
+  eq(F.formalAriaLabel({ num: 3, formal: true, formalTypes: ['klarhet', 'stotte'] }), 'Krav 3 — formelle feil: ja, klarhet, støtte i beskrivelsen');
+  eq(F.formalAriaLabel({ num: 3, formal: true, formalTypes: [] }), 'Krav 3 — formelle feil: ja, uspesifisert');
+  eq(F.formalAriaLabel({ num: 3, formal: false, formalTypes: ['klarhet'] }), 'Krav 3 — formelle feil: nei');
+  eq(F.formalAriaLabel({ num: 3, formal: null }), 'Krav 3 — formelle feil: ikke vurdert');
+});
+
+test('santdiff#9 bare config-filen leser kravets formalTypes uten om activeFormalTypes', () => {
+  const dir = path.join(__dirname, '..', 'src', 'js');
+  fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => {
+    if (f === '01-config-templates.js') return;
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.doesNotMatch(src, /normalizeFormalTypes\(\s*[\w.\[\]]*\.formalTypes/, f + ' skal bruke activeFormalTypes');
+  });
+});
+
+test('santdiff#11 migrering: flere pt_sak_* blandet med andre nøkler og en ødelagt post', () => {
+  const sak = (f) => JSON.stringify({ claims: [claim(1, { formal: f })], rounds: [round(1, [claim(1, { formal: f })])] });
+  const ls = fakeStorage({ pt_a: 'x', pt_sak_1: sak(true), pt_b: 'y', pt_sak_2: '{bad', pt_sak_3: sak(false), pt_sak_4: sak(true) });
+  const S = load(['SCHEMA_MIGRATIONS', 'pdSetItem'], { globals: { localStorage: ls, showToast: () => {} } });
+  S.SCHEMA_MIGRATIONS[9]();
+  const d = ls.dump();
+  eq(JSON.parse(d.pt_sak_1).claims[0].formalTypes, []);
+  eq(JSON.parse(d.pt_sak_4).rounds[0].claims[0].formalTypes, []);
+  assert.strictEqual(d.pt_sak_3, sak(false));
+  assert.strictEqual(d.pt_sak_2, '{bad');
+  assert.strictEqual(d.pt_a, 'x');
+  assert.strictEqual(d.pt_b, 'y');
+});
+
+test('santdiff#13 import: skjult liste beholdes på gjeldende krav, men ikke i frosne runder (bevisst)', () => {
+  const sd = JSON.parse(JSON.stringify({ numClaims: 1,
+    claims: [claim(1, { formal: false, formalTypes: ['klarhet'] })],
+    rounds: [round(1, [claim(1, { formal: false, formalTypes: ['klarhet'] })])] }));
+  const out = F.normalizeImportSakDetails(sd);
+  eq(out.claims[0].formalTypes, ['klarhet']);
+  assert.strictEqual('formalTypes' in out.rounds[0].claims[0], false);
+});
+
+test('santdiff#20 refusalWarnings: reist uten type (gammel historikk) gir ingen merknad selv om kravet nå har typer', () => {
+  const H = (from, to, date) => ({ type: 'status', date: date + 'T10:00:00.000Z', from, to });
+  const c = { id: 'X', caseNumber: '1', status: 'viderebehandling', type: 'sak', dueDate: '2026-12-15',
+    history: [{ type: 'status', date: '2026-03-01T10:00:00.000Z', from: null, to: 'ny' },
+      H('ny', 'fristarkiv', '2026-06-01'), H('fristarkiv', 'viderebehandling', '2026-08-21')] };
+  const r1 = round(1, [claim(1, { novelty: true, inventive: true, formal: true, formalTypes: [] })]);
+  const d = { numClaims: 1, docs: [], rounds: [r1], objections: [],
+    claims: [claim(1, { novelty: true, inventive: true, formal: true, formalTypes: ['klarhet'] })],
+    objectionStates: { 2: { 'r1-k1-formelt': 'maintained' } } };
+  eq(F.refusalWarnings(c, d, d.rounds), []);
+});
+
+test('santdiff#19 sifrene 4–7 i kravmarkøren er ikke sidenavigasjon: navShortcutPage tas først etter sakClaimCursorActive', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '17-cpc-search-misc.js'), 'utf8');
+  const guard = src.indexOf('if (sakClaimCursorActive()) return;');
+  const nav = src.indexOf('navShortcutPage(e.key)');
+  assert.ok(guard > 0 && nav > guard, 'markørvakten kommer før sidenavigasjonen');
+  ['4', '5', '6', '7'].forEach((k) => assert.ok(F.claimKeyAction(k) && F.claimKeyAction(k).type === 'formalType'));
 });
 
 // ── Eierens regel (runde 2): typetast på nei/ikke vurdert ──────────────────

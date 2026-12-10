@@ -280,12 +280,6 @@ function claimRowHtml(data, c) {
     var effNovelty = tri.effNovelty, effInventive = tri.effInventive;
     var noveltyBtn = tri.novelty, inventiveBtn = tri.inventive;
 
-    // Knappene viser bare en glyf, så hver av dem må si hvilket krav og hvilken
-    // kolonne den hører til — ellers leser en skjermleser sju like knapper.
-    function ariaFor(field, val, isCascade, isLocked) {
-      return ' aria-label="' + esc(triAriaLabel(c.num, field, val, isCascade, isLocked)) + '"';
-    }
-
     // Radklasse basert på effektive verdier
     var cEff = Object.assign({}, c, { novelty: effNovelty, inventive: effInventive });
     var rowCls = claimRowClass(cEff);
@@ -330,7 +324,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check">' + claimFormalCellHtml(c, ariaFor('formal', c.formal, false, false)) + '</td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"') + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -985,7 +979,8 @@ function claimFormalChipHtml(c) {
   var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
   return '<span class="claim-doc-wrap">' +
     '<button class="claim-doc-chip claim-ftype-chip' + (types.length ? '' : ' claim-doc-chip-empty') + '" data-doc-pop=\"' + esc(c.num) + '\" data-field="formal"' +
-      ' title="' + esc((names || 'Uspesifisert') + ' — velg type (taster 4–7)') + '"' +
+      ' title="' + esc((names || 'Uspesifisert') + ' — velg type. Når markøren står i kravtabellen: 4 klarhet · 5 støtte · 6 enhetlighet · 7 annet') + '"' +
+      ' aria-haspopup="true" aria-expanded="' + (open ? 'true' : 'false') + '"' +
       ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
       (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
     '</button>' +
@@ -1004,7 +999,7 @@ function claimFormalPopHtml(c, types) {
       FORMAL_TYPE_LABEL[t] + '<kbd class="doc-pop-kbd">' + keyOf[t] + '</kbd>' +
     '</button>';
   }).join('');
-  return '<span class="doc-pop">' +
+  return '<span class="doc-pop" role="group" aria-label="' + esc('Formelle feil, krav ' + c.num) + '">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
     '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';

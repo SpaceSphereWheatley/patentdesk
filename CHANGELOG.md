@@ -7,6 +7,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 ### Added
+- **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.
 - **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.
 - **Varsellinje når lagringen fylles opp.** Fra 70 % vises en gul linje under sidens tittel på alle sider; fra 90 % blir den rød og ber deg eksportere JSON. Lagringen måles ved oppstart og etter lagring, høyst hvert 30. sekund.
 - **Varsellinje når dataene bare ligger i nettleseren.** Uten valgt datamappe, eller uten gitt tilgang, vises en linje med «Velg mappe» eller «Gi tilgang» og «Ikke nå» (skjuler den til neste oppstart). I en nettleser uten mappestøtte ber linjen deg eksportere JSON jevnlig. Linjen erstatter den gamle meldingen «Datamappen er ikke tilkoblet».
