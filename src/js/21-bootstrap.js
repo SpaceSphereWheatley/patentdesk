@@ -229,6 +229,7 @@ function init() {
         pxPerDay: track.offsetWidth / (g.past + g.horizon),
         origBuffer: bufferDaysFor(cas),
         minBuffer: minBufferFor(cas),
+        maxBuffer: maxBufferFor(cas),
         newBuffer: null,
         blocked: false,
         tag: track.querySelector('.tl-postpone-tag[data-id="' + CSS.escape(cas.id) + '"]'),
@@ -254,12 +255,12 @@ function init() {
         var pop = document.querySelector('.tl-popup');
         if (pop) pop.dispatchEvent(new Event('tl-popup-hide'));
       }
-      var newBuffer = timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, TYPE_BUFFER_MAX, d.minBuffer);
+      var newBuffer = timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, d.maxBuffer, d.minBuffer);
       d.newBuffer = newBuffer;
       // Dratt mot fristen på en sak som ikke kan utsettes
       d.blocked = newBuffer <= 0 && d.minBuffer === 0 &&
-                  timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, TYPE_BUFFER_MAX, -Infinity) < 0;
-      d.bar.classList.toggle('at-limit', newBuffer <= d.minBuffer || newBuffer >= TYPE_BUFFER_MAX);
+                  timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, d.maxBuffer, -Infinity) < 0;
+      d.bar.classList.toggle('at-limit', newBuffer <= d.minBuffer || newBuffer >= d.maxBuffer);
 
       var eff    = effDueWithBuffer(d.cas.dueDate, newBuffer);
       var effEnd = tlDueOffset(eff, d.g.now);
@@ -317,7 +318,7 @@ function init() {
       if (!cas) return;
       if (bar.dataset.provisional) cas = opProvisionalCase(cas) || cas;
       var orig = bufferDaysFor(cas);
-      var next = timelineKeyBuffer(orig, e.key, TYPE_BUFFER_MAX, minBufferFor(cas));
+      var next = timelineKeyBuffer(orig, e.key, maxBufferFor(cas), minBufferFor(cas));
       if (next === null) return;
       e.preventDefault();
       if (next === orig) return;

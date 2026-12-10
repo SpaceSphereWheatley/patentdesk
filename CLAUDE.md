@@ -197,7 +197,9 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   owner applies them with «Bruk» (one undo, `CASES_PLAN_APPLY`). It lowers the
   peak number of simultaneous cases first, then overlap days (both measured
   inside the timeline's horizon). Firm: never after
-  `dueDate`. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
+  `dueDate`. A Ny case is never started (first day of its work window) more than
+  3 calendar months before `dueDate` (`planEarliestStart`); other types: window end
+  at most 90 days before. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
   already-late soft cases (backlog) queue from today, oldest first, no limit.
   Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
   unassigned cases are not part of the plan.

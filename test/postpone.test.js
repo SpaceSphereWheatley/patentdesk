@@ -226,3 +226,40 @@ test('postponeTagFits shows the tag only where nothing else in the row is in the
   assert.strictEqual(postponeTagFits(104, 140, [[141, 200]]), false);
   assert.strictEqual(postponeTagFits(104, 140, []), true);
 });
+
+// ── Ny: aldri påbegynt mer enn 3 måneder før fristen ────────────────────────
+
+const weekendOnly = (d) => d.getDay() === 0 || d.getDay() === 6;
+function loadMax(nonWorkday) {
+  return load(['maxBufferFor', 'bufferLimitError', 'planEarliestStart', 'workWindowDays', 'isOpCase'],
+    { vars: ['TYPE_BUFFER_MAX'], globals: { isNonWorkday: nonWorkday || weekendOnly } });
+}
+
+test('maxBufferFor: a Ny window never starts more than 3 calendar months before the deadline', () => {
+  const f = loadMax();
+  // Frist 1. juni 2027: tidligst start man. 1. mars, 10 arbeidsdager → ferdig 12. mars = 81 d før
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2027-06-01' })), 81);
+  // Frist 31. mai: tidligst 28. feb. (søndag) → start 1. mars → 80 d
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2027-05-31' })), 80);
+});
+
+test('maxBufferFor: vacation stretches the window, so the limit is lower', () => {
+  const vac = (d) => weekendOnly(d) || (d >= new Date(2027, 2, 1) && d <= new Date(2027, 2, 5));
+  const f = loadMax(vac);
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2027-06-01' })), 74);   // ferdig 19. mars
+});
+
+test('maxBufferFor: other types keep the 90-day limit', () => {
+  const f = loadMax();
+  assert.strictEqual(f.maxBufferFor(vb({ dueDate: '2027-06-01' })), 90);
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2027-06-01', type: 'oppdrag', duration: 2 })), 90);
+});
+
+test('bufferLimitError: «Rediger sak» refuses a Ny buffer that starts the case too early', () => {
+  const f = loadMax();
+  const c = ny({ dueDate: '2027-06-01' });
+  assert.strictEqual(f.bufferLimitError(c, 81), '');
+  assert.strictEqual(f.bufferLimitError(c, null), '');
+  assert.match(f.bufferLimitError(c, 82), /høyst 81 dager/);
+  assert.strictEqual(f.bufferLimitError(vb({ dueDate: '2027-06-01' }), 85), '');
+});

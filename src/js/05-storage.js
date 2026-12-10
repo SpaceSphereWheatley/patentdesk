@@ -1077,6 +1077,31 @@ function minBufferFor(c) {
   return canPostpone(c) ? -Infinity : 0;
 }
 
+// maxBufferFor: den største bufferen saken kan få. En Ny-sak kan ikke
+// påbegynnes mer enn 3 kalendermåneder før fristen (planEarliestStart), så
+// vinduets første arbeidsdag må ligge der eller senere. Andre typer: 90 dager.
+// Ren funksjon — se test/postpone.test.js.
+function maxBufferFor(c, nonWorkday) {
+  if (!c || !c.dueDate || c.type === 'oppdrag' || isOpCase(c) || c.status !== 'ny') return TYPE_BUFFER_MAX;
+  nonWorkday = nonWorkday || isNonWorkday;
+  var d = new Date(planEarliestStart(c.dueDate) + 'T00:00:00');
+  var left = Math.max(1, workWindowDays(c));
+  for (var i = 0; i < 400; i++) {
+    if (!nonWorkday(d)) { left--; if (left === 0) break; }
+    d.setDate(d.getDate() + 1);
+  }
+  var b = Math.round((new Date(c.dueDate + 'T00:00:00') - d) / 86400000);
+  return Math.max(0, Math.min(TYPE_BUFFER_MAX, b));
+}
+
+// bufferLimitError: feilmeldingen i «Rediger sak» når en Ny-sak ville
+// påbegynnes mer enn 3 måneder før fristen, ellers ''.
+function bufferLimitError(c, buffer) {
+  if (buffer == null || !c || c.status !== 'ny' || c.type === 'oppdrag' || isOpCase(c)) return '';
+  var max = maxBufferFor(c);
+  return buffer > max ? 'Bufferen kan være høyst ' + max + ' dager — en ny sak kan ikke påbegynnes mer enn 3 måneder før fristen.' : '';
+}
+
 // postponedDaysFor: hvor mange dager etter fristen saken er planlagt, ellers 0.
 function postponedDaysFor(c) {
   if (!canPostpone(c)) return 0;

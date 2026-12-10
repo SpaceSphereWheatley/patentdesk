@@ -67,6 +67,16 @@ function planTypeKey(c) {
   return null;
 }
 
+// planEarliestStart: den tidligste dagen en Ny-sak kan påbegynnes — nøyaktig
+// 3 kalendermåneder før fristen, til siste dag i måneden når den er kortere
+// (31. mai → 28./29. feb.).
+function planEarliestStart(due) {
+  var y = +due.slice(0, 4), m = +due.slice(5, 7) - 3, d = +due.slice(8, 10);
+  if (m < 1) { m += 12; y--; }
+  var last = new Date(y, m, 0).getDate();
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, last)).padStart(2, '0');
+}
+
 // planSchedule: forslaget. opts:
 //   cases, today ('YYYY-MM-DD'), horizonDays, typeFilter (tidslinjens
 //   sakstyper), rules (normalizePlanRules), kept ({nøkkel: true} for saker
@@ -172,6 +182,8 @@ function planSchedule(opts) {
     // Et vindu kan bare starte før i dag når saken ligger på sin seneste
     // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
     var eLo = Math.max(eMin, it.len - 1);
+    // Ny: aldri påbegynt mer enn 3 måneder før fristen (vinduets første dag)
+    if (tk === 'ny') eLo = Math.max(eLo, idxOnOrAfter(planEarliestStart(c.dueDate)) + it.len - 1);
     movers.push({ it: it, soft: soft, backlog: backlog, prio: prio, eDue: eDue, eMax: eMax, eLo: eLo });
   });
 
