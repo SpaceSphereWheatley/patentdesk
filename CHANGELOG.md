@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.103.0] - 2026-12-10
+### Changed
+- **Status står først i sakskortene.** På sidene Nye saker, Viderebehandling, Fristarkiv, Oppdrag og OP-saker, og i fristlista på Oversikt, står statusen nå helt til venstre, før dager til frist: statusteksten øverst og forløpspilene under, som én blokk. Kortet leses da fra venstre: status og frist, saksnummer og tittel, merker (prioritet, utsatt, notat osv.) og til slutt menyen. Tittelen får plassen som ble ledig til høyre, og på mellomstore skjermer blir den stående på første linje. Alle saker er uendret. På telefon vises bare statusteksten, slik Oversikt alt gjorde.
+
 ## [4.102.0] - 2026-12-10
 ### Added
 - **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.
