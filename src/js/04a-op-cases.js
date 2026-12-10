@@ -461,3 +461,219 @@ function opPanelHtml(c) {
     '</div>' +
   '</div>';
 }
+
+// ── Oppgaver: sjekklisten og milepælene i én liste ──
+// Hver fase har sjekklistepunkter (OP-malen, du krysser av) og milepæler
+// (datoene fra SANT i «Saksdatoer», krysses av når datoen er satt eller fasen
+// er passert). Ingenting nytt lagres: kryssene er sjekklistens (data.checklist).
+// Rene funksjoner — se test/opTasks.test.js.
+//   ends:     milepælen avslutter fasen (passert fase = gjort)
+//   after:    står etter dette sjekklistepunktet (ellers sist i fasen)
+//   first:    står først i fasen
+//   replaces: sjekklistepunktet milepælen erstatter (vises ikke; et kryss der teller)
+//   onlyIf:   'a' — bare når kontrollfrist (a) gjelder
+var OP_MILESTONES = [
+  { id: 'replyDate',    status: 'op_svar',       label: 'Svar mottatt / fristen løpt ut', ends: true },
+  { id: 'meetingDate',  status: 'op_oppstart',   label: 'Oppstartsmøte holdt', ends: true, after: 'op-innkalt' },
+  { id: 'noticeDate',   status: 'op_skrift',     label: 'Varsel: tilstrekkelig opplyst', ends: true, replaces: 'op-varsel' },
+  { id: 'decisionDate', status: 'op_avgjorelse', label: 'Tatt opp til avgjørelse (a)', first: true, onlyIf: 'a' },
+  { id: 'protocolDate', status: 'op_avgjorelse', label: 'Protokoll ferdig (b)', after: 'op-protokoll' },
+  { id: 'sentDate',     status: 'op_avgjorelse', label: 'Avgjørelse sendt', ends: true, after: 'op-utfall' }
+];
+// Hva du venter på i ventefasene
+var OP_WAIT_TEXT = { op_svar: 'svar fra patenthaver', op_skrift: 'partene (skriftveksling)' };
+
+// Fristen en milepæl skal nås innen, når datoen ikke er satt: { date, est, hint }
+function _opMilestoneDue(m, plan, ctl) {
+  if (m.id === 'replyDate')    return { date: plan.op_svar.date, est: plan.op_svar.est, hint: '' };
+  if (m.id === 'meetingDate')  return { date: plan.op_oppstart.date, est: plan.op_oppstart.est, hint: '' };
+  if (m.id === 'decisionDate') return { date: ctl.a.date, est: false, hint: '' };
+  if (m.id === 'protocolDate') return ctl.b.applies ? { date: ctl.b.date, est: false, hint: '' } : { date: '', est: false, hint: 'varsel + 3 mnd.' };
+  if (m.id === 'sentDate')     return { date: plan.op_avgjorelse.date, est: plan.op_avgjorelse.est, hint: '' };
+  return { date: '', est: false, hint: '' };
+}
+
+// Gruppene i fase-rekkefølge: [{ status, label, state, tasks }]. state er
+// past / current / later; malgrupper uten en fase med samme navn kommer sist
+// med status null og state 'other'. tasks: { kind: 'item'|'ms', id, label,
+// done, date, dateIsDue, est, hint }. checks: sakens data.checklist.
+function opTaskGroups(c, checks, template) {
+  if (!isOpCase(c)) return [];
+  var ck = checks || {};
+  var tpl = Array.isArray(template) ? template : OP_CHECKLIST_DEFAULT;
+  var op = normalizeOp(c.op);
+  var plan = opPlanDates(op);
+  var ctl = opControlDeadlines(op);
+  var cur = c.status === 'avsluttet' ? OP_PHASES.length : opPhaseIndex(c.status);
+  var replaced = OP_MILESTONES.map(function(m) { return m.replaces; }).filter(Boolean);
+  var used = {};
+  function item(it) {
+    return { kind: 'item', id: it.id, label: it.label, done: ck[it.id] === true, date: '', dateIsDue: false, est: false, hint: '' };
+  }
+  function itemsOf(g) {
+    return (g.items || []).filter(function(it) { return replaced.indexOf(it.id) === -1; }).map(item);
+  }
+  var groups = OP_PHASES.map(function(p, i) {
+    var tasks = [];
+    tpl.forEach(function(g, gi) {
+      if (checklistOpenKey(g.phase) === checklistOpenKey(p.label)) { used[gi] = true; tasks = tasks.concat(itemsOf(g)); }
+    });
+    OP_MILESTONES.forEach(function(m) {
+      if (m.status !== p.status) return;
+      if (m.onlyIf === 'a' && !ctl.a.applies) return;
+      var set = op[m.id];
+      var due = set ? { date: set, est: false, hint: '' } : _opMilestoneDue(m, plan, ctl);
+      var t = { kind: 'ms', id: m.id, label: m.label,
+        done: !!set || (m.ends && i < cur) || (!!m.replaces && ck[m.replaces] === true),
+        date: due.date || '', dateIsDue: !set && !!due.date, est: !set && due.est, hint: due.hint };
+      var at = m.first ? 0 : -1;
+      if (m.after) {
+        var k = tasks.map(function(x) { return x.id; }).indexOf(m.after);
+        if (k !== -1) at = k + 1;
+      }
+      if (at === -1) tasks.push(t); else tasks.splice(at, 0, t);
+    });
+    return { status: p.status, label: p.label, state: i < cur ? 'past' : i === cur ? 'current' : 'later', tasks: tasks };
+  });
+  tpl.forEach(function(g, gi) {
+    if (used[gi]) return;
+    var tasks = itemsOf(g);
+    if (tasks.length) groups.push({ status: null, label: g.phase, state: 'other', tasks: tasks });
+  });
+  return groups;
+}
+
+// Hva du skal gjøre nå, eller hva du venter på: { kind: 'now'|'wait', text,
+// also, due, est }. null for avsluttede saker og andre sakstyper.
+function opNextTask(c, checks, template) {
+  if (!isOpCase(c) || !opPhase(c.status)) return null;
+  var g = opTaskGroups(c, checks, template).filter(function(x) { return x.state === 'current'; })[0];
+  var open = g ? g.tasks.filter(function(t) { return !t.done; }) : [];
+  var out = { kind: 'now', text: '', also: '', due: c.dueDate || '', est: opDueIsEstimate(c) };
+  if (isOpWaitPhase(c)) {
+    var item = open.filter(function(t) { return t.kind === 'item'; })[0];
+    out.kind = 'wait';
+    out.text = OP_WAIT_TEXT[c.status] || 'partene';
+    out.also = item ? item.label : '';
+  } else {
+    out.text = open.length ? open[0].label : 'Før saken videre: ' + opForwardAction(c.status).label;
+  }
+  return out;
+}
+
+// Kalenderdager fra todayIso til iso (negativt = passert)
+function _opDaysTo(iso, todayIso) {
+  return Math.round((new Date(iso + 'T00:00:00') - new Date(todayIso + 'T00:00:00')) / 86400000);
+}
+// Dagsmerket for en frist. I en ventefase er fristen partenes: stiplet.
+function _opDaysBadgeHtml(due, wait, todayIso) {
+  if (!due) return '<span class="days-badge ok">Ingen frist</span>';
+  var d = _opDaysTo(due, todayIso);
+  var cls = wait ? 'theirs' + (d < 0 ? ' theirs-overdue' : '') : d < 0 ? 'overdue' : d <= 3 ? 'urgent' : d <= 14 ? 'soon' : 'ok';
+  return '<span class="days-badge ' + cls + '">' + (d < 0 ? Math.abs(d) + 'd forfalt' : d === 0 ? 'I dag' : d + 'd') + '</span>';
+}
+
+// Kortet «Oppgaver» på sakssiden. Avkryssing bruker sjekklistens felt
+// (.sak-checkbox + data-item-id → CHECKLIST_TOGGLE). All tekst går gjennom esc.
+function opTasksHtml(c, checks, template, todayIso) {
+  if (!isOpCase(c)) return '';
+  var groups = opTaskGroups(c, checks, template);
+  var next = opNextTask(c, checks, template);
+  var nowId = null;
+  groups.forEach(function(g) {
+    if (g.state !== 'current' || nowId) return;
+    var t = g.tasks.filter(function(x) { return !x.done; })[0];
+    if (t && next && next.kind === 'now') nowId = t.id;
+  });
+  function dateText(t) {
+    if (t.kind !== 'ms') return '';
+    if (t.date && !t.dateIsDue) return toDisplay(t.date);
+    if (t.date) return 'innen ' + toDisplay(t.date) + (t.est ? ' · anslag' : '');
+    return t.hint || '—';
+  }
+  function taskHtml(t, later) {
+    var cls = 'op-task' + (t.kind === 'ms' ? ' is-ms' : '') + (t.done ? ' is-done' : '') +
+      (t.id === nowId ? ' is-now' : '') + (later && !t.done ? ' is-later' : '');
+    var body = t.kind === 'item'
+      ? '<label class="op-task-main"><input type="checkbox" class="sak-checkbox" data-item-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') +
+          ' data-feature="op-task-toggle"/><span class="op-task-lbl">' + esc(t.label) + '</span></label>'
+      : '<span class="op-task-main"><span class="op-task-ms" aria-hidden="true">' + (t.done ? '✓' : '') + '</span>' +
+          '<span class="op-task-lbl">' + esc(t.label) + ' <span class="op-task-tag" title="Krysses av når datoen er lagt inn i «Saksdatoer»">dato</span></span>' +
+          (t.done ? '<span class="sr-only"> (gjort)</span>' : '') + '</span>';
+    return '<li class="' + cls + '">' + body + '<span class="op-task-dt' + (t.est ? ' is-est' : '') + '">' + esc(dateText(t)) + '</span></li>';
+  }
+  var nowBox = '';
+  if (next) {
+    var wait = next.kind === 'wait';
+    var sub = [];
+    if (next.due) sub.push((wait ? 'Frist ' : 'Fasens frist ') + toDisplay(next.due) + (next.est ? ' · anslag' : ''));
+    if (next.also) sub.push('Også: ' + next.also);
+    nowBox = '<div class="op-task-now' + (wait ? ' is-wait' : '') + '">' +
+      '<span class="op-task-now-k">' + (wait ? 'Venter på' : 'Nå') + '</span>' +
+      '<div class="op-task-now-main"><div class="op-task-now-text">' + esc(next.text) + '</div>' +
+        (sub.length ? '<div class="op-task-now-sub">' + esc(sub.join('  ·  ')) + '</div>' : '') + '</div>' +
+      _opDaysBadgeHtml(next.due, wait, todayIso) +
+    '</div>';
+  }
+  var body = groups.map(function(g) {
+    var done = g.tasks.filter(function(t) { return t.done; }).length;
+    var count = done + ' av ' + g.tasks.length + ' gjort';
+    var list = '<ul class="op-task-list">' + g.tasks.map(function(t) { return taskHtml(t, g.state === 'later'); }).join('') + '</ul>';
+    if (g.state === 'past') {
+      return '<details class="op-task-group is-past"><summary class="op-task-ph" data-feature="op-task-past">' + esc(g.label) +
+        ' <span class="op-task-cnt">· ' + count + '</span></summary>' + list + '</details>';
+    }
+    var extra = g.state === 'current' ? ' <span class="op-task-cur">denne fasen</span>'
+      : g.state === 'later' && OP_WAIT_TEXT[g.status] ? ' <span class="op-task-cnt">· venter på partene</span>' : '';
+    return '<section class="op-task-group is-' + g.state + '"><h3 class="op-task-ph">' + esc(g.label) +
+      ' <span class="op-task-cnt">· ' + count + '</span>' + extra + '</h3>' + list + '</section>';
+  }).join('');
+  return '<div class="op-card op-tasks"><h2 class="op-card-title">Oppgaver</h2>' + nowBox + body +
+    '<div class="op-task-legend"><span><i class="op-task-key-box"></i>oppgave: du krysser av</span>' +
+    '<span><i class="op-task-key-ms"></i>milepæl: krysses av når datoen er lagt inn i «Saksdatoer»</span></div></div>';
+}
+
+// Linjen under tittelen på kortet i OP-saker-lista
+function opNextLineHtml(c, checks, template) {
+  var n = opNextTask(c, checks, template);
+  if (!n) return '';
+  if (n.kind === 'wait') {
+    return '<span class="op-next-line op-next-wait">Venter på: ' + esc(n.text) + (n.due ? ' · frist ' + esc(toDisplay(n.due)) : '') + '</span>';
+  }
+  return '<span class="op-next-line"><b>Nå:</b> ' + esc(n.text) + '</span>';
+}
+
+// Radene i OP-kortet på Hjem: aktive OP-saker, arbeidsfasene først (etter
+// frist), så ventefasene. checksFor(id) gir sakens data.checklist.
+function opHomeRows(list, checksFor, template) {
+  var rows = (list || []).filter(function(c) { return isOpCase(c) && !!opPhase(c.status); }).map(function(c) {
+    return { c: c, next: opNextTask(c, checksFor(c.id) || {}, template) };
+  });
+  rows.sort(function(a, b) {
+    var wa = a.next.kind === 'wait' ? 1 : 0, wb = b.next.kind === 'wait' ? 1 : 0;
+    if (wa !== wb) return wa - wb;
+    var da = a.c.dueDate || '9999', db = b.c.dueDate || '9999';
+    if (da !== db) return da < db ? -1 : 1;
+    return String(a.c.caseNumber).localeCompare(String(b.c.caseNumber));
+  });
+  return rows;
+}
+
+// OP-kortet på Hjem. Radene har data-id: de kobles til tidslinjen
+// (TL_LINK_ROWS) og åpner saken ved klikk. Tom streng når det ikke er noen.
+function opHomeHtml(rows, todayIso) {
+  if (!rows || !rows.length) return '';
+  function row(r) {
+    var wait = r.next.kind === 'wait';
+    return '<div class="home-op-row' + (wait ? ' is-wait' : '') + '" data-id="' + esc(r.c.id) + '" role="button" tabindex="0">' +
+      _opDaysBadgeHtml(r.c.dueDate || '', wait, todayIso) +
+      '<span class="home-op-cn case-card-cn-op">' + esc(r.c.caseNumber) + '</span>' +
+      '<span class="home-op-tx">' + (wait ? 'Venter på: ' + esc(r.next.text) : '<b>Nå:</b> ' + esc(r.next.text)) + '</span>' +
+      '<span class="home-op-ph">' + esc(opPhaseLabel(r.c.status)) + '</span>' +
+    '</div>';
+  }
+  var work = rows.filter(function(r) { return r.next.kind !== 'wait'; });
+  var wait = rows.filter(function(r) { return r.next.kind === 'wait'; });
+  return (work.length ? '<div class="home-op-sep">Din tur</div>' + work.map(row).join('') : '') +
+    (wait.length ? '<div class="home-op-sep">Venter</div>' + wait.map(row).join('') : '');
+}

@@ -222,7 +222,11 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   Avgjørelse block (`opProvisionalCase`) is drawn and counted in belegg. Every
   phase change is confirmed. OP cases have their own checklist template
   (`OP_CHECKLIST_DEFAULT`, `pt_checklist_op_tpl`); ticks never change anything
-  else. Case data lives on the
+  else. The case page shows it as «Oppgaver» (`opTaskGroups`, `opTasksHtml`):
+  template items plus fixed date milestones (`OP_MILESTONES`, done when the date
+  is set or the phase it ends has passed), with «Nå»/«Venter på» (`opNextTask`)
+  also on the OP list cards and in the Home card «OP-saker» (`opHomeRows`; rows
+  linked to the timeline via `TL_LINK_ROWS`). Stores nothing new. Case data lives on the
   case as `op` (`normalizeOp`). SANT is the source of truth: the app suggests,
   never sends, confirms or closes anything. Use `isApplication(c)` for "a
   patent application" — never `c.type !== 'oppdrag'`, which also matches OP.

@@ -76,6 +76,7 @@
 .tl-track.has-linked .tl-bar:not(.tl-bar-linked) { opacity: 0.3; }
 .tl-bar.tl-bar-linked { opacity: 1; box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
 .case-card.is-linked-row,
+.home-op-row.is-linked-row,
 .home-upcoming-row.is-linked-row { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 /* Kantpil: bjelken ligger utenfor synsfeltet. Står i tidslinjens ramme, ikke i
    det scrollbare sporet, så den blir stående i kanten. */

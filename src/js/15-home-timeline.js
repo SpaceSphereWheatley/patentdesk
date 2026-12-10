@@ -180,6 +180,7 @@ function renderHjem() {
   renderBeleggCard();
 
   renderHomeDeadlines();
+  renderHomeOp();
 }
 
 // ── Fristlista på Oversikt ─────────────────────────
@@ -225,6 +226,7 @@ function renderHomeDeadlines() {
     var vacBadge = periodOverlapsVacation(c, medlLog)
       ? '<span class="vac-badge' + (isUnassigned(c) ? ' vac-badge-soft' : '') + '" title="' + esc(vacationTipText(c)) + '">⛱</span>' : '';
     return '<div class="home-upcoming-row' + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '') + '" data-id="' + c.id + '" data-page="' + (isOppdrag ? 'oppdrag' : isOp ? 'op' : c.status) + '">' +
+      trackHtml(c, true) +
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
         (d < 0 ? Math.abs(d)+'d forfalt' : d === 0 ? 'I dag' : d+'d') + '</span>' +
       '<span class="home-upcoming-cn' + (isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '') + '">' + esc(c.caseNumber) + '</span>' +
@@ -237,7 +239,6 @@ function renderHomeDeadlines() {
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
       vacBadge +
-      trackHtml(c, true) +
       '<div class="home-row-more" style="position:relative;flex-shrink:0;margin-left:var(--space-1);">' +
         '<button class="btn-card-more home-row-more-btn" data-feature="home-row-more" data-id="' + c.id + '" title="Handlinger" aria-label="Handlinger">⋯</button>' +
       '</div>' +
@@ -252,6 +253,20 @@ function renderHomeDeadlines() {
     return;
   }
   list.innerHTML = rows.map(renderRow).join('');
+}
+
+// OP-kortet på Hjem: aktive OP-saker med neste oppgave (opHomeRows/opHomeHtml).
+// Skjult når det ikke er noen.
+function renderHomeOp() {
+  var sec = document.getElementById('home-op');
+  var list = document.getElementById('home-op-list');
+  if (!sec || !list) return;
+  var tpl = getOpChecklistTemplate();
+  var rows = opHomeRows(cases, function(id) { return (loadSakData(id) || {}).checklist || {}; }, tpl);
+  sec.hidden = !rows.length;
+  var cnt = document.getElementById('home-op-count');
+  if (cnt) cnt.textContent = rows.length ? '(' + rows.length + ')' : '';
+  list.innerHTML = opHomeHtml(rows, todayStr());
 }
 
 function syncHomeDeadlineFilterUi() {

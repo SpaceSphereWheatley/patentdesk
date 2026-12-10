@@ -2517,8 +2517,6 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .home-upcoming-cn    { color: var(--accent-text); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); white-space: nowrap; width: 110px; flex-shrink: 0; }
 .home-upcoming-title { flex: 1; font-size: var(--text-sm); color: var(--text); min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-upcoming-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
-.home-upcoming-row .trk-mini   { margin-left: auto; }
-.case-card .trk-mini           { margin-left: auto; }
 .home-upcoming-row .vac-badge  { flex-shrink: 0; }
 .home-empty          { color: var(--muted-text); font-size: var(--text-sm); padding: var(--space-3) 0; }
 
@@ -2734,6 +2732,25 @@ div.bw-excl-row   { padding-left: 1.1em; }
 /* Notatet skal ikke styre kolonnebredden på trange skjermer; knappene skal ikke skyves lenger ut. */
 @media (max-width: 1100px) { .medl-note-cell .case-note { max-width: 140px; } }
 
+
+/* OP-kortet på Hjem (home-op-): neste oppgave per aktiv OP-sak, koblet til tidslinjen */
+.home-op[hidden] { display: none; } /* .home-section setter display: flex */
+.home-op-list { display: flex; flex-direction: column; gap: var(--space-2, 6px); }
+.home-op-sep { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); margin: 6px 0 0; }
+.home-op-row { display: flex; align-items: center; gap: 0.85rem; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: var(--space-5) var(--space-6); cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast); }
+.home-op-row:hover { background: color-mix(in srgb, var(--s-op-text) 5%, transparent); border-color: var(--border2); }
+.home-op-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
+.home-op-cn { font-size: var(--text-sm); white-space: nowrap; width: 110px; flex-shrink: 0; }
+.home-op-tx { flex: 1; min-width: 60px; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-op-tx b { color: var(--s-op-text); font-weight: 600; }
+.home-op-row.is-wait .home-op-tx { color: var(--muted-text); }
+.home-op-ph { font-size: 12px; color: var(--muted-text); white-space: nowrap; }
+/* Linjen «Nå» på OP-kortene i lista */
+.op-next-line { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-next-line b { color: var(--s-op-text); font-weight: 600; }
+.op-next-line.op-next-wait { color: var(--muted-text); }
 /* ── 26. Kortlayout for sakslister ────────────────── */
 .case-list          { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
 
@@ -2826,7 +2843,8 @@ div.bw-excl-row   { padding-left: 1.1em; }
 }
 .trk-oppdrag svg.ti { width: 13px; height: 13px; }
 /* Minispor på Oversikt: fire små segmenter + etiketten for steget saken står på */
-.trk-mini       { display: flex; align-items: center; gap: var(--space-3); width: 190px; flex-shrink: 0; }
+/* Statusblokk til venstre i kortet: statusteksten over minisporet. */
+.trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 110px; flex-shrink: 0; }
 .trk-mini-bar   { display: flex; width: 76px; flex-shrink: 0; }
 .trk-mini-seg   { flex: 1 1 0; height: 9px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
 .trk-mini-seg:first-child { margin-left: 0; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%); }
@@ -2835,7 +2853,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .trk-mini-seg.trk-future  { background: var(--trk-future-mini); }
 .trk-mini-seg.trk-wait    { background: var(--trk-wait-mini); }
 .trk-mini-seg.trk-opp     { background: var(--s-oppdrag-border); border-radius: 3px; clip-path: none; }
-.trk-mini-label { font-size: var(--text-xs); font-weight: var(--weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.trk-mini-label { max-width: 100%; font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .trk-mini-label.trk-active  { background: none; color: var(--primary-dim); }
 .trk-mini-label.trk-videre  { background: none; color: var(--trk-videre); }
 .trk-mini-label.trk-caution { background: none; color: var(--trk-caution); }
@@ -2861,6 +2879,11 @@ div.bw-excl-row   { padding-left: 1.1em; }
   .case-card .case-card-main  { flex: 1 1 calc(100% - 300px); }
   .case-card .trk, .case-card .trk-oppdrag { width: 100%; margin-left: 0; order: 10; }
 }
+/* Med statusblokken til venstre er det ikke noe spor til høyre å gi plass til:
+   tittelen blir på første linje og tar det som er igjen. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .case-card .trk-mini ~ .case-card-main { flex: 1 1 0; }
+}
 /* Telefon: frist, saksnummer og meny på første linje, tittel på andre, spor på tredje. */
 @media (max-width: 700px) {
   .case-card .case-card-title { flex: 1 1 100%; order: 5; white-space: normal; }
@@ -2869,6 +2892,9 @@ div.bw-excl-row   { padding-left: 1.1em; }
   .case-card .case-card-main .case-card-title { order: 0; flex: none; }
   .case-card .case-card-menu  { margin-left: auto; }
   .case-card .case-card-cn    { width: auto; }
+  /* Som på Oversikt: bare statusteksten, så første linje får plass. */
+  .case-card .trk-mini        { width: auto; }
+  .case-card .trk-mini-bar    { display: none; }
 }
 @media (max-width: 480px) {
   .trk-step { padding: 0 6px 0 13px; font-size: var(--text-2xs); }
@@ -4131,9 +4157,46 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .op-ctrl-na { color: var(--muted-text); font-style: italic; }
 .op-ctrl-hint { color: var(--muted-text); font-size: 12px; margin-top: 4px; }
 
-/* Sjekkliste for OP-saker: under OP-panelet, samme sammenleggbare grupper som søknadene */
+/* Oppgaver for OP-saker (op-task-): sjekklisten og milepælene i én liste, under OP-panelet */
 .op-checklist { margin: 0 0 var(--space-4, 16px); }
-.op-checklist-title { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); font-weight: 600; }
+.op-task-now { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; margin-bottom: 14px;
+  background: var(--s-op-bg); border: 1px solid var(--s-op-border); border-radius: var(--radius); }
+.op-task-now.is-wait { background: var(--surface2); border-color: var(--border); }
+.op-task-now-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--s-op-text); padding-top: 2px; min-width: 44px; }
+.op-task-now.is-wait .op-task-now-k { color: var(--muted-text); }
+.op-task-now-main { flex: 1; min-width: 0; }
+.op-task-now-text { font-weight: 600; }
+.op-task-now-sub { color: var(--muted-text); font-size: 13px; margin-top: 2px; }
+.op-task-group { margin-top: 12px; }
+.op-task-group:first-of-type { margin-top: 0; }
+.op-task-ph { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted-text);
+  text-transform: uppercase; letter-spacing: .04em; }
+.op-task-group.is-current > .op-task-ph { color: var(--s-op-text); }
+details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert; display: list-item; }
+.op-task-cnt { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.op-task-cur { font-size: 10px; font-weight: 600; letter-spacing: .03em; text-transform: none; color: var(--s-op-text);
+  background: var(--s-op-bg); border: 1px solid var(--s-op-border); border-radius: 10px; padding: 0 6px; }
+.op-task-list { list-style: none; margin: 0; padding: 0; }
+.op-task { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13.5px; }
+.op-task:hover { background: var(--surface2); }
+.op-task-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+.op-task.is-ms .op-task-main { cursor: default; }
+.op-task-ms { width: 14px; height: 14px; flex-shrink: 0; border: 1.5px solid var(--border2); border-radius: 50%;
+  display: grid; place-items: center; font-size: 10px; color: var(--on-primary); }
+.op-task.is-done .op-task-ms { background: var(--color-ok); border-color: var(--color-ok); }
+.op-task.is-done .op-task-lbl,
+.op-task.is-later .op-task-lbl { color: var(--muted-text); }
+.op-task.is-now { background: var(--s-op-bg); box-shadow: inset 0 0 0 1px var(--s-op-border); }
+.op-task.is-now .op-task-lbl { font-weight: 600; }
+.op-task-tag { font-size: 10px; color: var(--muted-text); border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+.op-task-dt { font-size: 12px; color: var(--muted-text); white-space: nowrap; }
+.op-task-dt.is-est { font-style: italic; }
+.op-task-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted-text); }
+.op-task-key-box,
+.op-task-key-ms { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--border2); vertical-align: -1px; margin-right: 4px; }
+.op-task-key-box { border-radius: 3px; }
+.op-task-key-ms { border-radius: 50%; }
 /* ── Tidslinje-modal ──────────────────────────────── */
 
 /* axis toggle — shared between home and modal */
@@ -4212,6 +4275,7 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .tl-track.has-linked .tl-bar:not(.tl-bar-linked) { opacity: 0.3; }
 .tl-bar.tl-bar-linked { opacity: 1; box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
 .case-card.is-linked-row,
+.home-op-row.is-linked-row,
 .home-upcoming-row.is-linked-row { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 /* Kantpil: bjelken ligger utenfor synsfeltet. Står i tidslinjens ramme, ikke i
    det scrollbare sporet, så den blir stående i kanten. */
@@ -5197,6 +5261,12 @@ button.pulse-ok::before {
           </div>
           <div class="home-dl-summary" id="home-dl-summary"></div>
           <div id="home-upcoming-list" class="home-upcoming"></div>
+        </section>
+
+        <!-- OP-saker: neste oppgave per aktiv sak, koblet til tidslinjen (renderHomeOp) -->
+        <section class="home-section home-op" id="home-op" aria-labelledby="home-op-title" hidden>
+          <h2 class="home-section-title" id="home-op-title">OP-saker <span class="home-dl-count" id="home-op-count"></span></h2>
+          <div id="home-op-list" class="home-op-list"></div>
         </section>
 
         <!-- Arbeidsplan: ligger fast nederst i vinduet og kan slås sammen (.tl-dock, som på sakslistene) -->
@@ -7100,7 +7170,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.102.1';
+var APP_VERSION    = 'v4.104.1';
 var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -10520,6 +10590,222 @@ function opPanelHtml(c) {
       '</div>' +
     '</div>' +
   '</div>';
+}
+
+// ── Oppgaver: sjekklisten og milepælene i én liste ──
+// Hver fase har sjekklistepunkter (OP-malen, du krysser av) og milepæler
+// (datoene fra SANT i «Saksdatoer», krysses av når datoen er satt eller fasen
+// er passert). Ingenting nytt lagres: kryssene er sjekklistens (data.checklist).
+// Rene funksjoner — se test/opTasks.test.js.
+//   ends:     milepælen avslutter fasen (passert fase = gjort)
+//   after:    står etter dette sjekklistepunktet (ellers sist i fasen)
+//   first:    står først i fasen
+//   replaces: sjekklistepunktet milepælen erstatter (vises ikke; et kryss der teller)
+//   onlyIf:   'a' — bare når kontrollfrist (a) gjelder
+var OP_MILESTONES = [
+  { id: 'replyDate',    status: 'op_svar',       label: 'Svar mottatt / fristen løpt ut', ends: true },
+  { id: 'meetingDate',  status: 'op_oppstart',   label: 'Oppstartsmøte holdt', ends: true, after: 'op-innkalt' },
+  { id: 'noticeDate',   status: 'op_skrift',     label: 'Varsel: tilstrekkelig opplyst', ends: true, replaces: 'op-varsel' },
+  { id: 'decisionDate', status: 'op_avgjorelse', label: 'Tatt opp til avgjørelse (a)', first: true, onlyIf: 'a' },
+  { id: 'protocolDate', status: 'op_avgjorelse', label: 'Protokoll ferdig (b)', after: 'op-protokoll' },
+  { id: 'sentDate',     status: 'op_avgjorelse', label: 'Avgjørelse sendt', ends: true, after: 'op-utfall' }
+];
+// Hva du venter på i ventefasene
+var OP_WAIT_TEXT = { op_svar: 'svar fra patenthaver', op_skrift: 'partene (skriftveksling)' };
+
+// Fristen en milepæl skal nås innen, når datoen ikke er satt: { date, est, hint }
+function _opMilestoneDue(m, plan, ctl) {
+  if (m.id === 'replyDate')    return { date: plan.op_svar.date, est: plan.op_svar.est, hint: '' };
+  if (m.id === 'meetingDate')  return { date: plan.op_oppstart.date, est: plan.op_oppstart.est, hint: '' };
+  if (m.id === 'decisionDate') return { date: ctl.a.date, est: false, hint: '' };
+  if (m.id === 'protocolDate') return ctl.b.applies ? { date: ctl.b.date, est: false, hint: '' } : { date: '', est: false, hint: 'varsel + 3 mnd.' };
+  if (m.id === 'sentDate')     return { date: plan.op_avgjorelse.date, est: plan.op_avgjorelse.est, hint: '' };
+  return { date: '', est: false, hint: '' };
+}
+
+// Gruppene i fase-rekkefølge: [{ status, label, state, tasks }]. state er
+// past / current / later; malgrupper uten en fase med samme navn kommer sist
+// med status null og state 'other'. tasks: { kind: 'item'|'ms', id, label,
+// done, date, dateIsDue, est, hint }. checks: sakens data.checklist.
+function opTaskGroups(c, checks, template) {
+  if (!isOpCase(c)) return [];
+  var ck = checks || {};
+  var tpl = Array.isArray(template) ? template : OP_CHECKLIST_DEFAULT;
+  var op = normalizeOp(c.op);
+  var plan = opPlanDates(op);
+  var ctl = opControlDeadlines(op);
+  var cur = c.status === 'avsluttet' ? OP_PHASES.length : opPhaseIndex(c.status);
+  var replaced = OP_MILESTONES.map(function(m) { return m.replaces; }).filter(Boolean);
+  var used = {};
+  function item(it) {
+    return { kind: 'item', id: it.id, label: it.label, done: ck[it.id] === true, date: '', dateIsDue: false, est: false, hint: '' };
+  }
+  function itemsOf(g) {
+    return (g.items || []).filter(function(it) { return replaced.indexOf(it.id) === -1; }).map(item);
+  }
+  var groups = OP_PHASES.map(function(p, i) {
+    var tasks = [];
+    tpl.forEach(function(g, gi) {
+      if (checklistOpenKey(g.phase) === checklistOpenKey(p.label)) { used[gi] = true; tasks = tasks.concat(itemsOf(g)); }
+    });
+    OP_MILESTONES.forEach(function(m) {
+      if (m.status !== p.status) return;
+      if (m.onlyIf === 'a' && !ctl.a.applies) return;
+      var set = op[m.id];
+      var due = set ? { date: set, est: false, hint: '' } : _opMilestoneDue(m, plan, ctl);
+      var t = { kind: 'ms', id: m.id, label: m.label,
+        done: !!set || (m.ends && i < cur) || (!!m.replaces && ck[m.replaces] === true),
+        date: due.date || '', dateIsDue: !set && !!due.date, est: !set && due.est, hint: due.hint };
+      var at = m.first ? 0 : -1;
+      if (m.after) {
+        var k = tasks.map(function(x) { return x.id; }).indexOf(m.after);
+        if (k !== -1) at = k + 1;
+      }
+      if (at === -1) tasks.push(t); else tasks.splice(at, 0, t);
+    });
+    return { status: p.status, label: p.label, state: i < cur ? 'past' : i === cur ? 'current' : 'later', tasks: tasks };
+  });
+  tpl.forEach(function(g, gi) {
+    if (used[gi]) return;
+    var tasks = itemsOf(g);
+    if (tasks.length) groups.push({ status: null, label: g.phase, state: 'other', tasks: tasks });
+  });
+  return groups;
+}
+
+// Hva du skal gjøre nå, eller hva du venter på: { kind: 'now'|'wait', text,
+// also, due, est }. null for avsluttede saker og andre sakstyper.
+function opNextTask(c, checks, template) {
+  if (!isOpCase(c) || !opPhase(c.status)) return null;
+  var g = opTaskGroups(c, checks, template).filter(function(x) { return x.state === 'current'; })[0];
+  var open = g ? g.tasks.filter(function(t) { return !t.done; }) : [];
+  var out = { kind: 'now', text: '', also: '', due: c.dueDate || '', est: opDueIsEstimate(c) };
+  if (isOpWaitPhase(c)) {
+    var item = open.filter(function(t) { return t.kind === 'item'; })[0];
+    out.kind = 'wait';
+    out.text = OP_WAIT_TEXT[c.status] || 'partene';
+    out.also = item ? item.label : '';
+  } else {
+    out.text = open.length ? open[0].label : 'Før saken videre: ' + opForwardAction(c.status).label;
+  }
+  return out;
+}
+
+// Kalenderdager fra todayIso til iso (negativt = passert)
+function _opDaysTo(iso, todayIso) {
+  return Math.round((new Date(iso + 'T00:00:00') - new Date(todayIso + 'T00:00:00')) / 86400000);
+}
+// Dagsmerket for en frist. I en ventefase er fristen partenes: stiplet.
+function _opDaysBadgeHtml(due, wait, todayIso) {
+  if (!due) return '<span class="days-badge ok">Ingen frist</span>';
+  var d = _opDaysTo(due, todayIso);
+  var cls = wait ? 'theirs' + (d < 0 ? ' theirs-overdue' : '') : d < 0 ? 'overdue' : d <= 3 ? 'urgent' : d <= 14 ? 'soon' : 'ok';
+  return '<span class="days-badge ' + cls + '">' + (d < 0 ? Math.abs(d) + 'd forfalt' : d === 0 ? 'I dag' : d + 'd') + '</span>';
+}
+
+// Kortet «Oppgaver» på sakssiden. Avkryssing bruker sjekklistens felt
+// (.sak-checkbox + data-item-id → CHECKLIST_TOGGLE). All tekst går gjennom esc.
+function opTasksHtml(c, checks, template, todayIso) {
+  if (!isOpCase(c)) return '';
+  var groups = opTaskGroups(c, checks, template);
+  var next = opNextTask(c, checks, template);
+  var nowId = null;
+  groups.forEach(function(g) {
+    if (g.state !== 'current' || nowId) return;
+    var t = g.tasks.filter(function(x) { return !x.done; })[0];
+    if (t && next && next.kind === 'now') nowId = t.id;
+  });
+  function dateText(t) {
+    if (t.kind !== 'ms') return '';
+    if (t.date && !t.dateIsDue) return toDisplay(t.date);
+    if (t.date) return 'innen ' + toDisplay(t.date) + (t.est ? ' · anslag' : '');
+    return t.hint || '—';
+  }
+  function taskHtml(t, later) {
+    var cls = 'op-task' + (t.kind === 'ms' ? ' is-ms' : '') + (t.done ? ' is-done' : '') +
+      (t.id === nowId ? ' is-now' : '') + (later && !t.done ? ' is-later' : '');
+    var body = t.kind === 'item'
+      ? '<label class="op-task-main"><input type="checkbox" class="sak-checkbox" data-item-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') +
+          ' data-feature="op-task-toggle"/><span class="op-task-lbl">' + esc(t.label) + '</span></label>'
+      : '<span class="op-task-main"><span class="op-task-ms" aria-hidden="true">' + (t.done ? '✓' : '') + '</span>' +
+          '<span class="op-task-lbl">' + esc(t.label) + ' <span class="op-task-tag" title="Krysses av når datoen er lagt inn i «Saksdatoer»">dato</span></span>' +
+          (t.done ? '<span class="sr-only"> (gjort)</span>' : '') + '</span>';
+    return '<li class="' + cls + '">' + body + '<span class="op-task-dt' + (t.est ? ' is-est' : '') + '">' + esc(dateText(t)) + '</span></li>';
+  }
+  var nowBox = '';
+  if (next) {
+    var wait = next.kind === 'wait';
+    var sub = [];
+    if (next.due) sub.push((wait ? 'Frist ' : 'Fasens frist ') + toDisplay(next.due) + (next.est ? ' · anslag' : ''));
+    if (next.also) sub.push('Også: ' + next.also);
+    nowBox = '<div class="op-task-now' + (wait ? ' is-wait' : '') + '">' +
+      '<span class="op-task-now-k">' + (wait ? 'Venter på' : 'Nå') + '</span>' +
+      '<div class="op-task-now-main"><div class="op-task-now-text">' + esc(next.text) + '</div>' +
+        (sub.length ? '<div class="op-task-now-sub">' + esc(sub.join('  ·  ')) + '</div>' : '') + '</div>' +
+      _opDaysBadgeHtml(next.due, wait, todayIso) +
+    '</div>';
+  }
+  var body = groups.map(function(g) {
+    var done = g.tasks.filter(function(t) { return t.done; }).length;
+    var count = done + ' av ' + g.tasks.length + ' gjort';
+    var list = '<ul class="op-task-list">' + g.tasks.map(function(t) { return taskHtml(t, g.state === 'later'); }).join('') + '</ul>';
+    if (g.state === 'past') {
+      return '<details class="op-task-group is-past"><summary class="op-task-ph" data-feature="op-task-past">' + esc(g.label) +
+        ' <span class="op-task-cnt">· ' + count + '</span></summary>' + list + '</details>';
+    }
+    var extra = g.state === 'current' ? ' <span class="op-task-cur">denne fasen</span>'
+      : g.state === 'later' && OP_WAIT_TEXT[g.status] ? ' <span class="op-task-cnt">· venter på partene</span>' : '';
+    return '<section class="op-task-group is-' + g.state + '"><h3 class="op-task-ph">' + esc(g.label) +
+      ' <span class="op-task-cnt">· ' + count + '</span>' + extra + '</h3>' + list + '</section>';
+  }).join('');
+  return '<div class="op-card op-tasks"><h2 class="op-card-title">Oppgaver</h2>' + nowBox + body +
+    '<div class="op-task-legend"><span><i class="op-task-key-box"></i>oppgave: du krysser av</span>' +
+    '<span><i class="op-task-key-ms"></i>milepæl: krysses av når datoen er lagt inn i «Saksdatoer»</span></div></div>';
+}
+
+// Linjen under tittelen på kortet i OP-saker-lista
+function opNextLineHtml(c, checks, template) {
+  var n = opNextTask(c, checks, template);
+  if (!n) return '';
+  if (n.kind === 'wait') {
+    return '<span class="op-next-line op-next-wait">Venter på: ' + esc(n.text) + (n.due ? ' · frist ' + esc(toDisplay(n.due)) : '') + '</span>';
+  }
+  return '<span class="op-next-line"><b>Nå:</b> ' + esc(n.text) + '</span>';
+}
+
+// Radene i OP-kortet på Hjem: aktive OP-saker, arbeidsfasene først (etter
+// frist), så ventefasene. checksFor(id) gir sakens data.checklist.
+function opHomeRows(list, checksFor, template) {
+  var rows = (list || []).filter(function(c) { return isOpCase(c) && !!opPhase(c.status); }).map(function(c) {
+    return { c: c, next: opNextTask(c, checksFor(c.id) || {}, template) };
+  });
+  rows.sort(function(a, b) {
+    var wa = a.next.kind === 'wait' ? 1 : 0, wb = b.next.kind === 'wait' ? 1 : 0;
+    if (wa !== wb) return wa - wb;
+    var da = a.c.dueDate || '9999', db = b.c.dueDate || '9999';
+    if (da !== db) return da < db ? -1 : 1;
+    return String(a.c.caseNumber).localeCompare(String(b.c.caseNumber));
+  });
+  return rows;
+}
+
+// OP-kortet på Hjem. Radene har data-id: de kobles til tidslinjen
+// (TL_LINK_ROWS) og åpner saken ved klikk. Tom streng når det ikke er noen.
+function opHomeHtml(rows, todayIso) {
+  if (!rows || !rows.length) return '';
+  function row(r) {
+    var wait = r.next.kind === 'wait';
+    return '<div class="home-op-row' + (wait ? ' is-wait' : '') + '" data-id="' + esc(r.c.id) + '" role="button" tabindex="0">' +
+      _opDaysBadgeHtml(r.c.dueDate || '', wait, todayIso) +
+      '<span class="home-op-cn case-card-cn-op">' + esc(r.c.caseNumber) + '</span>' +
+      '<span class="home-op-tx">' + (wait ? 'Venter på: ' + esc(r.next.text) : '<b>Nå:</b> ' + esc(r.next.text)) + '</span>' +
+      '<span class="home-op-ph">' + esc(opPhaseLabel(r.c.status)) + '</span>' +
+    '</div>';
+  }
+  var work = rows.filter(function(r) { return r.next.kind !== 'wait'; });
+  var wait = rows.filter(function(r) { return r.next.kind === 'wait'; });
+  return (work.length ? '<div class="home-op-sep">Din tur</div>' + work.map(row).join('') : '') +
+    (wait.length ? '<div class="home-op-sep">Venter</div>' + wait.map(row).join('') : '');
 }
 // ── Markdown-leser ─────────────────────────────────
 // .md-filer i saksmappen vises formatert i dokumentpanelene og i en ny fane
@@ -16779,18 +17065,18 @@ function trackHtml(c, mini) {
     var done = c.status === 'avsluttet';
     var text = done ? 'Oppdrag · utført' : 'Oppdrag' + (c.duration ? ' · ' + c.duration + ' dager' : '');
     if (mini) {
-      return '<span class="trk-mini"><span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span>' +
-        '<span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span></span>';
+      return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span>' +
+        '<span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span></span>';
     }
     return '<div class="trk-oppdrag"><svg class="ti" aria-hidden="true"><use href="#' + (done ? 'ti-check' : 'ti-clock') + '"/></svg>' + esc(text) + '</div>';
   }
   var cur = currentTrackSlot(slots);
   if (mini) {
     return '<span class="trk-mini" title="' + esc(slots.map(function(s) { return s.label; }).join(' → ')) + '">' +
+      '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + '</span>' +
       '<span class="trk-mini-bar" aria-hidden="true">' +
         slots.map(function(s) { return '<span class="trk-mini-seg trk-' + s.state + '"></span>'; }).join('') +
-      '</span>' +
-      '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + '</span></span>';
+      '</span></span>';
   }
   return '<div class="trk" role="group" aria-label="Forløp: ' + esc(cur.label) + '">' + slots.map(trackStepHtml).join('') + '</div>';
 }
@@ -16828,6 +17114,9 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   }
   if (emptyEl) emptyEl.style.display = 'none';
 
+  var mini = listTrackMini(activePage);
+  // OP-malen leses én gang for hele lista (linjen «Nå» på OP-kortene)
+  var opTpl = rows.some(isOpCase) ? getOpChecklistTemplate() : null;
   listEl.innerHTML = rows.map(function(c) {
     var isOppdrag   = c.type === 'oppdrag';
     var isAvsluttet = c.status === 'avsluttet';
@@ -16856,10 +17145,14 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tooltip     = c.tags ? ' title="' + esc(c.tags) + '"' : '';
     var cardCls     = (isOppdrag ? ' case-card-oppdrag' : '') + (isOp ? ' case-card-op' : '') + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '');
     var cnCls       = isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '';
+    // Statussidene: status (tekst over minisporet) først, så fristen.
+    // Alle saker beholder hele sporet til høyre.
     return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
+      (mini ? trackHtml(c, true) : '') +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
+      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' +
+        (isOp ? opNextLineHtml(c, (loadSakData(c.id) || {}).checklist || {}, opTpl) : '') + '</span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       priorityPillHtml(c) +
@@ -16867,7 +17160,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
-      trackHtml(c, listTrackMini(activePage)) +
+      (mini ? '' : trackHtml(c, false)) +
       '<div class="case-card-menu">' +
         '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
         '<button class="btn-card-more" data-id="' + c.id + '" title="Mer" aria-label="Flere handlinger">⋯</button>' +
@@ -18157,6 +18450,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'op-remove-opponent': 'OP-sak: Fjern innsiger',
   'op-use-suggestion': 'OP-sak: Bruk foreslått frist',
   'op-confirm-estimate': 'OP-sak: Bekreft anslått frist',
+  'op-task-toggle': 'OP-sak: Kryss av oppgave',
+  'op-task-past': 'OP-sak: Vis gjorte faser',
   'docpane-file-pick': 'Dokumentpanel: Velg fil',
   'history-cancel-date': 'Historikk: Avbryt datoendring',
   'history-edit-date': 'Historikk: Endre dato',
@@ -21698,28 +21993,14 @@ function _checklistSlotHtml(data, groups, fallbackTitle) {
   }).join('');
 }
 
-// ── Sjekkliste for OP-saker ─────────────────────────
-// Gruppen som har samme navn som fasen saken står i, er åpen; de andre er
-// lukket. Avsluttet: alle lukket. Rene funksjoner — se test/opChecklist.test.js.
-function opChecklistGroupOpen(group, status) {
-  if (!group || status === 'avsluttet') return false;
-  var label = opPhaseLabel(status);
-  return !!label && checklistOpenKey(group.phase) === checklistOpenKey(label);
-}
-function opChecklistHtml(data, template, status) {
-  var d = { checklist: (data && data.checklist) || {} };
-  return (template || []).map(function(g) {
-    return _checklistFoldHtml(d, g, esc(g.phase),
-      '<div class="sak-checklist sak-checklist-flat">' + _checklistItemsHtml(d, g) + '</div>',
-      opChecklistGroupOpen(g, status));
-  }).join('');
-}
+// ── Oppgaver for OP-saker ───────────────────────────
+// Sjekklisten fra OP-malen og milepælene i én liste (opTasksHtml, 04a).
 function renderSakOpChecklist(cas, data) {
   var el = document.getElementById('sak-op-checklist');
   if (!el) return;
   if (!isOpCase(cas)) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = '<h2 class="op-checklist-title">Sjekkliste</h2>' + opChecklistHtml(data, getOpChecklistTemplate(), cas.status);
+  el.innerHTML = opTasksHtml(cas, (data && data.checklist) || {}, getOpChecklistTemplate(), todayStr());
 }
 
 // «Svar og endringer»: sjekklisten for søkerens svar, øverst i Vurdering.
@@ -23869,6 +24150,16 @@ document.getElementById('view-sak').addEventListener('change', function(e) {
   var label = cb.closest('.sak-check-row');
   if (label) label.classList.toggle('sak-check-done', cb.checked);
   dispatch('CHECKLIST_TOGGLE', { id: id, itemId: cb.dataset.itemId, checked: cb.checked });
+  // OP-oppgaver: «Nå» og tellerne følger kryssene; fokus blir på samme punkt
+  if (cb.closest('#sak-op-checklist')) {
+    var itemId = cb.dataset.itemId;
+    var cas = cases.find(function(c) { return c.id === id; });
+    if (cas) renderSakOpChecklist(cas, loadSakData(id));
+    var again = Array.prototype.filter.call(document.querySelectorAll('#sak-op-checklist .sak-checkbox'),
+      function(x) { return x.dataset.itemId === itemId; })[0];
+    if (again) again.focus();
+    return;
+  }
   var fold = cb.closest('.sak-fold');
   if (fold) {
     var boxes = fold.querySelectorAll('.sak-checkbox[data-item-id]');
@@ -25211,6 +25502,7 @@ function renderHjem() {
   renderBeleggCard();
 
   renderHomeDeadlines();
+  renderHomeOp();
 }
 
 // ── Fristlista på Oversikt ─────────────────────────
@@ -25256,6 +25548,7 @@ function renderHomeDeadlines() {
     var vacBadge = periodOverlapsVacation(c, medlLog)
       ? '<span class="vac-badge' + (isUnassigned(c) ? ' vac-badge-soft' : '') + '" title="' + esc(vacationTipText(c)) + '">⛱</span>' : '';
     return '<div class="home-upcoming-row' + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '') + '" data-id="' + c.id + '" data-page="' + (isOppdrag ? 'oppdrag' : isOp ? 'op' : c.status) + '">' +
+      trackHtml(c, true) +
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
         (d < 0 ? Math.abs(d)+'d forfalt' : d === 0 ? 'I dag' : d+'d') + '</span>' +
       '<span class="home-upcoming-cn' + (isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '') + '">' + esc(c.caseNumber) + '</span>' +
@@ -25268,7 +25561,6 @@ function renderHomeDeadlines() {
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
       vacBadge +
-      trackHtml(c, true) +
       '<div class="home-row-more" style="position:relative;flex-shrink:0;margin-left:var(--space-1);">' +
         '<button class="btn-card-more home-row-more-btn" data-feature="home-row-more" data-id="' + c.id + '" title="Handlinger" aria-label="Handlinger">⋯</button>' +
       '</div>' +
@@ -25283,6 +25575,20 @@ function renderHomeDeadlines() {
     return;
   }
   list.innerHTML = rows.map(renderRow).join('');
+}
+
+// OP-kortet på Hjem: aktive OP-saker med neste oppgave (opHomeRows/opHomeHtml).
+// Skjult når det ikke er noen.
+function renderHomeOp() {
+  var sec = document.getElementById('home-op');
+  var list = document.getElementById('home-op-list');
+  if (!sec || !list) return;
+  var tpl = getOpChecklistTemplate();
+  var rows = opHomeRows(cases, function(id) { return (loadSakData(id) || {}).checklist || {}; }, tpl);
+  sec.hidden = !rows.length;
+  var cnt = document.getElementById('home-op-count');
+  if (cnt) cnt.textContent = rows.length ? '(' + rows.length + ')' : '';
+  list.innerHTML = opHomeHtml(rows, todayStr());
 }
 
 function syncHomeDeadlineFilterUi() {
@@ -27994,7 +28300,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.102.1] - 2026-12-10\n### Fixed\n- **«⇄ Planlegg» påbegynner aldri en Ny-sak mer enn 3 måneder før fristen.** Grensen gjaldt før datoen saken skulle være ferdig (90 dager), så arbeidsvinduet kunne starte rundt to uker for tidlig. Nå gjelder den første arbeidsdag i vinduet, og den er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Viderebehandling, oppdrag og OP-saker er som før.\n\n## [4.102.0] - 2026-12-10\n### Added\n- **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.\n\n## [4.101.1] - 2026-12-10\n### Fixed\n- **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.\n\n## [4.101.0] - 2026-12-10\n### Added\n- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.\n  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.\n  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.\n  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.\n\n### Removed\n- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.\n- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».\n- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.\n\n## [4.100.0] - 2026-12-10\n### Changed\n- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.\n- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».\n- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.\n\n## [4.99.1] - 2026-12-10\n### Changed\n- **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.\n- **«Hva er nytt» viser bare det som er nytt.** Etter «Se etter oppdatering» henter lenken endringsloggen fra GitHub og viser bare versjonene som er nyere enn din. Uten nett får du en melding og lenken til GitHub. Ctrl-klikk på begge lenkene åpner GitHub som før.\n\n## [4.99.0] - 2026-12-10\n### Added\n- **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.\n\n### Fixed\n- **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».\n\n## [4.98.0] - 2026-12-10\n### Changed\n- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.\n\n## [4.97.0] - 2026-12-10\n### Changed\n- **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.\n- **«+ Ny medlesing» har nedtrekksliste for saksbehandler.** I stedet for et tekstfelt velger du blant de aktive kollegene på lista. «+ Ny saksbehandler…» gir et tekstfelt; navnet legges da på lista som aktiv. Står navnet der fra før (også som inaktiv), brukes listas skrivemåte og det legges ikke til to ganger. Medlesinger du alt har registrert, er uendret.\n\n## [4.96.0] - 2026-12-10\n### Added\n- **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.\n- **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.\n- **Varsellinje når lagringen fylles opp.** Fra 70 % vises en gul linje under sidens tittel på alle sider; fra 90 % blir den rød og ber deg eksportere JSON. Lagringen måles ved oppstart og etter lagring, høyst hvert 30. sekund.\n- **Varsellinje når dataene bare ligger i nettleseren.** Uten valgt datamappe, eller uten gitt tilgang, vises en linje med «Velg mappe» eller «Gi tilgang» og «Ikke nå» (skjuler den til neste oppstart). I en nettleser uten mappestøtte ber linjen deg eksportere JSON jevnlig. Linjen erstatter den gamle meldingen «Datamappen er ikke tilkoblet».\n- **En fane til er kun for lesing.** Åpner du PatentDesk i en fane til, kan den bare leses («Åpen i en annen fane — kun lesing», og «Kun lesing ·» foran fanetittelen). Ingenting lagres fra den fanen: ikke saker, innstillinger, arbeidsfil, daglig kopi, øyeblikksbilder eller brukstellere. «Ta over» laster fanen inn på nytt med ferske data og gjør den andre fanen kun for lesing. Lukkes den andre fanen, sier linjen fra, og «Rediger her» gjør fanen redigerbar. Uten støtte for Web Locks virker appen som før, med varselet om endringer i en annen fane.\n- **«Hva teller?» på Belegg-kortet.** En knapp under belegget på Hjem åpner et panel som viser hva tallet består av: hver sak som teller, med arbeidsvindu eller fast forfalt-straff, OP-faser og den anslåtte Avgjørelse-blokken, og hvor mange arbeidsdager hver gir. Summen er den samme som på kortet. Under står sakene som ikke teller, gruppert etter grunn (Fristarkiv, sendt til medlesing, OP i ventefase, ikke fordelt, oppdrag, arbeid etter perioden, avsluttet). Panelet åpnes med klikk, Enter eller Mellomrom og lukkes med Esc; saksnumrene åpner saken.\n- **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Funksjonen er ikke ferdig og er merket «Under arbeid» på knappen og i dialogen: formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»\n- **Formelle feil har typer.** I kravtabellen står en liten merkelapp ved ✗ i «Formelle feil» som viser hvilken feil det gjelder: Klarhet (K), Støtte i beskrivelsen (S), Enhetlighet (E) eller Annet (A). Klikk merkelappen for å velge, eller trykk 4, 5, 6 eller 7 når markøren står i kravtabellen. «velg» betyr at typen ikke er valgt ennå. Typene arves ikke til uselvstendige krav. Settes «Formelle feil» til nei ved et feilklikk, huskes typene og kommer tilbake når den settes til ✗ igjen. Trykker du en typetast på et krav uten formelle feil, får kravet bare den typen.\n- **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».\n\n### Changed\n- Intern omstrukturering av handlingsbehandlingen (`_dispatch` er nå en tabell over handlere), ingen endring i bruk.\n- **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.\n- **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.\n- **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.\n- **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».\n- **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.\n- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.\n- **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).\n- **Full lagring meldes også for sikkerhetskopier og små innstillinger.** Kopien av korrupt saksdata (`pt_korrupt_*`), skjemaversjonen etter datamigrering, arbeidsvindu-oppgraderingen og synkroniseringsmerkene for arbeidsfilen bruker nå den vanlige meldingen «ikke lagret, lagringen er full». Migreringsfeil logges med bare feilnavnet, aldri lagret tekst, og «Slett alt» gir én advarsel i stedet for én per nøkkel. Vaktene i testene er strengere (alle former for å logge en feil, og flere stille `.catch`).\n\n### Fixed\n- **Utviklingslisten mister ikke tekst i en fane som bare leser.** Trykker du Enter der, blir teksten stående, og et kryss eller en redigering som ikke ble lagret, tegnes tilbake til lagret tilstand.\n- **«Hva teller?»-panelet hopper ikke.** Når tallene er uendret tegnes panelet ikke på nytt, så åpne grupper, rulling og fokus blir stående. Panelet er nå en vanlig utvidelse (ikke en dialog), tallet og delene regnes fra samme dag, og «Oppdrag» forklares som «tar tid i planen, men teller ikke i belegget».\n- **Omlasting av fanen som skriver (F5, eller etter «Installer») mens en fane til er åpen.** Før ble begge fanene kun for lesing, og den andre fanen sa feilaktig at den første var lukket. Nå tar fanen som lastes inn på nytt, skrivingen tilbake, og den andre fanen forblir «Åpen i en annen fane».\n- **«Ta over» venter til den andre fanen har lagret.** En arbeidsfil som ventet på å bli skrevet, skrives nå før fanen som tar over, laster inn data (før ble den forkastet).\n- **En frosset eller treg gammel fane kan ikke skrive etter «Ta over».** Fanen som skriver, merkes i nettleserlagringen; en fane som ikke lenger er merket, skriver ingenting og blir kun for lesing. Det gjelder også arbeidsfilen og andre filer i datamappen, og merket overlever «Slett alt». Er lagringen full når fanen tar skrivelåsen, blir den likevel stående som den som skriver.\n- **En fane til rydder ikke ved oppstart.** Oppryddingen av saksdetaljer uten sak og andre oppstartsjobber som skriver, venter til fanen vet at den er den som skriver. Før kunne en fane som åpnet idet den andre lagret, slette detaljene til en ny sak.\n- **Lagrede OPS-nøkler i en fane som er kun for lesing** sier nå fra at endringen ikke ble lagret (før skjedde ingenting).\n- **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.\n- **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.\n\n### Security\n- **«Sjekk mot SANT» tåler rotete tekst.** Usynlige tegn og retningstegn (nullbreddemellomrom, bløt bindestrek, BOM, RLO) fjernes fra saksnummer og titler fra SANT, så de ikke skaper doble saker eller snur teksten. En tittel over 200 tegn brukes ikke (vises som uklart). En innliming over 1 000 000 tegn avvises med en melding, og beregningen venter 150 ms etter siste tastetrykk. Ukjent status fra SANT regnes som manglende. I en skrivebeskyttet fane er «Bruk» av, med en forklaring. Tittelen som tilbys og lagres er SANTs egen tekst (CO₂ forblir CO₂); tegnformen jevnes bare ut ved sammenligning. «Bare i SANT» viser renset saksnummer og tittel. Venter en utsatt utregning når dialogen lukkes eller «Bruk» trykkes, avbrytes den.\n- **Innholdssikkerhet (CSP).** Siden har nå en Content-Security-Policy: den kan bare snakke med EPO OPS (ops.epo.org), oppdateringssjekken (raw.githubusercontent.com) og den lokale serveren, bare vise dokumenter fra den lokale serveren eller fra disk, og ingen skript utenfra eller `eval` er tillatt. Fungerer både når filen åpnes direkte og via `Start-Apper.ps1`.\n\n## [4.95.1] - 2026-12-08\n### Fixed\n- **Medlesing fra en tidligere runde holder ikke saken ute av belegget.** Mangler byttet til Viderebehandling i sakens historikk (gamle eller importerte saker), vet ikke appen når runden startet. Da holdes saken bare ute av belegget mens den faktisk er hos medleser. En medlesing som er kommet tilbake, kan være fra en tidligere runde og teller ikke. Saker med fullstendig historikk og Ny-saker er uendret.\n\n## [4.95.0] - 2026-12-08\n### Added\n- **Notatet er et flagg i sakslistene.** Notatet «Synlig i oversikten» står nå som et flagg ved siden av Pågår, Hos X osv. i sakslistene og i fristlista på Oversikt, ikke som en egen linje under tittelen. Teksten kuttes med «…» når raden blir trang, og hele notatet står i verktøytipset. Medlesing-siden viser notatet som før.\n\n### Changed\n- **Alle saksflaggene ser like ut.** Pågår, Ikke fordelt, Utsatt til, anslag (OP), Hos X og notatet har samme størrelse, form og skrift, og ingen av dem bruker lenger store bokstaver. De skilles bare av farge, kant (hel eller stiplet) og ikon, og fargene betyr det samme som før.\n- **«Synlig i oversikten» er maks 40 tegn på én linje**, både på sakssiden og i «Ny sak»/«Rediger sak». Enter lager ingen ny linje, innlimte linjeskift blir mellomrom før teksten kuttes, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet. Flyttingen kan angres.\n- **Begge notatfeltene vises alltid på sakssiden.** «Synlig i oversikten» står øverst og «Intern» under. Velgeren som viste ett felt om gangen (fra en tidligere versjon) er fjernet.\n\n## [4.94.0] - 2026-12-08\n### Changed\n- **Saker sendt til medlesing teller ikke i belegget.** Når en Ny-sak eller en sak i Viderebehandling er sendt til medleser, er arbeidet så godt som ferdig. Saken teller da ikke i belegget, heller ikke etter at den er kommet tilbake, fordi det som gjenstår er lite. Den tas heller ikke med i «⇄ Planlegg», gir ingen ferie-konflikt og ingen forfalt-straff eller forfalt-bånd. Fristen er uendret, og en forfalt sak vises fortsatt som forfalt på fristlista. En medlesing fra en tidligere runde teller ikke: kommer saken tilbake i Viderebehandling, teller den igjen til den sendes til medlesing på nytt. Dette erstatter valget fra 4.33.0, der belegget var uendret mens saken var hos medleser.\n\n## [4.93.0] - 2026-12-08\n### Added\n- **«Nye saker» viser saker som venter på fordeling.** Står det saker som ikke er fordelt ennå, vises antallet som et lite grått tillegg etter tallet i menyen til venstre, for eksempel «5 +3». Tallet i merket teller fortsatt bare sakene som er dine. Tillegget vises ikke når ingen saker venter, og det skjules sammen med tallet når menyen er slått sammen.\n\n## [4.92.2] - 2026-12-08\n### Fixed\n- **Saken vokser nå virkelig ut av kortet.** Saken vokste til hele sin egen høyde, så bunnen var utenfor skjermen fra første bilde, og det så ut som saken kom opp nedenfra – tydeligst fra fristlista på Hjem. Nå vokser kortet både opp og ned til det fyller vinduet. «Tilbake» krymper på samme måte fra vinduet inn i kortet.\n\n## [4.92.1] - 2026-12-08\n### Fixed\n- **En sak åpnes øverst.** Åpnet du en sak fra en liste du hadde rullet ned i, åpnet saken seg også nedrullet, med overskriften utenfor skjermen, og saken så ut til å vokse opp nedenfra i stedet for ut av kortet. Nå starter saken øverst og vokser ut av kortet du trykket på. «Tilbake» finner fortsatt lista der du forlot den.\n- **Rullingen huskes riktig.** Appen husker selv hvor du var på hver side, så «Tilbake», «Fram» og omlasting åpner der du var.\n\n## [4.92.0] - 2026-12-08\nSaken vokser ut av kortet du klikket på, og seksjonene på sakssiden glir opp og igjen.\n\n### Changed\n- **Saken vokser ut av kortet.** Når du åpner en sak fra en saksliste (Nye saker, Fristarkiv, Viderebehandling, Alle saker, Oppdrag, OP-saker) eller fra fristlista på Hjem, vokser saken ut av kortet på 100 ms i stedet for å bytte ut lista. «Tilbake» (eller nettleserens tilbake-knapp) krymper saken inn i samme kort, lista står der du forlot den, og kortet får en gyllen kant som blekner på 0,6 sekunder, så du ser hvor du var. Er kortet ikke lenger i lista (f.eks. fordi statusen er endret) eller utenfor skjermen, vises lista som før. Saker du åpner andre steder fra (skuffen, søk, tidslinjen, medlesing, adressen), åpnes som før.\n- **Faser og sjekklister på sakssiden glir opp og igjen** på 150 ms i stedet for å hoppe. Hva som er åpent og lukket huskes som før.\n- **«Reduser bevegelse»** i operativsystemet slår av begge deler: alt åpnes straks, uten kant.\n\n## [4.91.0] - 2026-12-07\nStørre klikkflater, roligere og tydeligere dialoger, og en kort puls når en sjelden lagring er gjort.\n\n### Added\n- **Puls som bekreftelse.** Knappen du trykket, trekker seg kort sammen og tilbake, med grønn ring og et ✓-merke på hjørnet i 1,2 sekunder (merket tar ingen plass, så knappene ved siden av står stille): «Kopier klasser», «Kopier grovklasser», eksport til fil (JSON, CSV og bruksdata). Der skjemaet eller dialogen lukkes, får det som står igjen pulsen: raden for en ny eller endret ferieperiode, og «Rediger»-knappen for sjekkliste-malen. Alle innstillinger som lagres når du forlater feltet (f.eks. produksjonsmål, belegg-horisont, frister, arbeidsvindu, buffer, fast/myk, maks utsettelse, saksmappe-rot, lenke til nye saker, EPO-nøkler), får ringen på feltet. Toasten vises fortsatt. Hyppige handlinger (sjekkliste, nyhet og oppfinnelseshøyde, status, faner) pulserer aldri.\n\n### Changed\n- **Større klikkflater.** Små knapper du bruker ofte, kan nå treffes i minst 24 × 24 px uten at de ser annerledes ut: ↗ og hent-knappen ved motholdene, flaggene, D1+D2-merket og kravnummeret i kravtabellen, «Grovklasser»-knappene, 3 mnd / 6 mnd, ⋯ og Historikk på sakskortene, kalenderikonet i datofeltene, og «Se etter oppdatering» / «Endringslogg». Noen få er blitt litt større i stedet, der en usynlig flate ville dekket naboen: kravets etikett, «⇄ Planlegg» og ▾, og pilene og dagene i datovelgeren.\n- **Dialogene beveger seg etter hvor ofte du bruker dem.** Dialoger du åpner mange ganger om dagen (Rediger sak, Brev sendt, Svar mottatt, Avgjør, frist, stikkord, medlesing, søk, historikk, utviklingslisten m.fl.) toner raskt inn uten å skalere. Sjeldne dialoger (Om, oppstartsveiviseren, import, gjenoppretting, sletting, hurtigtaster, sjekkliste-malen, stor tidslinje) kommer i trinn: bakgrunnen først, så dialogen.\n- **Sakslistene vises med én gang.** De toner ikke lenger inn hver gang du åpner en liste.\n- **Oppstartsveiviseren** setter markøren i «Navn»-feltet i stedet for på «Lukk».\n- **«Slett all data?»** åpner med markøren på «Avbryt» i stedet for «Bare nettleseren», så Enter ikke fører videre mot sletting.\n- **«Reduser bevegelse»** i operativsystemet gjelder nå også dialoger, toaster og pulsen: ingenting beveger seg, men ringen og ✓ vises fortsatt.\n\n## [4.90.0] - 2026-12-07\nÉn felles lokal server for PatentDesk og andre HTML-apper, med hver app i sitt eget vindu.\n\n### Added\n- **Flere apper på samme server.** Serveren viser nå mappen der skriptet ligger og alle undermappene, så hver app kan ha sin egen mappe (f.eks. `Apper\\Patentdesk\\` og `Apper\\Task manager\\`) og sin egen snarvei. `-Page` velger siden, regnet fra skriptets mappe: `-Page \"Task manager\\arbeidsoversikt.html\"`. Uten `-Page` åpnes `PatentDesk.html` ved siden av skriptet, som før.\n- **Hver app åpnes i sitt eget Edge-vindu,** uten faner og adressefelt, med eget ikon på oppgavelinjen.\n- **En app som allerede er åpen, hentes frem** når snarveien dobbeltklikkes igjen, i stedet for å åpne en kopi til. Et minimert vindu gjenopprettes. Det hindrer to PatentDesk-vinduer som overskriver hverandres endringer. Appen kjennes igjen på vindustittelen; vanlige Edge-faner og andre programmer telles ikke med. Nekter Windows å flytte vinduet frem, blinker ikonet på oppgavelinjen i stedet.\n- **«Installer» finner PatentDesk der den ligger.** Oppdateringen skriver til `PatentDesk.html` ved siden av skriptet, eller i den ene undermappen som har en (f.eks. `Apper\\Patentdesk\\`). Finnes den ingen steder, eller i flere undermapper, avbrytes installeringen med en feil i stedet for å gjette.\n- **Feil side gir en feilmelding.** Finnes ikke siden i `-Page`, vises en melding med stien som ble prøvd, i stedet for at PatentDesk åpnes i stedet.\n\n### Changed\n- **Skriptet heter nå `Start-Apper.ps1`** (før `Start-PatentDesk.ps1`). Gjør dette én gang: legg `Start-Apper.ps1` i mappen over appmappene, slett den gamle `Start-PatentDesk.ps1`, og endre snarveiene (eksempel øverst i skriptet). Dataene i nettleseren beholdes, fordi adressen fortsatt er `http://localhost:8080`.\n- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden, også mens serveren er opptatt med en treg dokumentmappe; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server, og begge appene åpnes.\n\n### Security\n- **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene og be serveren installere en PatentDesk-oppdatering (som fortsatt må være en gyldig PatentDesk-fil, ikke eldre enn den installerte). Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.\n\n## [4.89.3] - 2026-12-07\n### Changed\n- **Saksiden:** fanene står nå i rekkefølgen «Oversikt», «Kravkart», «Dokumenter». «Dokumenter» ligger sist, så fanene ikke flytter seg når den dukker opp eller forsvinner. Piltastene følger samme rekkefølge.\n\n## [4.89.2] - 2026-12-07\n### Fixed\n- Tidslinjen: Er en sakstype skjult (f.eks. Viderebehandling), lyser ikke lenger sakens utførte arbeid i fortiden opp når du holder musen over saken i listen. Utført-bjelkene markeres bare sammen med sakens egen bjelke.\n\n## [4.89.1] - 2026-12-07\n### Fixed\n- **Kravkart:** er tabellen smalere enn kortet (få trekk), slutter rammen nå ved tabellen. Før sto høyre kant åpen, med tom plass til en ramme langt til høyre.\n\n## [4.89.0] - 2026-12-07\nFra Kravkart kan du legge et dokument rett i motholdslisten til saken med ett klikk.\n\n### Added\n- **«+ Legg til» i Kravkart:** en liten knapp i den nye kolonnen «Mothold» på hver rad legger dokumentet sist i motholdslisten til saken, med neste D-nummer og bare publikasjonsnummeret utfylt. Dato og kategori fyller du ut i Dokumenter som før; kravkoblingene røres ikke. Et varsel med «Angre» (ett steg) sier hva som ble lagt til.\n- Er dokumentet allerede i listen (også skrevet på en annen måte, for eksempel «EP 1 000 023 A1» og «EP1000023B1»), vises «D3 ✓» i stedet for knappen, og ingenting legges til. Står det «ikke lenger relevant» på det, regnes det også som i listen. Et nummer som ikke kan leses som publikasjonsnummer får en strek.\n\n### Changed\n- Kravkart skrev tidligere aldri noe; nå er den knappen det eneste Kravkart skriver til saken. Valg av D1/D2 lagrer fortsatt ingenting.\n\n## [4.88.0] - 2026-12-07\nDu kan installere en ny versjon med ett klikk, uten å laste ned og bytte filen selv.\n\n### Added\n- **«Installer» i «Se etter oppdatering».** Når en ny versjon finnes og du bruker PatentDesk via den lokale serveren (`Start-PatentDesk.ps1`), står det «Installer» foran «Last ned». Et klikk henter filen fra GitHub, kontrollerer at det er PatentDesk med den varslede versjonen, og sender den til serveren, som bytter den inn. Siden lastes så inn på nytt. Dataene dine er uberørt. Den gamle filen ligger igjen som `PatentDesk.previous.html`.\n- Ingenting sjekkes, lastes ned eller installeres av seg selv: det skjer bare når du klikker «Se etter oppdatering» og så «Installer».\n- Serveren tar bare imot oppdateringer fra PatentDesk selv, bare HTML med riktig versjonsmerke, høyst 5 MB, og aldri en eldre versjon enn den installerte. Filen byttes helt eller ikke i det hele tatt: går byttet galt, settes den gamle tilbake.\n- `PatentDesk.previous.html` åpnes ikke i nettleseren (gammel kode mot dagens data). Skal du rulle tilbake, gi filen navnet `PatentDesk.html` og start på nytt.\n- Uten støtte (gammel `Start-PatentDesk.ps1`, eller filen åpnet direkte) vises «Last ned» som før.\n\n### Changed\n- `Start-PatentDesk.ps1` har nye adresser, `/update/ping` og `/update/apply`. **Første gang må du bytte ut denne filen selv** og starte den på nytt; først da vises «Installer». Senere endringer i selve skriptet må også byttes for hånd.\n\n## [4.87.0] - 2026-12-04\nKravkart tåler en ekte eksport (flere hundre dokumenter og mange trekk), lover ikke mer enn trekkartet kan, og kan kopieres inn i rapporten. «Tilbake» finnes igjen i fokusmodus.\n\n### Added\n- **«Kopier som tekst»** under det valgte paret: en ren tekst med «Maskinutkast – ikke en vurdering», D1 og D2, hvert trekk i målkravet med ordlyd, status og passasjen fra eksporten (kuttet etter 300 tegn), «Trekk D1 ikke har», og tomme linjer for «Teknisk effekt» og «Objektivt teknisk problem». Teksten står alltid i et felt med alt markert, så Ctrl+C virker også når nettleseren ikke tillater kopiering.\n- **«Trekk i krav N»:** under paret står hvert trekk med full ordlyd og en sirkel for D1 og D2. «Trekk D1 ikke har» viser nå ordlyden og ikke bare F1.1.\n- **«D1 + D2 sammen»:** en rad rett under D2 i tabellen som viser hva de to dekker til sammen.\n- **«Rangér på K1 / K3»** vises når saken har flere selvstendige krav. Forslagene, nyhetsbanneret og treff-tallet følger det valgte kravet; et valgt D1/D2 beholdes, så du kan sammenligne krav.\n- **Tre former på sirklene:** fylt = finnes, halvfylt = utledet (maskinen slutter seg til trekket, og dokumentet teller fortsatt som å ha det), ring = ikke funnet. En celle uten gjenkjent status vises som en ring med «?» og telles i linjen øverst.\n- **Skjulte dokumenter:** linjen over tabellen sier hvor mange dokumenter uten treff som er skjult, hvor mange av dem som har treff i andre krav, og har «Vis alle». Et dokument med celler uten kjent status skjules aldri. Skjuler filteret alt, står det en melding med «Vis alle dokumentene».\n- «Tilbake» finnes også i **fokusmodus** på fanen Dokumenter, som en liten pil først i stripen.\n\n### Changed\n- **Ingenting er forhåndsvalgt.** Før du velger vises forslagene uten D1/D2-merker, og oppsummeringen kommer først når du har valgt. Ett klikk på et forslag eller på «D1» på en rad velger. Velger du D1 selv, vises «Beste D2 for valgt D1» med «Tilbake til beste kombinasjoner», som også fjerner valget. En ny D1 nullstiller D2.\n- **Ordlyden lover mindre.** «Beste kombinasjon» heter «Størst dekning av krav N», med forklaringen «trekkene finnes i dokumentet; ikke en vurdering av nyhet». Banneret heter «Mulig nyhetsskadelig – kontroller mot dokumentet», er i nøytral farge, og sier «(N utledet)» når trekk er utledet. «Maskinforslag – ikke en vurdering» er én rolig linje uten farget boks.\n- **De tre første forslagene** vises, resten bak «Vis alle N forslag». De to valgboksene til høyre (D1 og D2) er fjernet; forslagene og «D1»/«D2»-knappene på radene gjør det samme med dataene i syne.\n- **Tabellen:** to faste overskriftsrader (krav og trekk) og treff-tallet og publikasjonen fast til venstre. Tittelen står på to linjer med hele teksten i hint. Kolonnen «Rang» er fjernet (det var eksportens rekkefølge, og den så ut som en feil). Ikke funnet er en tynn grå ring, ikke rød. Lenkene til Espacenet har appens lenkefarge i alle paletter. Raden under musen markeres. «D1»/«D2»-knappene er minst 24 px høye. Esc lukker begrunnelsen og tekstboksen, og fokus blir stående der du var etter et valg.\n- **Rangeringen gjelder kravet med nummer 1**, ikke det første kravet i arket.\n- Feilmeldingen når filen ikke er et trekkart sier hvilket ark eller hvilken kolonne som mangler.\n\n### Fixed\n- Trekk-overskrifter med mellomrom eller små bokstaver («F1.1 », «f1.1») gjorde at trekk som var til stede ble vist som «ikke funnet». Overskriftene matches nå uten hensyn til mellomrom og store/små bokstaver, og mangler en kolonne helt, står det i en advarsel og cellene vises som uten kjent status.\n- Eksporter med mer enn 26 trekk-kolonner (forbi Z) er nå dekket av testene.\n";
+var CHANGELOG_EMBEDDED = "## [4.104.1] - 2026-12-10\n### Fixed\n- **En Ny-sak planlegges aldri påbegynt mer enn 3 måneder før fristen.** Grensen gjelder første arbeidsdag i arbeidsvinduet og er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Ferie og helligdager tas med, så grensen blir lavere når vinduet strekker seg over dem.\n  - «⇄ Planlegg»: grensen gjaldt før datoen saken skulle være ferdig (90 dager), så vinduet kunne starte rundt to uker for tidlig.\n  - Dra i tidslinjen og Alt + ←/→: bjelken stopper ved grensen.\n  - «Rediger sak»: en buffer som er for stor, gir en melding med største tillatte buffer, og saken lagres ikke.\n  - Viderebehandling, oppdrag og OP-saker er som før.\n\n## [4.104.0] - 2026-12-10\n### Added\n- **Oppgaver i OP-saker: hva du skal gjøre nå, og hva du venter på.** Sjekklisten under OP-panelet er nå kortet «Oppgaver». Det viser sjekklistepunktene og milepælene fra «Saksdatoer» i én liste, fase for fase: svar mottatt, oppstartsmøte holdt, varsel om tilstrekkelig opplyst, kontrollfristene (a) og (b) og avgjørelse sendt. Punktene krysser du av selv. Milepælene krysses av når datoen er lagt inn, eller når saken har gått videre fra fasen. Øverst står «Nå» med første punkt som ikke er gjort i fasen, og med fasens frist. I ventefasene står det «Venter på» (svar fra patenthaver, eller partene) og et ev. punkt du fortsatt kan gjøre. Fasene som er ferdige, er slått sammen. Datoer som er anslag, er merket.\n- **Linjen «Nå» på kortene i OP-saker-lista**, eller «Venter på … · frist» i ventefasene.\n- **Kortet «OP-saker» på Hjem**, under fristlista. Det viser én rad per aktiv OP-sak, også i ventefasene, delt i «Din tur» og «Venter». Peker du på en rad, markeres bjelkene til saken i tidslinjen (også den anslåtte Avgjørelse-blokken), og omvendt. Klikk eller Enter åpner saken. Kortet vises bare når du har minst én aktiv OP-sak. En frist i en ventefase er stiplet (den er partenes), men blir rød når den er passert, som i Fristarkiv.\n\n### Changed\n- Sjekklistepunktet «Varsel om tilstrekkelig opplyst sendt» vises nå som milepælen med samme navn i Skriftveksling, så det ikke står to ganger. Et kryss du har satt der, teller fortsatt. Kryssene og malen (Innstillinger → «Sjekkliste-mal (OP-sak)») er ellers uendret.\n\n## [4.103.0] - 2026-12-10\n### Changed\n- **Status står først i sakskortene.** På sidene Nye saker, Viderebehandling, Fristarkiv, Oppdrag og OP-saker, og i fristlista på Oversikt, står statusen nå helt til venstre, før dager til frist: statusteksten øverst og forløpspilene under, som én blokk. Kortet leses da fra venstre: status og frist, saksnummer og tittel, merker (prioritet, utsatt, notat osv.) og til slutt menyen. Tittelen får plassen som ble ledig til høyre, og på mellomstore skjermer blir den stående på første linje. Alle saker er uendret. På telefon vises bare statusteksten, slik Oversikt alt gjorde.\n\n## [4.102.0] - 2026-12-10\n### Added\n- **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.\n\n## [4.101.1] - 2026-12-10\n### Fixed\n- **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.\n\n## [4.101.0] - 2026-12-10\n### Added\n- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.\n  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.\n  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.\n  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.\n\n### Removed\n- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.\n- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».\n- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.\n\n## [4.100.0] - 2026-12-10\n### Changed\n- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.\n- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».\n- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.\n\n## [4.99.1] - 2026-12-10\n### Changed\n- **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.\n- **«Hva er nytt» viser bare det som er nytt.** Etter «Se etter oppdatering» henter lenken endringsloggen fra GitHub og viser bare versjonene som er nyere enn din. Uten nett får du en melding og lenken til GitHub. Ctrl-klikk på begge lenkene åpner GitHub som før.\n\n## [4.99.0] - 2026-12-10\n### Added\n- **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.\n\n### Fixed\n- **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».\n\n## [4.98.0] - 2026-12-10\n### Changed\n- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.\n\n## [4.97.0] - 2026-12-10\n### Changed\n- **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.\n- **«+ Ny medlesing» har nedtrekksliste for saksbehandler.** I stedet for et tekstfelt velger du blant de aktive kollegene på lista. «+ Ny saksbehandler…» gir et tekstfelt; navnet legges da på lista som aktiv. Står navnet der fra før (også som inaktiv), brukes listas skrivemåte og det legges ikke til to ganger. Medlesinger du alt har registrert, er uendret.\n\n## [4.96.0] - 2026-12-10\n### Added\n- **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.\n- **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.\n- **Varsellinje når lagringen fylles opp.** Fra 70 % vises en gul linje under sidens tittel på alle sider; fra 90 % blir den rød og ber deg eksportere JSON. Lagringen måles ved oppstart og etter lagring, høyst hvert 30. sekund.\n- **Varsellinje når dataene bare ligger i nettleseren.** Uten valgt datamappe, eller uten gitt tilgang, vises en linje med «Velg mappe» eller «Gi tilgang» og «Ikke nå» (skjuler den til neste oppstart). I en nettleser uten mappestøtte ber linjen deg eksportere JSON jevnlig. Linjen erstatter den gamle meldingen «Datamappen er ikke tilkoblet».\n- **En fane til er kun for lesing.** Åpner du PatentDesk i en fane til, kan den bare leses («Åpen i en annen fane — kun lesing», og «Kun lesing ·» foran fanetittelen). Ingenting lagres fra den fanen: ikke saker, innstillinger, arbeidsfil, daglig kopi, øyeblikksbilder eller brukstellere. «Ta over» laster fanen inn på nytt med ferske data og gjør den andre fanen kun for lesing. Lukkes den andre fanen, sier linjen fra, og «Rediger her» gjør fanen redigerbar. Uten støtte for Web Locks virker appen som før, med varselet om endringer i en annen fane.\n- **«Hva teller?» på Belegg-kortet.** En knapp under belegget på Hjem åpner et panel som viser hva tallet består av: hver sak som teller, med arbeidsvindu eller fast forfalt-straff, OP-faser og den anslåtte Avgjørelse-blokken, og hvor mange arbeidsdager hver gir. Summen er den samme som på kortet. Under står sakene som ikke teller, gruppert etter grunn (Fristarkiv, sendt til medlesing, OP i ventefase, ikke fordelt, oppdrag, arbeid etter perioden, avsluttet). Panelet åpnes med klikk, Enter eller Mellomrom og lukkes med Esc; saksnumrene åpner saken.\n- **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Funksjonen er ikke ferdig og er merket «Under arbeid» på knappen og i dialogen: formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»\n- **Formelle feil har typer.** I kravtabellen står en liten merkelapp ved ✗ i «Formelle feil» som viser hvilken feil det gjelder: Klarhet (K), Støtte i beskrivelsen (S), Enhetlighet (E) eller Annet (A). Klikk merkelappen for å velge, eller trykk 4, 5, 6 eller 7 når markøren står i kravtabellen. «velg» betyr at typen ikke er valgt ennå. Typene arves ikke til uselvstendige krav. Settes «Formelle feil» til nei ved et feilklikk, huskes typene og kommer tilbake når den settes til ✗ igjen. Trykker du en typetast på et krav uten formelle feil, får kravet bare den typen.\n- **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».\n\n### Changed\n- Intern omstrukturering av handlingsbehandlingen (`_dispatch` er nå en tabell over handlere), ingen endring i bruk.\n- **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.\n- **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.\n- **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.\n- **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».\n- **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.\n- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.\n- **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).\n- **Full lagring meldes også for sikkerhetskopier og små innstillinger.** Kopien av korrupt saksdata (`pt_korrupt_*`), skjemaversjonen etter datamigrering, arbeidsvindu-oppgraderingen og synkroniseringsmerkene for arbeidsfilen bruker nå den vanlige meldingen «ikke lagret, lagringen er full». Migreringsfeil logges med bare feilnavnet, aldri lagret tekst, og «Slett alt» gir én advarsel i stedet for én per nøkkel. Vaktene i testene er strengere (alle former for å logge en feil, og flere stille `.catch`).\n\n### Fixed\n- **Utviklingslisten mister ikke tekst i en fane som bare leser.** Trykker du Enter der, blir teksten stående, og et kryss eller en redigering som ikke ble lagret, tegnes tilbake til lagret tilstand.\n- **«Hva teller?»-panelet hopper ikke.** Når tallene er uendret tegnes panelet ikke på nytt, så åpne grupper, rulling og fokus blir stående. Panelet er nå en vanlig utvidelse (ikke en dialog), tallet og delene regnes fra samme dag, og «Oppdrag» forklares som «tar tid i planen, men teller ikke i belegget».\n- **Omlasting av fanen som skriver (F5, eller etter «Installer») mens en fane til er åpen.** Før ble begge fanene kun for lesing, og den andre fanen sa feilaktig at den første var lukket. Nå tar fanen som lastes inn på nytt, skrivingen tilbake, og den andre fanen forblir «Åpen i en annen fane».\n- **«Ta over» venter til den andre fanen har lagret.** En arbeidsfil som ventet på å bli skrevet, skrives nå før fanen som tar over, laster inn data (før ble den forkastet).\n- **En frosset eller treg gammel fane kan ikke skrive etter «Ta over».** Fanen som skriver, merkes i nettleserlagringen; en fane som ikke lenger er merket, skriver ingenting og blir kun for lesing. Det gjelder også arbeidsfilen og andre filer i datamappen, og merket overlever «Slett alt». Er lagringen full når fanen tar skrivelåsen, blir den likevel stående som den som skriver.\n- **En fane til rydder ikke ved oppstart.** Oppryddingen av saksdetaljer uten sak og andre oppstartsjobber som skriver, venter til fanen vet at den er den som skriver. Før kunne en fane som åpnet idet den andre lagret, slette detaljene til en ny sak.\n- **Lagrede OPS-nøkler i en fane som er kun for lesing** sier nå fra at endringen ikke ble lagret (før skjedde ingenting).\n- **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.\n- **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.\n\n### Security\n- **«Sjekk mot SANT» tåler rotete tekst.** Usynlige tegn og retningstegn (nullbreddemellomrom, bløt bindestrek, BOM, RLO) fjernes fra saksnummer og titler fra SANT, så de ikke skaper doble saker eller snur teksten. En tittel over 200 tegn brukes ikke (vises som uklart). En innliming over 1 000 000 tegn avvises med en melding, og beregningen venter 150 ms etter siste tastetrykk. Ukjent status fra SANT regnes som manglende. I en skrivebeskyttet fane er «Bruk» av, med en forklaring. Tittelen som tilbys og lagres er SANTs egen tekst (CO₂ forblir CO₂); tegnformen jevnes bare ut ved sammenligning. «Bare i SANT» viser renset saksnummer og tittel. Venter en utsatt utregning når dialogen lukkes eller «Bruk» trykkes, avbrytes den.\n- **Innholdssikkerhet (CSP).** Siden har nå en Content-Security-Policy: den kan bare snakke med EPO OPS (ops.epo.org), oppdateringssjekken (raw.githubusercontent.com) og den lokale serveren, bare vise dokumenter fra den lokale serveren eller fra disk, og ingen skript utenfra eller `eval` er tillatt. Fungerer både når filen åpnes direkte og via `Start-Apper.ps1`.\n\n## [4.95.1] - 2026-12-08\n### Fixed\n- **Medlesing fra en tidligere runde holder ikke saken ute av belegget.** Mangler byttet til Viderebehandling i sakens historikk (gamle eller importerte saker), vet ikke appen når runden startet. Da holdes saken bare ute av belegget mens den faktisk er hos medleser. En medlesing som er kommet tilbake, kan være fra en tidligere runde og teller ikke. Saker med fullstendig historikk og Ny-saker er uendret.\n\n## [4.95.0] - 2026-12-08\n### Added\n- **Notatet er et flagg i sakslistene.** Notatet «Synlig i oversikten» står nå som et flagg ved siden av Pågår, Hos X osv. i sakslistene og i fristlista på Oversikt, ikke som en egen linje under tittelen. Teksten kuttes med «…» når raden blir trang, og hele notatet står i verktøytipset. Medlesing-siden viser notatet som før.\n\n### Changed\n- **Alle saksflaggene ser like ut.** Pågår, Ikke fordelt, Utsatt til, anslag (OP), Hos X og notatet har samme størrelse, form og skrift, og ingen av dem bruker lenger store bokstaver. De skilles bare av farge, kant (hel eller stiplet) og ikon, og fargene betyr det samme som før.\n- **«Synlig i oversikten» er maks 40 tegn på én linje**, både på sakssiden og i «Ny sak»/«Rediger sak». Enter lager ingen ny linje, innlimte linjeskift blir mellomrom før teksten kuttes, og en teller viser «n / 40». Notater som allerede er lengre eller har flere linjer, beholdes uendret. De vises kuttet i listene, og sakssiden viser en advarsel med knappen «Flytt hele notatet til Intern», som legger notatet under det interne notatet. Flyttingen kan angres.\n- **Begge notatfeltene vises alltid på sakssiden.** «Synlig i oversikten» står øverst og «Intern» under. Velgeren som viste ett felt om gangen (fra en tidligere versjon) er fjernet.\n\n## [4.94.0] - 2026-12-08\n### Changed\n- **Saker sendt til medlesing teller ikke i belegget.** Når en Ny-sak eller en sak i Viderebehandling er sendt til medleser, er arbeidet så godt som ferdig. Saken teller da ikke i belegget, heller ikke etter at den er kommet tilbake, fordi det som gjenstår er lite. Den tas heller ikke med i «⇄ Planlegg», gir ingen ferie-konflikt og ingen forfalt-straff eller forfalt-bånd. Fristen er uendret, og en forfalt sak vises fortsatt som forfalt på fristlista. En medlesing fra en tidligere runde teller ikke: kommer saken tilbake i Viderebehandling, teller den igjen til den sendes til medlesing på nytt. Dette erstatter valget fra 4.33.0, der belegget var uendret mens saken var hos medleser.\n\n## [4.93.0] - 2026-12-08\n### Added\n- **«Nye saker» viser saker som venter på fordeling.** Står det saker som ikke er fordelt ennå, vises antallet som et lite grått tillegg etter tallet i menyen til venstre, for eksempel «5 +3». Tallet i merket teller fortsatt bare sakene som er dine. Tillegget vises ikke når ingen saker venter, og det skjules sammen med tallet når menyen er slått sammen.\n\n## [4.92.2] - 2026-12-08\n### Fixed\n- **Saken vokser nå virkelig ut av kortet.** Saken vokste til hele sin egen høyde, så bunnen var utenfor skjermen fra første bilde, og det så ut som saken kom opp nedenfra – tydeligst fra fristlista på Hjem. Nå vokser kortet både opp og ned til det fyller vinduet. «Tilbake» krymper på samme måte fra vinduet inn i kortet.\n\n## [4.92.1] - 2026-12-08\n### Fixed\n- **En sak åpnes øverst.** Åpnet du en sak fra en liste du hadde rullet ned i, åpnet saken seg også nedrullet, med overskriften utenfor skjermen, og saken så ut til å vokse opp nedenfra i stedet for ut av kortet. Nå starter saken øverst og vokser ut av kortet du trykket på. «Tilbake» finner fortsatt lista der du forlot den.\n- **Rullingen huskes riktig.** Appen husker selv hvor du var på hver side, så «Tilbake», «Fram» og omlasting åpner der du var.\n\n## [4.92.0] - 2026-12-08\nSaken vokser ut av kortet du klikket på, og seksjonene på sakssiden glir opp og igjen.\n\n### Changed\n- **Saken vokser ut av kortet.** Når du åpner en sak fra en saksliste (Nye saker, Fristarkiv, Viderebehandling, Alle saker, Oppdrag, OP-saker) eller fra fristlista på Hjem, vokser saken ut av kortet på 100 ms i stedet for å bytte ut lista. «Tilbake» (eller nettleserens tilbake-knapp) krymper saken inn i samme kort, lista står der du forlot den, og kortet får en gyllen kant som blekner på 0,6 sekunder, så du ser hvor du var. Er kortet ikke lenger i lista (f.eks. fordi statusen er endret) eller utenfor skjermen, vises lista som før. Saker du åpner andre steder fra (skuffen, søk, tidslinjen, medlesing, adressen), åpnes som før.\n- **Faser og sjekklister på sakssiden glir opp og igjen** på 150 ms i stedet for å hoppe. Hva som er åpent og lukket huskes som før.\n- **«Reduser bevegelse»** i operativsystemet slår av begge deler: alt åpnes straks, uten kant.\n\n## [4.91.0] - 2026-12-07\nStørre klikkflater, roligere og tydeligere dialoger, og en kort puls når en sjelden lagring er gjort.\n\n### Added\n- **Puls som bekreftelse.** Knappen du trykket, trekker seg kort sammen og tilbake, med grønn ring og et ✓-merke på hjørnet i 1,2 sekunder (merket tar ingen plass, så knappene ved siden av står stille): «Kopier klasser», «Kopier grovklasser», eksport til fil (JSON, CSV og bruksdata). Der skjemaet eller dialogen lukkes, får det som står igjen pulsen: raden for en ny eller endret ferieperiode, og «Rediger»-knappen for sjekkliste-malen. Alle innstillinger som lagres når du forlater feltet (f.eks. produksjonsmål, belegg-horisont, frister, arbeidsvindu, buffer, fast/myk, maks utsettelse, saksmappe-rot, lenke til nye saker, EPO-nøkler), får ringen på feltet. Toasten vises fortsatt. Hyppige handlinger (sjekkliste, nyhet og oppfinnelseshøyde, status, faner) pulserer aldri.\n\n### Changed\n- **Større klikkflater.** Små knapper du bruker ofte, kan nå treffes i minst 24 × 24 px uten at de ser annerledes ut: ↗ og hent-knappen ved motholdene, flaggene, D1+D2-merket og kravnummeret i kravtabellen, «Grovklasser»-knappene, 3 mnd / 6 mnd, ⋯ og Historikk på sakskortene, kalenderikonet i datofeltene, og «Se etter oppdatering» / «Endringslogg». Noen få er blitt litt større i stedet, der en usynlig flate ville dekket naboen: kravets etikett, «⇄ Planlegg» og ▾, og pilene og dagene i datovelgeren.\n- **Dialogene beveger seg etter hvor ofte du bruker dem.** Dialoger du åpner mange ganger om dagen (Rediger sak, Brev sendt, Svar mottatt, Avgjør, frist, stikkord, medlesing, søk, historikk, utviklingslisten m.fl.) toner raskt inn uten å skalere. Sjeldne dialoger (Om, oppstartsveiviseren, import, gjenoppretting, sletting, hurtigtaster, sjekkliste-malen, stor tidslinje) kommer i trinn: bakgrunnen først, så dialogen.\n- **Sakslistene vises med én gang.** De toner ikke lenger inn hver gang du åpner en liste.\n- **Oppstartsveiviseren** setter markøren i «Navn»-feltet i stedet for på «Lukk».\n- **«Slett all data?»** åpner med markøren på «Avbryt» i stedet for «Bare nettleseren», så Enter ikke fører videre mot sletting.\n- **«Reduser bevegelse»** i operativsystemet gjelder nå også dialoger, toaster og pulsen: ingenting beveger seg, men ringen og ✓ vises fortsatt.\n\n## [4.90.0] - 2026-12-07\nÉn felles lokal server for PatentDesk og andre HTML-apper, med hver app i sitt eget vindu.\n\n### Added\n- **Flere apper på samme server.** Serveren viser nå mappen der skriptet ligger og alle undermappene, så hver app kan ha sin egen mappe (f.eks. `Apper\\Patentdesk\\` og `Apper\\Task manager\\`) og sin egen snarvei. `-Page` velger siden, regnet fra skriptets mappe: `-Page \"Task manager\\arbeidsoversikt.html\"`. Uten `-Page` åpnes `PatentDesk.html` ved siden av skriptet, som før.\n- **Hver app åpnes i sitt eget Edge-vindu,** uten faner og adressefelt, med eget ikon på oppgavelinjen.\n- **En app som allerede er åpen, hentes frem** når snarveien dobbeltklikkes igjen, i stedet for å åpne en kopi til. Et minimert vindu gjenopprettes. Det hindrer to PatentDesk-vinduer som overskriver hverandres endringer. Appen kjennes igjen på vindustittelen; vanlige Edge-faner og andre programmer telles ikke med. Nekter Windows å flytte vinduet frem, blinker ikonet på oppgavelinjen i stedet.\n- **«Installer» finner PatentDesk der den ligger.** Oppdateringen skriver til `PatentDesk.html` ved siden av skriptet, eller i den ene undermappen som har en (f.eks. `Apper\\Patentdesk\\`). Finnes den ingen steder, eller i flere undermapper, avbrytes installeringen med en feil i stedet for å gjette.\n- **Feil side gir en feilmelding.** Finnes ikke siden i `-Page`, vises en melding med stien som ble prøvd, i stedet for at PatentDesk åpnes i stedet.\n\n### Changed\n- **Skriptet heter nå `Start-Apper.ps1`** (før `Start-PatentDesk.ps1`). Gjør dette én gang: legg `Start-Apper.ps1` i mappen over appmappene, slett den gamle `Start-PatentDesk.ps1`, og endre snarveiene (eksempel øverst i skriptet). Dataene i nettleseren beholdes, fordi adressen fortsatt er `http://localhost:8080`.\n- **Serveren startes ikke på nytt ved hver oppstart.** Kjører den allerede, åpnes bare siden, også mens serveren er opptatt med en treg dokumentmappe; ellers startes den først. Den byttes ut bare når skriptet er endret. To snarveier som dobbeltklikkes samtidig starter bare én server, og begge appene åpnes.\n\n### Security\n- **Alle apper på serveren deler nettleserlagring og tilgang.** De har samme adresse (`localhost:8080`). «Slett nettstedsdata» for den adressen sletter derfor dataene til alle appene, og enhver HTML-fil i skriptets mappe eller en undermappe som åpnes via serveren, kan lese PatentDesk-dataene og saksdokumentene og be serveren installere en PatentDesk-oppdatering (som fortsatt må være en gyldig PatentDesk-fil, ikke eldre enn den installerte). Legg bare apper du stoler på der. Serveren svarer fortsatt bare på denne maskinen.\n\n## [4.89.3] - 2026-12-07\n### Changed\n- **Saksiden:** fanene står nå i rekkefølgen «Oversikt», «Kravkart», «Dokumenter». «Dokumenter» ligger sist, så fanene ikke flytter seg når den dukker opp eller forsvinner. Piltastene følger samme rekkefølge.\n\n## [4.89.2] - 2026-12-07\n### Fixed\n- Tidslinjen: Er en sakstype skjult (f.eks. Viderebehandling), lyser ikke lenger sakens utførte arbeid i fortiden opp når du holder musen over saken i listen. Utført-bjelkene markeres bare sammen med sakens egen bjelke.\n\n## [4.89.1] - 2026-12-07\n### Fixed\n- **Kravkart:** er tabellen smalere enn kortet (få trekk), slutter rammen nå ved tabellen. Før sto høyre kant åpen, med tom plass til en ramme langt til høyre.\n\n## [4.89.0] - 2026-12-07\nFra Kravkart kan du legge et dokument rett i motholdslisten til saken med ett klikk.\n\n### Added\n- **«+ Legg til» i Kravkart:** en liten knapp i den nye kolonnen «Mothold» på hver rad legger dokumentet sist i motholdslisten til saken, med neste D-nummer og bare publikasjonsnummeret utfylt. Dato og kategori fyller du ut i Dokumenter som før; kravkoblingene røres ikke. Et varsel med «Angre» (ett steg) sier hva som ble lagt til.\n- Er dokumentet allerede i listen (også skrevet på en annen måte, for eksempel «EP 1 000 023 A1» og «EP1000023B1»), vises «D3 ✓» i stedet for knappen, og ingenting legges til. Står det «ikke lenger relevant» på det, regnes det også som i listen. Et nummer som ikke kan leses som publikasjonsnummer får en strek.\n\n### Changed\n- Kravkart skrev tidligere aldri noe; nå er den knappen det eneste Kravkart skriver til saken. Valg av D1/D2 lagrer fortsatt ingenting.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -28994,7 +29300,7 @@ function _elInView(el) {
 
 // Kortet eller Hjem-raden for en sak på siden som vises nå.
 function caseRowFor(page, id) {
-  var sel = page === 'hjem' ? '#home-upcoming-list .home-upcoming-row' : '#case-list .case-card';
+  var sel = page === 'hjem' ? '#home-upcoming-list .home-upcoming-row, #home-op-list .home-op-row' : '#case-list .case-card';
   var rows = document.querySelectorAll(sel);
   for (var i = 0; i < rows.length; i++) if (rows[i].dataset.id === id) return rows[i];
   return null;
@@ -29004,7 +29310,7 @@ function _clearMorphNames() {
   document.documentElement.classList.remove('pd-vt-open', 'pd-vt-back');
   var sak = document.getElementById('view-sak');
   if (sak) { sak.style.viewTransitionName = ''; sak.style.maxHeight = ''; sak.style.overflow = ''; }
-  document.querySelectorAll('.case-card, .home-upcoming-row').forEach(function(el) {
+  document.querySelectorAll('.case-card, .home-upcoming-row, .home-op-row').forEach(function(el) {
     if (el.style.viewTransitionName) el.style.viewTransitionName = '';
   });
 }
@@ -29594,6 +29900,22 @@ function handleHomeListClick(e) {
   caseOpenFrom(row, row.dataset.id);
 }
 document.getElementById('home-upcoming-list').addEventListener('click', handleHomeListClick);
+// OP-kortet på Hjem: klikk eller Enter/mellomrom åpner saken
+(function() {
+  var el = document.getElementById('home-op-list');
+  if (!el) return;
+  function open(e) {
+    var row = e.target.closest('.home-op-row[data-id]');
+    if (row) caseOpenFrom(row, row.dataset.id);
+  }
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.closest('.home-op-row[data-id]')) return;
+    e.preventDefault();
+    open(e);
+  });
+})();
 
 // ── Hjem: filter for fristlista ───────────────────
 (function() {
@@ -29670,7 +29992,7 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
 // raden. Ligger bjelken utenfor synsfeltet, vises en pil med saksnummeret i
 // kanten — tidslinjen flytter seg ikke. Forhåndsvisningen i sak-dialogen er
 // ikke med.
-var TL_LINK_ROWS = '.home-upcoming-row[data-id], .case-card[data-id]';
+var TL_LINK_ROWS = '.home-upcoming-row[data-id], .home-op-row[data-id], .case-card[data-id]';
 var TL_LINK_TIMELINES = ['home-timeline', 'cases-timeline'];
 var _tlLinkedId = null;
 
