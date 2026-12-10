@@ -52,7 +52,7 @@ test('C3: computeBelegg uses the day it is given', () => {
   const { computeBelegg } = loadFunctions(['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg',
     'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'overduePenaltyOffsets', 'effDueFor',
     'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'], {
-    vars: ['OVERDUE_PENALTY_WORKDAYS'],
+    
     globals: { cases: [{ id: 'a', caseNumber: '1', type: 'sak', status: 'ny', dueDate: '2026-12-15' }],
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 }, vacations: [], typeBuffers: { ny: 0, viderebehandling: 0 },
       isNonWorkday: () => false, medlLog: [] },

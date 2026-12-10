@@ -10,7 +10,7 @@ function load(cases) {
   return loadFunctions(
     ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
     {
-      vars: ['OVERDUE_PENALTY_WORKDAYS'],
+      
       globals: {
         cases: cases || [],
         workWindows: { ny: 14, viderebehandling: 3, oppdrag: 2 },
@@ -95,7 +95,7 @@ test('computeBelegg counts viderebehandling as real work, over its own window', 
 test('computeBelegg follows the work window settings', () => {
   const fns = loadFunctions(
     ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
-    { vars: ['OVERDUE_PENALTY_WORKDAYS'], globals: {
+    { globals: {
       cases: [makeCase({ id: 'a' }), makeCase({ id: 'b', status: 'viderebehandling' })],
       workWindows: { ny: 10, viderebehandling: 5, oppdrag: 2 },
       vacations: [], typeBuffers: { ny: 0, viderebehandling: 0 }, isNonWorkday: () => false,
@@ -105,13 +105,14 @@ test('computeBelegg follows the work window settings', () => {
 });
 
 // An overdue case's work window lies entirely in the past, so without a
-// penalty it would cost nothing and missing a deadline would make belegg look
-// better. The penalty is flat: how far overdue a case is does not change it.
-test('computeBelegg charges a flat penalty for an overdue case', () => {
-  const { computeBelegg, OVERDUE_PENALTY_WORKDAYS } = load([
+// cost it would count nothing and missing a deadline would make belegg look
+// better. It costs its whole work window (here Ny = 14), from today; how far
+// overdue a case is does not change it.
+test('computeBelegg charges an overdue case its whole work window', () => {
+  const { computeBelegg } = load([
     makeCase({ id: 'a', dueDate: inDays(-5) }),
   ]);
-  assert.strictEqual(computeBelegg(60).busy, OVERDUE_PENALTY_WORKDAYS);
+  assert.strictEqual(computeBelegg(60).busy, 14);
 });
 
 test('the overdue penalty does not grow with how late the case is', () => {
@@ -129,16 +130,16 @@ test('going overdue raises belegg rather than dropping it', () => {
   );
 });
 
-test('overdue penalties stack across cases', () => {
-  const { computeBelegg, OVERDUE_PENALTY_WORKDAYS } = load([
+test('overdue costs stack across cases', () => {
+  const { computeBelegg } = load([
     makeCase({ id: 'a', dueDate: inDays(-2) }),
     makeCase({ id: 'b', dueDate: inDays(-40) }),
   ]);
-  assert.strictEqual(computeBelegg(60).busy, OVERDUE_PENALTY_WORKDAYS * 2);
+  assert.strictEqual(computeBelegg(60).busy, 28);
 });
 
-test('the overdue penalty lands in the current period, not the next one', () => {
-  // pct2 covers offsets 60..120; the penalty is booked on the days right after
+test('the overdue cost lands in the current period when the window fits in it', () => {
+  // pct2 covers offsets 60..120; the window is booked on the days right after
   // today, so the next-period forecast must not carry it.
   const { computeBelegg } = load([makeCase({ id: 'a', dueDate: inDays(-5) })]);
   assert.strictEqual(computeBelegg(60).pct2, 0);
@@ -197,7 +198,7 @@ test('computeBelegg counts the full workday window even when it stretches past d
   const { computeBelegg } = loadFunctions(
     ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'],
     {
-      vars: ['OVERDUE_PENALTY_WORKDAYS'],
+      
       globals: {
         cases: [makeCase({ id: 'a', dueDate: inDays(40) })],
         workWindows: { ny: 14, viderebehandling: 3, oppdrag: 2 },

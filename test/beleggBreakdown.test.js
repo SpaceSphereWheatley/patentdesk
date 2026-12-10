@@ -26,7 +26,7 @@ const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggExclusionReason', 'comp
 function load(cases, opts) {
   opts = opts || {};
   return loadFunctions(FNS, {
-    vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER'],
+    vars: ['WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER'],
     globals: {
       cases: cases,
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2, op_formalia: 1, op_oppstart: 1, op_avgjorelse: 10 },
@@ -115,11 +115,11 @@ test('AC2: a window cut by the end of the period counts only the days inside it'
   assert.strictEqual(item(b, 'a').windowDays, 10);
 });
 
-test('AC3: an overdue case costs the flat penalty', () => {
+test('AC3: an overdue case costs its whole work window', () => {
   const f = load(fixture());
   const b = f.beleggBreakdown(60, MEDL);
   assert.strictEqual(item(b, 'late').kind, 'overdue');
-  assert.strictEqual(item(b, 'late').days, f.OVERDUE_PENALTY_WORKDAYS);
+  assert.strictEqual(item(b, 'late').days, item(b, 'late').windowDays);
 });
 
 test('AC4: a postponed soft case follows its plan date, not the penalty', () => {
@@ -223,7 +223,7 @@ test('AC11: items are sorted by days, largest first, then by date', () => {
 
 function loadHtml(cases) {
   return loadFunctions(FNS.concat(['beleggBreakdownHtml', 'esc', 'formatDate']), {
-    vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
+    vars: ['WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
     globals: {
       cases: cases,
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2, op_formalia: 1, op_oppstart: 1, op_avgjorelse: 10 },

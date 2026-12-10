@@ -379,7 +379,7 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 // beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
 // [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
 // og beleggBreakdown, så tallet og forklaringen alltid er like.
-// kind: 'overdue' (fast straff), 'prio_overdue' (Ny med prioritet der planen
+// kind: 'overdue' (hele arbeidsvinduet fra i dag), 'prio_overdue' (Ny med prioritet der planen
 // og den faktiske fristen er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
 function beleggCaseDays(c, today, startOffset, endOffset) {
   var planDue = opPlanDue(c, isoLocalDate(today));
@@ -388,12 +388,12 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   var n = 0;
 
   // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
-  // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
-  // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
-  // fortsatt forfalt i neste periode, er det neste periodes problem.
+  // Bokfør hele arbeidsvinduet på de nærmeste arbeidsdagene fra i dag — det
+  // er der arbeidet må presses inn. Er vinduet lengre enn periode 1, går
+  // resten over i periode 2.
   if (dueOff < 0) {
     if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', days: 0, planDue: planDue };
-    overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
+    overduePenaltyOffsets(today, workWindowDays(c)).forEach(function(j) {
       if (j >= startOffset && j < endOffset) n++;
     });
     return { kind: 'overdue', days: n, planDue: planDue };
@@ -540,7 +540,7 @@ function beleggBreakdownHtml(b) {
   function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
   function what(i) {
     if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
-    if (i.kind === 'overdue') return 'Forfalt · fast ' + OVERDUE_PENALTY_WORKDAYS + ' d';
+    if (i.kind === 'overdue') return 'Forfalt · vindu ' + i.windowDays + ' d';
     if (i.source === 'op') return 'OP · ' + i.phase + ' · vindu ' + i.windowDays + ' d';
     return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d';
   }
@@ -585,8 +585,8 @@ function beleggBreakdownHtml(b) {
         }).join('') + '</ul></details>';
     }).join('') + '</div>';
   }
-  html += '<p class="bw-foot">Hver sak teller arbeidsdagene i arbeidsvinduet sitt som ligger i perioden; en forfalt sak teller fast ' +
-    OVERDUE_PENALTY_WORKDAYS + ' dager. Overlapp telles dobbelt med vilje, så belegget kan gå over 100 %.</p>';
+  html += '<p class="bw-foot">Hver sak teller arbeidsdagene i arbeidsvinduet sitt som ligger i perioden; en forfalt sak teller hele arbeidsvinduet sitt fra i dag. ' +
+    'Overlapp telles dobbelt med vilje, så belegget kan gå over 100 %.</p>';
   return html;
 }
 

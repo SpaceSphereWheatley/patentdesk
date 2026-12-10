@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.100.0] - 2026-12-10
+### Changed
+- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.
+- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».
+- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.
+
 ## [4.99.0] - 2026-12-10
 ### Added
 - **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.

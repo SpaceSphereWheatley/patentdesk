@@ -140,10 +140,12 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
     vacation do not count, so the window stretches back past them
     (`workWindowStart`) — work due right after a vacation lands before it.
     The window represents time remaining, so it shrinks as the deadline
-    approaches; once a case is overdue it costs a flat
-    `OVERDUE_PENALTY_WORKDAYS` in belegg instead, so missing a deadline can
-    never make the occupancy figure look better (the one exception: a Ny case
-    with Prioritet, see below).
+    approaches; once a case is overdue it costs its whole work window
+    (`workWindowDays`) in belegg instead, booked on the first workdays from
+    today (`overduePenaltyOffsets`, shared by belegg, the overdue band and
+    «⇄ Planlegg»), whatever its age, so missing a deadline can never make the
+    occupancy figure look better (the one exception: a Ny case with Prioritet,
+    see below). Until 4.99.0 this was a flat 3 workdays.
   - `Fristarkiv` — the office action has **already been sent out**. The due date
     is the **applicant's** deadline to answer, not the examiner's. It costs the
     examiner no work: no work window, no occupancy (belegg), no vacation

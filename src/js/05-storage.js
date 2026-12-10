@@ -1331,33 +1331,30 @@ function workWindowDays(c) {
 // en periode det jobbes i. .tl-bar har min-width, så den er synlig uansett.
 var MILESTONE_DAYS = 1;
 
-// Hva en forfalt sak koster i belegget, målt i arbeidsdager fra og med i dag.
+// Hva en forfalt sak koster i belegget: hele arbeidsvinduet (workWindowDays),
+// bokført på de nærmeste arbeidsdagene fra og med i dag.
 //
 // Arbeidsvinduet modellerer tiden som er igjen fram til fristen, så det krymper
 // etter hvert som fristen nærmer seg og er tomt når fristen har passert. Uten
-// en straff ville en forfalt sak derfor kostet null — og det å sprekke på en
-// frist ville fått belegget til å se bedre ut, stikk i strid med hva tallet
-// skal fortelle deg.
+// en kostnad ville en forfalt sak derfor kostet null — og det å sprekke på en
+// frist ville fått belegget til å se bedre ut.
 //
-// Straffen er fast, ikke voksende: en sak som er ett år på overtid er ikke mer
-// arbeid enn en som er én dag på overtid, og et etterslep skal ikke pinne
-// måleren til 100 % for alltid. Tre arbeidsdager er valgt fordi en sak med
-// frist i morgen allerede koster om lag én til to dager — straffen ligger like
-// over, slik at belegget stiger litt når fristen ryker, i stedet for å hoppe
-// eller falle.
-var OVERDUE_PENALTY_WORKDAYS = 3;
-
-// overduePenaltyOffsets: dagene (antall dager etter today) straffen for en
-// forfalt sak bokføres på — de n nærmeste arbeidsdagene fra og med i dag.
-// Delt av belegget og forfalt-båndet i tidslinjen, så de treffer samme dager.
-// Ren funksjon når nonWorkday gis — se test/workdayWindows.test.js.
+// Fram til 4.99.0 var kostnaden fast 3 arbeidsdager (4.19.0), så et etterslep
+// ikke skulle låse måleren. Det undervurderte gamle restanser: en forfalt
+// Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid. Nå
+// koster den hele vinduet. Kostnaden vokser ikke med hvor gammel saken er.
+//
+// overduePenaltyOffsets: dagene (antall dager etter today) en forfalt sak
+// bokføres på — de n nærmeste arbeidsdagene fra og med i dag. Delt av
+// belegget, forfalt-båndet i tidslinjen og «⇄ Planlegg», så de treffer samme
+// dager. Ren funksjon når nonWorkday gis — se test/overdueWindow.test.js.
 function overduePenaltyOffsets(today, n, nonWorkday) {
   nonWorkday = nonWorkday || isNonWorkday;
   var out = [];
-  // Øvre grense på letingen slik at løkken alltid terminerer, uansett hvor
-  // mange fridager som ligger på rad.
-  for (var j = 0; j < 60 && out.length < n; j++) {
-    if (!nonWorkday(addDaysLocal(today, j))) out.push(j);
+  // Gir opp etter 60 fridager på rad, slik at løkken alltid terminerer
+  for (var j = 0, run = 0; out.length < n && run < 60; j++) {
+    if (nonWorkday(addDaysLocal(today, j))) run++;
+    else { out.push(j); run = 0; }
   }
   return out;
 }
@@ -1626,6 +1623,8 @@ function timelineRange(cas, now, horizon, past) {
     // forfalt-båndet følger planen (planOverdue).
     isOverdue:   (postponed || isOpCase(cas) ? tlDueOffset(cas.dueDate, now) : effEnd) < 0,
     planOverdue: effEnd < 0,
+    // Hva saken koster når den er forfalt: hele arbeidsvinduet (overduePenaltyOffsets)
+    overdueWorkdays: workWindowDays(cas),
     postponed:   postponed,
     // Streken fra fristen bort til bjelken trenger plass i raden
     laneStart:   postponed ? Math.max(-past, Math.min(timelineBarStart(cas, effDue, now), tlDueOffset(cas.dueDate, now))) : null,
@@ -1912,32 +1911,39 @@ function visibleLaneCount(ranges, fromDay, toDay) {
   return n;
 }
 
-// timelineOverdueBands: forfalt-båndene — ett per sak belegget straffer for
+// timelineOverdueBands: forfalt-båndene — ett per sak belegget bokfører som
 // forfalt (planen er passert; Ny, Viderebehandling og OP-saker i en
 // arbeidsfase, fordelt, ikke oppdrag).
-// En utsatt sak er forfalt fra fristen, men straffes først når planen er
-// passert, som belegget (planOverdue). Båndene ligger over de samme
-// arbeidsdagene som belegget bokfører straffen på (penaltyOffsets, se
-// overduePenaltyOffsets). Dagene slås sammen til sammenhengende stykker
-// [fra, til) i dager etter i dag.
-function timelineOverdueBands(ranges, penaltyOffsets) {
-  var segs = [];
-  (penaltyOffsets || []).forEach(function(d) {
-    var last = segs[segs.length - 1];
-    if (last && last[1] === d) last[1] = d + 1; else segs.push([d, d + 1]);
-  });
-  if (!segs.length) return [];
-  var seen = {};
-  return (ranges || []).filter(function(r) {
+// En utsatt sak er forfalt fra fristen, men bokføres først når planen er
+// passert, som belegget (planOverdue). Hvert bånd ligger over de samme
+// arbeidsdagene som belegget bokfører saken på: offsetsFor(n) gir de n første
+// arbeidsdagene fra i dag (overduePenaltyOffsets), og n er sakens arbeidsvindu
+// (r.overdueWorkdays). En liste i stedet for en funksjon brukes for alle.
+// Dagene slås sammen til sammenhengende stykker [fra, til) i dager etter i dag.
+// En OP-sak med to forfalte blokker (fasen og den anslåtte Avgjørelse) får ett
+// bånd, så langt som den lengste.
+function timelineOverdueBands(ranges, offsetsFor) {
+  function segments(offsets) {
+    var segs = [];
+    (offsets || []).forEach(function(d) {
+      var last = segs[segs.length - 1];
+      if (last && last[1] === d) last[1] = d + 1; else segs.push([d, d + 1]);
+    });
+    return segs;
+  }
+  var byId = {}, order = [];
+  (ranges || []).forEach(function(r) {
     if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone && !r.prioLate &&
-      (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
-    // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
-    if (seen[r.id]) return false;
-    seen[r.id] = true;
-    return true;
-  }).map(function(r) {
-    return { id: r.id, caseNumber: r.caseNumber, segments: segs.map(function(s) { return s.slice(); }) };
+      (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return;
+    var offsets = typeof offsetsFor === 'function' ? offsetsFor(r.overdueWorkdays) : offsetsFor;
+    if (!offsets || !offsets.length) return;
+    var prev = byId[r.id];
+    if (prev && prev.days >= offsets.length) return;
+    var band = { id: r.id, caseNumber: r.caseNumber, days: offsets.length, segments: segments(offsets) };
+    if (!prev) order.push(r.id);
+    byId[r.id] = band;
   });
+  return order.map(function(id) { return byId[id]; });
 }
 
 // bufferWord: en buffer i dra-brikken — negativ buffer er en utsettelse.
