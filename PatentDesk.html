@@ -18661,7 +18661,13 @@ function pdBanners(s) {
 var _pdModeKnown = false, _pdModeWaiters = [];
 var _pdChannel = null;
 var _pdQueued = false;
-var _pdTabId = Math.random().toString(36).slice(2);
+// Fast lengde: å bytte skrivermerket (pt_writer) krever aldri mer plass,
+// så kravet kan ikke feile på full lagring bare fordi id-en ble lengre.
+// Ren funksjon — se test/dataSafety.test.js.
+function pdNewTabId(r) {
+  return ((r == null ? Math.random() : r).toString(36).slice(2) + '000000000000').slice(0, 12);
+}
+var _pdTabId = pdNewTabId();
 var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;

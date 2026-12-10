@@ -526,3 +526,15 @@ test('pdClaimWriter: when the token cannot be stored (storage full), the tab is 
   assert.strictEqual(g.tab.readOnly, false);
   assert.strictEqual(g.calls.lost, 0);
 });
+
+// Review round 3: a fixed-length tab id means replacing pt_writer never needs
+// more space, so a claim can't fail on full storage just because the id grew.
+test('pdNewTabId: always 12 characters, base 36', () => {
+  const { pdNewTabId } = loadFunctions(['pdNewTabId']);
+  for (const r of [0, 0.5, 0.123, 0.999999999999, 1e-9, undefined]) {
+    const id = pdNewTabId(r);
+    assert.strictEqual(id.length, 12, String(r));
+    assert.match(id, /^[0-9a-z]{12}$/);
+  }
+  assert.notStrictEqual(pdNewTabId(0.1), pdNewTabId(0.2));
+});
