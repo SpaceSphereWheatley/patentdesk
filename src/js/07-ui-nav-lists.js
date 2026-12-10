@@ -280,6 +280,12 @@ function postponePillHtml(c) {
   return '<span class="flag flag-postpone" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
 }
 
+// Ny med prioritet fra annen søknad: myk frist (isPrioritySoft)
+function priorityPillHtml(c) {
+  if (!isPrioritySoft(c)) return '';
+  return '<span class="flag flag-prio" title="Prioritet fra annen søknad — myk frist">prio</span>';
+}
+
 // OP-sak: fristen er et anslag regnet fra inndatoen (opDueIsEstimate)
 function opEstimatePillHtml(c) {
   if (!opDueIsEstimate(c)) return '';
@@ -776,6 +782,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
+      priorityPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +

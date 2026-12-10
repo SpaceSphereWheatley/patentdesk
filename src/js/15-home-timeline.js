@@ -231,6 +231,7 @@ function renderHomeDeadlines() {
       '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
+      priorityPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
@@ -432,6 +433,7 @@ function buildTimelineDiv(opts) {
     bar.style.width  = pctW(visEnd - visStart);
     bar.dataset.row   = String(r.row);
     bar.dataset.cn    = r.caseNumber;
+    if (r.prio) bar.dataset.prio = '1';
     bar.dataset.title = r.title;
     bar.dataset.id    = r.id;
     bar.dataset.due   = r.dueDate;
@@ -452,7 +454,7 @@ function buildTimelineDiv(opts) {
       bar.setAttribute('role', 'button');
       bar.setAttribute('aria-label', r.isHistory
         ? r.label + (r.title ? ' — ' + r.title : '') + ', utført: ' + historyBarInfo(r)
-        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
+        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.prio ? ', prioritet fra annen søknad' : '') + (r.isOverdue ? ', forfalt' : '') +
         (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
         (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
@@ -766,7 +768,8 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
     // Den pågående saken har en markørprikk foran saksnummeret
     // Utført arbeid har en hake foran
     var reserved = bar.classList.contains('tl-bar-active') || bar.dataset.history ? 2 * TL_LABEL_CHAR_PX : 0;
-    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.lbl || bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
+    var lblPx = parseFloat(bar.dataset.spanDays) * pxPerDay - reserved;
+    if (lbl) lbl.textContent = bar.dataset.lbl ? timelineBarLabel(bar.dataset.lbl, lblPx) : timelineBarText(bar.dataset.cn, bar.dataset.prio === '1', lblPx);
   });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);

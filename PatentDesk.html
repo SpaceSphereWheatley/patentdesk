@@ -2176,6 +2176,7 @@ body.mr-dragging *        { cursor: inherit !important; }
   border: 1px solid var(--badge-urgent-border);
 }
 .flag-postpone   { color: var(--s-videre-text); background: var(--s-videre-bg); border: 1px dashed var(--s-videre-border); }
+.flag-prio       { color: var(--muted-text); background: var(--surface2); }
 .flag-op-est     { color: var(--s-op-text); border: 1px dashed var(--s-op-border); }
 /* Hos medleser: nøytral, ikke aksent */
 .flag-medl       { background: var(--surface2); max-width: 120px; }
@@ -6397,6 +6398,16 @@ button.pulse-ok::before {
           </div>
         </div>
 
+        <!-- Prioritet fra annen søknad: bare søknader; virker i Ny -->
+        <div class="field-group" id="modal-row-priority">
+          <label class="modal-unassigned">
+            <input type="checkbox" id="f-has-priority" />
+            <span>Prioritet fra annen søknad
+              <small>Myk frist i Ny: kan utsettes uten grense, «⇄ Planlegg» skyver den først, og den får ingen straff i belegget når den er forfalt.</small>
+            </span>
+          </label>
+        </div>
+
         <!-- Rad: saksnummer + forfallsdato + varighet (oppdrag) -->
         <div class="field-row" id="modal-row-oppdrag" style="display:none;">
           <div class="field-group">
@@ -7062,7 +7073,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.98.0';
+var APP_VERSION    = 'v4.99.0';
 var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9394,6 +9405,19 @@ function unassignedPatch(c, on, nowIso) {
   return { unassigned: true, unassignedSince: isUnassigned(c) && c.unassignedSince ? c.unassignedSince : nowIso };
 }
 
+// priorityPatch: feltet som lagres for «Prioritet fra annen søknad». Bare
+// søknader har det; tomt objekt-felt (undefined) fjerner det ved lagring.
+function priorityPatch(c, on) {
+  return { hasPriority: on && isApplication(c) ? true : undefined };
+}
+
+// priorityFromDates: en prioritetsdato før innleveringsdatoen betyr at
+// søknaden krever prioritet fra en annen søknad. Brukes til å krysse av
+// boksen i «Rediger sak»; den fjernes aldri av seg selv.
+function priorityFromDates(filingDate, priorityDate) {
+  return !!(filingDate && priorityDate && priorityDate < filingDate);
+}
+
 // Påminnelsen: antall dager før en sak som venter, merkes. 0 = av.
 function normalizeUnassignedReminder(v) {
   return (typeof v === 'number' && isFinite(v) && v >= 0 && v <= UNASSIGNED_REMINDER_MAX)
@@ -10059,6 +10083,19 @@ function isOpCase(c) { return !!c && c.type === 'op'; }
 // En patentsøknad: alt som ikke er et oppdrag eller en OP-sak. Bare søknader
 // har krav, runder, mothold, CPC og medlesing.
 function isApplication(c) { return !!c && c.type !== 'oppdrag' && c.type !== 'op'; }
+
+// «Prioritet fra annen søknad» (hasPriority): søknaden krever prioritet fra en
+// annen søknad. Flagget hører til søknaden, men virker bare i Ny
+// (isPrioritySoft): fristen er myk uten grense, «⇄ Planlegg» skyver den
+// først, og når den faktiske fristen er passert koster den ingenting i belegget.
+function hasPriorityClaim(c) { return isApplication(c) && c.hasPriority === true; }
+function isPrioritySoft(c) { return hasPriorityClaim(c) && c.status === 'ny'; }
+// isPriorityPastDue: den faktiske fristen (dueDate) er passert. Først da slutter
+// en Prioritet-sak å koste belegg; en sak som bare er planlagt tidligere (positiv
+// buffer) og der planen er passert, teller som vanlig Ny-arbeid.
+function isPriorityPastDue(c, todayIso) {
+  return isPrioritySoft(c) && !!c.dueDate && c.dueDate < todayIso;
+}
 
 function opPhaseIndex(status) {
   for (var i = 0; i < OP_PHASES.length; i++) if (OP_PHASES[i].status === status) return i;
@@ -12714,6 +12751,8 @@ function migrateCases(arr) {
       out.unassigned = true;
       out.unassignedSince = typeof n.unassignedSince === 'string' ? n.unassignedSince : null;
     }
+    // «Prioritet fra annen søknad» tas også bare med når det er satt
+    if (n.hasPriority === true && isApplication(out)) out.hasPriority = true;
     return out;
   });
 }
@@ -12964,6 +13003,7 @@ var POSTPONE_WARN_DAYS = 14;
 // bare Viderebehandling. Oppdrag og OP-saker kan aldri utsettes.
 function canPostpone(c) {
   if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  if (isPrioritySoft(c)) return true;
   var soft = (typeof planRules !== 'undefined' && planRules && planRules.soft) || {};
   if (c.status === 'viderebehandling') return soft.viderebehandling !== false;
   if (c.status === 'ny') return soft.ny === true;
@@ -13118,13 +13158,14 @@ function statusChangePatch(toStatus, outcome, newDueDate) {
 // modalCaseBuffer: egen buffer fra «Rediger sak»-feltet. Byttes statusen i
 // samme lagring, forkastes den gamle verdien som står igjen i feltet — bare en
 // ny verdi skrevet inn nå beholdes. Fristarkiv har ingen buffer. Et negativt
-// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone).
-// Ren funksjon — se test/typeBuffers.test.js.
-function modalCaseBuffer(orig, newStatus, raw) {
+// tall utsetter saken, og gjelder bare typer med myk frist (canPostpone);
+// hasPriority er avkrysningen «Prioritet fra annen søknad» i dialogen.
+// Ren funksjon — se test/autoplan.test.js og test/priorityCase.test.js.
+function modalCaseBuffer(orig, newStatus, raw, hasPriority) {
   if (newStatus === 'fristarkiv') return null;
   var t = (raw == null ? '' : String(raw)).trim();
   var v = t === '' ? null : parseInt(t, 10) || 0;
-  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus })) v = 0;
+  if (v !== null && v < 0 && !canPostpone({ type: orig ? orig.type : 'sak', status: newStatus, hasPriority: !!hasPriority })) v = 0;
   if (orig && orig.status !== newStatus && v === (orig.caseBuffer != null ? orig.caseBuffer : null)) return null;
   return v;
 }
@@ -13280,9 +13321,10 @@ function countsInBelegg(c, log) {
 // beleggExclusionReason: hvorfor saken ikke teller i belegget, eller null når
 // den teller. Bygger på countsInBelegg, så de to kan aldri være uenige; den
 // sier bare hvorfor. Vises i «Hva teller?» på Belegg-kortet. «later» (teller,
-// men arbeidet ligger etter perioden) settes av beleggBreakdown.
+// men arbeidet ligger etter perioden) og «prio_overdue» (Ny med prioritet der
+// den faktiske fristen er passert, isPriorityPastDue) settes av beleggBreakdown.
 // Ren funksjon — se test/beleggBreakdown.test.js.
-var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'no_due', 'other', 'avsluttet'];
+var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
 function beleggExclusionReason(c, log) {
   if (countsInBelegg(c, log)) return null;
   if (!c) return 'other';
@@ -13526,6 +13568,10 @@ function timelineRange(cas, now, horizon, past) {
     // Streken fra fristen bort til bjelken trenger plass i raden
     laneStart:   postponed ? Math.max(-past, Math.min(timelineBarStart(cas, effDue, now), tlDueOffset(cas.dueDate, now))) : null,
     unassigned:  isUnassigned(cas),
+    // Ny med prioritet: myk frist, ingen straff for forfalt (isPrioritySoft)
+    prio:        isPrioritySoft(cas),
+    // …og den faktiske fristen er passert: da ingen forfalt-bånd
+    prioLate:    isPriorityPastDue(cas, isoLocalDate(now)),
     id:          cas.id,
     caseNumber:  cas.caseNumber,
     title:       cas.title || '',
@@ -13709,6 +13755,14 @@ function timelineBarLabel(caseNumber, widthPx) {
   return '…' + cn.slice(-(room - 1));
 }
 
+// timelineBarText: etiketten for en sak, med « · prio» for en Ny-sak med
+// prioritet når hele teksten får plass; ellers som timelineBarLabel.
+function timelineBarText(caseNumber, prio, widthPx) {
+  var withPrio = String(caseNumber || '') + ' · prio';
+  if (prio && Math.floor((widthPx - TL_LABEL_PAD_PX) / TL_LABEL_CHAR_PX) >= withPrio.length) return withPrio;
+  return timelineBarLabel(caseNumber, widthPx);
+}
+
 // Hvor mange piksler av en bjelke som må synes før den regnes som synlig.
 // En stripe på et par piksler i kanten ser du ikke, så da vises kantpilen.
 var TL_EDGE_MIN_VISIBLE_PX = 6;
@@ -13813,7 +13867,7 @@ function timelineOverdueBands(ranges, penaltyOffsets) {
   if (!segs.length) return [];
   var seen = {};
   return (ranges || []).filter(function(r) {
-    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone &&
+    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone && !r.prioLate &&
       (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
     // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
     if (seen[r.id]) return false;
@@ -13830,13 +13884,14 @@ function bufferWord(n) {
 }
 
 // timelineDragChip: teksten i brikken over en bjelke som dras — bufferen før
-// og nå, og datoene det gir. warn: saken er utsatt mer enn POSTPONE_WARN_DAYS.
+// og nå, og datoene det gir. warn: saken er utsatt mer enn POSTPONE_WARN_DAYS (ikke når noLimit:
+// Ny med prioritet har ingen grense).
 // blocked: bjelken er dratt mot fristen og kan ikke gå forbi den.
-function timelineDragChip(origBuffer, newBuffer, typeDefault, effTxt, dueTxt, blocked) {
+function timelineDragChip(origBuffer, newBuffer, typeDefault, effTxt, dueTxt, blocked, noLimit) {
   var head = 'Buffer ' + bufferWord(origBuffer) + ' → ' + bufferWord(newBuffer) +
              (Math.abs(newBuffer) === 1 ? ' dag' : ' dager') +
              (newBuffer === typeDefault ? ' · standard' : '');
-  var warn = -newBuffer > POSTPONE_WARN_DAYS;
+  var warn = !noLimit && -newBuffer > POSTPONE_WARN_DAYS;
   var sub = blocked ? 'Bare viderebehandling kan flyttes etter fristen'
           : warn ? 'Over ' + POSTPONE_WARN_DAYS + ' dager etter fristen · planlagt ' + effTxt
           : newBuffer < 0 ? 'planlagt ' + effTxt + ' · frist ' + dueTxt
@@ -14102,6 +14157,7 @@ function normalizePlanRules(raw) {
 // Viderebehandling kan ha myk frist; oppdrag og OP-saker er alltid faste.
 function isSoftDeadline(c, rules) {
   if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  if (isPrioritySoft(c)) return true;
   var soft = (rules && rules.soft) || PLAN_RULES_DEFAULTS.soft;
   if (c.status === 'ny') return soft.ny === true;
   if (c.status === 'viderebehandling') return soft.viderebehandling === true;
@@ -14171,6 +14227,9 @@ function planSchedule(opts) {
   function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
 
   var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(function(c) { return planCounts(c, opts.medlLog); });
+  // Ny med prioritet der både planen og den faktiske fristen er passert:
+  // ingen straff, og ikke med i planen — den ligger til du drar den selv
+  list = list.filter(function(c) { return !(isPriorityPastDue(c, today) && effDueFor(c) < today); });
   var items = list.map(function(c) {
     var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
     return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
@@ -14222,13 +14281,15 @@ function planSchedule(opts) {
     if (movable && !soft && c.dueDate < today) movable = false;   // forfalt fast sak: ligger fast
     var eMin = Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
     var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
-    var eMax = backlog ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
+    var prio = isPrioritySoft(c);
+    // Ny med prioritet: ingen grense for utsettelse
+    var eMax = backlog || prio ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
     if (movable && (eMax < 0 || eMax < eMin)) movable = false;
     if (!movable) { currentDays(it).forEach(function(k) { fixedLoad[k]++; }); return; }
     // Et vindu kan bare starte før i dag når saken ligger på sin seneste
     // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
     var eLo = Math.max(eMin, it.len - 1);
-    movers.push({ it: it, soft: soft, backlog: backlog, eDue: eDue, eMax: eMax, eLo: eLo });
+    movers.push({ it: it, soft: soft, backlog: backlog, prio: prio, eDue: eDue, eMax: eMax, eLo: eLo });
   });
 
   // Datoene (indekser) saken prøves på, i den rekkefølgen de foretrekkes.
@@ -14257,9 +14318,12 @@ function planSchedule(opts) {
   };
   var dir = rules.mode === 'early' ? 1 : -1;
   var firm = movers.filter(function(m) { return !m.soft; }).sort(byDue(dir));
-  var backlogs = movers.filter(function(m) { return m.backlog; }).sort(byDue(1));
-  var softs = movers.filter(function(m) { return m.soft && !m.backlog; }).sort(byDue(dir));
-  var order = firm.concat(backlogs, softs);
+  // Ny med prioritet plasseres sist, så det er de som skyves når det er trangt
+  var backlogs = movers.filter(function(m) { return m.backlog && !m.prio; }).sort(byDue(1));
+  var softs = movers.filter(function(m) { return m.soft && !m.backlog && !m.prio; }).sort(byDue(dir));
+  var prioBacklogs = movers.filter(function(m) { return m.backlog && m.prio; }).sort(byDue(1));
+  var prioSofts = movers.filter(function(m) { return m.prio && !m.backlog; }).sort(byDue(dir));
+  var order = firm.concat(backlogs, softs, prioBacklogs, prioSofts);
   order.forEach(function(m) { m.cands = candidates(m); });
 
   // Toppen P avgjør hva som er lov. Under den jevnes belastningen ut: hver
@@ -14594,6 +14658,7 @@ function act_CASE_CREATE(payload) {
     newCase.dueDate = opSyncDue(newCase);
   }
   if (p.unassigned) Object.assign(newCase, unassignedPatch(newCase, true, newCase.createdAt));
+  if (p.hasPriority && isApplication(newCase)) newCase.hasPriority = true;
   AppState.cases = cases.concat([newCase]);
   saveCases();
   if (p.filingDate || p.priorityDate) {
@@ -14625,6 +14690,7 @@ function act_CASE_EDIT(payload) {
     else                      { patch.status = p.status;  delete patch.duration; }
     patch.outcome = normaliseOutcome(patch.status, c.outcome);
     Object.assign(patch, unassignedPatch(Object.assign({}, c, patch), !!p.unassigned, new Date().toISOString()));
+    Object.assign(patch, priorityPatch(Object.assign({}, c, patch), !!p.hasPriority));
     // Record frist change in history if dueDate changed
     var histPatch = {};
     if (patch.dueDate !== c.dueDate) {
@@ -16208,6 +16274,12 @@ function postponePillHtml(c) {
   return '<span class="flag flag-postpone" title="' + esc(tip) + '">Utsatt til ' + esc(toDisplay(effDueFor(c))) + '</span>';
 }
 
+// Ny med prioritet fra annen søknad: myk frist (isPrioritySoft)
+function priorityPillHtml(c) {
+  if (!isPrioritySoft(c)) return '';
+  return '<span class="flag flag-prio" title="Prioritet fra annen søknad — myk frist">prio</span>';
+}
+
 // OP-sak: fristen er et anslag regnet fra inndatoen (opDueIsEstimate)
 function opEstimatePillHtml(c) {
   if (!opDueIsEstimate(c)) return '';
@@ -16704,6 +16776,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
+      priorityPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
@@ -19543,7 +19616,8 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 // beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
 // [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
 // og beleggBreakdown, så tallet og forklaringen alltid er like.
-// kind: 'overdue' (fast straff) eller 'window' (arbeidsvinduet).
+// kind: 'overdue' (fast straff), 'prio_overdue' (Ny med prioritet der planen
+// og den faktiske fristen er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
 function beleggCaseDays(c, today, startOffset, endOffset) {
   var planDue = opPlanDue(c, isoLocalDate(today));
   var due     = new Date(planDue + 'T00:00:00');
@@ -19555,6 +19629,7 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
   // fortsatt forfalt i neste periode, er det neste periodes problem.
   if (dueOff < 0) {
+    if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', days: 0, planDue: planDue };
     overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
       if (j >= startOffset && j < endOffset) n++;
     });
@@ -19658,7 +19733,11 @@ function beleggBreakdown(horizonDays, log) {
   var items = [];
   cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
     var d = beleggCaseDays(c, today, 0, horizonDays);
-    if (d.days <= 0) { if (!c.provisional) excluded.later.push(ref(c)); return; }
+    if (d.days <= 0) {
+      if (d.kind === 'prio_overdue') excluded.prio_overdue.push(ref(c));
+      else if (!c.provisional) excluded.later.push(ref(c));
+      return;
+    }
     var op = isOpCase(c);
     items.push({
       id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
@@ -19686,6 +19765,7 @@ var BELEGG_EXCLUSION_LABELS = {
   unassigned: 'Ikke fordelt ennå',
   oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
   later:      'Arbeidet ligger etter perioden',
+  prio_overdue: 'Prioritet fra annen søknad, forfalt — myk frist, ingen straff',
   no_due:     'Mangler frist',
   other:      'Annen status',
   avsluttet:  'Avsluttet'
@@ -25084,6 +25164,7 @@ function renderHomeDeadlines() {
       '<span class="case-card-main"><span class="home-upcoming-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
+      priorityPillHtml(c) +
       postponePillHtml(c) +
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
@@ -25285,6 +25366,7 @@ function buildTimelineDiv(opts) {
     bar.style.width  = pctW(visEnd - visStart);
     bar.dataset.row   = String(r.row);
     bar.dataset.cn    = r.caseNumber;
+    if (r.prio) bar.dataset.prio = '1';
     bar.dataset.title = r.title;
     bar.dataset.id    = r.id;
     bar.dataset.due   = r.dueDate;
@@ -25305,7 +25387,7 @@ function buildTimelineDiv(opts) {
       bar.setAttribute('role', 'button');
       bar.setAttribute('aria-label', r.isHistory
         ? r.label + (r.title ? ' — ' + r.title : '') + ', utført: ' + historyBarInfo(r)
-        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.isOverdue ? ', forfalt' : '') +
+        : r.caseNumber + (r.isProvisional ? ' (Avgjørelse)' : '') + (r.title ? ' — ' + r.title : '') + ', frist ' + formatDate(r.dueDate) + (r.isEstimate ? ' (anslag)' : '') + (r.prio ? ', prioritet fra annen søknad' : '') + (r.isOverdue ? ', forfalt' : '') +
         (r.postponed ? ', planlagt ' + formatDate(r.effDue) + ', utsatt ' + r.postponed + (r.postponed === 1 ? ' dag' : ' dager') : '') +
         (bar.dataset.planHint ? '. Forslag: ' + bar.dataset.planHint : ''));
     }
@@ -25619,7 +25701,8 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
     // Den pågående saken har en markørprikk foran saksnummeret
     // Utført arbeid har en hake foran
     var reserved = bar.classList.contains('tl-bar-active') || bar.dataset.history ? 2 * TL_LABEL_CHAR_PX : 0;
-    if (lbl) lbl.textContent = timelineBarLabel(bar.dataset.lbl || bar.dataset.cn, parseFloat(bar.dataset.spanDays) * pxPerDay - reserved);
+    var lblPx = parseFloat(bar.dataset.spanDays) * pxPerDay - reserved;
+    if (lbl) lbl.textContent = bar.dataset.lbl ? timelineBarLabel(bar.dataset.lbl, lblPx) : timelineBarText(bar.dataset.cn, bar.dataset.prio === '1', lblPx);
   });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
@@ -28287,6 +28370,18 @@ var fDuration   = document.getElementById('f-duration');
 var fCaseBuffer = document.getElementById('f-case-buffer');
 var fFilingDate = document.getElementById('f-filing-date');
 var fPriorityDate = document.getElementById('f-priority-date');
+var fHasPriority  = document.getElementById('f-has-priority');
+
+// «Prioritet fra annen søknad» krysses av når eieren endrer en dato i dialogen
+// og prioritetsdatoen er før innleveringsdatoen (priorityFromDates); den
+// fjernes aldri av seg selv. Å åpne dialogen krysser ikke av (lagret verdi).
+function _syncModalPriorityFromDates() {
+  if (fHasPriority.checked) return;
+  var filing = filingDateFromInput(fFilingDate.value), prio = filingDateFromInput(fPriorityDate.value);
+  if (priorityFromDates(filing, prio)) { fHasPriority.checked = true; _syncModalBuffer(); }
+}
+[fFilingDate, fPriorityDate].forEach(function(el) { el.addEventListener('change', _syncModalPriorityFromDates); });
+fHasPriority.addEventListener('change', function() { _syncModalBuffer(); });
 
 // Modal-tidslinje state
 // _tlModalHorizon / _tlModalAxisMode er nå i _tlConfig['modal-timeline']
@@ -28310,6 +28405,8 @@ function _setModalOppdrag(kind) {
   if (statusRow) statusRow.style.display = orig && isOpCase(orig) ? 'none' : '';
   var opRadio = document.querySelector('input[name="status"][value="op"]');
   if (opRadio) opRadio.closest('label').style.display = orig && !isOpCase(orig) ? 'none' : '';
+  var prioRow = document.getElementById('modal-row-priority');
+  if (prioRow) prioRow.style.display = isOppdrag || isOp ? 'none' : '';
   _syncModalBuffer();
   _syncModalUnassigned();
   _syncModalMedl();
@@ -28385,8 +28482,8 @@ function _syncModalBuffer() {
   var applies = st !== 'oppdrag' && st !== 'op' && st !== 'fristarkiv' && st !== 'avsluttet';
   fCaseBuffer.closest('.field-group').style.display = applies ? '' : 'none';
   fCaseBuffer.placeholder = 'Standard: ' + typeBufferFor({ status: st });
-  // Bare viderebehandling kan utsettes etter fristen (canPostpone)
-  var late = st === 'viderebehandling';
+  // Myk frist kan utsettes etter fristen (canPostpone)
+  var late = canPostpone({ type: 'sak', status: st, hasPriority: !!(fHasPriority && fHasPriority.checked) });
   if (late) fCaseBuffer.removeAttribute('min'); else fCaseBuffer.min = '0';
   var hint = document.getElementById('f-case-buffer-hint');
   if (hint) hint.hidden = !late;
@@ -28466,10 +28563,12 @@ function openModal(c) {
       document.getElementById('modal-adv-body').classList.add('open');
     }
     document.getElementById('f-unassigned').checked = isUnassigned(c);
+    fHasPriority.checked = hasPriorityClaim(c);
     _fillModalMedl(c);
     setSelectedStatus(isOppdrag ? 'oppdrag' : isOp ? 'op' : (c.status || 'ny'));
   } else {
     document.getElementById('f-unassigned').checked = UNASSIGNED_NEW_DEFAULT;
+    fHasPriority.checked = false;
     _fillModalMedl(null);
     editIdEl.value = fCaseNum.value = fDueDate.value = fTitle.value = fNotes.value = fModalTags.value = fDuration.value = fCaseBuffer.value = fFilingDate.value = fPriorityDate.value = '';
     document.getElementById('f-case-number-op').value = '';
@@ -29045,14 +29144,15 @@ document.getElementById('btn-save').addEventListener('click', function() {
   // den — avbrytes overgangen, er saken som før.
   var caseBuffer = isOppdrag ? null
     : plan.transitionTo ? (origCase.caseBuffer != null ? origCase.caseBuffer : null)
-    : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '');
+    : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '', fHasPriority.checked);
   // For oppdrag: bevar eksisterende status ved redigering, sett 'ny' for nye
   var existingOppdragStatus = id ? ((cases.find(function(c){return c.id===id;})||{}).status || null) : null;
   var oppdragStatus = (existingOppdragStatus && existingOppdragStatus !== 'oppdrag') ? existingOppdragStatus : 'ny';
   var payload = { caseNumber: cn, dueDate: internalDate, title: ti,
     notes: fNotes.value.trim(), tags: fModalTags.value,
     type: isOppdrag ? 'oppdrag' : 'sak', status: isOppdrag ? oppdragStatus : plan.status, duration: duration, caseBuffer: caseBuffer, filingDate: filingDate,
-    priorityDate: priorityDate, unassigned: plan.status === 'ny' && document.getElementById('f-unassigned').checked };
+    priorityDate: priorityDate, unassigned: plan.status === 'ny' && document.getElementById('f-unassigned').checked,
+    hasPriority: !isOppdrag && fHasPriority.checked };
   if (id) { payload.id = id; dispatch('CASE_EDIT', payload); }
   else    { dispatch('CASE_CREATE', payload); }
   if (medl) dispatch('MEDL_SET', { id: id, reader: medl.reader, date: medl.date, addToList: medl.addToList });
@@ -29403,6 +29503,7 @@ function applyTimelineLink(id, force) {
         (postponed && !el.classList.contains('tl-overdue-band') ? '<span class="tl-popup-hint">Utsatt ' + postponed + (postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.</span>' : '') +
         (el.dataset.provisional ? '<span class="tl-popup-hint">Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.</span>'
           : el.dataset.est ? '<span class="tl-popup-hint">Anslag, regnet fra inndatoen.</span>' : '') +
+        (el.dataset.prio ? '<span class="tl-popup-hint">Prioritet fra annen søknad — myk frist, ingen straff når den faktiske fristen er passert.</span>' : '') +
         (el.dataset.planHint ? '<span class="tl-popup-hint">' + esc(el.dataset.planHint) + '</span>' : '') +
         (el.classList.contains('draggable') ? '<span class="tl-popup-hint">Dra for å endre bufferen' + (canPostpone(caseObj) ? ', også forbi fristen' : '') + ' · <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd></span>' : '');
     }
@@ -32243,7 +32344,7 @@ function init() {
         host.appendChild(d.chip);
       }
       var eff = effDueWithBuffer(d.cas.dueDate, d.newBuffer);
-      var t = timelineDragChip(d.origBuffer, d.newBuffer, typeBufferFor(d.cas), formatDate(eff), formatDate(d.cas.dueDate), d.blocked);
+      var t = timelineDragChip(d.origBuffer, d.newBuffer, typeBufferFor(d.cas), formatDate(eff), formatDate(d.cas.dueDate), d.blocked, isPrioritySoft(d.cas));
       d.chip.classList.toggle('is-warn', t.warn);
       d.chip.innerHTML = '<b>' + (t.warn ? '⚠ ' : '') + esc(t.head) + '</b><small>' + esc(t.sub) + '</small>';
       var b = d.bar.getBoundingClientRect(), h = host.getBoundingClientRect();
