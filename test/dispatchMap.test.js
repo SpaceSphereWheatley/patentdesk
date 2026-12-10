@@ -107,6 +107,8 @@ test('the old switch had 84 distinct action types', () => {
 test('every old action type has a handler function in the map', () => {
   for (const t of OLD_ACTION_TYPES) {
     assert.equal(typeof MAP[t], 'function', t + ' has no handler');
+    // The right handler, not just any: a swapped entry would break the action
+    assert.strictEqual(MAP[t], real[handlerName(t)], t + ' points to the wrong handler');
   }
 });
 
