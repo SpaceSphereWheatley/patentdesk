@@ -1460,5 +1460,10 @@ document.getElementById('sak-op').addEventListener('click', function(e) {
     _opSend({ opponents: _opPanelOpponents(this).filter(function(_, j) { return j !== i; }) });
     return;
   }
-  if (e.target.closest('[data-op-action="use-suggestion"]')) _opSend({ dueManual: false });
+  if (e.target.closest('[data-op-action="use-suggestion"]')) { _opSend({ dueManual: false }); return; }
+  if (e.target.closest('[data-op-action="confirm-estimate"]')) {
+    var cc = cases.find(function(c) { return c.id === activeSakId; });
+    var conf = opConfirmChanges(cc);
+    if (conf) _opSend(conf);
+  }
 });
