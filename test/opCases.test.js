@@ -505,6 +505,24 @@ test('AC2: the panel marks an estimated phase deadline as «anslag»', () => {
   assert.doesNotMatch(opPanelHtml(opCase('op_svar', { received: '2026-10-20', replyDue: '2027-02-09' }, { dueDate: '2027-02-09' })), /op-due-note">anslag/);
 });
 
+test('4.104.2: in Venter på svar a deadline equal to the svarfrist shows «bekreftet», not «forslag»', () => {
+  const { opPanelHtml, opApplyUpdate, opConfirmChanges } = load();
+  // Svarfristen lagt inn for hånd
+  const own = opPanelHtml(opCase('op_svar', { received: '2026-10-20', replyDue: '2027-03-01' }, { dueDate: '2027-03-01' }));
+  assert.match(own, /op-due-note">bekreftet</);
+  assert.doesNotMatch(own, /kontroller i SANT/);
+  assert.doesNotMatch(own, /confirm-estimate/);
+  // Etter «✓ Bekreft» i Venter på svar (lagrer replyDue)
+  const svar = opCase('op_svar', { received: '2026-10-20' }, { dueDate: '2027-02-09' });
+  const after = Object.assign({}, svar, plain(opApplyUpdate(svar, opConfirmChanges(svar))));
+  assert.match(opPanelHtml(after), /op-due-note">bekreftet</);
+  // Uten svarfrist er det fortsatt et anslag
+  assert.match(opPanelHtml(svar), /confirm-estimate/);
+  // Utregnede frister i andre faser er fortsatt et forslag
+  const opp = opCase('op_oppstart', { received: '2026-10-20', replyKind: 'svar', replyDate: '2027-01-04' }, { dueDate: '2027-01-14' });
+  assert.match(opPanelHtml(opp), /forslag · kontroller i SANT/);
+});
+
 test('opPanelHtml offers the suggestion back when the deadline was set by hand', () => {
   const { opPanelHtml } = load();
   const html = opPanelHtml(opCase('op_avgjorelse', { noticeDate: '2026-09-28', dueManual: true, opponents: [{ name: 'A' }, { name: 'B' }] },

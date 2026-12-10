@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.104.2] - 2026-12-10
+### Fixed
+- **OP-saker: en svarfrist du har lagt inn, vises som «bekreftet».** I fasen «Venter på svar» sto det «forslag · kontroller i SANT» ved fristen selv om datoen var «Svarfrist patenthaver» som du hadde lagt inn selv, eller bekreftet med «✓ Bekreft». Nå står det «bekreftet». Utregnede frister i andre faser er fortsatt merket som forslag.
+
 ## [4.104.1] - 2026-12-10
 ### Fixed
 - **En Ny-sak planlegges aldri påbegynt mer enn 3 måneder før fristen.** Grensen gjelder første arbeidsdag i arbeidsvinduet og er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Ferie og helligdager tas med, så grensen blir lavere når vinduet strekker seg over dem.
