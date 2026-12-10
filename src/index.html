@@ -738,8 +738,8 @@
                 <div class="settings-group">
                   <div class="settings-row settings-row-col">
                     <div class="settings-label">
-                      <span class="settings-label-title">Kolleger som kan medlese</span>
-                      <span class="settings-label-sub">Når du sender en sak til medlesing, foreslås den aktive medleseren med færrest medlesinger siste 12 måneder. Fjerner du noen, blir statistikken stående.</span>
+                      <span class="settings-label-title">Kolleger du medleser med</span>
+                      <span class="settings-label-sub">Brukes begge veier: når du sender en sak til medlesing, og når du registrerer en medlesing du gjør selv. Når du sender, foreslås den aktive kollegaen med færrest medlesinger siste 12 måneder. Fjerner du noen, blir statistikken stående.</span>
                     </div>
                     <div id="medleser-list" class="vac-list medleser-list"></div>
                     <div class="vac-add-row medleser-add">
@@ -1399,7 +1399,8 @@
 
           <div id="medl-new-form" class="medl-new-form" style="display:none;">
             <input class="field-input" id="medl-new-casenumber" type="text" placeholder="Saksnummer" />
-            <input class="field-input" id="medl-new-saksbehandler" type="text" placeholder="Saksbehandler" />
+            <select class="s-sel" id="medl-new-saksbehandler" aria-label="Saksbehandler"></select>
+            <input class="field-input" id="medl-new-saksbehandler-name" type="text" placeholder="Navn på ny saksbehandler" maxlength="60" aria-label="Navn på ny saksbehandler" style="display:none;" />
             <select class="s-sel" id="medl-new-type">
               <option value="normal">Normal medvirkning</option>
               <option value="medium_stor">Medium eller stor medvirkning</option>

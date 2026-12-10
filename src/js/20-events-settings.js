@@ -338,6 +338,7 @@ function _renderWorkWindowInputs() {
   var newForm      = document.getElementById('medl-new-form');
   var inpCaseNum   = document.getElementById('medl-new-casenumber');
   var inpSaksb     = document.getElementById('medl-new-saksbehandler');
+  var inpSaksbNew  = document.getElementById('medl-new-saksbehandler-name');
   var inpType      = document.getElementById('medl-new-type');
   var inpDate      = document.getElementById('medl-new-date');
   var errEl        = document.getElementById('medl-new-error');
@@ -345,8 +346,33 @@ function _renderWorkWindowInputs() {
 
   _dp.init(inpDate);
 
+  // Saksbehandler velges fra den felles kollegalista (Innstillinger → Medlesere).
+  // Fylles på nytt ved fokus, så endringer i lista mens skjemaet står åpent
+  // kommer med; valget beholdes hvis det fortsatt finnes.
+  function fillSaksbOptions(keep) {
+    var prev = keep ? inpSaksb.value : '';
+    inpSaksb.innerHTML = '<option value="">— Velg saksbehandler —</option>' +
+      medlNewReaderOptions(medleserList).map(function(n) {
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+      }).join('') +
+      '<option value="' + esc(MEDL_NEW_OPTION) + '">+ Ny saksbehandler…</option>';
+    inpSaksb.value = prev;
+    if (inpSaksb.selectedIndex < 0) inpSaksb.value = '';
+    if (!keep) inpSaksbNew.value = '';
+    inpSaksbNew.style.display = inpSaksb.value === MEDL_NEW_OPTION ? '' : 'none';
+  }
+
+  inpSaksb.addEventListener('focus', function() { fillSaksbOptions(true); });
+
+  inpSaksb.addEventListener('change', function() {
+    var isNew = inpSaksb.value === MEDL_NEW_OPTION;
+    inpSaksbNew.style.display = isNew ? '' : 'none';
+    if (isNew) inpSaksbNew.focus();
+  });
+
   function resetNewForm() {
-    inpCaseNum.value = inpSaksb.value = '';
+    inpCaseNum.value = '';
+    fillSaksbOptions();
     inpType.value = 'normal';
     inpDate.value = toDisplay(todayStr());
     if (errEl) errEl.textContent = '';
@@ -363,12 +389,12 @@ function _renderWorkWindowInputs() {
   btnNewSave.addEventListener('click', function() {
     if (errEl) errEl.textContent = '';
     var caseNumber    = inpCaseNum.value.trim();
-    var saksbehandler = inpSaksb.value.trim();
+    var pick          = resolveMedlReaderPick(medleserList, inpSaksb.value, inpSaksbNew.value, MEDL_NEW_OPTION);
     var date          = parseDate(inpDate.value.trim());
     if (!caseNumber)                       { errEl.textContent = 'Saksnummer må fylles ut.'; return; }
-    if (!saksbehandler)                    { errEl.textContent = 'Saksbehandler må fylles ut.'; return; }
+    if (pick.error)                        { errEl.textContent = pick.error; return; }
     if (!date || !isValidDate(inpDate.value.trim())) { errEl.textContent = 'Ugyldig dato.'; return; }
-    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: saksbehandler, type: inpType.value, date: date });
+    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: date });
     resetNewForm();
   });
 

@@ -627,7 +627,9 @@ function _setModalOppdrag(kind) {
 }
 
 // ── Medlesing i «Rediger sak» ──────────────────────
-var MEDL_NEW_OPTION = '__ny__';
+// Navn på lista er trimmet, så ingen kan starte med mellomrom: verdien kan
+// ikke kollidere med en kollega. Brukes også av «+ Ny medlesing».
+var MEDL_NEW_OPTION = ' +ny';
 var fMedlReader = document.getElementById('f-medl-reader');
 var fMedlNew    = document.getElementById('f-medl-new');
 var fMedlDate   = document.getElementById('f-medl-date');
