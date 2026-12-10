@@ -5573,8 +5573,8 @@ button.pulse-ok::before {
                 <div class="settings-group">
                   <div class="settings-row settings-row-col">
                     <div class="settings-label">
-                      <span class="settings-label-title">Kolleger som kan medlese</span>
-                      <span class="settings-label-sub">Når du sender en sak til medlesing, foreslås den aktive medleseren med færrest medlesinger siste 12 måneder. Fjerner du noen, blir statistikken stående.</span>
+                      <span class="settings-label-title">Kolleger du medleser med</span>
+                      <span class="settings-label-sub">Brukes begge veier: når du sender en sak til medlesing, og når du registrerer en medlesing du gjør selv. Når du sender, foreslås den aktive kollegaen med færrest medlesinger siste 12 måneder. Fjerner du noen, blir statistikken stående.</span>
                     </div>
                     <div id="medleser-list" class="vac-list medleser-list"></div>
                     <div class="vac-add-row medleser-add">
@@ -6234,7 +6234,8 @@ button.pulse-ok::before {
 
           <div id="medl-new-form" class="medl-new-form" style="display:none;">
             <input class="field-input" id="medl-new-casenumber" type="text" placeholder="Saksnummer" />
-            <input class="field-input" id="medl-new-saksbehandler" type="text" placeholder="Saksbehandler" />
+            <select class="s-sel" id="medl-new-saksbehandler" aria-label="Saksbehandler"></select>
+            <input class="field-input" id="medl-new-saksbehandler-name" type="text" placeholder="Navn på ny saksbehandler" maxlength="60" aria-label="Navn på ny saksbehandler" style="display:none;" />
             <select class="s-sel" id="medl-new-type">
               <option value="normal">Normal medvirkning</option>
               <option value="medium_stor">Medium eller stor medvirkning</option>
@@ -7054,7 +7055,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.96.0';
+var APP_VERSION    = 'v4.97.0';
 var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9594,6 +9595,26 @@ function medlReaderChoices(list, current) {
     out.push({ name: current, active: false });
   }
   return out;
+}
+
+// «Ny medlesing» (Jeg medleser) bruker samme kollegaliste som «Send til
+// medlesing»: de aktive, i listas rekkefølge. Rene funksjoner — se
+// test/medlSharedList.test.js.
+function medlNewReaderOptions(list) {
+  return (Array.isArray(list) ? list : []).filter(function(m) { return m.active; })
+    .map(function(m) { return m.name; });
+}
+
+// Valget i nedtrekkslista → { name, addToList } eller { error }. Et nytt navn
+// som alt står på lista (også inaktivt) bruker listas skrivemåte og legges
+// ikke til på nytt.
+function resolveMedlReaderPick(list, value, newName, newOption) {
+  if (!value) return { error: 'Velg saksbehandler.' };
+  if (value !== newOption) return { name: value, addToList: false };
+  var n = String(newName || '').trim();
+  if (!n) return { error: 'Skriv navnet på den nye saksbehandleren.' };
+  var hit = (Array.isArray(list) ? list : []).find(function(m) { return _medlKey(m.name) === _medlKey(n); });
+  return hit ? { name: hit.name, addToList: false } : { name: n, addToList: true };
 }
 
 // Lukker utsendinger for saker som er slettet eller ikke lenger er ditt
@@ -15430,6 +15451,11 @@ function act_CHECKLIST_TEMPLATE_SAVE(payload) {
 }
 
 function act_MEDLESING_CREATE(payload) {
+  // Et nytt navn fra «+ Ny saksbehandler…» legges på den felles kollegalista.
+  if (payload.addToList) {
+    medleserList = addMedleser(medleserList, sanitizeText(payload.saksbehandler));
+    saveMedleserList(medleserList);
+  }
   var rec = {
     id: uid(),
     caseNumber: sanitizeText(payload.caseNumber),
@@ -30521,6 +30547,8 @@ function _renderWorkWindowInputs() {
   var newForm      = document.getElementById('medl-new-form');
   var inpCaseNum   = document.getElementById('medl-new-casenumber');
   var inpSaksb     = document.getElementById('medl-new-saksbehandler');
+  var inpSaksbNew  = document.getElementById('medl-new-saksbehandler-name');
+  var SAKSB_NEW    = '__ny__';
   var inpType      = document.getElementById('medl-new-type');
   var inpDate      = document.getElementById('medl-new-date');
   var errEl        = document.getElementById('medl-new-error');
@@ -30528,8 +30556,27 @@ function _renderWorkWindowInputs() {
 
   _dp.init(inpDate);
 
+  // Saksbehandler velges fra den felles kollegalista (Innstillinger → Medlesere).
+  function fillSaksbOptions() {
+    inpSaksb.innerHTML = '<option value="">— Velg saksbehandler —</option>' +
+      medlNewReaderOptions(medleserList).map(function(n) {
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+      }).join('') +
+      '<option value="' + SAKSB_NEW + '">+ Ny saksbehandler…</option>';
+    inpSaksb.value = '';
+    inpSaksbNew.value = '';
+    inpSaksbNew.style.display = 'none';
+  }
+
+  inpSaksb.addEventListener('change', function() {
+    var isNew = inpSaksb.value === SAKSB_NEW;
+    inpSaksbNew.style.display = isNew ? '' : 'none';
+    if (isNew) inpSaksbNew.focus();
+  });
+
   function resetNewForm() {
-    inpCaseNum.value = inpSaksb.value = '';
+    inpCaseNum.value = '';
+    fillSaksbOptions();
     inpType.value = 'normal';
     inpDate.value = toDisplay(todayStr());
     if (errEl) errEl.textContent = '';
@@ -30546,12 +30593,12 @@ function _renderWorkWindowInputs() {
   btnNewSave.addEventListener('click', function() {
     if (errEl) errEl.textContent = '';
     var caseNumber    = inpCaseNum.value.trim();
-    var saksbehandler = inpSaksb.value.trim();
+    var pick          = resolveMedlReaderPick(medleserList, inpSaksb.value, inpSaksbNew.value, SAKSB_NEW);
     var date          = parseDate(inpDate.value.trim());
     if (!caseNumber)                       { errEl.textContent = 'Saksnummer må fylles ut.'; return; }
-    if (!saksbehandler)                    { errEl.textContent = 'Saksbehandler må fylles ut.'; return; }
+    if (pick.error)                        { errEl.textContent = pick.error; return; }
     if (!date || !isValidDate(inpDate.value.trim())) { errEl.textContent = 'Ugyldig dato.'; return; }
-    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: saksbehandler, type: inpType.value, date: date });
+    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: date });
     resetNewForm();
   });
 

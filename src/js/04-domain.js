@@ -748,6 +748,26 @@ function medlReaderChoices(list, current) {
   return out;
 }
 
+// «Ny medlesing» (Jeg medleser) bruker samme kollegaliste som «Send til
+// medlesing»: de aktive, i listas rekkefølge. Rene funksjoner — se
+// test/medlSharedList.test.js.
+function medlNewReaderOptions(list) {
+  return (Array.isArray(list) ? list : []).filter(function(m) { return m.active; })
+    .map(function(m) { return m.name; });
+}
+
+// Valget i nedtrekkslista → { name, addToList } eller { error }. Et nytt navn
+// som alt står på lista (også inaktivt) bruker listas skrivemåte og legges
+// ikke til på nytt.
+function resolveMedlReaderPick(list, value, newName, newOption) {
+  if (!value) return { error: 'Velg saksbehandler.' };
+  if (value !== newOption) return { name: value, addToList: false };
+  var n = String(newName || '').trim();
+  if (!n) return { error: 'Skriv navnet på den nye saksbehandleren.' };
+  var hit = (Array.isArray(list) ? list : []).find(function(m) { return _medlKey(m.name) === _medlKey(n); });
+  return hit ? { name: hit.name, addToList: false } : { name: n, addToList: true };
+}
+
 // Lukker utsendinger for saker som er slettet eller ikke lenger er ditt
 // arbeid (Fristarkiv, Avsluttet). Samme array tilbake når ingenting endres.
 function pruneMedlLog(log, cases, today) {
