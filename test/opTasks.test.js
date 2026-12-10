@@ -208,3 +208,10 @@ test('AC11/12: Home card HTML: rows carry data-id (timeline link, click to open)
   assert.doesNotMatch(html, /OP 2026\/<b>/);
   assert.strictEqual(opHomeHtml([], TODAY), '');
 });
+
+test('review: a passed deadline in a wait phase is red, like Fristarkiv (theirs-overdue)', () => {
+  const { _opDaysBadgeHtml } = load();
+  assert.match(_opDaysBadgeHtml('2026-12-05', true, TODAY), /class="days-badge theirs theirs-overdue">5d forfalt/);
+  assert.match(_opDaysBadgeHtml('2026-12-15', true, TODAY), /class="days-badge theirs">5d/);
+  assert.match(_opDaysBadgeHtml('2026-12-05', false, TODAY), /class="days-badge overdue">5d forfalt/);
+});

@@ -569,7 +569,7 @@ function _opDaysTo(iso, todayIso) {
 function _opDaysBadgeHtml(due, wait, todayIso) {
   if (!due) return '<span class="days-badge ok">Ingen frist</span>';
   var d = _opDaysTo(due, todayIso);
-  var cls = wait ? 'theirs' : d < 0 ? 'overdue' : d <= 3 ? 'urgent' : d <= 14 ? 'soon' : 'ok';
+  var cls = wait ? 'theirs' + (d < 0 ? ' theirs-overdue' : '') : d < 0 ? 'overdue' : d <= 3 ? 'urgent' : d <= 14 ? 'soon' : 'ok';
   return '<span class="days-badge ' + cls + '">' + (d < 0 ? Math.abs(d) + 'd forfalt' : d === 0 ? 'I dag' : d + 'd') + '</span>';
 }
 

@@ -38,7 +38,7 @@ const CASES = [
     createdAt: '2026-10-01T08:00:00.000Z', history: [{ status: 'ny', date: '2026-10-01T08:00:00.000Z' }], duration: null, caseBuffer: null }
 ];
 
-async function newPage(hash) {
+async function newPage(hash, cases) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -51,7 +51,7 @@ async function newPage(hash) {
     localStorage.setItem('pt_cases', JSON.stringify(cs));
     localStorage.setItem('pt_sak_a', JSON.stringify({ numClaims: 0, checklist: { 'op-formkrav': true, 'op-parter': true, 'op-avvisning': true, 'op-oversendt': true, 'op-fordelt': true },
       classes: [], docs: [], claims: [] }));
-  }, CASES);
+  }, cases || CASES);
   await page.goto(APP + '#' + hash);
   await page.waitForTimeout(200);
   return { page, errors, close: () => ctx.close() };
@@ -80,8 +80,11 @@ e2e('Home: hovering an OP row marks its bars in the timeline; clicking opens the
   await s.page.hover('#home-op-list .home-op-row[data-id="a"]');
   await s.page.waitForTimeout(50);
   assert.equal(await s.page.locator('#home-op-list .home-op-row[data-id="a"].is-linked-row').count(), 1);
-  const linked = await s.page.$$eval('#home-timeline .tl-bar.tl-bar-linked', (b) => b.map((x) => x.dataset.id));
-  assert.ok(linked.length >= 1 && linked.every((id) => id === 'a'), JSON.stringify(linked));
+  // Oppstart-bjelken og den anslåtte Avgjørelse-blokken
+  const linked = await s.page.$$eval('#home-timeline .tl-bar.tl-bar-linked', (b) => b.map((x) => ({ id: x.dataset.id, prov: !!x.dataset.provisional })));
+  assert.equal(linked.length, 2, JSON.stringify(linked));
+  assert.ok(linked.every((x) => x.id === 'a'));
+  assert.deepEqual(linked.map((x) => x.prov).sort(), [false, true]);
   await shot(s.page, 'home-op-linked');
   await s.page.click('#home-op-list .home-op-row[data-id="a"]');
   await s.page.waitForTimeout(300);
@@ -115,5 +118,49 @@ e2e('OP list: each card has a «Nå» or «Venter på» line', async () => {
   assert.match(await s.page.textContent('#case-list .case-card[data-id="w"] .op-next-line'), /Venter på: svar fra patenthaver · frist/);
   await shot(s.page, 'op-list', '#case-list');
   assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('Home: hovering a timeline bar marks the OP row', async () => {
+  const s = await newPage('hjem');
+  await s.page.locator('#home-timeline .tl-bar[data-id="a"]').first().hover();
+  await s.page.waitForTimeout(50);
+  assert.equal(await s.page.locator('#home-op-list .home-op-row[data-id="a"].is-linked-row').count(), 1);
+  assert.equal(await s.page.locator('#home-op-list .home-op-row[data-id="w"].is-linked-row').count(), 0);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('Home: Enter on a focused OP row opens the case', async () => {
+  const s = await newPage('hjem');
+  await s.page.focus('#home-op-list .home-op-row[data-id="w"]');
+  await s.page.keyboard.press('Enter');
+  await s.page.waitForTimeout(300);
+  assert.deepEqual(await s.page.evaluate(() => ({ page: activePage, id: activeSakId })), { page: 'sak', id: 'w' });
+  await s.close();
+});
+
+e2e('Home: the OP card is hidden with no OP cases, and with only closed ones', async () => {
+  const closed = Object.assign({}, CASES[0], { id: 'x', status: 'avsluttet' });
+  for (const cs of [[CASES[2]], [CASES[2], closed]]) {
+    const s = await newPage('hjem', cs);
+    assert.equal(await s.page.locator('#home-op').isHidden(), true);
+    assert.equal(await s.page.locator('#home-op-list .home-op-row').count(), 0);
+    assert.deepEqual(s.errors, []);
+    await s.close();
+  }
+});
+
+e2e('Read-only tab: ticking a task is refused, the box goes back and nothing is saved', async () => {
+  const s = await newPage('op');
+  await s.page.click('#case-list .case-card[data-id="a"]', { position: { x: 300, y: 10 } });
+  await s.page.waitForTimeout(300);
+  const before = await s.page.evaluate(() => localStorage.getItem('pt_sak_a'));
+  await s.page.evaluate(() => { window.isReadOnlyTab = () => true; });
+  await s.page.click('#sak-op-checklist .sak-checkbox[data-item-id="op-innkalt"]');
+  await s.page.waitForTimeout(100);
+  assert.equal(await s.page.isChecked('#sak-op-checklist .sak-checkbox[data-item-id="op-innkalt"]'), false);
+  assert.equal(await s.page.evaluate(() => localStorage.getItem('pt_sak_a')), before);
+  assert.match(await s.page.textContent('.op-task-now'), /2\.\/3\. voterende og patentjurist innkalt/);
   await s.close();
 });
