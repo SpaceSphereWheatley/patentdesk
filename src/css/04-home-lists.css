@@ -645,3 +645,22 @@ div.bw-excl-row   { padding-left: 1.1em; }
 /* Notatet skal ikke styre kolonnebredden på trange skjermer; knappene skal ikke skyves lenger ut. */
 @media (max-width: 1100px) { .medl-note-cell .case-note { max-width: 140px; } }
 
+
+/* OP-kortet på Hjem (home-op-): neste oppgave per aktiv OP-sak, koblet til tidslinjen */
+.home-op[hidden] { display: none; } /* .home-section setter display: flex */
+.home-op-list { display: flex; flex-direction: column; gap: var(--space-2, 6px); }
+.home-op-sep { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); margin: 6px 0 0; }
+.home-op-row { display: flex; align-items: center; gap: 0.85rem; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: var(--space-5) var(--space-6); cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast); }
+.home-op-row:hover { background: color-mix(in srgb, var(--s-op-text) 5%, transparent); border-color: var(--border2); }
+.home-op-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
+.home-op-cn { font-size: var(--text-sm); white-space: nowrap; width: 110px; flex-shrink: 0; }
+.home-op-tx { flex: 1; min-width: 60px; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-op-tx b { color: var(--s-op-text); font-weight: 600; }
+.home-op-row.is-wait .home-op-tx { color: var(--muted-text); }
+.home-op-ph { font-size: 12px; color: var(--muted-text); white-space: nowrap; }
+/* Linjen «Nå» på OP-kortene i lista */
+.op-next-line { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-next-line b { color: var(--s-op-text); font-weight: 600; }
+.op-next-line.op-next-wait { color: var(--muted-text); }

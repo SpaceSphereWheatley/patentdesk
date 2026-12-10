@@ -180,6 +180,7 @@ function renderHjem() {
   renderBeleggCard();
 
   renderHomeDeadlines();
+  renderHomeOp();
 }
 
 // ── Fristlista på Oversikt ─────────────────────────
@@ -252,6 +253,20 @@ function renderHomeDeadlines() {
     return;
   }
   list.innerHTML = rows.map(renderRow).join('');
+}
+
+// OP-kortet på Hjem: aktive OP-saker med neste oppgave (opHomeRows/opHomeHtml).
+// Skjult når det ikke er noen.
+function renderHomeOp() {
+  var sec = document.getElementById('home-op');
+  var list = document.getElementById('home-op-list');
+  if (!sec || !list) return;
+  var tpl = getOpChecklistTemplate();
+  var rows = opHomeRows(cases, function(id) { return (loadSakData(id) || {}).checklist || {}; }, tpl);
+  sec.hidden = !rows.length;
+  var cnt = document.getElementById('home-op-count');
+  if (cnt) cnt.textContent = rows.length ? '(' + rows.length + ')' : '';
+  list.innerHTML = opHomeHtml(rows, todayStr());
 }
 
 function syncHomeDeadlineFilterUi() {

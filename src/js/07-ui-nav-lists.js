@@ -749,6 +749,8 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   if (emptyEl) emptyEl.style.display = 'none';
 
   var mini = listTrackMini(activePage);
+  // OP-malen leses én gang for hele lista (linjen «Nå» på OP-kortene)
+  var opTpl = rows.some(isOpCase) ? getOpChecklistTemplate() : null;
   listEl.innerHTML = rows.map(function(c) {
     var isOppdrag   = c.type === 'oppdrag';
     var isAvsluttet = c.status === 'avsluttet';
@@ -783,7 +785,8 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       (mini ? trackHtml(c, true) : '') +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
-      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
+      '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' +
+        (isOp ? opNextLineHtml(c, (loadSakData(c.id) || {}).checklist || {}, opTpl) : '') + '</span>' +
       activeCasePillHtml(c) +
       unassignedPillHtml(c) +
       priorityPillHtml(c) +

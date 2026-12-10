@@ -475,6 +475,22 @@ function handleHomeListClick(e) {
   caseOpenFrom(row, row.dataset.id);
 }
 document.getElementById('home-upcoming-list').addEventListener('click', handleHomeListClick);
+// OP-kortet på Hjem: klikk eller Enter/mellomrom åpner saken
+(function() {
+  var el = document.getElementById('home-op-list');
+  if (!el) return;
+  function open(e) {
+    var row = e.target.closest('.home-op-row[data-id]');
+    if (row) caseOpenFrom(row, row.dataset.id);
+  }
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.closest('.home-op-row[data-id]')) return;
+    e.preventDefault();
+    open(e);
+  });
+})();
 
 // ── Hjem: filter for fristlista ───────────────────
 (function() {
@@ -551,7 +567,7 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
 // raden. Ligger bjelken utenfor synsfeltet, vises en pil med saksnummeret i
 // kanten — tidslinjen flytter seg ikke. Forhåndsvisningen i sak-dialogen er
 // ikke med.
-var TL_LINK_ROWS = '.home-upcoming-row[data-id], .case-card[data-id]';
+var TL_LINK_ROWS = '.home-upcoming-row[data-id], .home-op-row[data-id], .case-card[data-id]';
 var TL_LINK_TIMELINES = ['home-timeline', 'cases-timeline'];
 var _tlLinkedId = null;
 

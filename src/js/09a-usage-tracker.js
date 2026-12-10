@@ -131,6 +131,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'op-remove-opponent': 'OP-sak: Fjern innsiger',
   'op-use-suggestion': 'OP-sak: Bruk foreslått frist',
   'op-confirm-estimate': 'OP-sak: Bekreft anslått frist',
+  'op-task-toggle': 'OP-sak: Kryss av oppgave',
+  'op-task-past': 'OP-sak: Vis gjorte faser',
   'docpane-file-pick': 'Dokumentpanel: Velg fil',
   'history-cancel-date': 'Historikk: Avbryt datoendring',
   'history-edit-date': 'Historikk: Endre dato',

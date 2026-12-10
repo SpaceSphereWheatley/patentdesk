@@ -613,28 +613,14 @@ function _checklistSlotHtml(data, groups, fallbackTitle) {
   }).join('');
 }
 
-// ── Sjekkliste for OP-saker ─────────────────────────
-// Gruppen som har samme navn som fasen saken står i, er åpen; de andre er
-// lukket. Avsluttet: alle lukket. Rene funksjoner — se test/opChecklist.test.js.
-function opChecklistGroupOpen(group, status) {
-  if (!group || status === 'avsluttet') return false;
-  var label = opPhaseLabel(status);
-  return !!label && checklistOpenKey(group.phase) === checklistOpenKey(label);
-}
-function opChecklistHtml(data, template, status) {
-  var d = { checklist: (data && data.checklist) || {} };
-  return (template || []).map(function(g) {
-    return _checklistFoldHtml(d, g, esc(g.phase),
-      '<div class="sak-checklist sak-checklist-flat">' + _checklistItemsHtml(d, g) + '</div>',
-      opChecklistGroupOpen(g, status));
-  }).join('');
-}
+// ── Oppgaver for OP-saker ───────────────────────────
+// Sjekklisten fra OP-malen og milepælene i én liste (opTasksHtml, 04a).
 function renderSakOpChecklist(cas, data) {
   var el = document.getElementById('sak-op-checklist');
   if (!el) return;
   if (!isOpCase(cas)) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = '<h2 class="op-checklist-title">Sjekkliste</h2>' + opChecklistHtml(data, getOpChecklistTemplate(), cas.status);
+  el.innerHTML = opTasksHtml(cas, (data && data.checklist) || {}, getOpChecklistTemplate(), todayStr());
 }
 
 // «Svar og endringer»: sjekklisten for søkerens svar, øverst i Vurdering.
