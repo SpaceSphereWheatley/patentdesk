@@ -2245,6 +2245,12 @@ body.mr-dragging *        { cursor: inherit !important; }
 .medleser-stats-note { font-size: var(--text-xs); color: var(--muted-text); margin: 0 0 var(--space-3); }
 .medleser-bar-col  { width: 40%; }
 .medleser-bar      { display: block; height: 8px; min-width: 2px; border-radius: 4px; background: var(--accent-dim); }
+.medleser-bars     { display: flex; gap: 2px; align-items: center; }
+.medleser-bar-forme { background: var(--chart-ny); }
+.medleser-bar-byme  { background: var(--chart-videre); }
+.medleser-dir-head { border-bottom: 1px solid var(--border); }
+.medleser-stats-legend { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--muted-text); margin-top: var(--space-2); }
+.medleser-key      { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 
 .home-card-copyable       { cursor: pointer; }
 .home-card-copyable:hover { border-color: var(--primary-dim); }
@@ -5306,9 +5312,10 @@ button.pulse-ok::before {
 
         <section class="stat-section">
           <h2 class="stat-section-title">Medlesere</h2>
-          <p class="medleser-stats-note">Dine saker sendt til medlesing, per medleser. Gjelder siste 12 måneder og totalt, uavhengig av året over.</p>
+          <p class="medleser-stats-note">Medlesing begge veier, per kollega: dine saker de har lest, og saker du har lest for dem («Jeg medleser», pågående og fullførte). Gjelder siste 12 måneder og totalt, uavhengig av året over.</p>
           <div class="table-wrap" id="medleser-stats"></div>
-          <div class="table-empty" id="medleser-stats-empty" style="display:none;">Ingen saker sendt til medlesing ennå. Bruk «Send til medlesing…» i ⋯-menyen på en sak.</div>
+          <p class="medleser-stats-legend" id="medleser-stats-legend"><span class="medleser-key medleser-bar-forme"></span> leste for meg <span class="medleser-key medleser-bar-byme"></span> jeg leste for · stolpen viser siste 12 mnd</p>
+          <div class="table-empty" id="medleser-stats-empty" style="display:none;">Ingen medlesinger ennå, verken saker sendt til medlesing eller saker du har medlest.</div>
         </section>
 
         <section class="stat-section">
@@ -7055,7 +7062,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.97.0';
+var APP_VERSION    = 'v4.98.0';
 var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9673,6 +9680,37 @@ function medleserStats(log, today, list) {
   });
   return Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) {
     return b.last12 - a.last12 || b.total - a.total || a.name.localeCompare(b.name, 'nb');
+  });
+}
+
+// Statistikk › Medlesere: begge retninger per kollega. forMe = dine saker de
+// har lest (loggen, etter sent); byMe = «Jeg medleser» (readings, etter date,
+// pågående og fullførte). Navn matches med _medlKey; listas skrivemåte vinner.
+// Alle på lista tas med (med 0). Flest siste 12 mnd i sum først, så totalt,
+// så navn. Ren funksjon — se test/medlStatsBoth.test.js.
+function medleserStatsBoth(log, readings, today, list) {
+  var cutoff = medlCutoff12m(today);
+  var by = {}, order = [];
+  function row(name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var k = _medlKey(n);
+    if (!by[k]) { by[k] = { name: n, forMe12: 0, forMeTotal: 0, byMe12: 0, byMeTotal: 0, last: null }; order.push(k); }
+    return by[k];
+  }
+  function count(r, date, dir) {
+    if (!r) return;
+    r[dir + 'Total']++;
+    if (date > cutoff) r[dir + '12']++;
+    if (date && (!r.last || date > r.last)) r.last = date;
+  }
+  (Array.isArray(list) ? list : []).forEach(function(m) { row(m.name); });
+  (Array.isArray(log) ? log : []).forEach(function(x) { count(row(x.reader), x.sent, 'forMe'); });
+  (Array.isArray(readings) ? readings : []).forEach(function(m) { if (m) count(row(m.saksbehandler), m.date, 'byMe'); });
+  return order.map(function(k) { return by[k]; }).sort(function(a, b) {
+    return (b.forMe12 + b.byMe12) - (a.forMe12 + a.byMe12) ||
+      (b.forMeTotal + b.byMeTotal) - (a.forMeTotal + a.byMeTotal) ||
+      a.name.localeCompare(b.name, 'nb');
   });
 }
 
@@ -16453,20 +16491,32 @@ function renderMedleserList() {
 function renderMedleserStats() {
   var el = document.getElementById('medleser-stats');
   if (!el) return;
-  var rows = medleserStats(medlLog, todayStr(), medleserList);
-  var empty = document.getElementById('medleser-stats-empty');
-  empty.style.display = medlLog.length ? 'none' : '';
-  if (!medlLog.length) { el.innerHTML = ''; return; }
-  var max = rows.reduce(function(m, r) { return Math.max(m, r.last12); }, 0) || 1;
-  el.innerHTML = '<table class="case-table medleser-stats-table"><thead><tr>' +
-    '<th>Medleser</th><th class="medleser-bar-col" aria-hidden="true"></th>' +
-    '<th class="stat-col-num">Siste 12 mnd</th><th class="stat-col-num">Totalt</th><th>Sist brukt</th>' +
-    '</tr></thead><tbody>' +
+  // Begge retninger: dine saker de har lest, og lesinger du gjør for dem.
+  var rows = medleserStatsBoth(medlLog, medlesing, todayStr(), medleserList);
+  // Data = minst én telt medlesing (registreringer uten navn teller ikke).
+  var hasData = rows.some(function(r) { return r.forMeTotal + r.byMeTotal > 0; });
+  document.getElementById('medleser-stats-empty').style.display = hasData ? 'none' : '';
+  var legend = document.getElementById('medleser-stats-legend');
+  if (legend) legend.style.display = hasData ? '' : 'none';
+  if (!hasData) { el.innerHTML = ''; return; }
+  var max = rows.reduce(function(m, r) { return Math.max(m, r.forMe12 + r.byMe12); }, 0) || 1;
+  function pct(n) { return Math.round(n / max * 100); }
+  el.innerHTML = '<table class="case-table medleser-stats-table"><thead>' +
+    '<tr><th rowspan="2">Kollega</th><th rowspan="2" class="medleser-bar-col" aria-hidden="true"></th>' +
+    '<th colspan="2" class="stat-col-num medleser-dir-head">Leste for meg</th>' +
+    '<th colspan="2" class="stat-col-num medleser-dir-head">Jeg leste for</th><th rowspan="2">Sist</th></tr>' +
+    '<tr><th class="stat-col-num">12 mnd</th><th class="stat-col-num">Totalt</th>' +
+    '<th class="stat-col-num">12 mnd</th><th class="stat-col-num">Totalt</th></tr>' +
+    '</thead><tbody>' +
     rows.map(function(r) {
       return '<tr><td>' + esc(r.name) + '</td>' +
-        '<td class="medleser-bar-col" aria-hidden="true"><span class="medleser-bar" style="width:' + Math.round(r.last12 / max * 100) + '%"></span></td>' +
-        '<td class="stat-col-num">' + r.last12 + '</td><td class="stat-col-num">' + r.total + '</td>' +
-        '<td>' + (r.lastSent ? toDisplay(r.lastSent) : '—') + '</td></tr>';
+        '<td class="medleser-bar-col" aria-hidden="true"><span class="medleser-bars">' +
+          (r.forMe12 ? '<span class="medleser-bar medleser-bar-forme" style="width:' + pct(r.forMe12) + '%"></span>' : '') +
+          (r.byMe12 ? '<span class="medleser-bar medleser-bar-byme" style="width:' + pct(r.byMe12) + '%"></span>' : '') +
+        '</span></td>' +
+        '<td class="stat-col-num">' + r.forMe12 + '</td><td class="stat-col-num">' + r.forMeTotal + '</td>' +
+        '<td class="stat-col-num">' + r.byMe12 + '</td><td class="stat-col-num">' + r.byMeTotal + '</td>' +
+        '<td>' + (r.last ? toDisplay(r.last) : '—') + '</td></tr>';
     }).join('') + '</tbody></table>';
 }
 

@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.98.0] - 2026-12-10
+### Changed
+- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.
+
 ## [4.97.0] - 2026-12-10
 ### Changed
 - **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.
