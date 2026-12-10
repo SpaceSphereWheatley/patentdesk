@@ -12,7 +12,7 @@ function load(extra) {
   return loadFunctions([
     'opTaskGroups', 'opNextTask', 'opTasksHtml', 'opNextLineHtml', 'opHomeRows', 'opHomeHtml', '_opMilestoneDue', '_opDaysTo', '_opDaysBadgeHtml',
     'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'opSuggestedDue', 'checklistOpenKey', 'esc', 'toDisplay',
-    'isValidDate', 'parseDate', 'sanitizeText',
+    'isValidDate', 'parseDate', 'sanitizeText', 'trackHtml', 'opTrack', 'currentTrackSlot', 'caseTrack',
   ], Object.assign({
     vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS',
       'OP_MILESTONES', 'OP_WAIT_TEXT', 'OP_CHECKLIST_DEFAULT'],
@@ -207,6 +207,17 @@ test('AC11/12: Home card HTML: rows carry data-id (timeline link, click to open)
   assert.match(html, /3d/);
   assert.doesNotMatch(html, /OP 2026\/<b>/);
   assert.strictEqual(opHomeHtml([], TODAY), '');
+});
+
+test('Home card rows start with the mini track (phase label + chevrons) before the days badge, like the deadline list', () => {
+  const { opHomeHtml, opHomeRows, OP_CHECKLIST_DEFAULT } = load();
+  const html = opHomeHtml(opHomeRows([Object.assign({}, OPPSTART, { id: 'a' })], () => ({}), OP_CHECKLIST_DEFAULT), TODAY);
+  const row = html.slice(html.indexOf('class="home-op-row"'));
+  assert.ok(row.indexOf('class="trk-mini"') !== -1, 'row has the mini track');
+  assert.ok(row.indexOf('class="trk-mini"') < row.indexOf('class="days-badge'), 'track before the days badge');
+  assert.match(row, /trk-mini-label trk-active">Oppstart</);
+  assert.strictEqual((row.match(/trk-mini-seg /g) || []).length, 5);
+  assert.doesNotMatch(html, /home-op-ph/, 'phase label is not repeated on the right');
 });
 
 test('review: a passed deadline in a wait phase is red, like Fristarkiv (theirs-overdue)', () => {
