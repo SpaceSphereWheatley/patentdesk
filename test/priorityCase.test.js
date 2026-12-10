@@ -175,7 +175,7 @@ const TODAY = '2026-12-01'; // tirsdag
 function weekend(d) { return d.getDay() === 0 || d.getDay() === 6; }
 
 function loadPlan() {
-  return loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
+  return loadFunctions(['planSchedule', 'planEarliestStart', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
     'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
     'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
     vars: ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
@@ -308,7 +308,7 @@ test('planSchedule: a prio case with a vacation and a public holiday in the wind
   const holiday = '2026-12-25';
   const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const nonWd = (d) => weekend(d) || isoOf(d) === holiday || (isoOf(d) >= '2026-12-14' && isoOf(d) <= '2026-12-18');
-  const f = loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
+  const f = loadFunctions(['planSchedule', 'planEarliestStart', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
     'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
     'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
     vars: ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],

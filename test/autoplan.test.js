@@ -14,7 +14,7 @@ const TODAY = '2026-12-01'; // tirsdag
 
 function weekend(d) { return d.getDay() === 0 || d.getDay() === 6; }
 
-const PLAN_FNS = ['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
+const PLAN_FNS = ['planSchedule', 'planEarliestStart', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
   'planApplyPatches', 'planStripText',
   'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
   'typeBufferFor', 'canPostpone'];
@@ -339,12 +339,31 @@ test('AC11: a window is never squeezed — a case moved earlier gets its full wi
 
 // ── AC12: grenser ───────────────────────────────────────────────────────────
 
-test('AC12: «Tidlig» never plans a case more than 90 days before its due date', () => {
-  const f = load();
+test('AC12: «Tidlig» never starts a Ny case more than 3 calendar months before its due date', () => {
+  const f = load({ fns: ['planEarliestStart'] });
   const n = ny('2027-06-01');
   const r = run(f, [n], { horizonDays: 365, rules: rules(f, { mode: 'early' }) });
-  assert.strictEqual(changeOf(r, n.id).to, '2027-03-03');
-  assert.strictEqual(changeOf(r, n.id).buffer, 90);
+  // Tidligst start 1. mars (mandag): 10 arbeidsdager 1.–12. mars
+  assert.strictEqual(changeOf(r, n.id).to, '2027-03-12');
+  assert.strictEqual(changeOf(r, n.id).buffer, 81);
+});
+
+test('AC12: the 3-month start limit clamps to month end and skips to the next workday', () => {
+  const f = load({ fns: ['planEarliestStart'] });
+  assert.strictEqual(f.planEarliestStart('2027-05-31'), '2027-02-28');
+  assert.strictEqual(f.planEarliestStart('2028-05-31'), '2028-02-29');
+  assert.strictEqual(f.planEarliestStart('2027-03-15'), '2026-12-15');
+  // Frist 31. mai: tidligst 28. feb. (søndag) → start mandag 1. mars
+  const n = ny('2027-05-31');
+  const r = run(f, [n], { horizonDays: 365, rules: rules(f, { mode: 'early' }) });
+  assert.strictEqual(changeOf(r, n.id).to, '2027-03-12');
+});
+
+test('AC12: the 3-month start limit is only for Ny — Viderebehandling keeps the 90-day limit', () => {
+  const f = load({ fns: ['planEarliestStart'] });
+  const v = vb('2027-06-01');
+  const r = run(f, [v], { horizonDays: 365, rules: rules(f, { mode: 'early' }) });
+  assert.strictEqual(changeOf(r, v.id).to, '2027-03-03');
 });
 
 // ── AC13: horisont og typer ─────────────────────────────────────────────────

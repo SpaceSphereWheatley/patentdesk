@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.102.1] - 2026-12-10
+### Fixed
+- **«⇄ Planlegg» påbegynner aldri en Ny-sak mer enn 3 måneder før fristen.** Grensen gjaldt før datoen saken skulle være ferdig (90 dager), så arbeidsvinduet kunne starte rundt to uker for tidlig. Nå gjelder den første arbeidsdag i vinduet, og den er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Viderebehandling, oppdrag og OP-saker er som før.
+
 ## [4.102.0] - 2026-12-10
 ### Added
 - **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.
