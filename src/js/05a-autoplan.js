@@ -40,6 +40,7 @@ function normalizePlanRules(raw) {
 // Viderebehandling kan ha myk frist; oppdrag og OP-saker er alltid faste.
 function isSoftDeadline(c, rules) {
   if (!c || c.type === 'oppdrag' || isOpCase(c)) return false;
+  if (isPrioritySoft(c)) return true;
   var soft = (rules && rules.soft) || PLAN_RULES_DEFAULTS.soft;
   if (c.status === 'ny') return soft.ny === true;
   if (c.status === 'viderebehandling') return soft.viderebehandling === true;
@@ -109,6 +110,9 @@ function planSchedule(opts) {
   function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
 
   var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(function(c) { return planCounts(c, opts.medlLog); });
+  // Ny med prioritet der både planen og den faktiske fristen er passert:
+  // ingen straff, og ikke med i planen — den ligger til du drar den selv
+  list = list.filter(function(c) { return !(isPriorityPastDue(c, today) && effDueFor(c) < today); });
   var items = list.map(function(c) {
     var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
     return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,
@@ -160,13 +164,15 @@ function planSchedule(opts) {
     if (movable && !soft && c.dueDate < today) movable = false;   // forfalt fast sak: ligger fast
     var eMin = Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
     var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
-    var eMax = backlog ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
+    var prio = isPrioritySoft(c);
+    // Ny med prioritet: ingen grense for utsettelse
+    var eMax = backlog || prio ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
     if (movable && (eMax < 0 || eMax < eMin)) movable = false;
     if (!movable) { currentDays(it).forEach(function(k) { fixedLoad[k]++; }); return; }
     // Et vindu kan bare starte før i dag når saken ligger på sin seneste
     // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
     var eLo = Math.max(eMin, it.len - 1);
-    movers.push({ it: it, soft: soft, backlog: backlog, eDue: eDue, eMax: eMax, eLo: eLo });
+    movers.push({ it: it, soft: soft, backlog: backlog, prio: prio, eDue: eDue, eMax: eMax, eLo: eLo });
   });
 
   // Datoene (indekser) saken prøves på, i den rekkefølgen de foretrekkes.
@@ -195,9 +201,12 @@ function planSchedule(opts) {
   };
   var dir = rules.mode === 'early' ? 1 : -1;
   var firm = movers.filter(function(m) { return !m.soft; }).sort(byDue(dir));
-  var backlogs = movers.filter(function(m) { return m.backlog; }).sort(byDue(1));
-  var softs = movers.filter(function(m) { return m.soft && !m.backlog; }).sort(byDue(dir));
-  var order = firm.concat(backlogs, softs);
+  // Ny med prioritet plasseres sist, så det er de som skyves når det er trangt
+  var backlogs = movers.filter(function(m) { return m.backlog && !m.prio; }).sort(byDue(1));
+  var softs = movers.filter(function(m) { return m.soft && !m.backlog && !m.prio; }).sort(byDue(dir));
+  var prioBacklogs = movers.filter(function(m) { return m.backlog && m.prio; }).sort(byDue(1));
+  var prioSofts = movers.filter(function(m) { return m.prio && !m.backlog; }).sort(byDue(dir));
+  var order = firm.concat(backlogs, softs, prioBacklogs, prioSofts);
   order.forEach(function(m) { m.cands = candidates(m); });
 
   // Toppen P avgjør hva som er lov. Under den jevnes belastningen ut: hver

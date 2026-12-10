@@ -1,0 +1,112 @@
+'use strict';
+// Browser test for «Prioritet fra annen søknad»: lagres fra «Legg til sak» og
+// «Rediger sak», beholder en utsettelse når dialogen lagres på nytt, krysses
+// av når datoene tilsier det, og fjernes når avkrysningen tas bort.
+// NOT part of `npm test`; run with: node --test test/e2e/priorityCase.e2e.js
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+
+let chromium = null;
+let browser = null;
+let skipReason = null;
+try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
+before(async () => {
+  if (skipReason) return;
+  try { browser = await chromium.launch(); }
+  catch (e) { skipReason = 'Chromium could not be launched: ' + String(e.message || e).split('\n')[0]; }
+});
+after(async () => { if (browser) await browser.close(); });
+function e2e(name, fn) {
+  test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
+}
+
+async function freshApp() {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('__seeded')) return;
+    sessionStorage.setItem('__seeded', '1');
+    localStorage.clear();
+    localStorage.setItem('pt_onboarding_completed', '1');
+  });
+  await page.goto(APP_URL);
+  return { page, errors, close: () => ctx.close() };
+}
+
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('pt_cases')));
+
+async function openEdit(page, id) {
+  await page.evaluate((cid) => openModal(cases.find((c) => c.id === cid)), id);
+  await page.waitForSelector('#modal-row-priority', { state: 'visible' });
+}
+
+e2e('save path: create with priority, keep a postponement on re-save, untick removes it', async () => {
+  const { page, errors, close } = await freshApp();
+  try {
+    await page.evaluate(() => navigateTo('ny'));
+    await page.evaluate(() => openModal(null));
+    await page.evaluate(() => _modalSwitchTab('sak'));
+    await page.waitForSelector('#modal-row-priority', { state: 'visible' });
+    await page.fill('#f-case-number', 'NO20269999');
+    await page.fill('#f-due-date', '2027.01.15');
+    await page.fill('#f-title', 'Prio-sak');
+    await page.check('#f-has-priority');
+    await page.fill('#f-case-buffer', '-10');
+    await page.click('#btn-save');
+    let [c] = await stored(page);
+    assert.equal(c.hasPriority, true);
+    assert.equal(c.caseBuffer, -10);
+
+    // Rediger bare tittelen: utsettelsen og flagget blir stående
+    await openEdit(page, c.id);
+    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), true);
+    await page.fill('#f-title', 'Ny tittel');
+    await page.click('#btn-save');
+    [c] = await stored(page);
+    assert.equal(c.caseBuffer, -10);
+    assert.equal(c.hasPriority, true);
+
+    // Ta bort avkrysningen: feltet fjernes, og fast frist gir ingen utsettelse
+    await openEdit(page, c.id);
+    await page.uncheck('#f-has-priority');
+    await page.click('#btn-save');
+    [c] = await stored(page);
+    assert.equal('hasPriority' in c, false);
+    assert.equal(c.caseBuffer, 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+e2e('opening «Rediger sak» does not tick the box from stored dates; changing a date in the dialog does', async () => {
+  const { page, errors, close } = await freshApp();
+  try {
+    const id = await page.evaluate(() => {
+      dispatch('CASE_CREATE', { caseNumber: 'NO20268888', dueDate: '2027.01.15', title: 'T', type: 'sak', status: 'ny',
+        filingDate: '2026-06-01', priorityDate: '2025-06-03' });
+      return cases[cases.length - 1].id;
+    });
+    await openEdit(page, id);
+    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), false);
+    // Åpne og lagre uendret beholder det lagrede (ikke merket)
+    await page.click('#btn-save');
+    assert.equal('hasPriority' in (await stored(page))[0], false);
+    // Endrer eieren en dato i dialogen, krysses boksen av
+    await openEdit(page, id);
+    await page.evaluate(() => {
+      const el = document.getElementById('f-priority-date');
+      el.value = '2025.06.04';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), true);
+    await page.click('#btn-save');
+    assert.equal((await stored(page))[0].hasPriority, true);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

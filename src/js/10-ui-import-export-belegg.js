@@ -379,7 +379,8 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 // beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
 // [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
 // og beleggBreakdown, så tallet og forklaringen alltid er like.
-// kind: 'overdue' (fast straff) eller 'window' (arbeidsvinduet).
+// kind: 'overdue' (fast straff), 'prio_overdue' (Ny med prioritet der planen
+// og den faktiske fristen er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
 function beleggCaseDays(c, today, startOffset, endOffset) {
   var planDue = opPlanDue(c, isoLocalDate(today));
   var due     = new Date(planDue + 'T00:00:00');
@@ -391,6 +392,7 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
   // fortsatt forfalt i neste periode, er det neste periodes problem.
   if (dueOff < 0) {
+    if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', days: 0, planDue: planDue };
     overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
       if (j >= startOffset && j < endOffset) n++;
     });
@@ -494,7 +496,11 @@ function beleggBreakdown(horizonDays, log) {
   var items = [];
   cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
     var d = beleggCaseDays(c, today, 0, horizonDays);
-    if (d.days <= 0) { if (!c.provisional) excluded.later.push(ref(c)); return; }
+    if (d.days <= 0) {
+      if (d.kind === 'prio_overdue') excluded.prio_overdue.push(ref(c));
+      else if (!c.provisional) excluded.later.push(ref(c));
+      return;
+    }
     var op = isOpCase(c);
     items.push({
       id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
@@ -522,6 +528,7 @@ var BELEGG_EXCLUSION_LABELS = {
   unassigned: 'Ikke fordelt ennå',
   oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
   later:      'Arbeidet ligger etter perioden',
+  prio_overdue: 'Prioritet fra annen søknad, forfalt — myk frist, ingen straff',
   no_due:     'Mangler frist',
   other:      'Annen status',
   avsluttet:  'Avsluttet'

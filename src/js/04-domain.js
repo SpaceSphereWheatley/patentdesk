@@ -538,6 +538,19 @@ function unassignedPatch(c, on, nowIso) {
   return { unassigned: true, unassignedSince: isUnassigned(c) && c.unassignedSince ? c.unassignedSince : nowIso };
 }
 
+// priorityPatch: feltet som lagres for «Prioritet fra annen søknad». Bare
+// søknader har det; tomt objekt-felt (undefined) fjerner det ved lagring.
+function priorityPatch(c, on) {
+  return { hasPriority: on && isApplication(c) ? true : undefined };
+}
+
+// priorityFromDates: en prioritetsdato før innleveringsdatoen betyr at
+// søknaden krever prioritet fra en annen søknad. Brukes til å krysse av
+// boksen i «Rediger sak»; den fjernes aldri av seg selv.
+function priorityFromDates(filingDate, priorityDate) {
+  return !!(filingDate && priorityDate && priorityDate < filingDate);
+}
+
 // Påminnelsen: antall dager før en sak som venter, merkes. 0 = av.
 function normalizeUnassignedReminder(v) {
   return (typeof v === 'number' && isFinite(v) && v >= 0 && v <= UNASSIGNED_REMINDER_MAX)
@@ -824,6 +837,37 @@ function medleserStats(log, today, list) {
   });
   return Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) {
     return b.last12 - a.last12 || b.total - a.total || a.name.localeCompare(b.name, 'nb');
+  });
+}
+
+// Statistikk › Medlesere: begge retninger per kollega. forMe = dine saker de
+// har lest (loggen, etter sent); byMe = «Jeg medleser» (readings, etter date,
+// pågående og fullførte). Navn matches med _medlKey; listas skrivemåte vinner.
+// Alle på lista tas med (med 0). Flest siste 12 mnd i sum først, så totalt,
+// så navn. Ren funksjon — se test/medlStatsBoth.test.js.
+function medleserStatsBoth(log, readings, today, list) {
+  var cutoff = medlCutoff12m(today);
+  var by = {}, order = [];
+  function row(name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var k = _medlKey(n);
+    if (!by[k]) { by[k] = { name: n, forMe12: 0, forMeTotal: 0, byMe12: 0, byMeTotal: 0, last: null }; order.push(k); }
+    return by[k];
+  }
+  function count(r, date, dir) {
+    if (!r) return;
+    r[dir + 'Total']++;
+    if (date > cutoff) r[dir + '12']++;
+    if (date && (!r.last || date > r.last)) r.last = date;
+  }
+  (Array.isArray(list) ? list : []).forEach(function(m) { row(m.name); });
+  (Array.isArray(log) ? log : []).forEach(function(x) { count(row(x.reader), x.sent, 'forMe'); });
+  (Array.isArray(readings) ? readings : []).forEach(function(m) { if (m) count(row(m.saksbehandler), m.date, 'byMe'); });
+  return order.map(function(k) { return by[k]; }).sort(function(a, b) {
+    return (b.forMe12 + b.byMe12) - (a.forMe12 + a.byMe12) ||
+      (b.forMeTotal + b.byMeTotal) - (a.forMeTotal + a.byMeTotal) ||
+      a.name.localeCompare(b.name, 'nb');
   });
 }
 

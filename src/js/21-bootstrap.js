@@ -189,7 +189,7 @@ function init() {
         host.appendChild(d.chip);
       }
       var eff = effDueWithBuffer(d.cas.dueDate, d.newBuffer);
-      var t = timelineDragChip(d.origBuffer, d.newBuffer, typeBufferFor(d.cas), formatDate(eff), formatDate(d.cas.dueDate), d.blocked);
+      var t = timelineDragChip(d.origBuffer, d.newBuffer, typeBufferFor(d.cas), formatDate(eff), formatDate(d.cas.dueDate), d.blocked, isPrioritySoft(d.cas));
       d.chip.classList.toggle('is-warn', t.warn);
       d.chip.innerHTML = '<b>' + (t.warn ? '⚠ ' : '') + esc(t.head) + '</b><small>' + esc(t.sub) + '</small>';
       var b = d.bar.getBoundingClientRect(), h = host.getBoundingClientRect();
