@@ -416,24 +416,8 @@
           </div>
         </section>
 
-        <section class="stat-section stat-summary" aria-label="Sammendrag">
-          <div class="stat-card">
-            <div class="stat-card-head">
-              <h2 class="stat-card-title" id="stat-decided-title">Avgjort</h2>
-              <span class="stat-card-big" id="stat-decided-total">0</span>
-            </div>
-            <div class="stat-card-bar" id="stat-decided-bar" aria-hidden="true"></div>
-            <div class="stat-card-legend" id="stat-decided-legend"></div>
-          </div>
-          <div class="stat-card">
-            <h2 class="stat-card-title">Alle år</h2>
-            <div class="stat-card-totals">
-              <div><span class="stat-card-num" id="stat-all-ny">0</span><span class="stat-card-lbl">nybehandlinger</span></div>
-              <div><span class="stat-card-num" id="stat-all-videre">0</span><span class="stat-card-lbl">viderebehandlinger</span></div>
-              <div><span class="stat-card-num" id="stat-all-decided">0</span><span class="stat-card-lbl">avgjørelser</span></div>
-            </div>
-            <span class="stat-card-foot">Behandlinger fra hendelsesloggen, avgjørelser fra sakene med utfall</span>
-          </div>
+        <section class="stat-section stat-summary" aria-label="Status for året">
+          <div class="stat-card stat-st" id="stat-status"></div>
         </section>
 
         <section class="stat-section">
@@ -446,7 +430,6 @@
                       <th>Måned</th>
                       <th class="stat-col-num">Nybehandlinger</th>
                       <th class="stat-col-num stat-col-new">Viderebehandlinger</th>
-                      <th class="stat-col-num stat-col-new">Avgjort</th>
                       <th class="stat-col-num stat-col-oppdrag">Oppdrag</th>
                       <th class="stat-col-num stat-col-op" title="OP-saker avgjort">OP</th>
                     </tr>
@@ -463,7 +446,6 @@
                   <canvas id="chart-canvas" role="img" aria-label="Kumulativ produksjon per måned">Kumulativ produksjon per måned.</canvas>
                 </div>
                 <div id="chart-legend" class="chart-legend"></div>
-                <div id="chart-anslag" class="chart-anslag"></div>
               </div>
             </div>
           </div>

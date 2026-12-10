@@ -7,6 +7,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.100.0] - 2026-12-10
+### Added
+- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.
+  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.
+  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.
+  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.
+
+### Removed
+- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.
+- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».
+- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.
+
 ## [4.99.1] - 2026-12-10
 ### Changed
 - **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.

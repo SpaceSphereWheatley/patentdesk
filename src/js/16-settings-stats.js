@@ -213,7 +213,7 @@ function buildByMonth() {
   return byMonth;
 }
 
-function renderMonthTable(MONTHS_YEAR, byMonth, decisions) {
+function renderMonthTable(MONTHS_YEAR, byMonth) {
   var totNy = 0, totVidere = 0, totOppdrag = 0, totOp = 0;
   function cell(n, extra) {
     return '<td class="stat-col-num' + (n ? '' : ' month-zero') + (extra || '') + '">' + (n || '—') + '</td>';
@@ -225,7 +225,7 @@ function renderMonthTable(MONTHS_YEAR, byMonth, decisions) {
     totOppdrag += (d.oppdrag || 0);
     totOp      += (d.op || 0);
     return '<tr><td>' + MONTHS[i].name + '</td>' +
-      cell(d.ny) + cell(d.videre || 0, ' stat-col-new') + cell(decisions.months[i], ' stat-col-new') +
+      cell(d.ny) + cell(d.videre || 0, ' stat-col-new') +
       cell(d.oppdrag || 0, ' stat-col-oppdrag') +
       cell(d.op || 0, ' stat-col-op') +
       '</tr>';
@@ -234,65 +234,167 @@ function renderMonthTable(MONTHS_YEAR, byMonth, decisions) {
     '<tr><td>Totalt ' + statYear + '</td>' +
     '<td class="stat-col-num">' + totNy + '</td>' +
     '<td class="stat-col-num stat-col-new">' + totVidere + '</td>' +
-    '<td class="stat-col-num stat-col-new">' + decisions.total + '</td>' +
     '<td class="stat-col-num stat-col-oppdrag">' + totOppdrag + '</td>' +
     '<td class="stat-col-num stat-col-op">' + totOp + '</td>' +
     '</tr>';
 }
 
-// Avgjørelser i kalenderåret `year`: per måned (0–11) og per utfall. Samme
-// kilde som saksflyten på Hjem — avsluttede saker med registrert utfall, på
-// datoen de sist ble avsluttet. Oppdrag har ikke utfall og telles ikke.
-// Ren funksjon — se test/newFeatures.test.js.
-function decisionsByMonth(list, year) {
-  var out = { months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], meddelt: 0, avslatt: 0, henlagt: 0, total: 0 };
-  (list || []).forEach(function(c) {
-    if (!isApplication(c) || c.status !== 'avsluttet') return;
-    if (!Object.prototype.hasOwnProperty.call(OUTCOMES, c.outcome)) return;
-    var when = closedDate(c);
-    if (!when) return;
-    var d = new Date(when);
-    if (d.getFullYear() !== year) return;
-    out.months[d.getMonth()]++;
-    out[c.outcome]++;
-    out.total++;
-  });
-  return out;
+// ── Statistikk: «Status [år]» ─────────────────────────
+// Arbeidsdager i `year`: hele året, og hvor mange som er passert før `today`
+// (dagen i dag teller ikke som passert, så morgenen er ikke «bak skjema»).
+// isOff = isNonWorkday: helg, helligdager og ferie teller ikke.
+function statWorkdays(year, today, isOff) {
+  var total = 0, passed = 0;
+  var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  for (var d = new Date(year, 0, 1); d.getFullYear() === year; d.setDate(d.getDate() + 1)) {
+    if (isOff(d)) continue;
+    total++;
+    if (d < t0) passed++;
+  }
+  return { total: total, passed: passed };
 }
 
-// Totaler for alle år: behandlinger fra hendelsesloggen, avgjørelser fra
-// sakene med utfall. Ren funksjon — se test/newFeatures.test.js.
-function allTimeTotals(log, list) {
-  var t = { ny: 0, videre: 0, decided: 0 };
+// Nybehandlinger i loggen fra og med `from` til og med `to` (lokale datoer).
+function nyLogCount(log, from, to) {
+  var n = 0;
   (log || []).forEach(function(e) {
-    if (e && e.type === 'ny') t.ny++;
-    else if (e && e.type === 'videre') t.videre++;
+    if (!e || e.type !== 'ny' || !e.date) return;
+    var d = new Date(e.date);
+    var day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if (day >= from && day <= to) n++;
   });
-  (list || []).forEach(function(c) {
-    if (isApplication(c) && c.status === 'avsluttet' &&
-        Object.prototype.hasOwnProperty.call(OUTCOMES, c.outcome) && closedDate(c)) t.decided++;
-  });
-  return t;
+  return n;
 }
 
-function renderStatSummary(decisions) {
-  document.getElementById('stat-decided-title').textContent = 'Avgjort i ' + statYear;
-  document.getElementById('stat-decided-total').textContent = decisions.total;
-  document.getElementById('stat-decided-bar').innerHTML = decisions.total
-    ? ['meddelt', 'avslatt', 'henlagt'].map(function(k) {
-        return decisions[k] ? '<span style="flex:' + decisions[k] + ' 1 0;background:var(--trk-' + OUTCOMES[k].state + ')"></span>' : '';
-      }).join('')
-    : '';
-  document.getElementById('stat-decided-legend').innerHTML = decisions.total
-    ? ['meddelt', 'avslatt', 'henlagt'].map(function(k) {
-        return '<span><span class="stat-card-swatch" style="background:var(--trk-' + OUTCOMES[k].state + ')" aria-hidden="true"></span>' +
-          decisions[k] + ' ' + OUTCOMES[k].label.toLowerCase() + '</span>';
-      }).join('')
-    : '<span>Ingen avgjørelser med utfall registrert i ' + statYear + '</span>';
-  var all = allTimeTotals(stats.log, cases);
-  document.getElementById('stat-all-ny').textContent = all.ny;
-  document.getElementById('stat-all-videre').textContent = all.videre;
-  document.getElementById('stat-all-decided').textContent = all.decided;
+// Loggen dekker `year` når første oppføring (alle typer) er fra januar det
+// året eller tidligere. Ellers ville en sammenligning vært skjev.
+function logCoversYear(log, year) {
+  var first = null;
+  (log || []).forEach(function(e) {
+    if (!e || !e.date) return;
+    var d = new Date(e.date);
+    if (!first || d < first) first = d;
+  });
+  return !!first && first < new Date(year, 1, 1);
+}
+
+// Status for nybehandlinger i `o.year` mot årsmålet. Ren funksjon — se
+// test/yearStatus.test.js. o: { year, now, goal, done, proj (nyProjection),
+// log (stats.log), isOff }.
+//   cur    — inneværende år: skjema, trengs, anslag, samme tid i fjor
+//   past   — tidligere år: resultat mot mål, året før som sammenligning
+//   future — fram i tid: bare det som er planlagt, ingen dom
+function yearStatus(o) {
+  var now = o.now, year = o.year, goal = o.goal > 0 ? o.goal : 0, done = o.done || 0;
+  var mode = year > now.getFullYear() ? 'future' : year < now.getFullYear() ? 'past' : 'cur';
+  var st = { mode: mode, done: done, goal: goal, pct: null, sched: null, diff: null,
+    need: null, left: null, perWeek: null, anslag: null, badge: null, prev: null, planned: null };
+  function badgeFor(v) { if (!goal || !v) return null; var r = v / goal; return r >= 1 ? 'ok' : r >= 0.9 ? 'near' : 'low'; }
+  if (mode === 'future') {
+    st.planned = o.proj.forecastTotal || 0;
+    return st;
+  }
+  if (goal) st.pct = Math.round(done / goal * 100);
+  if (mode === 'past') {
+    st.badge = badgeFor(done);
+    if (logCoversYear(o.log, year - 1)) {
+      var full = nyLogCount(o.log, new Date(year - 1, 0, 1), new Date(year - 1, 11, 31));
+      st.prev = { count: full, diff: done - full, label: String(year - 1) };
+    }
+    return st;
+  }
+  var p = o.proj;
+  var value = p.hasForecast ? p.forecastTotal : p.projected;
+  if (value) st.anslag = { value: value, kind: p.hasForecast ? 'tidslinje' : 'lineær', linear: p.projected };
+  st.badge = badgeFor(value);
+  if (goal) {
+    var w = statWorkdays(year, now, o.isOff);
+    st.sched = w.total ? Math.round(goal * w.passed / w.total) : goal;
+    st.diff = done - st.sched;
+    st.need = Math.max(0, goal - done);
+    st.left = w.total - w.passed;
+    st.perWeek = st.need > 0 && st.left > 0 ? Math.ceil(st.need / st.left * 5) : null;
+  }
+  if (logCoversYear(o.log, year - 1)) {
+    var lastDay = new Date(year - 1, now.getMonth(), now.getDate());
+    if (lastDay.getMonth() !== now.getMonth()) lastDay = new Date(year - 1, now.getMonth() + 1, 0); // 29.2. → 28.2.
+    var cnt = nyLogCount(o.log, new Date(year - 1, 0, 1), lastDay);
+    st.prev = { count: cnt, diff: done - cnt, label: 'samme tid i fjor' };
+  }
+  return st;
+}
+
+var STAT_BADGES = {
+  ok:   { cls: 'ok',   cur: 'På sporet', past: 'Nådde målet' },
+  near: { cls: 'near', cur: 'Nær målet', past: 'Nær målet' },
+  low:  { cls: 'low',  cur: 'Under mål', past: 'Under mål' }
+};
+
+function _statSigned(n) { return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '±0'; }
+
+function _statFig(num, small, lbl, cls) {
+  return '<div class="stat-st-fig"><span class="stat-st-num' + (cls ? ' ' + cls : '') + '">' + num +
+    (small ? ' <small>' + small + '</small>' : '') + '</span><span class="stat-st-lbl">' + lbl + '</span></div>';
+}
+
+function renderYearStatus(st) {
+  var el = document.getElementById('stat-status');
+  if (!el) return;
+  var year = statYear;
+  var title = (st.mode === 'past' ? 'Resultat ' : 'Status ') + year;
+  var badge = '';
+  if (st.badge) {
+    var b = STAT_BADGES[st.badge];
+    badge = '<span class="stat-st-badge ' + b.cls + '">● ' + (st.mode === 'past' ? b.past : b.cur) + '</span>';
+  } else if (!st.goal && st.mode !== 'future') {
+    badge = '<span class="stat-st-badge none">Ingen mål satt</span>';
+  }
+  var h = '<div class="stat-st-head"><h2 class="stat-st-title">' + title + '</h2>' + badge + '</div>';
+
+  if (st.mode === 'future') {
+    h += '<div class="stat-st-row">' + _statFig(st.planned, '', 'nybehandlinger planlagt så langt') + '</div>' +
+      '<span class="stat-st-hint">Fram i tid: bare det som ligger på tidslinjen' + (st.goal ? ', ingen dom mot målet (' + st.goal + ')' : '') + '.</span>';
+    el.innerHTML = h;
+    return;
+  }
+
+  if (st.goal) {
+    var pct = function(v) { return Math.max(0, Math.min(100, v / st.goal * 100)); };
+    var fc = st.anslag && st.anslag.value > st.done
+      ? '<div class="stat-st-fc" style="left:' + pct(st.done) + '%;width:' + (pct(st.anslag.value) - pct(st.done)) + '%"></div>' : '';
+    var mark = st.sched !== null
+      ? '<div class="stat-st-mark" style="left:' + pct(st.sched) + '%" title="Skjema i dag: ' + st.sched + '"></div>' : '';
+    var aria = st.done + ' av ' + st.goal + ' nybehandlinger' +
+      (st.anslag ? ', anslag ' + st.anslag.value : '') + (st.sched !== null ? ', skjema i dag ' + st.sched : '');
+    h += '<div class="stat-st-progress" role="img" aria-label="' + aria + '">' +
+      '<div class="stat-st-fill" style="width:' + pct(st.done) + '%"></div>' + fc + mark + '</div>' +
+      '<div class="stat-st-scale"><span>0</span><span>Mål ' + st.goal + '</span></div>';
+  }
+
+  var figs = [];
+  figs.push(st.goal
+    ? _statFig(st.done, 'av ' + st.goal, 'nybehandlinger (' + st.pct + ' %)')
+    : _statFig(st.done, '', 'nybehandlinger'));
+  if (st.mode === 'cur' && st.sched !== null) {
+    figs.push(_statFig(_statSigned(st.diff), '', (st.diff < 0 ? 'bak' : 'foran') + ' skjema (' + st.sched + ' i dag)',
+      st.diff < 0 ? 'stat-st-neg' : 'stat-st-pos'));
+  }
+  if (st.anslag) {
+    figs.push(_statFig(st.anslag.value, '', 'anslag ved årsslutt (' + st.anslag.kind + ')' +
+      (st.anslag.kind === 'tidslinje' && st.anslag.linear && st.anslag.linear !== st.anslag.value ? ' · lineær ' + st.anslag.linear : '')));
+  }
+  if (st.mode === 'cur' && st.need !== null) {
+    if (st.need === 0) figs.push(_statFig('✓', '', 'mål nådd', 'stat-st-pos'));
+    else if (st.perWeek !== null) figs.push(_statFig(st.perWeek, 'per uke', 'trengs: ' + st.need + ' til på ' + st.left + ' arbeidsdager'));
+    else figs.push(_statFig(st.need, 'til', 'trengs, ingen arbeidsdager igjen'));
+  }
+  if (st.prev) {
+    figs.push(_statFig(st.prev.count, '<span class="' + (st.prev.diff < 0 ? 'stat-st-neg' : 'stat-st-pos') + '">' + _statSigned(st.prev.diff) + '</span>',
+      st.prev.label));
+  }
+  h += '<div class="stat-st-row">' + figs.join('') + '</div>';
+  if (!st.goal) h += '<span class="stat-st-hint">Sett et årsmål i Innstillinger for å se skjema og hva som trengs.</span>';
+  el.innerHTML = h;
 }
 
 // Ingen nybehandlinger i året og ingen prognose: grafen ville bare vist en flat linje.
@@ -301,21 +403,11 @@ function chartIsEmpty(nyRaw, hasForecast) {
   return total === 0 && !hasForecast;
 }
 
-function renderChart(MONTHS_YEAR, byMonth) {
-  var now      = new Date();
-  var cuts     = chartCutoffs(statYear, now);
-  var cutoff   = cuts.cutoff;
-  var future   = cuts.future;
-
-  var rootStyle  = getComputedStyle(document.documentElement);
-  // Fargene leses fra paletten hver gang grafen tegnes (se applyPalette)
-  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim();
-  var chartGold  = rootStyle.getPropertyValue('--accent').trim();
-  var chartFill  = rootStyle.getPropertyValue('--chart-fill').trim();
-  var chartTrend = rootStyle.getPropertyValue('--chart-trend').trim();
-
-  var nyRaw = MONTHS_YEAR.map(function(k) { return (byMonth[k] || { ny: 0 }).ny; });
-
+// Tallene bak grafen og anslaget: kumulativ produksjon, tidslinjeprognosen og
+// lineær trend. nyRaw: nybehandlinger per måned (0–11); forecast: fra
+// forecastByMonth; cuts: fra chartCutoffs. Ren funksjon — se test/yearStatus.test.js.
+function nyProjection(nyRaw, forecast, year, cuts) {
+  var cutoff = cuts.cutoff;
   var nyVals = [], cumNy = 0;
   for (var mi = 0; mi < 12; mi++) {
     if (mi <= cutoff) cumNy += nyRaw[mi];
@@ -324,16 +416,14 @@ function renderChart(MONTHS_YEAR, byMonth) {
 
   // Lineær ekstrapolasjon
   var projCutoff = cuts.projCutoff;
-  var daysInYear = (statYear % 4 === 0) ? 366 : 365;
+  var daysInYear = (year % 4 === 0) ? 366 : 365;
   var totalSoFar = 0;
   for (var ci = 0; ci <= projCutoff; ci++) { if (ci >= 0) totalSoFar += nyRaw[ci]; }
-  var projDays = projCutoff >= 0 ? Math.round((new Date(statYear, projCutoff + 1, 1) - new Date(statYear, 0, 1)) / 86400000) : 0;
+  var projDays = projCutoff >= 0 ? Math.round((new Date(year, projCutoff + 1, 1) - new Date(year, 0, 1)) / 86400000) : 0;
   var projected = (projCutoff >= 1 && totalSoFar && projDays)
     ? Math.round((totalSoFar / projDays) * daysInYear) : 0;
 
-  // Tidslinjeprognose: nybehandlinger som gjenstår i statYear
-  var forecast = forecastByMonth(cases, statYear, new Date(), effDueFor);
-
+  // Tidslinjeprognose: nybehandlinger som gjenstår i året
   var forecastVals = [];
   var cumForecast = cumNy;
   for (var fi = 0; fi < 12; fi++) {
@@ -344,8 +434,23 @@ function renderChart(MONTHS_YEAR, byMonth) {
       forecastVals.push(cumForecast);
     }
   }
-  var forecastTotal = cumForecast;
-  var hasForecast = forecastTotal > cumNy;
+  return { nyVals: nyVals, cumNy: cumNy, totalSoFar: totalSoFar, projected: projected,
+    forecastVals: forecastVals, forecastTotal: cumForecast, hasForecast: cumForecast > cumNy };
+}
+
+function renderChart(MONTHS_YEAR, nyRaw, p) {
+  var cuts     = chartCutoffs(statYear, new Date());
+  var future   = cuts.future;
+
+  var rootStyle  = getComputedStyle(document.documentElement);
+  // Fargene leses fra paletten hver gang grafen tegnes (se applyPalette)
+  var chartBlue  = rootStyle.getPropertyValue('--chart-ny').trim();
+  var chartGold  = rootStyle.getPropertyValue('--accent').trim();
+  var chartFill  = rootStyle.getPropertyValue('--chart-fill').trim();
+  var chartTrend = rootStyle.getPropertyValue('--chart-trend').trim();
+
+  var nyVals = p.nyVals, cumNy = p.cumNy, totalSoFar = p.totalSoFar, projected = p.projected;
+  var forecastVals = p.forecastVals, forecastTotal = p.forecastTotal, hasForecast = p.hasForecast;
   var chartEmpty = chartIsEmpty(nyRaw, hasForecast);
   var emptyEl = document.getElementById('chart-empty');
   if (emptyEl) {
@@ -354,9 +459,6 @@ function renderChart(MONTHS_YEAR, byMonth) {
   }
   var canvasWrap = document.getElementById('chart-canvas-wrap');
   if (canvasWrap) canvasWrap.hidden = chartEmpty;
-
-  // Anslagsverdi: tidslinje hvis den har noe, ellers lineær
-  var anslagVerdi = hasForecast ? forecastTotal : projected;
 
   var rawMax = Math.max(cumNy, forecastTotal, projected, productionGoal || 0);
   var yMax = rawMax <= 0 ? 20 : Math.ceil((rawMax + 1) / 5) * 5;
@@ -482,27 +584,6 @@ function renderChart(MONTHS_YEAR, byMonth) {
       : '<span class="legend-dot" style="background:' + item.color + ';"></span>';
     return '<span class="legend-item"' + (item.dim ? ' style="opacity:0.7"' : '') + '>' + dot + item.label + '</span>';
   }).join('');
-
-  // Anslag badge
-  var anslagWrap = document.getElementById('chart-anslag');
-  // Fram i tid er prognosen bare det som er planlagt så langt; mot et helt
-  // årsmål ville den nesten alltid sagt «Under mål», så den får ingen dom.
-  if (anslagVerdi && productionGoal > 0 && !future) {
-    var r = anslagVerdi / productionGoal;
-    var badgeText, badgeBg, badgeFg;
-    if (r >= 1)        { badgeText = '● På sporet';  badgeBg = 'var(--tone-ok-strong)'; badgeFg = 'var(--text-on-ok)'; }
-    else if (r >= 0.9) { badgeText = '● Nær målet';  badgeBg = 'var(--badge-urgent-bg)'; badgeFg = 'var(--badge-urgent-text)'; }
-    else               { badgeText = '● Under mål';  badgeBg = 'var(--badge-overdue-bg)'; badgeFg = 'var(--badge-overdue-text)'; }
-    var anslagTekst = hasForecast
-      ? 'Anslag: ' + forecastTotal + ' (tidslinje)'
-        + (projected && projected !== forecastTotal ? ' · ' + projected + ' (lineær)' : '')
-      : 'Anslag: ' + projected + ' (lineær)';
-    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;font-weight:500;color:' + badgeFg + ';background:' + badgeBg + ';padding:2px var(--space-3);border-radius:4px;">' + badgeText + ' — ' + anslagTekst + '</div>';
-  } else if (anslagVerdi) {
-    anslagWrap.innerHTML = '<div style="display:inline-block;font-size:11px;color:var(--s-frist-text);background:var(--s-frist-bg);padding:2px var(--space-3);border-radius:4px;">Anslag: ' + anslagVerdi + (hasForecast ? ' (tidslinje)' : ' (lineær)') + '</div>';
-  } else {
-    anslagWrap.innerHTML = '';
-  }
 }
 // Prognosen i Statistikk: nybehandlinger som gjenstår, per måned (0–11) i
 // `year`. Bare Ny søknader som er dine blir en nybehandling — Fristarkiv er
@@ -588,10 +669,13 @@ function renderStats() {
   if (btnNext) btnNext.disabled = statYear >= lastStatYear(cases, new Date(), effDueFor);
 
   var byMonth = buildByMonth();
-  var decisions = decisionsByMonth(cases, statYear);
-  renderStatSummary(decisions);
-  renderMonthTable(MONTHS_YEAR, byMonth, decisions);
-  renderChart(MONTHS_YEAR, byMonth);
+  var now = new Date();
+  var nyRaw = MONTHS_YEAR.map(function(k) { return (byMonth[k] || { ny: 0 }).ny; });
+  var proj = nyProjection(nyRaw, forecastByMonth(cases, statYear, now, effDueFor), statYear, chartCutoffs(statYear, now));
+  renderYearStatus(yearStatus({ year: statYear, now: now, goal: productionGoal,
+    done: nyRaw.reduce(function(a, b) { return a + b; }, 0), proj: proj, log: stats.log, isOff: isNonWorkday }));
+  renderMonthTable(MONTHS_YEAR, byMonth);
+  renderChart(MONTHS_YEAR, nyRaw, proj);
   renderEventLog();
   renderMedleserStats();
 }
