@@ -230,8 +230,7 @@ test('makeExportPayload includes devTodos (AC 7)', () => {
 });
 
 test('DATA_IMPORT applies devTodosAfterImport in every import mode (AC 7)', () => {
-  const src = extractFunctionSource(HTML, '_dispatch');
-  const block = src.slice(src.indexOf("case 'DATA_IMPORT'"), src.indexOf("case 'HIST_DATE_EDIT'"));
+  const block = extractFunctionSource(HTML, 'act_DATA_IMPORT');
   assert.match(block, /devTodosAfterImport\(devTodos, d, /);
   // utenfor if (mergeMode) {...} else {...}: står etter else-grenen
   assert.ok(block.indexOf('devTodosAfterImport') > block.indexOf("'caseSource' in s"));
@@ -285,6 +284,6 @@ test('devTodosAfterImport with replace: the work file\'s list replaces the local
 
 test('the work file load asks DATA_IMPORT to replace the list; the reducer passes it on', () => {
   assert.match(extractFunctionSource(HTML, '_wfLoad'), /devTodosReplace:\s*true/);
-  const src = extractFunctionSource(HTML, '_dispatch');
+  const src = extractFunctionSource(HTML, 'act_DATA_IMPORT');
   assert.match(src, /devTodosAfterImport\(devTodos, d, payload\.devTodosReplace === true\)/);
 });

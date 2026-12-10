@@ -18,6 +18,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».
 
 ### Changed
+- Intern omstrukturering av handlingsbehandlingen (`_dispatch` er nå en tabell over handlere), ingen endring i bruk.
 - **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.
 - **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.
 - **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.

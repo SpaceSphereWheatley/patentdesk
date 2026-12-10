@@ -27,10 +27,6 @@ How to use this file:
 
 ## Planned
 
-- **Split `_dispatch` into a map of action handlers** (assessment 2026-12-08, §E.1).
-  - Do it in the same file, with no behaviour change. The reviewer runs on opus.
-  - Waiting on: all assessment teams having merged into `claude/assessment-2026-12`, to avoid conflicts.
-
 - **Shared origin with other apps on `Start-Apper.ps1`** (security team, out of scope).
   - Every app the server serves runs on `http://localhost:8080` and shares localStorage/IndexedDB with PatentDesk, so any of them can read `pt_*` case data. A CSP can't separate them.
   - The tab lock (`patentdesk-writer`, channel `patentdesk-tabs`, token `pt_writer`) is not a security boundary: any page on the origin can post «yield», steal the lock or rewrite the token. It only keeps PatentDesk's own tabs from overwriting each other.
