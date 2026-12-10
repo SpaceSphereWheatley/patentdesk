@@ -7010,13 +7010,13 @@ button.pulse-ok::before {
           <tr><td><kbd>Esc</kbd></td><td>Lukk dialog</td></tr>
         </table>
         <h3 class="shortcuts-subhead">I kravtabellen</h3>
-        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp.</p>
+        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp. Der betyr 1–7 dette, ikke sidene over.</p>
         <table class="shortcuts-table">
           <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Neste / forrige krav</td></tr>
           <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Nyhet / oppfinnelseshøyde / formelle feil</td></tr>
+          <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></td><td>Formelle feil: klarhet / støtte / enhetlighet / annet (av/på)</td></tr>
           <tr><td><kbd>Y</kbd> / <kbd>N</kbd> / <kbd>?</kbd></td><td>Ja / nei / ikke vurdert</td></tr>
           <tr><td><kbd>Mellomrom</kbd></td><td>Veksle verdien</td></tr>
-          <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></td><td>Formelle feil: klarhet / støtte i beskrivelsen / enhetlighet / annet (av/på)</td></tr>
           <tr><td><kbd>C</kbd></td><td>Kopier mothold fra kravet over (nyhet / oppfinnelseshøyde)</td></tr>
           <tr><td><kbd>S</kbd></td><td>Bytt selvstendig / uselvstendig (også klikk på kravnummeret)</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Forlat tabellen</td></tr>
@@ -7731,7 +7731,7 @@ function roundClaimVerdicts(round, k, docs) {
   });
   return {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
-    formalTypes: src.formal === true ? normalizeFormalTypes(src.formalTypes) : [],
+    formalTypes: activeFormalTypes(src),
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
@@ -19989,6 +19989,15 @@ function triAriaLabel(claimNum, field, val, isCascade, isLocked) {
   return label;
 }
 
+// Leseteksten til formelle feil-knappen: som triAriaLabel, men med typene
+// når formelle feil = ja, så en skjermleser hører dem etter en typetast.
+function formalAriaLabel(c) {
+  var label = triAriaLabel(c.num, 'formal', c.formal, false, false);
+  if (c.formal !== true) return label;
+  var types = activeFormalTypes(c);
+  return label + ', ' + (types.length ? formalTypesText(types) : 'uspesifisert');
+}
+
 // Nye saker (søknad og oppdrag) starter med tom filliste; den fylles fra
 // saksmappen når saken åpnes (dpSyncFolder). En lagret liste røres ikke.
 function ensureSakFiles(data) {
@@ -22169,12 +22178,6 @@ function claimRowHtml(data, c) {
     var effNovelty = tri.effNovelty, effInventive = tri.effInventive;
     var noveltyBtn = tri.novelty, inventiveBtn = tri.inventive;
 
-    // Knappene viser bare en glyf, så hver av dem må si hvilket krav og hvilken
-    // kolonne den hører til — ellers leser en skjermleser sju like knapper.
-    function ariaFor(field, val, isCascade, isLocked) {
-      return ' aria-label="' + esc(triAriaLabel(c.num, field, val, isCascade, isLocked)) + '"';
-    }
-
     // Radklasse basert på effektive verdier
     var cEff = Object.assign({}, c, { novelty: effNovelty, inventive: effInventive });
     var rowCls = claimRowClass(cEff);
@@ -22219,7 +22222,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check">' + claimFormalCellHtml(c, ariaFor('formal', c.formal, false, false)) + '</td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"') + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -22874,7 +22877,8 @@ function claimFormalChipHtml(c) {
   var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
   return '<span class="claim-doc-wrap">' +
     '<button class="claim-doc-chip claim-ftype-chip' + (types.length ? '' : ' claim-doc-chip-empty') + '" data-doc-pop=\"' + esc(c.num) + '\" data-field="formal"' +
-      ' title="' + esc((names || 'Uspesifisert') + ' — velg type (taster 4–7)') + '"' +
+      ' title="' + esc((names || 'Uspesifisert') + ' — velg type. Når markøren står i kravtabellen: 4 klarhet · 5 støtte · 6 enhetlighet · 7 annet') + '"' +
+      ' aria-haspopup="true" aria-expanded="' + (open ? 'true' : 'false') + '"' +
       ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
       (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
     '</button>' +
@@ -22893,7 +22897,7 @@ function claimFormalPopHtml(c, types) {
       FORMAL_TYPE_LABEL[t] + '<kbd class="doc-pop-kbd">' + keyOf[t] + '</kbd>' +
     '</button>';
   }).join('');
-  return '<span class="doc-pop">' +
+  return '<span class="doc-pop" role="group" aria-label="' + esc('Formelle feil, krav ' + c.num) + '">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
     '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';

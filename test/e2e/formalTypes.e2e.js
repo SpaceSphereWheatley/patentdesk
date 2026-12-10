@@ -103,3 +103,39 @@ e2e('velgeren lukkes ved klikk utenfor', async () => {
   assert.deepEqual(await claimOf(page, 2), { formal: true, types: ['klarhet'] }, 'klikket utenfor endrer ingenting');
   await close();
 });
+
+e2e('ux#12 sifrene 4–7: i kravtabellen setter de type og siden står; utenfor tabellen navigerer 4; 8 gjør ingenting i tabellen', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  await page.focus(TRI(2, 'novelty'));
+  await page.keyboard.press('4');
+  assert.equal((await page.locator(CHIP(2)).textContent()).trim(), 'K');
+  assert.equal(await page.evaluate(() => activePage), 'sak');
+  await page.keyboard.press('8');
+  assert.equal(await page.evaluate(() => activePage), 'sak', '8 gjør ingenting i tabellen');
+  assert.deepEqual(await claimOf(page, 2), { formal: true, types: ['klarhet'] });
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('4');
+  assert.equal(await page.evaluate(() => activePage), 'oppdrag', 'utenfor tabellen er 4 sidenavigasjon');
+  await close();
+});
+
+for (const w of [800, 420]) {
+  e2e('ux#13 @' + w + ': velgeren på siste krav ligger i visningen og alle fire valg kan klikkes', async () => {
+    const { page, close } = await h.openCase(browser, w);
+    await page.focus(TRI(12, 'novelty'));
+    await page.keyboard.press('4');
+    await page.click(CHIP(12));
+    const res = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      return Array.from(document.querySelectorAll('#sak-claims-tbody .doc-pop [data-formal-pick]')).map((el) => {
+        el.scrollIntoView({ block: 'nearest' });
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { t: el.dataset.formalPick, inside: r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh, hit: !!top && el.contains(top) };
+      });
+    });
+    assert.equal(res.length, 4);
+    res.forEach((o) => { assert.ok(o.inside, 'inne i visningen: ' + JSON.stringify(o)); assert.ok(o.hit, 'klikkbar: ' + JSON.stringify(o)); });
+    await close();
+  });
+}

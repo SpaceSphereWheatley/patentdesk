@@ -1003,6 +1003,15 @@ function triAriaLabel(claimNum, field, val, isCascade, isLocked) {
   return label;
 }
 
+// Leseteksten til formelle feil-knappen: som triAriaLabel, men med typene
+// når formelle feil = ja, så en skjermleser hører dem etter en typetast.
+function formalAriaLabel(c) {
+  var label = triAriaLabel(c.num, 'formal', c.formal, false, false);
+  if (c.formal !== true) return label;
+  var types = activeFormalTypes(c);
+  return label + ', ' + (types.length ? formalTypesText(types) : 'uspesifisert');
+}
+
 // Nye saker (søknad og oppdrag) starter med tom filliste; den fylles fra
 // saksmappen når saken åpnes (dpSyncFolder). En lagret liste røres ikke.
 function ensureSakFiles(data) {

@@ -102,7 +102,7 @@ function roundClaimVerdicts(round, k, docs) {
   });
   return {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
-    formalTypes: src.formal === true ? normalizeFormalTypes(src.formalTypes) : [],
+    formalTypes: activeFormalTypes(src),
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
