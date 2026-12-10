@@ -6,6 +6,8 @@ Formatet er basert på [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
+
+## [4.96.0] - 2026-12-10
 ### Added
 - **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.
 - **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.
