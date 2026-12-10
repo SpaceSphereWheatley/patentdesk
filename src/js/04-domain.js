@@ -762,7 +762,7 @@ function medlNewReaderOptions(list) {
 function resolveMedlReaderPick(list, value, newName, newOption) {
   if (!value) return { error: 'Velg saksbehandler.' };
   if (value !== newOption) return { name: value, addToList: false };
-  var n = String(newName || '').trim();
+  var n = sanitizeText(String(newName || '')).trim();
   if (!n) return { error: 'Skriv navnet på den nye saksbehandleren.' };
   var hit = (Array.isArray(list) ? list : []).find(function(m) { return _medlKey(m.name) === _medlKey(n); });
   return hit ? { name: hit.name, addToList: false } : { name: n, addToList: true };
