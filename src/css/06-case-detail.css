@@ -527,7 +527,6 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .stat-topbar-inner    { display: flex; align-items: baseline; gap: var(--space-6); flex-wrap: wrap; }
 .year-heading-span    { font-size: var(--text-md); }
 .chart-canvas-wrap    { flex: 1; position: relative; min-height: 0; }
-.chart-anslag         { margin-top: var(--space-1); font-size: 11px; flex-shrink: 0; }
 .sak-tags-wrap        { position: relative; }
 .field-label-sub      { font-weight: var(--weight-regular); opacity: 0.6; }
 .sak-section-title-row   { display: flex; align-items: center; justify-content: space-between;

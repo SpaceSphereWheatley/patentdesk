@@ -86,33 +86,3 @@ test('claimsRemovalLines describes each kind of loss in plain words', () => {
   ]);
 });
 
-// ── Statistikk: avgjørelser og totaler ────────────────────────
-const { decisionsByMonth, allTimeTotals } = loadFunctions(
-  ['decisionsByMonth', 'allTimeTotals', 'closedDate'], { vars: ['OUTCOMES'] });
-
-function closed(outcome, when, over) {
-  return Object.assign({ status: 'avsluttet', type: 'sak', outcome: outcome,
-    history: [{ type: 'status', from: 'fristarkiv', to: 'avsluttet', date: when }] }, over);
-}
-const decided = [
-  closed('meddelt', new Date(2026, 0, 15, 12).toISOString()),
-  closed('meddelt', new Date(2026, 0, 20, 12).toISOString()),
-  closed('avslatt', new Date(2026, 4, 3, 12).toISOString()),
-  closed('henlagt', new Date(2025, 11, 30, 12).toISOString()),
-  closed(null, new Date(2026, 4, 3, 12).toISOString()),
-  closed('meddelt', new Date(2026, 4, 3, 12).toISOString(), { type: 'oppdrag' }),
-  { status: 'fristarkiv', type: 'sak', outcome: null, history: [] },
-];
-
-test('decisionsByMonth counts decisions with an outcome per month of the year', () => {
-  const d = plain(decisionsByMonth(decided, 2026));
-  assert.deepStrictEqual(d.months, [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepStrictEqual([d.meddelt, d.avslatt, d.henlagt, d.total], [2, 1, 0, 3]);
-  assert.strictEqual(decisionsByMonth(decided, 2025).henlagt, 1);
-});
-
-test('allTimeTotals counts every year from the log and the cases', () => {
-  const log = [{ type: 'ny' }, { type: 'ny' }, { type: 'videre' }, { type: 'avsluttet' }, { type: 'oppdrag' }];
-  assert.deepStrictEqual(plain(allTimeTotals(log, decided)), { ny: 2, videre: 1, decided: 4 });
-  assert.deepStrictEqual(plain(allTimeTotals([], [])), { ny: 0, videre: 0, decided: 0 });
-});

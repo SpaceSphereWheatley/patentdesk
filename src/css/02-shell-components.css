@@ -515,24 +515,32 @@ body.mr-dragging *        { cursor: inherit !important; }
 .stat-table-col .case-table th { white-space: normal; letter-spacing: var(--tracking-wide); padding-inline: 10px; vertical-align: bottom; }
 .stat-table-col .case-table td { padding-inline: 10px; }
 .stat-col-new { background: var(--surface2); }
-.stat-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-7); }
+.stat-summary { display: block; margin-bottom: var(--space-7); }
 .stat-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
   padding: var(--space-6) var(--space-7); display: flex; flex-direction: column; gap: var(--space-4);
 }
-.stat-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-5); }
-.stat-card-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
-.stat-card-big { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
-.stat-card-bar { display: flex; height: 10px; border-radius: var(--radius-pill); overflow: hidden; gap: 2px; background: var(--border); }
-.stat-card-bar:empty { display: none; }
-.stat-card-bar > span { display: block; }
-.stat-card-legend { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); font-size: var(--text-sm); color: var(--text); }
-.stat-card-legend > span { display: inline-flex; align-items: center; gap: var(--space-2); }
-.stat-card-swatch { width: 10px; height: 10px; border-radius: 2px; }
-.stat-card-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-5); }
-.stat-card-totals > div { display: flex; flex-direction: column; gap: 2px; }
-.stat-card-num { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
-.stat-card-lbl, .stat-card-foot { font-size: var(--text-xs); color: var(--text-subtle); }
+/* «Status [år]»: fremdrift mot årsmålet (renderYearStatus) */
+.stat-st-head  { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-5); }
+.stat-st-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.stat-st-badge { font-size: 11px; font-weight: 500; padding: 2px var(--space-3); border-radius: 4px; white-space: nowrap; }
+.stat-st-badge.ok   { background: var(--tone-ok-strong); color: var(--text-on-ok); }
+.stat-st-badge.near { background: var(--badge-urgent-bg); color: var(--badge-urgent-text); }
+.stat-st-badge.low  { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); }
+.stat-st-badge.none { background: var(--s-frist-bg); color: var(--s-frist-text); }
+.stat-st-progress { position: relative; height: 10px; border-radius: var(--radius-pill); background: var(--border); }
+.stat-st-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--radius-pill); background: var(--chart-ny); }
+.stat-st-fc   { position: absolute; top: 0; bottom: 0; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; opacity: .55;
+  background: repeating-linear-gradient(45deg, var(--chart-ny) 0 3px, transparent 3px 6px); }
+.stat-st-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--accent); }
+.stat-st-scale { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-subtle); margin-top: calc(-1 * var(--space-1)); }
+.stat-st-row  { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-5); }
+.stat-st-fig  { display: flex; flex-direction: column; gap: 2px; }
+.stat-st-num  { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.stat-st-num small { font-size: var(--text-sm); font-weight: 500; color: var(--text-subtle); }
+.stat-st-lbl, .stat-st-hint { font-size: var(--text-xs); color: var(--text-subtle); }
+.stat-st-num.stat-st-pos, .stat-st-num small .stat-st-pos { color: var(--text-on-ok); }
+.stat-st-num.stat-st-neg, .stat-st-num small .stat-st-neg { color: var(--badge-overdue-text); }
 .stat-chart-col .chart-wrap { flex: 1; display: flex; flex-direction: column; }
 .stat-chart-col #chart-canvas-wrap { flex: 1; position: relative; min-height: 0; }
 .stat-section-title { font-family: var(--font-head); font-size: var(--text-md); font-weight: normal; color: var(--muted-text); letter-spacing: var(--tracking-wide); }

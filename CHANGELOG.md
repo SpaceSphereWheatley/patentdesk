@@ -7,6 +7,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.101.0] - 2026-12-10
+### Added
+- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.
+  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.
+  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.
+  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.
+
+### Removed
+- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.
+- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».
+- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.
+
 ## [4.100.0] - 2026-12-10
 ### Changed
 - **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.
