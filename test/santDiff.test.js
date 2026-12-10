@@ -322,7 +322,7 @@ test('santWipSync shows the markers and labels the button until the reader is re
 const weekend = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
 const R = loadFunctions([
   'santCnKey', 'santClean', 'santFold', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
-  'isValidDate', 'parseDate', 'daysBetweenIso',
+  'isValidDate', 'parseDate', 'daysBetweenIso', 'sanitizeText',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
 ], { vars: ['STATUS_CONFIG', 'SANT_TITLE_MAX'], globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
@@ -540,4 +540,33 @@ test('debounce: a pending refresh is cancelled on close/apply and never runs lat
   D.santScheduleRefresh();
   timers.forEach((f) => f && f());
   assert.deepStrictEqual(calls, [false]);
+});
+
+// ── Review round 3 (santdiff): shown text is cleaned, offered title matches apply ──
+test('shown case number, kind and bad date are cleaned with santClean (S4)', () => {
+  const RLO = '‮';
+  const near = diff([row(RLO + '20269999', { kind: 'Pat' + RLO })], [mk({ caseNumber: '20269999P' })]);
+  const u = near.unclear.find((x) => x.reason === 'near');
+  assert.ok(u, 'near row exists');
+  assert.strictEqual(u.cn, '20269999');
+  assert.strictEqual(u.kind, 'Pat');
+  const only = diff([row('20261111', { kind: 'Pat' + RLO })], []);
+  assert.strictEqual(only.onlySant[0].kind, 'Pat');
+  const bad = diff([row('20261406', { dueDate: '99.99' + RLO + '.2027' })], [mk({ caseNumber: '20261406' })]);
+  const b = bad.unclear.find((x) => x.reason === 'bad-date');
+  assert.ok(b, 'bad-date row exists');
+  assert.strictEqual(b.sant, '99.99.2027');
+});
+
+test('a title that differs only by a control character is not offered', () => {
+  const r = diff([row('20261406', { title: 'Title of\u0007 20261406' })], [mk({ caseNumber: '20261406' })]);
+  assert.strictEqual(r.diffs.filter((d) => d.field === 'title').length, 0);
+});
+
+test('closeAllBackdrops cancels a pending SANT refresh (Esc)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '08-ui-dialogs-status.js'), 'utf8');
+  const body = src.slice(src.indexOf('function closeAllBackdrops'));
+  assert.match(body.slice(0, body.indexOf('\n}')), /santCancelPending\(\)/);
 });

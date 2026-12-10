@@ -107,6 +107,8 @@ function closeAllBackdrops() {
   if (_claimsReduce) closeClaimsReduce(false);
   // Esc på «Nummeret er endret» betyr behold, og fokus går tilbake til nummeret
   if (_mhReplace) closeMhReplace(false);
+  // Esc lukker «Sjekk mot SANT»: en ventende oppdatering skal ikke kjøre
+  if (typeof santCancelPending === 'function') santCancelPending();
   CLOSABLE_BACKDROPS.forEach(function(id) {
     var el = document.getElementById(id);
     el.classList.remove('open');

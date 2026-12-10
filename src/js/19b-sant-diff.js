@@ -118,8 +118,8 @@ function santDiff(rows, cases, todayIso) {
   order.forEach(function(k) { pasted[k] = true; });
 
   function base(c, r) {
-    return { caseId: c ? c.id : null, cn: c ? c.caseNumber : String(r.caseNo), type: c ? (c.type || 'sak') : null,
-      status: c ? c.status : null, kind: r.kind ? String(r.kind) : '' };
+    return { caseId: c ? c.id : null, cn: c ? c.caseNumber : santClean(String(r.caseNo)), type: c ? (c.type || 'sak') : null,
+      status: c ? c.status : null, kind: r.kind ? santClean(String(r.kind)) : '' };
   }
   function unclear(c, r, reason, extra) {
     out.unclear.push(Object.assign(base(c, r), { reason: reason }, extra || {}));
@@ -144,7 +144,7 @@ function santDiff(rows, cases, todayIso) {
       }
       if (rStatus === 'avsluttet') return; // avsluttet i SANT og ikke her: ingenting å gjøre
       out.onlySant.push({ cn: santClean(r.caseNo), title: r.title ? santClean(r.title) : '', date: rDate,
-        kind: r.kind ? String(r.kind) : '', status: rStatus });
+        kind: r.kind ? santClean(String(r.kind)) : '', status: rStatus });
       return;
     }
     if (list.length > 1) { unclear(null, r, 'pd-dup', { count: list.length, sant: rDate }); return; }
@@ -158,7 +158,7 @@ function santDiff(rows, cases, todayIso) {
     if (c.status === 'avsluttet' || rStatus === 'avsluttet') { if (!found) out.same++; return; }
     if (rDate && !isValidDate(rDate)) {
       found++;
-      unclear(c, r, 'bad-date', { pd: c.dueDate || '', sant: rDate });
+      unclear(c, r, 'bad-date', { pd: c.dueDate || '', sant: santClean(rDate) });
     } else if (rDate && parseDate(rDate) !== c.dueDate) {
       rDate = parseDate(rDate);
       found++;
@@ -177,7 +177,7 @@ function santDiff(rows, cases, todayIso) {
         }));
       }
     }
-    var rTitle = _santHas(r.title) ? santClean(r.title).replace(/\s+/g, ' ').trim() : '';
+    var rTitle = _santHas(r.title) ? sanitizeText(santClean(r.title)).replace(/\s+/g, ' ').trim() : '';
     if (rTitle.length > SANT_TITLE_MAX) {
       found++;
       unclear(c, r, 'long-title', { sant: '' });
