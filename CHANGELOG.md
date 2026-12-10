@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.97.0] - 2026-12-10
+### Changed
+- **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.
+- **«+ Ny medlesing» har nedtrekksliste for saksbehandler.** I stedet for et tekstfelt velger du blant de aktive kollegene på lista. «+ Ny saksbehandler…» gir et tekstfelt; navnet legges da på lista som aktiv. Står navnet der fra før (også som inaktiv), brukes listas skrivemåte og det legges ikke til to ganger. Medlesinger du alt har registrert, er uendret.
+
 ## [4.96.0] - 2026-12-10
 ### Added
 - **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.

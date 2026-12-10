@@ -1118,6 +1118,11 @@ function act_CHECKLIST_TEMPLATE_SAVE(payload) {
 }
 
 function act_MEDLESING_CREATE(payload) {
+  // Et nytt navn fra «+ Ny saksbehandler…» legges på den felles kollegalista.
+  if (payload.addToList) {
+    medleserList = addMedleser(medleserList, sanitizeText(payload.saksbehandler));
+    saveMedleserList(medleserList);
+  }
   var rec = {
     id: uid(),
     caseNumber: sanitizeText(payload.caseNumber),
