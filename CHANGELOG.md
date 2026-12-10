@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.104.2] - 2026-12-10
+### Fixed
+- **OP-kortet på Hjem står likt med fristlista.** Hver OP-rad starter nå med minisporet (fasen og de fem chevronene, samme bredde som for søknader), så dager-merket og saksnummeret står i samme kolonne som i radene over. Fasenavnet til høyre i raden er fjernet, siden det nå står over sporet.
+
 ## [4.104.1] - 2026-12-10
 ### Fixed
 - **En Ny-sak planlegges aldri påbegynt mer enn 3 måneder før fristen.** Grensen gjelder første arbeidsdag i arbeidsvinduet og er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Ferie og helligdager tas med, så grensen blir lavere når vinduet strekker seg over dem.

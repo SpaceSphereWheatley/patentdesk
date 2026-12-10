@@ -379,8 +379,8 @@
 }
 @media (max-width: 700px) {
   .case-card .status-pill { display: none; }
-  .home-upcoming-row .trk-mini   { width: auto; }
-  .home-upcoming-row .trk-mini-bar { display: none; }
+  .home-upcoming-row .trk-mini, .home-op-row .trk-mini { width: auto; }
+  .home-upcoming-row .trk-mini-bar, .home-op-row .trk-mini-bar { display: none; }
 }
 @media (max-width: 600px) {
   .case-card .case-card-menu { opacity: 1; pointer-events: auto; transition: none; }
