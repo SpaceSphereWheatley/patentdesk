@@ -735,8 +735,8 @@ function renderUpdateStatus(el, result, fetchFn, btn) {
     el.appendChild(a);
     el.appendChild(document.createTextNode(' · '));
     // Viser det nye i en dialog (17a-changelog.js); Ctrl/⌘-klikk åpner GitHub.
-    var log = githubLink(CHANGELOG_URL);
-    if (log.dataset) log.dataset.feature = 'update-changelog-link';
+    var log = document.createElement('a'); if (log.dataset) log.dataset.feature = 'update-changelog-link';
+    log.href = CHANGELOG_URL; log.target = '_blank'; log.rel = 'noopener noreferrer';
     log.textContent = 'Hva er nytt';
     log.onclick = function(e) {
       if (!fetchFn || e.ctrlKey || e.metaKey || e.shiftKey || (e.button !== undefined && e.button !== 0)) return;

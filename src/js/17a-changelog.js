@@ -54,8 +54,8 @@ function changelogHtml(entries) {
 function _changelogFoot(prefix) {
   var foot = document.getElementById('changelog-foot');
   foot.textContent = prefix;
-  var a = githubLink(CHANGELOG_URL);
-  if (a.dataset) a.dataset.feature = 'changelog-github';
+  var a = document.createElement('a'); if (a.dataset) a.dataset.feature = 'changelog-github';
+  a.href = CHANGELOG_URL; a.target = '_blank'; a.rel = 'noopener noreferrer';
   a.textContent = 'Åpne på GitHub ↗';
   foot.appendChild(a);
 }

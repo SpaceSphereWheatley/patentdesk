@@ -68,3 +68,87 @@ test('changelogHtml: one <details> per version, only the first open, escaped sum
 test('changelogHtml: no versions gives a short message', () => {
   assert.ok(/Ingen versjoner/.test(F.changelogHtml([])));
 });
+
+// ── Dialogen (openChangelog / openChangelogNew) med en enkel DOM-stub ──
+function makeDom() {
+  const els = {};
+  const mk = (id) => ({ id, innerHTML: '', _t: '', children: [], dataset: {}, scrollTop: 5,
+    set textContent(v) { this._t = v; this.children = []; },
+    get textContent() { return this._t + this.children.map((c) => c.textContent).join(''); },
+    appendChild(c) { this.children.push(c); return c; }, focus() {} });
+  ['changelog-title', 'changelog-sub', 'changelog-list', 'changelog-foot', 'changelog-scroll', 'btn-changelog-close']
+    .forEach((id) => { els[id] = mk(id); });
+  return { els, document: { getElementById: (id) => els[id], createElement: () => mk('') } };
+}
+function loadDialog(embedded) {
+  const dom = makeDom();
+  const opened = [];
+  const fns = loadFunctions(['parseChangelog', 'changelogNewerThan', 'changelogBodyHtml', 'changelogHtml',
+    'compareVersions', 'fetchTextWithTimeout', '_changelogFoot', '_changelogShow', 'openChangelog', 'openChangelogNew'].concat(MD_FNS),
+  { vars: ['MD_MAX_DEPTH', 'CHANGELOG_GROUPS', 'CHANGELOG_URL', 'CHANGELOG_RAW_URL', '_changelogSeq'],
+    globals: { document: dom.document, APP_VERSION: 'v4.97.0', UPDATE_TIMEOUT_MS: 50, CHANGELOG_EMBEDDED: embedded,
+      openBackdrop: (id) => opened.push(id), setTimeout, clearTimeout, AbortController, Promise } });
+  return { fns, els: dom.els, opened };
+}
+const okText = (t) => () => Promise.resolve({ ok: true, text: () => Promise.resolve(t) });
+
+test('openChangelog: embedded log, installed version at the top, GitHub link for older versions', () => {
+  const { fns, els, opened } = loadDialog(LOG);
+  fns.openChangelog();
+  assert.deepStrictEqual(opened, ['changelog-backdrop']);
+  assert.strictEqual(els['changelog-title'].textContent, 'Endringslogg');
+  assert.strictEqual(els['changelog-sub'].textContent, 'Du har v4.97.0');
+  assert.strictEqual((els['changelog-list'].innerHTML.match(/<details/g) || []).length, 3);
+  assert.strictEqual(els['changelog-foot'].textContent, 'Eldre versjoner: Åpne på GitHub ↗');
+  assert.strictEqual(els['changelog-foot'].children[0].href, 'https://github.com/SpaceSphereWheatley/patentdesk/blob/main/CHANGELOG.md');
+  assert.strictEqual(els['changelog-scroll'].scrollTop, 0);
+});
+
+test('openChangelogNew: only newer versions, from the raw file on main', async () => {
+  const { fns, els } = loadDialog('');
+  let url;
+  const p = fns.openChangelogNew((u) => { url = u; return okText(LOG)(); }, 'v4.98.0');
+  assert.strictEqual(els['changelog-title'].textContent, 'Hva er nytt');
+  assert.strictEqual(els['changelog-sub'].textContent, 'v4.97.0 → v4.98.0');
+  assert.ok(/Henter/.test(els['changelog-list'].innerHTML));
+  await p;
+  assert.ok(url.startsWith('https://raw.githubusercontent.com/SpaceSphereWheatley/patentdesk/main/CHANGELOG.md?t='));
+  const sums = els['changelog-list'].innerHTML.match(/class="cl-v">[^<]*/g);
+  assert.deepStrictEqual(plain(sums), ['class="cl-v">4.98.0', 'class="cl-v">4.97.1']);
+  assert.strictEqual(els['changelog-foot'].textContent, 'Åpne på GitHub ↗');
+});
+
+test('openChangelogNew: rejected, HTTP error and timeout show a message and the GitHub link, never «Henter»', async () => {
+  const cases = [
+    () => Promise.reject(new Error('offline')),
+    () => Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('') }),
+    () => new Promise(() => {}),
+  ];
+  for (const f of cases) {
+    const { fns, els } = loadDialog('');
+    await fns.openChangelogNew(f, 'v4.98.0');
+    assert.ok(/Kunne ikke hente endringsloggen/.test(els['changelog-list'].innerHTML));
+    assert.ok(!/Henter/.test(els['changelog-list'].innerHTML));
+    assert.strictEqual(els['changelog-foot'].textContent, 'Åpne på GitHub ↗');
+  }
+});
+
+test('openChangelogNew: a log without newer versions says so', async () => {
+  const { fns, els } = loadDialog('');
+  await fns.openChangelogNew(okText('## [4.96.0]\n- a\n'), 'v4.98.0');
+  assert.ok(/Fant ingen nyere versjoner/.test(els['changelog-list'].innerHTML));
+});
+
+test('openChangelogNew: a late reply after the dialog was reopened is ignored', async () => {
+  const { fns, els } = loadDialog(LOG);
+  let release;
+  const slow = () => new Promise((r) => { release = () => r({ ok: true, text: () => Promise.resolve('## [9.0.0]\n- sent\n') }); });
+  const p = fns.openChangelogNew(slow, 'v9.0.0');
+  fns.openChangelog();
+  const before = els['changelog-list'].innerHTML;
+  await new Promise((r) => setImmediate(r));
+  release();
+  await p;
+  assert.strictEqual(els['changelog-list'].innerHTML, before);
+  assert.ok(!before.includes('9.0.0'));
+});
