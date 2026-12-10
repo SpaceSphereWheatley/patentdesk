@@ -42,7 +42,7 @@ test('computeBelegg counts workdays correctly across the end of summer time', ()
   const { computeBelegg } = loadFunctions(
     ['computeBelegg', 'beleggCaseDays', 'addDaysLocal', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned'],
     {
-      vars: ['OVERDUE_PENALTY_WORKDAYS'],
+      
       globals: {
         Date: FixedDate,
         cases: [],

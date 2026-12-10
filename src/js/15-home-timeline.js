@@ -377,9 +377,9 @@ function buildTimelineDiv(opts) {
   busyRanges = rowResult.ranges;
   var laneCount = Math.max(1, rowResult.laneCount);
 
-  // Forfalt-bånd: arbeidsdagene belegget bokfører straffen for forfalte saker
-  // på, så tidslinjen og belegget forteller det samme.
-  var bands = timelineOverdueBands(busyRanges, overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS));
+  // Forfalt-bånd: arbeidsdagene belegget bokfører forfalte saker på (hele
+  // arbeidsvinduet fra i dag), så tidslinjen og belegget forteller det samme.
+  var bands = timelineOverdueBands(busyRanges, function(n) { return overduePenaltyOffsets(today, n); });
 
   // Røde dager som henger sammen (jul, påske) tegnes som ett felt, under
   // bjelkene
@@ -561,13 +561,16 @@ function buildTimelineDiv(opts) {
 
   bands.forEach(function(b, i) {
     b.segments.forEach(function(seg) {
+      // Et langt vindu kan gå forbi horisonten: tegn bare det som synes
+      if (seg[0] >= HORIZON) return;
       var el = document.createElement('div');
       el.className = 'tl-overdue-band';
       el.style.left   = pctDay(seg[0]);
-      el.style.width  = pctW(seg[1] - seg[0]);
+      el.style.width  = pctW(Math.min(seg[1], HORIZON) - seg[0]);
       el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
       el.dataset.id = b.id;
       el.dataset.cn = b.caseNumber;
+      el.dataset.days = String(b.days);
       var c = cases.find(function(x) { return x.id === b.id; });
       el.dataset.title = (c && c.title) || '';
       el.dataset.due   = (c && c.dueDate) || '';

@@ -58,7 +58,7 @@ const overdueNy = { id: 'a', caseNumber: 'A', isOverdue: true, planOverdue: true
 test('timelineOverdueBands merges the penalty days into runs', () => {
   // Tor, fre, man → [0, 2) og [4, 5)
   const bands = timelineOverdueBands([overdueNy], [0, 1, 4]);
-  assert.deepStrictEqual(plain(bands), [{ id: 'a', caseNumber: 'A', segments: [[0, 2], [4, 5]] }]);
+  assert.deepStrictEqual(plain(bands), [{ id: 'a', caseNumber: 'A', days: 3, segments: [[0, 2], [4, 5]] }]);
 });
 
 test('timelineOverdueBands gives every overdue case its own band on the same days, as the belegg does', () => {

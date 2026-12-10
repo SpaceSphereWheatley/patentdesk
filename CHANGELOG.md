@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.100.0] - 2026-12-10
+### Changed
+- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.
+- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».
+- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.
+
 ## [4.99.1] - 2026-12-10
 ### Changed
 - **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.

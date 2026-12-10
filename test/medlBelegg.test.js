@@ -77,7 +77,7 @@ function loadBelegg(cases) {
     ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'workWindowDays', 'workWindowStart', 'addDaysLocal',
      'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'].concat(MEDL_FNS),
     {
-      vars: ['OVERDUE_PENALTY_WORKDAYS'],
+      
       globals: {
         cases: cases,
         workWindows: { ny: 14, viderebehandling: 3, oppdrag: 2 },
@@ -110,11 +110,11 @@ test('computeBelegg: Ny and Viderebehandling at a medleser add nothing', () => {
   assert.strictEqual(computeBelegg(70, []).busy, 14 + 3 + 14);
 });
 
-test('computeBelegg: an overdue case at a medleser gets no overdue penalty', () => {
+test('computeBelegg: an overdue case at a medleser costs nothing for being overdue', () => {
   const cases = [c({ id: 'a', dueDate: inDays(-5) })];
   const { computeBelegg } = loadBelegg(cases);
   assert.strictEqual(computeBelegg(70, [e()]).busy, 0);
-  assert.strictEqual(computeBelegg(70, []).busy, 3);
+  assert.strictEqual(computeBelegg(70, []).busy, 14);
 });
 
 test('computeBelegg: an earlier round\'s medlesing leaves Viderebehandling counting', () => {
