@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.101.1] - 2026-12-10
+### Fixed
+- **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.
+
 ## [4.101.0] - 2026-12-10
 ### Added
 - **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.

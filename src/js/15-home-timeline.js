@@ -1324,8 +1324,14 @@ function planMenuOpen() {
   var menu = host && host.querySelector('.tl-plan-menu');
   if (!menu) return;
   planSyncControls(host);
+  menu.classList.remove('is-up');
+  menu.style.maxHeight = '';
   menu.hidden = false;
-  host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'true');
+  var caret = host.querySelector('.tl-plan-caret');
+  var place = planMenuPlacement(caret.getBoundingClientRect(), menu.offsetHeight, window.innerHeight);
+  menu.classList.toggle('is-up', place.up);
+  if (place.maxHeight !== null) menu.style.maxHeight = place.maxHeight + 'px';
+  caret.setAttribute('aria-expanded', 'true');
   var first = menu.querySelector('input:checked') || menu.querySelector('input');
   if (first) first.focus();
 }
@@ -1336,6 +1342,18 @@ function planMenuClose() {
   menu.hidden = true;
   host.querySelector('.tl-plan-caret').setAttribute('aria-expanded', 'false');
   return true;
+}
+// planMenuPlacement: menyen åpnes nedover, men oppover når den ellers går
+// under vinduskanten (tidslinjen ligger nederst). Passer den ingen vei, velges
+// siden med mest plass og høyden kappes (rulles). Ren funksjon — se test/autoplan.test.js.
+function planMenuPlacement(anchor, menuH, viewH) {
+  var GAP = 4, EDGE = 8;
+  var below = viewH - anchor.bottom - GAP - EDGE;
+  var above = anchor.top - GAP - EDGE;
+  if (menuH <= below) return { up: false, maxHeight: null };
+  if (menuH <= above) return { up: true, maxHeight: null };
+  var up = above > below;
+  return { up: up, maxHeight: Math.max(0, Math.floor(up ? above : below)) };
 }
 // planRuleLabel: «fast» eller «myk · 14 d» i menyen. Ren funksjon — se test/autoplan.test.js.
 function planRuleLabel(rules, key) {
