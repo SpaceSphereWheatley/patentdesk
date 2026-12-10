@@ -228,11 +228,13 @@ e2e('OP checklist: own template, current phase open, ticks kept across phases an
   await createOp(p, 'OP 2026/00123');
   const id = (await opCase(p)).id;
   await p.evaluate((i) => navigateTo('sak/' + i), id);
-  await p.waitForSelector('#sak-op-checklist .sak-fold');
-  // Bare OP-malen, med Formalia åpen
-  assert.equal(await p.locator('#sak-op-checklist .sak-fold').count(), 5);
-  assert.equal(await p.locator('#sak-op-checklist [data-fold="formalia"] .sak-fold-head').getAttribute('aria-expanded'), 'true');
-  assert.equal(await p.locator('#sak-op-checklist [data-fold="oppstart"] .sak-fold-head').getAttribute('aria-expanded'), 'false');
+  // «Oppgaver» (v4.104.0): én gruppe per fase, fasen saken står i er merket
+  const group = (label) => p.locator('#sak-op-checklist .op-task-group', { has: p.locator('.op-task-ph', { hasText: label }) });
+  await p.waitForSelector('#sak-op-checklist .op-task-group');
+  // Bare OP-malen, med Formalia som fasen nå
+  assert.equal(await p.locator('#sak-op-checklist .op-task-group').count(), 5);
+  assert.match(await group('Formalia').getAttribute('class'), /is-current/);
+  assert.match(await group('Oppstart').getAttribute('class'), /is-later/);
   assert.equal(await p.locator('#sak-checklist-saken .sak-fold').count(), 0);
   // Et kryss lagres og endrer ingenting annet
   const before = await opCase(p);
@@ -242,10 +244,11 @@ e2e('OP checklist: own template, current phase open, ticks kept across phases an
   assert.equal(after.status, before.status);
   assert.equal(after.dueDate, before.dueDate);
   assert.equal(await p.evaluate((i) => loadSakData(i).checklist['op-formkrav'], id), true);
-  assert.match(await p.textContent('#sak-op-checklist [data-fold="formalia"] .sak-fold-count'), /1 \/ 4/);
-  // Neste fase: krysset står, og Venter på svar er åpen
+  assert.match(await group('Formalia').locator('.op-task-ph').textContent(), /1 av 4 gjort/);
+  // Neste fase: krysset står, og Venter på svar er fasen nå
   await forward(p);
-  await p.waitForSelector('#sak-op-checklist [data-fold="venter på svar"] .sak-fold-head[aria-expanded="true"]');
+  await p.waitForSelector('#sak-op-checklist .op-task-group.is-current .op-task-ph:has-text("Venter på svar")');
+  assert.match(await group('Formalia').getAttribute('class'), /is-past/);
   assert.equal(await p.isChecked('#sak-op-checklist [data-item-id="op-formkrav"]'), true);
   // Egen mal i Innstillinger; søknadsmalen er urørt
   await p.evaluate(() => navigateTo('innstillinger'));
