@@ -289,7 +289,7 @@ function yearStatus(o) {
   var mode = year > now.getFullYear() ? 'future' : year < now.getFullYear() ? 'past' : 'cur';
   var st = { mode: mode, done: done, goal: goal, pct: null, sched: null, diff: null,
     need: null, left: null, perWeek: null, anslag: null, badge: null, prev: null, planned: null };
-  function badgeFor(v) { if (!goal || !v) return null; var r = v / goal; return r >= 1 ? 'ok' : r >= 0.9 ? 'near' : 'low'; }
+  function badgeFor(v) { if (!goal) return null; var r = v / goal; return r >= 1 ? 'ok' : r >= 0.9 ? 'near' : 'low'; }
   if (mode === 'future') {
     st.planned = o.proj.forecastTotal || 0;
     return st;
@@ -306,7 +306,7 @@ function yearStatus(o) {
   var p = o.proj;
   var value = p.hasForecast ? p.forecastTotal : p.projected;
   if (value) st.anslag = { value: value, kind: p.hasForecast ? 'tidslinje' : 'lineær', linear: p.projected };
-  st.badge = badgeFor(value);
+  st.badge = value ? badgeFor(value) : null; // uten anslag ingen dom
   if (goal) {
     var w = statWorkdays(year, now, o.isOff);
     st.sched = w.total ? Math.round(goal * w.passed / w.total) : goal;

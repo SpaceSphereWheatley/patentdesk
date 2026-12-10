@@ -120,6 +120,8 @@ test('yearStatus: a past year shows the result against the goal and the full yea
   assert.strictEqual(s.anslag, null);
   assert.deepStrictEqual(s.prev, { count: 2, diff: 108, label: '2024' });
   assert.strictEqual(yearStatus(base({ year: 2025, done: 120 })).badge, 'ok');
+  assert.strictEqual(yearStatus(base({ year: 2025, done: 0 })).badge, 'low');
+  assert.strictEqual(yearStatus(base({ year: 2025, done: 0, goal: 0 })).badge, null);
 });
 
 test('yearStatus: a future year shows only what is planned, with no verdict', () => {
