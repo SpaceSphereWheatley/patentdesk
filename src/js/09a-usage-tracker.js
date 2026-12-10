@@ -130,6 +130,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'op-reply-kind': 'OP-sak: Svar mottatt / fristen løp ut',
   'op-remove-opponent': 'OP-sak: Fjern innsiger',
   'op-use-suggestion': 'OP-sak: Bruk foreslått frist',
+  'op-confirm-estimate': 'OP-sak: Bekreft anslått frist',
   'docpane-file-pick': 'Dokumentpanel: Velg fil',
   'history-cancel-date': 'Historikk: Avbryt datoendring',
   'history-edit-date': 'Historikk: Endre dato',

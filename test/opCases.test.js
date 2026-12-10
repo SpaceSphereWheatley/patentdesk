@@ -11,7 +11,7 @@ function load(extra) {
   return loadFunctions([
     'isOpCase', 'isApplication', 'opPhase', 'isOpWorkPhase', 'isOpWaitPhase', 'normalizeOpNumber',
     'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'opControlDeadlines',
-    'opPlanDates', 'opPlanDue', 'opResync', 'opSuggestedDue', 'opDueIsEstimate', 'opProvisionalCase', 'normalizeOpPlan', 'opSyncDue', 'opStatusPatch', 'opApplyUpdate', 'opModalPayload', 'opTrack', 'opCaseTitle', 'opPanelHtml', 'opControlText', 'esc', 'toDisplay', 'opForwardAction', 'opPhaseLabel', 'opPhaseIndex',
+    'opPlanDates', 'opPlanDue', 'opResync', 'opSuggestedDue', 'opDueIsEstimate', 'opProvisionalCase', 'normalizeOpPlan', 'opSyncDue', 'opStatusPatch', 'opApplyUpdate', 'opConfirmChanges', 'opModalPayload', 'opTrack', 'opCaseTitle', 'opPanelHtml', 'opControlText', 'esc', 'toDisplay', 'opForwardAction', 'opPhaseLabel', 'opPhaseIndex',
     'isValidDate', 'parseDate', 'sanitizeText', 'addMonthsClamped', 'isoLocalDate', 'addDaysLocal',
     'workWindowDays', 'countsInBelegg', 'timelineSpanDays', 'workWindowStart', 'canBeUnassigned', 'isUnassigned',
     'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor', 'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'postponedDaysFor', 'canPostpone', 'normalizeWorkWindows', 'fristOwnerLabel', 'fristCountdownTone',
@@ -512,6 +512,118 @@ test('opPanelHtml offers the suggestion back when the deadline was set by hand',
   assert.match(html, /satt for hånd · forslag 2026\.12\.28/);
   assert.match(html, /data-op-action="use-suggestion"/);
   assert.strictEqual(opPanelHtml({ type: 'sak' }, weekend), '');
+});
+
+// ── «Bekreft» anslått frist (4.102.0) ─────────────
+test('AC1: opConfirmChanges offers a confirm only for an estimated deadline', () => {
+  const { opConfirmChanges } = load();
+  const op = { received: '2026-10-20' };
+  assert.ok(opConfirmChanges(opCase('op_formalia', op, { dueDate: '2026-10-21' })));
+  assert.ok(opConfirmChanges(opCase('op_svar', op, { dueDate: '2027-02-09' })));
+  assert.ok(opConfirmChanges(opCase('op_oppstart', op, { dueDate: '2027-02-19' })));
+  assert.ok(opConfirmChanges(opCase('op_avgjorelse', op, { dueDate: '2027-05-09' })));
+  // Skriftveksling har ingen frist, Avsluttet og reelle datoer er ikke anslag
+  assert.strictEqual(opConfirmChanges(opCase('op_skrift', op, { dueDate: '' })), null);
+  assert.strictEqual(opConfirmChanges(opCase('avsluttet', op, { dueDate: '2027-05-09' })), null);
+  assert.strictEqual(opConfirmChanges(opCase('op_svar', { received: '2026-10-20', replyDue: '2027-02-09' }, { dueDate: '2027-02-09' })), null);
+  assert.strictEqual(opConfirmChanges(opCase('op_svar', { received: '2026-10-20', dueManual: true }, { dueDate: '2027-02-09' })), null);
+  assert.strictEqual(opConfirmChanges(Object.assign(opCase('op_avgjorelse', op, { dueDate: '2027-05-09' }), { provisional: true })), null);
+  assert.strictEqual(opConfirmChanges({ type: 'sak', status: 'ny', dueDate: '2027-01-01' }), null);
+  assert.strictEqual(opConfirmChanges(null), null);
+});
+
+test('AC2/AC3/AC5: confirming keeps the date and ends the estimate; in Venter på svar it sets the svarfrist (Oppstart follows)', () => {
+  const { opConfirmChanges, opApplyUpdate, opDueIsEstimate, opPlanDates } = load();
+  const op = { received: '2026-10-20' };
+  // Venter på svar: svarfristen blir den reelle datoen, og Oppstart/Avgjørelse regnes fra den
+  const svar = opCase('op_svar', op, { dueDate: '2027-02-09' });
+  const ch = plain(opConfirmChanges(svar));
+  assert.deepStrictEqual(ch, { replyDue: '2027-02-09' });
+  const p = plain(opApplyUpdate(svar, ch));
+  assert.strictEqual(p.dueDate, '2027-02-09');
+  assert.strictEqual(p.op.replyDue, '2027-02-09');
+  assert.strictEqual(p.op.dueManual, false);
+  const after = Object.assign({}, svar, p);
+  assert.strictEqual(opDueIsEstimate(after), false);
+  const pl = plain(opPlanDates(after.op));
+  assert.strictEqual(pl.op_oppstart.est, false);
+  // Avgjørelse er fortsatt et anslag: den reelle fristen kommer fra kontrollfristene (a)/(b)
+  assert.strictEqual(pl.op_avgjorelse.est, true);
+  // Andre faser: fristen settes for hånd med samme dato
+  ['op_formalia', 'op_oppstart', 'op_avgjorelse'].forEach((st) => {
+    const due = opPlanDates(op)[st].date;
+    const c = opCase(st, op, { dueDate: due });
+    const q = plain(opApplyUpdate(c, opConfirmChanges(c)));
+    assert.strictEqual(q.dueDate, due, st);
+    assert.strictEqual(q.op.dueManual, true, st);
+    assert.strictEqual(opDueIsEstimate(Object.assign({}, c, q)), false, st);
+  });
+});
+
+test('AC1: the panel shows «Bekreft» for an estimate and «bekreftet» once confirmed', () => {
+  const { opPanelHtml } = load();
+  const op = { received: '2026-10-20' };
+  const est = opPanelHtml(opCase('op_oppstart', op, { dueDate: '2027-02-19' }));
+  assert.match(est, /data-op-action="confirm-estimate"/);
+  assert.match(est, /data-feature="op-confirm-estimate"/);
+  const confirmed = opPanelHtml(opCase('op_oppstart', Object.assign({ dueManual: true }, op), { dueDate: '2027-02-19' }));
+  assert.doesNotMatch(confirmed, /confirm-estimate/);
+  assert.match(confirmed, /op-due-note">bekreftet</);
+  assert.doesNotMatch(confirmed, /satt for hånd/);
+  // En annen dato satt for hånd er fortsatt «satt for hånd»
+  assert.match(opPanelHtml(opCase('op_oppstart', Object.assign({ dueManual: true }, op), { dueDate: '2027-02-25' })), /satt for hånd · forslag/);
+  assert.doesNotMatch(opPanelHtml(opCase('op_skrift', op, { dueDate: '' })), /confirm-estimate/);
+});
+
+test('AC4: «Bekreft» gives one undo step that brings the estimate back; other OP edits stay without undo', () => {
+  const start = opCase('op_svar', { received: '2026-10-20' }, { dueDate: '2027-02-09' });
+  function setup() {
+    const toasts = [];
+    const AppState = { cases: [start], undoSnapshot: null };
+    const api = loadFunctions(['act_OP_UPDATE', 'opConfirmChanges', 'opApplyUpdate', 'undoPatchSnapshot', 'casesAfterUndo',
+      'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'opSuggestedDue', 'opSyncDue',
+      'isValidDate', 'parseDate', 'sanitizeText'], {
+      vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
+      globals: { opPlan: { formaliaDays: 1, replyDays: 112 }, AppState, cases: [start], activeSakId: null,
+        activeCase: null, medlLog: [], saveCases() {}, render() {}, renderSak() {}, showToast() {},
+        showUndoToast(m) { toasts.push(m); },
+        appendHistory: (c) => (c.history || []).concat([{ type: 'frist' }]) },
+    });
+    return { api, AppState, toasts };
+  }
+  const t = setup();
+  t.api.act_OP_UPDATE({ id: 'o1', changes: t.api.opConfirmChanges(start), undo: true });
+  assert.strictEqual(t.AppState.cases[0].op.replyDue, '2027-02-09');
+  assert.ok(t.AppState.undoSnapshot, 'an undo snapshot is set');
+  assert.strictEqual(t.toasts.length, 1);
+  const back = plain(t.api.casesAfterUndo(t.AppState.cases, t.AppState.undoSnapshot));
+  assert.deepStrictEqual(back[0].op, plain(start.op));
+  assert.strictEqual(back[0].dueDate, '2027-02-09');
+  // En vanlig OP-endring gir ingen angreknapp (uendret oppførsel)
+  const u = setup();
+  u.api.act_OP_UPDATE({ id: 'o1', changes: { holder: 'X' } });
+  assert.strictEqual(u.AppState.cases[0].op.holder, 'X');
+  assert.strictEqual(u.AppState.undoSnapshot, null);
+  assert.strictEqual(u.toasts.length, 0);
+});
+
+test('AC2: the «anslag» pill in lists disappears once the deadline is confirmed', () => {
+  const { opEstimatePillHtml, opConfirmChanges, opApplyUpdate } = loadFunctions(
+    ['opEstimatePillHtml', 'opConfirmChanges', 'opApplyUpdate', 'normalizeOp', 'normalizeOpDate', 'normalizeOpText',
+      'opSuggestedDue', 'opSyncDue', 'isValidDate', 'parseDate', 'sanitizeText'],
+    { vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
+      globals: { opPlan: { formaliaDays: 1, replyDays: 112 } } });
+  ['op_formalia', 'op_svar'].forEach((st) => {
+    const c = opCase(st, { received: '2026-10-20' }, { dueDate: st === 'op_svar' ? '2027-02-09' : '2026-10-21' });
+    assert.match(opEstimatePillHtml(c), /anslag/, st);
+    const after = Object.assign({}, c, opApplyUpdate(c, opConfirmChanges(c)));
+    assert.strictEqual(opEstimatePillHtml(after), '', st);
+  });
+});
+
+test('AC6: a read-only tab cannot run OP_UPDATE, so «Bekreft» changes nothing there', () => {
+  const { readOnlyAllowsAction } = loadFunctions(['readOnlyAllowsAction'], { vars: ['READ_ONLY_VIEW_ACTIONS'] });
+  assert.strictEqual(readOnlyAllowsAction('OP_UPDATE'), false);
 });
 
 test('vacation conflict: only OP work phases can collide with a vacation', () => {
