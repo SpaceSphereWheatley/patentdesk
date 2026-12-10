@@ -608,7 +608,7 @@ test('AC4: «Bekreft» gives one undo step that brings the estimate back; other 
 });
 
 test('AC2: the «anslag» pill in lists disappears once the deadline is confirmed', () => {
-  const { opEstimatePillHtml, opConfirmChanges, opApplyUpdate } = load({ extraFns: [] }) && loadFunctions(
+  const { opEstimatePillHtml, opConfirmChanges, opApplyUpdate } = loadFunctions(
     ['opEstimatePillHtml', 'opConfirmChanges', 'opApplyUpdate', 'normalizeOp', 'normalizeOpDate', 'normalizeOpText',
       'opSuggestedDue', 'opSyncDue', 'isValidDate', 'parseDate', 'sanitizeText'],
     { vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
