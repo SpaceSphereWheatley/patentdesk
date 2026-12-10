@@ -84,7 +84,7 @@ e2e('save path: create with priority, keep a postponement on re-save, untick rem
   } finally { await close(); }
 });
 
-e2e('opening «Rediger sak» ticks the box when the stored dates show a priority claim', async () => {
+e2e('opening «Rediger sak» does not tick the box from stored dates; changing a date in the dialog does', async () => {
   const { page, errors, close } = await freshApp();
   try {
     const id = await page.evaluate(() => {
@@ -93,9 +93,18 @@ e2e('opening «Rediger sak» ticks the box when the stored dates show a priority
       return cases[cases.length - 1].id;
     });
     await openEdit(page, id);
-    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), true);
-    // Bare vist; lagres først med «Lagre»
+    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), false);
+    // Åpne og lagre uendret beholder det lagrede (ikke merket)
+    await page.click('#btn-save');
     assert.equal('hasPriority' in (await stored(page))[0], false);
+    // Endrer eieren en dato i dialogen, krysses boksen av
+    await openEdit(page, id);
+    await page.evaluate(() => {
+      const el = document.getElementById('f-priority-date');
+      el.value = '2025.06.04';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await page.$eval('#f-has-priority', (e) => e.checked), true);
     await page.click('#btn-save');
     assert.equal((await stored(page))[0].hasPriority, true);
     assert.deepEqual(errors, []);

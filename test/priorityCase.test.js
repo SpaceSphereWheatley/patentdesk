@@ -122,7 +122,7 @@ function loadBelegg(cases) {
   return loadFunctions(
     ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays',
       'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'canPostpone',
-      'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft'],
+      'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'],
     {
       vars: ['OVERDUE_PENALTY_WORKDAYS'],
       globals: {
@@ -150,8 +150,11 @@ test('computeBelegg: a Ny case with priority that is not overdue counts its wind
 test('timelineOverdueBands: no band for a Ny case with priority', () => {
   const { timelineOverdueBands } = loadFunctions(['timelineOverdueBands']);
   const base = { id: 'a', caseNumber: 'A', status: 'ny', planOverdue: true };
-  const prio = Object.assign({}, base, { id: 'b', prio: true });
+  const prio = Object.assign({}, base, { id: 'b', prio: true, prioLate: true });
   assert.deepStrictEqual(plain(timelineOverdueBands([base, prio], [0, 1, 2])).map((b) => b.id), ['a']);
+  // Planen passert, men ikke den faktiske fristen: båndet vises som for andre
+  const early = Object.assign({}, base, { id: 'c', prio: true, prioLate: false });
+  assert.deepStrictEqual(plain(timelineOverdueBands([early], [0, 1, 2])).map((b) => b.id), ['c']);
 });
 
 // ── Tidslinjens etikett ─────────────────────────────────────────────────────
@@ -174,7 +177,7 @@ function weekend(d) { return d.getDay() === 0 || d.getDay() === 6; }
 function loadPlan() {
   return loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
     'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
-    'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft'], {
+    'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
     vars: ['TYPE_BUFFER_MAX', 'OVERDUE_PENALTY_WORKDAYS', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
     globals: {
       typeBuffers: { ny: 0, viderebehandling: 0 },
@@ -240,7 +243,7 @@ test('planSchedule: no cases gives no changes', () => {
 
 test('beleggCaseDays: an overdue Ny case with priority is «prio_overdue» with 0 days', () => {
   const f = loadFunctions(['beleggCaseDays', 'overduePenaltyOffsets', 'workWindowDays', 'workWindowStart', 'effDueFor',
-    'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft'], {
+    'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'isoLocalDate'], {
     vars: ['OVERDUE_PENALTY_WORKDAYS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
     globals: { workWindows: { ny: 10 }, typeBuffers: { ny: 0 }, isNonWorkday: () => false },
   });
@@ -262,4 +265,131 @@ test('modalCaseBuffer: a negative buffer is kept for a Ny case with priority eve
   // Uten avkrysning: fast frist, som før
   assert.strictEqual(f.modalCaseBuffer(orig, 'ny', '-10', false), 0);
   assert.strictEqual(f.modalCaseBuffer(null, 'ny', '-10'), 0);
+});
+
+// ── Fristen som teller er den faktiske (dueDate), ikke den planlagte ────────
+
+test('belegg: planned date passed but real deadline not (positive buffer) counts as normal Ny work', () => {
+  const c = { id: 'a', caseNumber: 'A', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(3), caseBuffer: 7, hasPriority: true };
+  const noPrio = Object.assign({}, c, { hasPriority: undefined });
+  const f = loadBelegg([c]), g = loadBelegg([noPrio]);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  assert.strictEqual(f.beleggCaseDays(c, today, 0, 70).kind, 'overdue');
+  assert.strictEqual(f.computeBelegg(70, []).busy, g.computeBelegg(70, []).busy);
+  assert.ok(f.computeBelegg(70, []).busy > 0);
+});
+
+test('belegg: real deadline passed with a positive buffer is prio_overdue', () => {
+  const c = { id: 'a', caseNumber: 'A', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(-1), caseBuffer: 7, hasPriority: true };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const f = loadBelegg([c]);
+  assert.strictEqual(f.beleggCaseDays(c, today, 0, 70).kind, 'prio_overdue');
+  assert.strictEqual(f.computeBelegg(70, []).busy, 0);
+});
+
+test('belegg: postponed (negative buffer), deadline passed, planned date passed is prio_overdue; planned date ahead still counts', () => {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const late = { id: 'a', caseNumber: 'A', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(-10), caseBuffer: -5, hasPriority: true };
+  assert.strictEqual(loadBelegg([late]).beleggCaseDays(late, today, 0, 70).kind, 'prio_overdue');
+  const ahead = Object.assign({}, late, { caseBuffer: -30 });
+  const r = loadBelegg([ahead]).beleggCaseDays(ahead, today, 0, 70);
+  assert.strictEqual(r.kind, 'window');
+  assert.ok(r.days > 0);
+});
+
+test('planSchedule: planned date passed but real deadline not stays in the plan', () => {
+  const f = loadPlan();
+  const p = { id: 'p', caseNumber: 'P1', type: 'sak', status: 'ny', dueDate: '2026-12-04', caseBuffer: 7, hasPriority: true };
+  const res = plan(f, [p], false);
+  assert.strictEqual(res.peakBefore, 1, 'counts as work');
+});
+
+test('planSchedule: a prio case with a vacation and a public holiday in the window', () => {
+  const holiday = '2026-12-25';
+  const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const nonWd = (d) => weekend(d) || isoOf(d) === holiday || (isoOf(d) >= '2026-12-14' && isoOf(d) <= '2026-12-18');
+  const f = loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
+    'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
+    'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
+    vars: ['TYPE_BUFFER_MAX', 'OVERDUE_PENALTY_WORKDAYS', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
+    globals: {
+      typeBuffers: { ny: 0, viderebehandling: 0 },
+      workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+      WORK_WINDOW_DEFAULTS: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+      isNonWorkday: nonWd,
+      isUnassigned: (c) => false,
+      planRules: undefined,
+    },
+  });
+  const a = { id: 'a', caseNumber: 'A', type: 'sak', status: 'ny', dueDate: '2026-12-22', hasPriority: true };
+  const b = { id: 'b', caseNumber: 'B', type: 'sak', status: 'ny', dueDate: '2026-12-22' };
+  const res = plain(f.planSchedule({
+    cases: [a, b], today: TODAY, horizonDays: 90, typeFilter: ['ny'],
+    rules: f.normalizePlanRules({ soft: { ny: false, viderebehandling: true }, maxPostpone: 14 }),
+    kept: {}, nonWorkday: nonWd,
+  }));
+  const ca = res.changes.find((c) => c.id === 'a');
+  const cb = res.changes.find((c) => c.id === 'b');
+  assert.ok(ca && ca.late, 'prio case is the one postponed');
+  assert.ok(!cb || !cb.late);
+  assert.strictEqual(res.peakAfter, 1);
+});
+
+test('timelineDragChip: no postponement warning for a prio case, still warns for others', () => {
+  const f = loadFunctions(['timelineDragChip', 'bufferWord'], { vars: ['POSTPONE_WARN_DAYS'] });
+  const days = f.POSTPONE_WARN_DAYS + 5;
+  assert.strictEqual(f.timelineDragChip(0, -days, 0, '1.1', '2.1', false, true).warn, false);
+  assert.strictEqual(f.timelineDragChip(0, -days, 0, '1.1', '2.1', false, false).warn, true);
+  assert.strictEqual(f.timelineDragChip(0, -days, 0, '1.1', '2.1', false).warn, true);
+});
+
+test('beleggBreakdown: a prio_overdue case is listed there, not under «later», and the total matches computeBelegg', () => {
+  const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
+    'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart',
+    'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor',
+    'canPostpone', 'deadlineFor', 'postponedDaysFor', 'isMedlDone', 'medlPhaseStart', 'canSendToMedleser',
+    'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'isoLocalDate'];
+  const cs = [
+    { id: 'p', caseNumber: 'P', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(-5), hasPriority: true },
+    { id: 'n', caseNumber: 'N', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(20) },
+  ];
+  const f = loadFunctions(FNS, {
+    vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER'],
+    globals: {
+      cases: cs, workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 }, vacations: [],
+      typeBuffers: { ny: 0, viderebehandling: 0 },
+      planRules: { soft: { ny: false, viderebehandling: true }, maxPostpone: 14 },
+      opPlan: { formaliaDays: 1, replyDays: 112 }, isNonWorkday: () => false, medlLog: [],
+    },
+  });
+  const b = plain(f.beleggBreakdown(60, []));
+  assert.deepStrictEqual(b.excluded.prio_overdue.map((r) => r.id), ['p']);
+  assert.ok(!b.excluded.later.some((r) => r.id === 'p'));
+  assert.ok(!b.items.some((i) => i.id === 'p'));
+  assert.strictEqual(b.busy, f.computeBelegg(60, []).busy);
+});
+
+test('«Rediger sak»: opening the dialog does not tick the box; only a date change in the dialog does, and never clears', () => {
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src/js/18-events-routing-cases.js'), 'utf8');
+  const open = src.slice(src.indexOf('function openModal'));
+  const body = open.slice(0, open.indexOf('openBackdrop(\'modal-backdrop\')'));
+  assert.ok(!/_syncModalPriorityFromDates\(/.test(body), 'openModal must not call the date sync');
+  const el = (value, checked) => ({ value, checked: !!checked });
+  const mk = (filing, prio, checked) => {
+    const g = { fFilingDate: el(filing), fPriorityDate: el(prio), fHasPriority: el('', checked), synced: 0 };
+    const f = loadFunctions(['_syncModalPriorityFromDates', 'priorityFromDates'], {
+      globals: Object.assign(g, { filingDateFromInput: (v) => v || null, _syncModalBuffer: () => { g.synced++; } }),
+    });
+    return { f, g };
+  };
+  let t = mk('2026-06-01', '2025-06-01', false);
+  t.f._syncModalPriorityFromDates();
+  assert.strictEqual(t.g.fHasPriority.checked, true);
+  t = mk('2026-06-01', '2026-06-01', true);
+  t.f._syncModalPriorityFromDates();
+  assert.strictEqual(t.g.fHasPriority.checked, true, 'never auto-cleared');
+  t = mk('2026-06-01', '', false);
+  t.f._syncModalPriorityFromDates();
+  assert.strictEqual(t.g.fHasPriority.checked, false);
 });

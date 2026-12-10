@@ -380,7 +380,7 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 // [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
 // og beleggBreakdown, så tallet og forklaringen alltid er like.
 // kind: 'overdue' (fast straff), 'prio_overdue' (Ny med prioritet der planen
-// er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
+// og den faktiske fristen er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
 function beleggCaseDays(c, today, startOffset, endOffset) {
   var planDue = opPlanDue(c, isoLocalDate(today));
   var due     = new Date(planDue + 'T00:00:00');
@@ -392,7 +392,7 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
   // fortsatt forfalt i neste periode, er det neste periodes problem.
   if (dueOff < 0) {
-    if (isPrioritySoft(c)) return { kind: 'prio_overdue', days: 0, planDue: planDue };
+    if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', days: 0, planDue: planDue };
     overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
       if (j >= startOffset && j < endOffset) n++;
     });

@@ -586,8 +586,9 @@ var fFilingDate = document.getElementById('f-filing-date');
 var fPriorityDate = document.getElementById('f-priority-date');
 var fHasPriority  = document.getElementById('f-has-priority');
 
-// «Prioritet fra annen søknad» krysses av når prioritetsdatoen er før
-// innleveringsdatoen (priorityFromDates); den fjernes aldri av seg selv.
+// «Prioritet fra annen søknad» krysses av når eieren endrer en dato i dialogen
+// og prioritetsdatoen er før innleveringsdatoen (priorityFromDates); den
+// fjernes aldri av seg selv. Å åpne dialogen krysser ikke av (lagret verdi).
 function _syncModalPriorityFromDates() {
   if (fHasPriority.checked) return;
   var filing = filingDateFromInput(fFilingDate.value), prio = filingDateFromInput(fPriorityDate.value);
@@ -775,7 +776,6 @@ function openModal(c) {
     }
     document.getElementById('f-unassigned').checked = isUnassigned(c);
     fHasPriority.checked = hasPriorityClaim(c);
-    if (isApplication(c)) _syncModalPriorityFromDates();
     _fillModalMedl(c);
     setSelectedStatus(isOppdrag ? 'oppdrag' : isOp ? 'op' : (c.status || 'ny'));
   } else {

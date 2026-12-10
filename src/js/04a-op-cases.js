@@ -54,9 +54,15 @@ function isApplication(c) { return !!c && c.type !== 'oppdrag' && c.type !== 'op
 // «Prioritet fra annen søknad» (hasPriority): søknaden krever prioritet fra en
 // annen søknad. Flagget hører til søknaden, men virker bare i Ny
 // (isPrioritySoft): fristen er myk uten grense, «⇄ Planlegg» skyver den
-// først, og når planen er passert koster den ingenting i belegget.
+// først, og når den faktiske fristen er passert koster den ingenting i belegget.
 function hasPriorityClaim(c) { return isApplication(c) && c.hasPriority === true; }
 function isPrioritySoft(c) { return hasPriorityClaim(c) && c.status === 'ny'; }
+// isPriorityPastDue: den faktiske fristen (dueDate) er passert. Først da slutter
+// en Prioritet-sak å koste belegg; en sak som bare er planlagt tidligere (positiv
+// buffer) og der planen er passert, teller som vanlig Ny-arbeid.
+function isPriorityPastDue(c, todayIso) {
+  return isPrioritySoft(c) && !!c.dueDate && c.dueDate < todayIso;
+}
 
 function opPhaseIndex(status) {
   for (var i = 0; i < OP_PHASES.length; i++) if (OP_PHASES[i].status === status) return i;

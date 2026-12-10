@@ -43,7 +43,7 @@ function extractVarSource(html, name) {
 // Felles typepredikater for sakstypene (src/js/04a-op-cases.js). De brukes av
 // svært mange domenefunksjoner, så de lastes alltid med — med mindre testen
 // laster dem selv eller stubber dem som globals.
-const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrioritySoft', 'opPhaseIndex', 'opPhase', 'opPhaseLabel',
+const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'opPhaseIndex', 'opPhase', 'opPhaseLabel',
   'isOpWorkPhase', 'isOpWaitPhase', 'opForwardAction',
   // OP-planen fra inndatoen: den anslåtte Avgjørelse-blokken inngår i belegget og tidslinjen
   'opProvisionalCases', 'opProvisionalCase', 'opPlanDates', 'opDueIsEstimate', 'opControlDeadlines',

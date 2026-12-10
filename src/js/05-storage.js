@@ -1632,6 +1632,8 @@ function timelineRange(cas, now, horizon, past) {
     unassigned:  isUnassigned(cas),
     // Ny med prioritet: myk frist, ingen straff for forfalt (isPrioritySoft)
     prio:        isPrioritySoft(cas),
+    // …og den faktiske fristen er passert: da ingen forfalt-bånd
+    prioLate:    isPriorityPastDue(cas, isoLocalDate(now)),
     id:          cas.id,
     caseNumber:  cas.caseNumber,
     title:       cas.title || '',
@@ -1927,7 +1929,7 @@ function timelineOverdueBands(ranges, penaltyOffsets) {
   if (!segs.length) return [];
   var seen = {};
   return (ranges || []).filter(function(r) {
-    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone && !r.prio &&
+    if (!(r.planOverdue && !r.isOppdrag && !r.unassigned && !r.medlDone && !r.prioLate &&
       (r.status === 'ny' || r.status === 'viderebehandling' || (r.isOpCase && r.opWork)))) return false;
     // Én OP-sak kan ha to blokker (fasen og den anslåtte Avgjørelse): ett bånd
     if (seen[r.id]) return false;
@@ -1944,13 +1946,14 @@ function bufferWord(n) {
 }
 
 // timelineDragChip: teksten i brikken over en bjelke som dras — bufferen før
-// og nå, og datoene det gir. warn: saken er utsatt mer enn POSTPONE_WARN_DAYS.
+// og nå, og datoene det gir. warn: saken er utsatt mer enn POSTPONE_WARN_DAYS (ikke når noLimit:
+// Ny med prioritet har ingen grense).
 // blocked: bjelken er dratt mot fristen og kan ikke gå forbi den.
-function timelineDragChip(origBuffer, newBuffer, typeDefault, effTxt, dueTxt, blocked) {
+function timelineDragChip(origBuffer, newBuffer, typeDefault, effTxt, dueTxt, blocked, noLimit) {
   var head = 'Buffer ' + bufferWord(origBuffer) + ' → ' + bufferWord(newBuffer) +
              (Math.abs(newBuffer) === 1 ? ' dag' : ' dager') +
              (newBuffer === typeDefault ? ' · standard' : '');
-  var warn = -newBuffer > POSTPONE_WARN_DAYS;
+  var warn = !noLimit && -newBuffer > POSTPONE_WARN_DAYS;
   var sub = blocked ? 'Bare viderebehandling kan flyttes etter fristen'
           : warn ? 'Over ' + POSTPONE_WARN_DAYS + ' dager etter fristen · planlagt ' + effTxt
           : newBuffer < 0 ? 'planlagt ' + effTxt + ' · frist ' + dueTxt

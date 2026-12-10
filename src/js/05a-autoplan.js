@@ -110,9 +110,9 @@ function planSchedule(opts) {
   function plusDays(iso, n) { return isoLocalDate(addDaysLocal(new Date(iso + 'T00:00:00'), n)); }
 
   var list = (opts.cases || []).concat(opProvisionalCases(opts.cases || [])).filter(function(c) { return planCounts(c, opts.medlLog); });
-  // Ny med prioritet der planen er passert: ingen straff, og ikke med i
-  // planen — den ligger til du drar den selv
-  list = list.filter(function(c) { return !(isPrioritySoft(c) && effDueFor(c) < today); });
+  // Ny med prioritet der både planen og den faktiske fristen er passert:
+  // ingen straff, og ikke med i planen — den ligger til du drar den selv
+  list = list.filter(function(c) { return !(isPriorityPastDue(c, today) && effDueFor(c) < today); });
   var items = list.map(function(c) {
     var planEnd = isOpCase(c) ? opPlanDue(c, today) : effDueFor(c);
     return { c: c, key: c.id + (c.provisional ? ':p' : ''), len: Math.max(1, workWindowDays(c)), planEnd: planEnd,

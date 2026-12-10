@@ -142,7 +142,8 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
     The window represents time remaining, so it shrinks as the deadline
     approaches; once a case is overdue it costs a flat
     `OVERDUE_PENALTY_WORKDAYS` in belegg instead, so missing a deadline can
-    never make the occupancy figure look better.
+    never make the occupancy figure look better (the one exception: a Ny case
+    with Prioritet, see below).
   - `Fristarkiv` — the office action has **already been sent out**. The due date
     is the **applicant's** deadline to answer, not the examiner's. It costs the
     examiner no work: no work window, no occupancy (belegg), no vacation
@@ -175,18 +176,22 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
 - **Prioritet fra annen søknad** (`hasPriority` on the case in `cases[]`, stored
   only when true; no `SCHEMA_VERSION` impact; `isPrioritySoft`, `src/js/04a-op-cases.js`):
   a Ny application with the flag is always soft, with no postponement limit,
-  and «⇄ Planlegg» places it last (so it is the one pushed). Once its planned
-  date has passed it costs nothing: no overdue penalty in belegg
-  (`beleggCaseDays` kind `prio_overdue`), no overdue band, not in the plan. It
-  still shows as overdue from `dueDate`. Owner's decision (2026-12), an
+  and «⇄ Planlegg» places it last (so it is the one pushed). Once its **real**
+  deadline (`dueDate`, not the planned date; `isPriorityPastDue`) has passed it
+  costs nothing: no overdue penalty in belegg (`beleggCaseDays` kind
+  `prio_overdue`), no overdue band, not in the plan. With a positive buffer
+  whose planned date has passed while `dueDate` has not, it counts as normal
+  Ny work (overdue penalty). Postponed cases otherwise as before. Owner's decision (2026-12), an
   exception to «missing a deadline never makes belegg look better». Auto-ticked
-  when the priority date is before the filing date; never auto-cleared. Only
+  only when the owner changes a date in «Rediger sak» (priority date before the
+  filing date; opening the dialog never ticks it); never auto-cleared. The drag
+  chip gives no postponement warning for it. Only
   active in Ny.
 - **«⇄ Planlegg»** (`planSchedule`) only proposes new `caseBuffer` values; the
   owner applies them with «Bruk» (one undo, `CASES_PLAN_APPLY`). It lowers the
   peak number of simultaneous cases first, then overlap days (both measured
   inside the timeline's horizon). Firm: never after
-  `dueDate`. Soft: past `dueDate` only when needed, at most `maxPostpone`;
+  `dueDate`. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
   already-late soft cases (backlog) queue from today, oldest first, no limit.
   Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
   unassigned cases are not part of the plan.
