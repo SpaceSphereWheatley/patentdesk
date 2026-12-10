@@ -564,12 +564,13 @@ function renderMedleserStats() {
   var el = document.getElementById('medleser-stats');
   if (!el) return;
   // Begge retninger: dine saker de har lest, og lesinger du gjør for dem.
-  var hasData = medlLog.length > 0 || medlesing.length > 0;
+  var rows = medleserStatsBoth(medlLog, medlesing, todayStr(), medleserList);
+  // Data = minst én telt medlesing (registreringer uten navn teller ikke).
+  var hasData = rows.some(function(r) { return r.forMeTotal + r.byMeTotal > 0; });
   document.getElementById('medleser-stats-empty').style.display = hasData ? 'none' : '';
   var legend = document.getElementById('medleser-stats-legend');
   if (legend) legend.style.display = hasData ? '' : 'none';
   if (!hasData) { el.innerHTML = ''; return; }
-  var rows = medleserStatsBoth(medlLog, medlesing, todayStr(), medleserList);
   var max = rows.reduce(function(m, r) { return Math.max(m, r.forMe12 + r.byMe12); }, 0) || 1;
   function pct(n) { return Math.round(n / max * 100); }
   el.innerHTML = '<table class="case-table medleser-stats-table"><thead>' +
