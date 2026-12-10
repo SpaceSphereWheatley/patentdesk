@@ -60,7 +60,7 @@ function _elInView(el) {
 
 // Kortet eller Hjem-raden for en sak på siden som vises nå.
 function caseRowFor(page, id) {
-  var sel = page === 'hjem' ? '#home-upcoming-list .home-upcoming-row' : '#case-list .case-card';
+  var sel = page === 'hjem' ? '#home-upcoming-list .home-upcoming-row, #home-op-list .home-op-row' : '#case-list .case-card';
   var rows = document.querySelectorAll(sel);
   for (var i = 0; i < rows.length; i++) if (rows[i].dataset.id === id) return rows[i];
   return null;
@@ -70,7 +70,7 @@ function _clearMorphNames() {
   document.documentElement.classList.remove('pd-vt-open', 'pd-vt-back');
   var sak = document.getElementById('view-sak');
   if (sak) { sak.style.viewTransitionName = ''; sak.style.maxHeight = ''; sak.style.overflow = ''; }
-  document.querySelectorAll('.case-card, .home-upcoming-row').forEach(function(el) {
+  document.querySelectorAll('.case-card, .home-upcoming-row, .home-op-row').forEach(function(el) {
     if (el.style.viewTransitionName) el.style.viewTransitionName = '';
   });
 }

@@ -1,5 +1,6 @@
 'use strict';
-// Sjekkliste for OP-saker: egen mal, én gruppe per fase, fasen saken står i er åpen.
+// Sjekkliste for OP-saker: egen mal, én gruppe per fase. Siden 4.103.0 vises den
+// i kortet «Oppgaver» (opTasksHtml), sammen med milepælene — se også test/opTasks.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
@@ -18,13 +19,16 @@ function fakeStorage(init) {
 
 function load(storage) {
   return loadFunctions([
-    'opChecklistGroupOpen', 'opChecklistHtml', 'getOpChecklistTemplate', 'saveOpChecklistTemplate',
+    'opTasksHtml', 'opTaskGroups', 'opNextTask', '_opMilestoneDue', '_opDaysBadgeHtml', '_opDaysTo',
+    'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'isValidDate', 'parseDate', 'sanitizeText', 'toDisplay',
+    'getOpChecklistTemplate', 'saveOpChecklistTemplate',
     'resetOpChecklistTemplate', '_customOpChecklistTemplate', 'isValidChecklistTemplate', 'readImportSettings',
-    '_checklistFoldHtml', '_checklistItemsHtml', 'checklistGroupCounts', 'checklistOpenKey', 'esc',
+    'checklistOpenKey', 'esc',
     'getChecklistTemplate', 'lsSetSafe', 'pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk', 'lsIsQuotaError',
   ], {
-    vars: ['PD_WRITER_KEY', 'OP_CHECKLIST_DEFAULT', 'CHECKLIST_OP_KEY', 'CHECKLIST_KEY', 'CHECKLIST_DEFAULT', 'OP_PHASES'],
-    globals: { localStorage: storage || fakeStorage(), showToast: () => {} },
+    vars: ['PD_WRITER_KEY', 'OP_CHECKLIST_DEFAULT', 'CHECKLIST_OP_KEY', 'CHECKLIST_KEY', 'CHECKLIST_DEFAULT', 'OP_PHASES',
+      'OP_MILESTONES', 'OP_WAIT_TEXT', 'OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
+    globals: { localStorage: storage || fakeStorage(), showToast: () => {}, opPlan: { formaliaDays: 1, replyDays: 112 } },
   });
 }
 
@@ -58,41 +62,45 @@ test('an invalid stored OP template falls back to the default', () => {
   assert.deepStrictEqual(plain(S2.getOpChecklistTemplate()), plain(S2.OP_CHECKLIST_DEFAULT));
 });
 
-test('AC2: the group for the current phase is open; all are closed when the case is closed', () => {
-  const { opChecklistGroupOpen } = load();
-  assert.strictEqual(opChecklistGroupOpen({ phase: 'Formalia' }, 'op_formalia'), true);
-  assert.strictEqual(opChecklistGroupOpen({ phase: ' venter på svar ' }, 'op_svar'), true);
-  assert.strictEqual(opChecklistGroupOpen({ phase: 'Formalia' }, 'op_svar'), false);
-  assert.strictEqual(opChecklistGroupOpen({ phase: 'Avgjørelse' }, 'avsluttet'), false);
-  assert.strictEqual(opChecklistGroupOpen({ phase: 'Egen gruppe' }, 'op_formalia'), false);
+const T = '2026-12-10';
+function opc(status) {
+  return { id: 'o1', caseNumber: 'OP 2026/00123', type: 'op', status: status, dueDate: '', op: { received: '2026-10-20' } };
+}
+const html = (S, checks, tpl, status) => S.opTasksHtml(opc(status), checks, tpl, T);
+
+test('AC2: the current phase is shown open; past phases are folded; a closed case has all folded', () => {
+  const S = load();
+  const svar = html(S, {}, S.OP_CHECKLIST_DEFAULT, 'op_svar');
+  assert.match(svar, /<details class="op-task-group is-past"><summary class="op-task-ph" data-feature="op-task-past">Formalia/);
+  assert.match(svar, /<section class="op-task-group is-current"><h3 class="op-task-ph">Venter på svar/);
+  const closed = html(S, {}, S.OP_CHECKLIST_DEFAULT, 'avsluttet');
+  assert.doesNotMatch(closed, /is-current/);
+  assert.strictEqual((closed.match(/<details class="op-task-group is-past"/g) || []).length, 5);
 });
 
-test('AC2/8: the HTML shows each group with its count, the current one open, and escapes labels', () => {
-  const { opChecklistHtml } = load();
+test('AC2/8: each group shows its count, and labels are escaped', () => {
+  const S = load();
   const tpl = [
     { phase: 'Formalia', items: [{ id: 'a', label: '<b>x</b>' }, { id: 'b', label: 'B' }] },
     { phase: 'Avgjørelse', items: [{ id: 'c', label: 'C' }] },
   ];
-  const html = opChecklistHtml({ checklist: { b: true } }, tpl, 'op_formalia');
-  assert.ok(!html.includes('<b>x</b>'));
-  assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
-  assert.match(html, /data-fold="formalia"[^]*?aria-expanded="true"[^]*?1 \/ 2/);
-  assert.match(html, /data-fold="avgjørelse"[^]*?aria-expanded="false"[^]*?0 \/ 1/);
-  // Uten avkrysninger: 0/N
-  const empty = opChecklistHtml({}, tpl, 'op_svar');
-  assert.match(empty, /0 \/ 2/);
-  assert.doesNotMatch(empty, /aria-expanded="true"/);
-  assert.strictEqual(opChecklistHtml({}, [], 'op_svar'), '');
+  const h = html(S, { b: true }, tpl, 'op_formalia');
+  assert.ok(!h.includes('<b>x</b>'));
+  assert.match(h, /&lt;b&gt;x&lt;\/b&gt;/);
+  assert.match(h, /Formalia <span class="op-task-cnt">· 1 av 2 gjort/);
+  // Avgjørelse: punktet C og milepælene «Protokoll ferdig» og «Avgjørelse sendt»
+  assert.match(h, /Avgjørelse <span class="op-task-cnt">· 0 av 3 gjort/);
+  assert.match(html(S, {}, tpl, 'op_svar'), /Formalia <span class="op-task-cnt">· 0 av 2 gjort/);
 });
 
 test('AC6: a removed item is not shown, but its tick is kept and comes back with the item', () => {
-  const { opChecklistHtml } = load();
+  const S = load();
   const data = { checklist: { gone: true, a: true } };
-  const without = opChecklistHtml(data, [{ phase: 'Formalia', items: [{ id: 'a', label: 'A' }] }], 'op_formalia');
+  const without = html(S, data.checklist, [{ phase: 'Formalia', items: [{ id: 'a', label: 'A' }] }], 'op_formalia');
   assert.doesNotMatch(without, /data-item-id="gone"/);
-  assert.match(without, /1 \/ 1/);
+  assert.match(without, /1 av 1 gjort/);
   assert.strictEqual(data.checklist.gone, true);
-  const back = opChecklistHtml(data, [{ phase: 'Formalia', items: [{ id: 'a', label: 'A' }, { id: 'gone', label: 'G' }] }], 'op_formalia');
+  const back = html(S, data.checklist, [{ phase: 'Formalia', items: [{ id: 'a', label: 'A' }, { id: 'gone', label: 'G' }] }], 'op_formalia');
   assert.match(back, /data-item-id="gone" checked/);
 });
 
@@ -107,14 +115,15 @@ test('AC7: the OP template travels with export/import; an export with the defaul
 });
 
 test('security: template ids are restricted to a safe pattern, and are escaped in the HTML', () => {
-  const { isValidChecklistTemplate, opChecklistHtml } = load();
+  const S = load();
+  const { isValidChecklistTemplate } = S;
   const hostile = [{ phase: 'Formalia', items: [{ id: 'x" autofocus onfocus="alert(1)', label: 'A' }] }];
   assert.strictEqual(isValidChecklistTemplate(hostile), false);
   assert.strictEqual(isValidChecklistTemplate([{ phase: 'F', items: [{ id: '"><img src=x>', label: 'A' }] }]), false);
   assert.strictEqual(isValidChecklistTemplate([{ phase: 'F', items: [{ id: 'op-formkrav', label: 'A' }, { id: 'ci3k9x2a', label: 'B' }] }]), true);
-  const html = opChecklistHtml({}, hostile, 'op_formalia');
-  assert.ok(!html.includes('" autofocus'), html);
-  assert.match(html, /data-item-id="x&quot; autofocus/);
+  const h = html(S, {}, hostile, 'op_formalia');
+  assert.ok(!h.includes('" autofocus'), h);
+  assert.match(h, /data-item-id="x&quot; autofocus/);
 });
 
 test('the default templates pass the stricter id check', () => {

@@ -769,6 +769,43 @@ body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important;
 .op-ctrl-na { color: var(--muted-text); font-style: italic; }
 .op-ctrl-hint { color: var(--muted-text); font-size: 12px; margin-top: 4px; }
 
-/* Sjekkliste for OP-saker: under OP-panelet, samme sammenleggbare grupper som søknadene */
+/* Oppgaver for OP-saker (op-task-): sjekklisten og milepælene i én liste, under OP-panelet */
 .op-checklist { margin: 0 0 var(--space-4, 16px); }
-.op-checklist-title { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-text); font-weight: 600; }
+.op-task-now { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; margin-bottom: 14px;
+  background: var(--s-op-bg); border: 1px solid var(--s-op-border); border-radius: var(--radius); }
+.op-task-now.is-wait { background: var(--surface2); border-color: var(--border); }
+.op-task-now-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--s-op-text); padding-top: 2px; min-width: 44px; }
+.op-task-now.is-wait .op-task-now-k { color: var(--muted-text); }
+.op-task-now-main { flex: 1; min-width: 0; }
+.op-task-now-text { font-weight: 600; }
+.op-task-now-sub { color: var(--muted-text); font-size: 13px; margin-top: 2px; }
+.op-task-group { margin-top: 12px; }
+.op-task-group:first-of-type { margin-top: 0; }
+.op-task-ph { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted-text);
+  text-transform: uppercase; letter-spacing: .04em; }
+.op-task-group.is-current > .op-task-ph { color: var(--s-op-text); }
+details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert; display: list-item; }
+.op-task-cnt { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.op-task-cur { font-size: 10px; font-weight: 600; letter-spacing: .03em; text-transform: none; color: var(--s-op-text);
+  background: var(--s-op-bg); border: 1px solid var(--s-op-border); border-radius: 10px; padding: 0 6px; }
+.op-task-list { list-style: none; margin: 0; padding: 0; }
+.op-task { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13.5px; }
+.op-task:hover { background: var(--surface2); }
+.op-task-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+.op-task.is-ms .op-task-main { cursor: default; }
+.op-task-ms { width: 14px; height: 14px; flex-shrink: 0; border: 1.5px solid var(--border2); border-radius: 50%;
+  display: grid; place-items: center; font-size: 10px; color: var(--on-primary); }
+.op-task.is-done .op-task-ms { background: var(--color-ok); border-color: var(--color-ok); }
+.op-task.is-done .op-task-lbl,
+.op-task.is-later .op-task-lbl { color: var(--muted-text); }
+.op-task.is-now { background: var(--s-op-bg); box-shadow: inset 0 0 0 1px var(--s-op-border); }
+.op-task.is-now .op-task-lbl { font-weight: 600; }
+.op-task-tag { font-size: 10px; color: var(--muted-text); border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+.op-task-dt { font-size: 12px; color: var(--muted-text); white-space: nowrap; }
+.op-task-dt.is-est { font-style: italic; }
+.op-task-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted-text); }
+.op-task-key-box,
+.op-task-key-ms { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--border2); vertical-align: -1px; margin-right: 4px; }
+.op-task-key-box { border-radius: 3px; }
+.op-task-key-ms { border-radius: 50%; }

@@ -310,6 +310,16 @@ document.getElementById('view-sak').addEventListener('change', function(e) {
   var label = cb.closest('.sak-check-row');
   if (label) label.classList.toggle('sak-check-done', cb.checked);
   dispatch('CHECKLIST_TOGGLE', { id: id, itemId: cb.dataset.itemId, checked: cb.checked });
+  // OP-oppgaver: «Nå» og tellerne følger kryssene; fokus blir på samme punkt
+  if (cb.closest('#sak-op-checklist')) {
+    var itemId = cb.dataset.itemId;
+    var cas = cases.find(function(c) { return c.id === id; });
+    if (cas) renderSakOpChecklist(cas, loadSakData(id));
+    var again = Array.prototype.filter.call(document.querySelectorAll('#sak-op-checklist .sak-checkbox'),
+      function(x) { return x.dataset.itemId === itemId; })[0];
+    if (again) again.focus();
+    return;
+  }
   var fold = cb.closest('.sak-fold');
   if (fold) {
     var boxes = fold.querySelectorAll('.sak-checkbox[data-item-id]');

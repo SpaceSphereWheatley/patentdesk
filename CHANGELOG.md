@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.103.0] - 2026-12-10
+### Added
+- **Oppgaver i OP-saker: hva du skal gjøre nå, og hva du venter på.** Sjekklisten under OP-panelet er nå kortet «Oppgaver». Det viser sjekklistepunktene og milepælene fra «Saksdatoer» i én liste, fase for fase: svar mottatt, oppstartsmøte holdt, varsel om tilstrekkelig opplyst, kontrollfristene (a) og (b) og avgjørelse sendt. Punktene krysser du av selv. Milepælene krysses av når datoen er lagt inn, eller når saken har gått videre fra fasen. Øverst står «Nå» med første punkt som ikke er gjort i fasen, og med fasens frist. I ventefasene står det «Venter på» (svar fra patenthaver, eller partene) og et ev. punkt du fortsatt kan gjøre. Fasene som er ferdige, er slått sammen. Datoer som er anslag, er merket.
+- **Linjen «Nå» på kortene i OP-saker-lista**, eller «Venter på … · frist» i ventefasene.
+- **Kortet «OP-saker» på Hjem**, under fristlista. Det viser én rad per aktiv OP-sak, også i ventefasene, delt i «Din tur» og «Venter». Peker du på en rad, markeres bjelkene til saken i tidslinjen (også den anslåtte Avgjørelse-blokken), og omvendt. Klikk eller Enter åpner saken. Kortet vises bare når du har minst én aktiv OP-sak.
+
+### Changed
+- Sjekklistepunktet «Varsel om tilstrekkelig opplyst sendt» vises nå som milepælen med samme navn i Skriftveksling, så det ikke står to ganger. Et kryss du har satt der, teller fortsatt. Kryssene og malen (Innstillinger → «Sjekkliste-mal (OP-sak)») er ellers uendret.
+
 ## [4.102.0] - 2026-12-10
 ### Added
 - **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.
