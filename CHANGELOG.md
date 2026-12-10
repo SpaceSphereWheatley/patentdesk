@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.104.3] - 2026-12-10
+### Fixed
+- **OP-saker: en svarfrist du har lagt inn, vises som «bekreftet».** I fasen «Venter på svar» sto det «forslag · kontroller i SANT» ved fristen selv om datoen var «Svarfrist patenthaver» som du hadde lagt inn selv, eller bekreftet med «✓ Bekreft». Nå står det «bekreftet». Utregnede frister i andre faser er fortsatt merket som forslag.
+
 ## [4.104.2] - 2026-12-10
 ### Fixed
 - **3-månedersgrensen for Ny gjelder overalt.** En buffer som ville startet en ny sak mer enn 3 måneder før fristen, regnes nå som den største tillatte bufferen i tidslinjen, belegget, fristlista og «⇄ Planlegg». Det gjelder også standardbufferen fra Innstillinger og saker som allerede hadde en større buffer. Det lagrede tallet endres ikke, så ingenting går tapt.

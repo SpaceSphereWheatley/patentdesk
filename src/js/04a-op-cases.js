@@ -422,7 +422,10 @@ function opPanelHtml(c) {
   var phase = opPhase(c.status);
   var sugg = opSuggestedDue(c);
   var avgPlan = opPlanDates(op).op_avgjorelse;
+  // Venter på svar: svarfristen er en reell dato (lagt inn eller bekreftet)
+  var replyConfirmed = c.status === 'op_svar' && !!op.replyDue && op.replyDue === c.dueDate;
   var dueNote = !phase ? ''
+    : replyConfirmed ? 'bekreftet'
     : op.dueManual
       ? (sugg && sugg === c.dueDate ? 'bekreftet'
           : 'satt for hånd' + (sugg ? ' · forslag ' + toDisplay(sugg) +
