@@ -33,6 +33,10 @@ imports, modules, external dependencies or CDN links; the owner downloads
   `src/` and commit both. `npm test` fails if they're out of sync.
 - A new source file must be added as an include line in `src/index.html`
   (the build refuses unincluded files).
+- `<!-- @changelog -->` in `src/index.html` becomes `var CHANGELOG_EMBEDDED`:
+  the newest 25 versions of `CHANGELOG.md`, for the «Endringslogg» dialog
+  (`src/js/17a-changelog.js`; «Hva er nytt» fetches `CHANGELOG.md` from `main`).
+  So a `CHANGELOG.md` edit also needs `npm run build`.
 
 ### Data stores
 - `cases[]` in localStorage — case list, used for filtering, stats, and the

@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.97.1] - 2026-12-10
+### Changed
+- **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.
+- **«Hva er nytt» viser bare det som er nytt.** Etter «Se etter oppdatering» henter lenken endringsloggen fra GitHub og viser bare versjonene som er nyere enn din. Uten nett får du en melding og lenken til GitHub. Ctrl-klikk på begge lenkene åpner GitHub som før.
+
 ## [4.97.0] - 2026-12-10
 ### Changed
 - **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.

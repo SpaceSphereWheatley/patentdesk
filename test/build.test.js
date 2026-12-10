@@ -75,3 +75,49 @@ test('build fails on a malformed include line instead of shipping it', () => {
       /malformed include line 1/, JSON.stringify(line));
   }
 });
+
+// ── Innebygd endringslogg (<!-- @changelog -->) ──────────────
+const { changelogExcerpt } = require('../scripts/build.js');
+
+const SAMPLE_LOG = '# Endringslogg\n\nIntro.\n\n## [Unreleased]\n\n## [1.2.0] - 2026-01-03\n### Added\n- C\n\n' +
+  '## [1.1.0] - 2026-01-02\n### Fixed\n- B\n\n## [1.0.0]\n- A\n';
+
+test('changelogExcerpt keeps the newest n versions and drops the intro and Unreleased', () => {
+  assert.strictEqual(changelogExcerpt(SAMPLE_LOG, 2),
+    '## [1.2.0] - 2026-01-03\n### Added\n- C\n\n## [1.1.0] - 2026-01-02\n### Fixed\n- B\n');
+  assert.strictEqual(changelogExcerpt(SAMPLE_LOG, 10).split('## [').length - 1, 3);
+  assert.strictEqual(changelogExcerpt('# Tom\n', 5), '');
+});
+
+test('build replaces <!-- @changelog --> with a script-safe string of CHANGELOG.md', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-build-'));
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '## [1.0.0] - 2026-01-01\n- </script><b>x</b>\n');
+  fs.mkdirSync(path.join(root, 'src'));
+  fs.writeFileSync(path.join(root, 'src', 'index.html'), '<script>\n<!-- @changelog -->\n</script>\n');
+  const out = build(path.join(root, 'src'));
+  assert.ok(!/<\/script>[\s\S]*<\/script>/.test(out), 'no early </script>');
+  const m = /^var CHANGELOG_EMBEDDED = (.*);$/m.exec(out);
+  assert.ok(m);
+  assert.strictEqual(JSON.parse(m[1]), '## [1.0.0] - 2026-01-01\n- </script><b>x</b>\n');
+});
+
+test('build refuses a malformed or repeated @changelog line', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-build-'));
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '## [1.0.0]\n- a\n');
+  fs.mkdirSync(path.join(root, 'src'));
+  fs.writeFileSync(path.join(root, 'src', 'index.html'), ' <!-- @changelog -->\n');
+  assert.throws(() => build(path.join(root, 'src')), /changelog/);
+  fs.writeFileSync(path.join(root, 'src', 'index.html'), '<!-- @changelog -->\n<!-- @changelog -->\n');
+  assert.throws(() => build(path.join(root, 'src')), /changelog/);
+});
+
+test('the app embeds the newest 25 versions, starting with APP_VERSION', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'PatentDesk.html'), 'utf8');
+  const m = /^var CHANGELOG_EMBEDDED = (.*);$/m.exec(html);
+  assert.ok(m, 'CHANGELOG_EMBEDDED is in PatentDesk.html');
+  const text = JSON.parse(m[1]);
+  const versions = [...text.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((x) => x[1]);
+  assert.strictEqual(versions.length, 25);
+  const appVersion = /var APP_VERSION\s*=\s*'v([\d.]+)'/.exec(html)[1];
+  assert.strictEqual(versions[0], appVersion, 'CHANGELOG.md has an entry for APP_VERSION');
+});

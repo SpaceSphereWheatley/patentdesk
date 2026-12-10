@@ -107,7 +107,7 @@ test('renderUpdateStatus shows the right text per kind, with the download link o
   assert.strictEqual(el.className, 'upd-status upd-error');
 });
 
-test('renderUpdateStatus: ny versjon gir også en «Hva er nytt»-lenke til endringsloggen på GitHub', () => {
+test('renderUpdateStatus: ny versjon gir også en «Hva er nytt»-lenke (dialog; Ctrl-klikk åpner GitHub)', () => {
   const el = makeEl();
   renderUpdateStatus(el, { kind: 'new', remote: 'v4.61.0' });
   const a = el.children[el.children.length - 1];
@@ -115,7 +115,8 @@ test('renderUpdateStatus: ny versjon gir også en «Hva er nytt»-lenke til endr
   assert.strictEqual(a.textContent, 'Hva er nytt');
   assert.strictEqual(a.target, '_blank');
   assert.strictEqual(a.rel, 'noopener noreferrer');
-  assert.strictEqual(a.onclick, undefined, 'endringslogg-lenken laster ikke ned noe');
+  // Uten fetchFn gjør klikket ingenting selv; med fetchFn åpnes dialogen (17a-changelog.js).
+  assert.strictEqual(typeof a.onclick, 'function');
 
   for (const kind of ['current', 'error']) {
     const e = makeEl();

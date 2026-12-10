@@ -163,6 +163,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
   'update-install-link': 'Oppdatering: Installer',
+  'changelog-version': 'Endringslogg: Vis/skjul versjon',
   'storage-banner': 'Varsellinje (kun lesing, lagring, datamappe): knapp',
 };
 var _usageTimer    = null;

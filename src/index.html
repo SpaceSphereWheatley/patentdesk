@@ -191,7 +191,7 @@
         <div class="drawer-date" id="current-date"></div>
         <a class="nipo-badge nipo-link" data-feature="link-patentstyret" href="https://www.patentstyret.no" target="_blank" rel="noopener">Patentstyret</a>
         <span class="drawer-version logo-version"></span>
-        <a class="upd-btn changelog-link" data-feature="link-changelog" href="https://github.com/SpaceSphereWheatley/patentdesk/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
+        <a class="upd-btn changelog-link" id="btn-changelog" data-feature="link-changelog" href="https://github.com/SpaceSphereWheatley/patentdesk/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">
           <svg class="ti" aria-hidden="true"><use href="#ti-file-text"/></svg>
           Endringslogg
         </a>
@@ -2126,6 +2126,21 @@
     </div>
   </div>
 
+  <!-- Endringslogg / Hva er nytt (17a-changelog.js) -->
+  <div class="modal-backdrop" id="changelog-backdrop" aria-hidden="true">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+      <div class="modal-header" style="flex-shrink:0;">
+        <h2 class="modal-title" id="changelog-title">Endringslogg</h2>
+        <button class="modal-close" id="btn-changelog-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body-scroll cl-scroll" id="changelog-scroll">
+        <p class="cl-sub" id="changelog-sub"></p>
+        <div class="cl-list" id="changelog-list" aria-live="polite"></div>
+        <p class="cl-foot" id="changelog-foot"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Tilbakestill sjekkliste-mal (bekreftelse) -->
   <div class="modal-backdrop" id="cle-reset-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="cle-reset-modal-title">
@@ -2227,6 +2242,8 @@
 <!-- @include js/15-home-timeline.js -->
 <!-- @include js/16-settings-stats.js -->
 <!-- @include js/17-cpc-search-misc.js -->
+<!-- @changelog -->
+<!-- @include js/17a-changelog.js -->
 <!-- @include js/18-events-routing-cases.js -->
 <!-- @include js/18a-case-morph.js -->
 <!-- @include js/19-events-modal-home.js -->
