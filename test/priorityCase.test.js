@@ -124,7 +124,7 @@ function loadBelegg(cases) {
       'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'canPostpone',
       'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'],
     {
-      vars: ['OVERDUE_PENALTY_WORKDAYS'],
+      
       globals: {
         cases: cases, workWindows: { ny: 14, viderebehandling: 3, oppdrag: 2 }, vacations: [],
         typeBuffers: { ny: 0, viderebehandling: 0 }, isNonWorkday: () => false,
@@ -132,9 +132,9 @@ function loadBelegg(cases) {
     });
 }
 
-test('computeBelegg: an overdue Ny case with priority costs nothing; without priority it costs the penalty', () => {
+test('computeBelegg: an overdue Ny case with priority costs nothing; without priority it costs its whole window', () => {
   const overdue = { id: 'a', caseNumber: 'A', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(-5) };
-  assert.strictEqual(loadBelegg([overdue]).computeBelegg(70, []).busy, 3);
+  assert.strictEqual(loadBelegg([overdue]).computeBelegg(70, []).busy, 14);
   assert.strictEqual(loadBelegg([Object.assign({}, overdue, { hasPriority: true })]).computeBelegg(70, []).busy, 0);
 });
 
@@ -178,7 +178,7 @@ function loadPlan() {
   return loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
     'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
     'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
-    vars: ['TYPE_BUFFER_MAX', 'OVERDUE_PENALTY_WORKDAYS', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
+    vars: ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
     globals: {
       typeBuffers: { ny: 0, viderebehandling: 0 },
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
@@ -244,7 +244,7 @@ test('planSchedule: no cases gives no changes', () => {
 test('beleggCaseDays: an overdue Ny case with priority is «prio_overdue» with 0 days', () => {
   const f = loadFunctions(['beleggCaseDays', 'overduePenaltyOffsets', 'workWindowDays', 'workWindowStart', 'effDueFor',
     'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'isoLocalDate'], {
-    vars: ['OVERDUE_PENALTY_WORKDAYS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
+    vars: ['BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
     globals: { workWindows: { ny: 10 }, typeBuffers: { ny: 0 }, isNonWorkday: () => false },
   });
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -311,7 +311,7 @@ test('planSchedule: a prio case with a vacation and a public holiday in the wind
   const f = loadFunctions(['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
     'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
     'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
-    vars: ['TYPE_BUFFER_MAX', 'OVERDUE_PENALTY_WORKDAYS', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
+    vars: ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
     globals: {
       typeBuffers: { ny: 0, viderebehandling: 0 },
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
@@ -354,7 +354,7 @@ test('beleggBreakdown: a prio_overdue case is listed there, not under «later»,
     { id: 'n', caseNumber: 'N', title: 'T', type: 'sak', status: 'ny', dueDate: inDays(20) },
   ];
   const f = loadFunctions(FNS, {
-    vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER'],
+    vars: ['WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER'],
     globals: {
       cases: cs, workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 }, vacations: [],
       typeBuffers: { ny: 0, viderebehandling: 0 },

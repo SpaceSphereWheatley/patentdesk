@@ -18,7 +18,7 @@ const PLAN_FNS = ['planSchedule', 'planCounts', 'planTypeKey', 'normalizePlanRul
   'planApplyPatches', 'planStripText',
   'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor',
   'typeBufferFor', 'canPostpone'];
-const PLAN_VARS = ['TYPE_BUFFER_MAX', 'OVERDUE_PENALTY_WORKDAYS', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'];
+const PLAN_VARS = ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'];
 
 function load(opts) {
   opts = opts || {};
@@ -231,13 +231,22 @@ test('AC6: overdue soft cases are queued from today, oldest first, with no limit
 
 // ── AC7: forfalt fast sak ───────────────────────────────────────────────────
 
-test('AC7: an overdue firm case stays and takes up the first 3 workdays from today', () => {
+test('AC7: an overdue firm case stays and takes up its whole window from today', () => {
   const f = load();
   const late = ny('2026-11-27');
   const v = vb('2026-11-20');
   const r = run(f, [late, v]);
   assert.strictEqual(changeOf(r, late.id), undefined);
-  assert.strictEqual(changeOf(r, v.id).to, '2026-12-08');  // 4., 7., 8. des.
+  // Ny-vinduet (10) fyller 1.–14. des; Viderebehandling får 15., 16., 17. des.
+  assert.strictEqual(changeOf(r, v.id).to, '2026-12-17');
+});
+
+test('AC7: two overdue Ny cases overlap over their whole windows, so the peak before is 2', () => {
+  const f = load();
+  const r = run(f, [ny('2026-11-27'), ny('2026-11-20')]);
+  assert.strictEqual(r.peakBefore, 2);
+  // 10 felles arbeidsdager (1.–14. des)
+  assert.strictEqual(r.overlapBefore, 10);
 });
 
 // ── AC8 + AC12: invarianter over mange tilfeldige planer ────────────────────

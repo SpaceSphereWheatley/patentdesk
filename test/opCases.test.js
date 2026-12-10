@@ -535,16 +535,16 @@ function loadBelegg(list) {
   return loadFunctions(['opProvisionalCases', 'opProvisionalCase', 'opPlanDates', 'opControlDeadlines', 'addMonthsClamped', 'deadlineFor', 'computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned',
     'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate',
     'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'], {
-    vars: ['OVERDUE_PENALTY_WORKDAYS', 'WORK_WINDOW_DEFAULTS'],
+    vars: ['WORK_WINDOW_DEFAULTS'],
     globals: { cases: list, workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2, op_formalia: 1, op_oppstart: 1, op_avgjorelse: 10 },
       vacations: [], typeBuffers: { ny: 0, viderebehandling: 0 }, isNonWorkday: () => false,
       opPlan: { formaliaDays: 1, replyDays: 112 } },
   });
 }
 
-test('AC8: an overdue OP work phase costs the overdue penalty; an overdue wait phase costs nothing', () => {
+test('AC8: an overdue OP work phase costs its whole window; an overdue wait phase costs nothing', () => {
   const work = loadBelegg([opCase('op_avgjorelse', {}, { dueDate: inDays(-5) })]).computeBelegg(30);
-  assert.strictEqual(work.busy, 3);
+  assert.strictEqual(work.busy, 10);
   const wait = loadBelegg([opCase('op_svar', {}, { dueDate: inDays(-5) })]).computeBelegg(30);
   assert.strictEqual(wait.busy, 0);
   const closed = loadBelegg([opCase('avsluttet', {}, { dueDate: inDays(5) })]).computeBelegg(30);

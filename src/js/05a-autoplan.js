@@ -119,12 +119,12 @@ function planSchedule(opts) {
              curIdx: planEnd < today ? -1 : idxOnOrBefore(planEnd) };
   });
 
-  // Hvor saken ligger nå: vinduet, eller straffen for forfalt (de første
-  // arbeidsdagene fra i dag), som i belegget.
+  // Hvor saken ligger nå: vinduet, eller for en forfalt sak hele vinduet på
+  // de første arbeidsdagene fra i dag, som i belegget.
   function currentDays(it) {
     var out = [];
     if (it.planEnd < today) {
-      for (var j = 0; j < Math.min(OVERDUE_PENALTY_WORKDAYS, W.length); j++) out.push(j);
+      for (var j = 0; j < Math.min(it.len, W.length); j++) out.push(j);
       return out;
     }
     for (var k = Math.max(0, it.curIdx - it.len + 1); k <= it.curIdx; k++) out.push(k);
