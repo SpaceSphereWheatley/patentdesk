@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 
 # OS/editor artifacts
 .DS_Store

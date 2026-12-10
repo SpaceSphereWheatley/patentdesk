@@ -157,6 +157,9 @@ function renderDevTodoBadge() {
   var n = devTodoOpenCount(devTodos);
   b.textContent = n ? String(n) : '';
   b.hidden = !n;
+  // Fanens navn for skjermleser: «Utviklingsliste, 3 åpne» (merket er skjult for den)
+  var tab = document.getElementById('settings-tab-utvikling');
+  if (tab) tab.setAttribute('aria-label', 'Utviklingsliste' + (n ? ', ' + n + ' åpne' : ''));
 }
 
 var _devTodoFocusNext = null;
@@ -194,9 +197,22 @@ function renderDevTodos() {
   }
 }
 
+// En fane som bare leser, lagrer ikke: da tegnes lista på nytt, så et kryss
+// eller en redigering som ble stoppet, ikke ser lagret ut.
 function _devTodoSet(next) {
   if (next === devTodos) { renderDevTodos(); return; }
+  if (typeof isReadOnlyTab === 'function' && isReadOnlyTab()) { onReadOnlyWriteBlocked(); renderDevTodos(); return; }
   dispatch('DEV_TODOS_SET', { list: next });
+}
+
+// Nytt punkt fra feltet. I en fane som bare leser, blir teksten stående.
+function _devTodoAddFrom(input) {
+  var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
+  if (next === devTodos) { input.focus(); return; }
+  if (typeof isReadOnlyTab === 'function' && isReadOnlyTab()) { onReadOnlyWriteBlocked(); input.focus(); return; }
+  input.value = '';
+  _devTodoSet(next);
+  input.focus();
 }
 
 function _devTodoCommitEdit(inp, nextEl) {
@@ -211,28 +227,11 @@ function _devTodoCommitEdit(inp, nextEl) {
 }
 
 function initDevTodos() {
-  var openBtn = document.getElementById('nav-devtodo');
   var input = document.getElementById('dt-input');
   var list = document.getElementById('dt-list');
-  if (!openBtn || !input || !list) return;
+  if (!input || !list) return;
   renderDevTodoBadge();
-  openBtn.addEventListener('click', function() {
-    _devTodoEditing = null;
-    renderDevTodos();
-    openBackdrop('devtodo-backdrop');
-    input.focus();
-  });
-  document.getElementById('btn-devtodo-close').addEventListener('click', function() { closeBackdrop('devtodo-backdrop'); });
-  document.getElementById('devtodo-backdrop').addEventListener('click', function(e) {
-    if (e.target === this) closeBackdrop('devtodo-backdrop');
-  });
-  function add() {
-    var next = devTodoAdd(devTodos, input.value, new Date().toISOString(), uid());
-    if (next === devTodos) { input.focus(); return; }
-    input.value = '';
-    _devTodoSet(next);
-    input.focus();
-  }
+  function add() { _devTodoAddFrom(input); }
   document.getElementById('dt-add').addEventListener('click', add);
   input.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
 

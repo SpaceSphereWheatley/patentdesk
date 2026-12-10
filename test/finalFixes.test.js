@@ -11,7 +11,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { loadFunctions, extractFunctionSource } = require('./extractFunctions');
+const { loadFunctions, extractFunctionSource, extractVarSource } = require('./extractFunctions');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
 
@@ -40,6 +40,8 @@ test('C1 every data-claim* / data-kt-num attribute in the claims markup is built
 });
 
 // ── C2: OBJECTION_DELETE guard ─────────────────────────────────────────────
+// The map's values (act_*) must all exist when ACTION_HANDLERS is evaluated.
+const ACTION_FN_NAMES = Array.from(new Set(extractVarSource(HTML, 'ACTION_HANDLERS').match(/act_[A-Z_0-9]+/g)));
 function harness(theCase) {
   const saved = [];
   const rendered = [];
@@ -48,7 +50,8 @@ function harness(theCase) {
     objectionStates: { 2: { mdel0001: 'maintained' } }
   };
   const cases = theCase ? [theCase] : [];
-  const fns = loadFunctions(['_dispatch'], {
+  const fns = loadFunctions(['_dispatch'].concat(ACTION_FN_NAMES), {
+    vars: ['ACTION_HANDLERS'],
     globals: {
       cases,
       AppState: { cases },

@@ -35,6 +35,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-target': 'Kravkart: Rangér på annet krav',
   'kk-summary-feature': 'Kravkart: Trekk i oppsummeringen',
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
+  'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
+  'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',
   'palette-choose': 'Innstillinger: Velg fargepalett',
   'devtodo-delete': 'Utviklingsliste: Slett punkt',
   'devtodo-done': 'Utviklingsliste: Vis ferdige',
@@ -68,6 +70,9 @@ var USAGE_DYNAMIC_FEATURES = {
   'btn-undo-action': 'Angre',
   'bulk-delete-row': 'Bulk-import: Fjern rad',
   'bulk-select-row': 'Bulk-import: Velg rad',
+  'sant-select-row': 'Sjekk mot SANT: Velg avvik',
+  'sant-apply-row': 'Sjekk mot SANT: Bruk ett avvik',
+  'sant-open-case': 'Sjekk mot SANT: Åpne sak',
   'checklist-add-item': 'Sjekkliste: Legg til punkt',
   'checklist-delete-item': 'Sjekkliste: Slett punkt',
   'checklist-toggle-item': 'Sjekkliste: Kryss av punkt',
@@ -79,6 +84,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-doc-popover-copy': 'Krav: Kopier mothold fra forrige krav',
   'claim-doc-popover-option': 'Krav: Velg ett mothold i listen',
   'claim-formal': 'Krav: Formell vurdering',
+  'claim-formal-type-option': 'Krav: Velg type formelle feil i listen',
+  'claim-formal-types': 'Krav: Type formelle feil',
   'claim-inventive': 'Krav: Oppfinnelseshøyde',
   'claim-inventive-inherited': 'Krav: Oppfinnelseshøyde (arvet)',
   'claim-novelty': 'Krav: Nyhet',
@@ -156,8 +163,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
   'update-install-link': 'Oppdatering: Installer',
-  'workfile-grant-access': 'Arbeidsfil: Gi tilgang',
-  'workfile-grant-later': 'Arbeidsfil: Senere',
+  'storage-banner': 'Varsellinje (kun lesing, lagring, datamappe): knapp',
 };
 var _usageTimer    = null;
 var _usageFlushing = false;
@@ -310,13 +316,13 @@ function _usageBufRead(key) {
 
 function _usageBufWrite(key, log) {
   try {
-    if (usageIsEmpty(log)) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(log));
-  } catch(e) {}
+    if (usageIsEmpty(log)) pdRemoveItem(key);
+    else pdSetItem(key, JSON.stringify(log));
+  } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageRecord(id) {
-  if (!usageEnabled()) return;
+  if (!usageEnabled() || isReadOnlyTab()) return; // fanen som skriver, teller
   var d = _usageBufRead(USAGE_BUF_KEY);
   usageBump(d, todayStr(), id, APP_VERSION);
   _usageBufWrite(USAGE_BUF_KEY, d);
@@ -326,11 +332,11 @@ function usageRecord(id) {
 // Sidevisning, kalt fra navigateTo. Bare sidetypen (sak/<id> blir «sak»).
 function usageRecordNav(page) {
   if (typeof page !== 'string' || !page) return;
-  try { usageRecord('page:' + page.split('/')[0]); } catch(e) {}
+  try { usageRecord('page:' + page.split('/')[0]); } catch(e) { /* bruksmåling er valgfri og beste forsøk */ }
 }
 
 function usageSetEnabled(on) {
-  try { localStorage.setItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) {}
+  try { pdSetItem(USAGE_ENABLED_KEY, on ? '1' : '0'); } catch(e) { /* bare et valg */ }
   return on ? Promise.resolve() : usageFlush(); // det som er talt hittil, skal ikke gå tapt
 }
 
@@ -341,7 +347,7 @@ document.addEventListener('click', function(e) {
     var key = usageFeatureKey(t);
     // Sidevisninger telles i navigateTo (også saker som åpnes fra kort og rader)
     if (key && key.indexOf('usage-') !== 0 && key.indexOf('page:') !== 0) usageRecord(key);
-  } catch(err) {}
+  } catch(err) { /* bruksmåling er valgfri og beste forsøk */ }
 }, true);
 
 // ── Fil ────────────────────────────────────────────
@@ -373,6 +379,7 @@ function _usageReadFile(dir, forFlush) {
     try { parsed = JSON.parse(text); log = usageNormalizeLog(parsed); } catch(e) { log = null; }
     if (!forFlush) return log || _usageEmpty();
     if (log && usageIsLossless(parsed)) return log;
+    if (isReadOnlyTab()) return log || _usageEmpty(); // kopien i backup/ tas av fanen som skriver
     return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
       return _fsWriteText(bdir, 'usage-ulesbar-' + todayStr() + '-' + Date.now() + '.json', text);
     }).then(function() {
@@ -384,7 +391,8 @@ function _usageReadFile(dir, forFlush) {
 
 var _usageFlushing = false;
 function usageFlush() {
-  if (_usageFlushing) return Promise.resolve();
+  // Kun lesing: bufferen kan ikke tømmes her, så filen skrives av fanen som skriver
+  if (_usageFlushing || isReadOnlyTab()) return Promise.resolve();
   if (usageIsEmpty(_usageBufRead(USAGE_BUF_KEY)) && usageIsEmpty(_usageBufRead(USAGE_INFLIGHT_KEY))) return Promise.resolve();
   _usageFlushing = true;
   return _usageWithLock(_usageFlushLocked).then(function(written) {
@@ -509,6 +517,7 @@ function _usageDownload(log) {
 // Nullstilling går i kø bak en skriving som pågår, og nekter heller enn å late
 // som når datamappen ikke kan nås (da ville den gamle filen dukket opp igjen).
 function _usageReset() {
+  if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return Promise.resolve(); }
   if (_usageFlushing) { showToast('Vent et øyeblikk — tellerne skrives akkurat nå'); return Promise.resolve(); }
   return _usageWithLock(function() {
     function clearBuffers() { _usageBufWrite(USAGE_BUF_KEY, _usageEmpty()); _usageBufWrite(USAGE_INFLIGHT_KEY, _usageEmpty()); }

@@ -35,7 +35,7 @@ function _removeFocusTrap() {
     _focusTrapHandler = null;
   }
   if (_focusTrapPrevEl && typeof _focusTrapPrevEl.focus === 'function') {
-    try { _focusTrapPrevEl.focus(); } catch(e) {}
+    try { _focusTrapPrevEl.focus(); } catch(e) { /* elementet kan være borte */ }
     _focusTrapPrevEl = null;
   }
 }
@@ -47,12 +47,12 @@ function _removeFocusTrap() {
 // (test/dialogMotion.test.js).
 var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop',
   'videre-choice-backdrop', 'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop',
-  'search-backdrop', 'history-backdrop', 'devtodo-backdrop', 'confirm-backdrop',
+  'search-backdrop', 'history-backdrop', 'confirm-backdrop',
   'claims-reduce-backdrop', 'mh-replace-backdrop'];
 var STAGED_DIALOGS = ['about-backdrop', 'onboarding-backdrop', 'import-backdrop',
   'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
   'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
-  'workfile-conflict-backdrop'];
+  'workfile-conflict-backdrop', 'sant-backdrop'];
 
 // 'quick' eller 'staged'. Ukjente dialoger får den rolige standarden.
 // Ren funksjon — se test/dialogMotion.test.js.
@@ -100,13 +100,15 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
    'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
-   'devtodo-backdrop','big-tl-backdrop'];
+   'big-tl-backdrop','sant-backdrop'];
 
 function closeAllBackdrops() {
   // Esc på «Fjerne krav?» betyr behold: antall krav settes tilbake i feltet
   if (_claimsReduce) closeClaimsReduce(false);
   // Esc på «Nummeret er endret» betyr behold, og fokus går tilbake til nummeret
   if (_mhReplace) closeMhReplace(false);
+  // Esc lukker «Sjekk mot SANT»: en ventende oppdatering skal ikke kjøre
+  if (typeof santCancelPending === 'function') santCancelPending();
   CLOSABLE_BACKDROPS.forEach(function(id) {
     var el = document.getElementById(id);
     el.classList.remove('open');
@@ -279,9 +281,12 @@ var pendingConfirmId = null, pendingConfirmCallback = null;
 
 // Teksten kommer fra overgangen, ikke fra hvilken side man tilfeldigvis står
 // på — modalen brukes nå også fra sakssiden, der PAGES[activePage] er «sak».
-function openCompleteConfirm(id, caseNumber, desc, callback) {
+// title/label: dialogens overskrift og knappetekst, som sier hva som skjer.
+function openCompleteConfirm(id, caseNumber, desc, callback, title, label) {
   pendingConfirmId       = id;
   pendingConfirmCallback = callback || null;
+  document.getElementById('complete-modal-title').textContent = title || 'Bekreft statusendring';
+  document.getElementById('btn-complete-confirm').textContent = label || 'Bekreft';
   document.getElementById('complete-case-number').textContent = caseNumber;
   document.getElementById('complete-action-desc').textContent = desc || '';
   openBackdrop('complete-backdrop');
@@ -337,7 +342,7 @@ function runStatusTransition(id, toStatus, opts) {
   function next() {
     var step = steps.shift();
     if (step === 'confirm') {
-      openCompleteConfirm(id, theCase.caseNumber, t.confirmDesc, next);
+      openCompleteConfirm(id, theCase.caseNumber, t.confirmDesc, next, t.confirmTitle, t.confirmLabel);
     } else if (step === 'tags') {
       openTagModal(id, toStatus, function(chosenTags, chosenOutcome) { tags = chosenTags; outcome = chosenOutcome; next(); },
         { presetOutcome: opts.outcome || null });

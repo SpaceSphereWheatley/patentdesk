@@ -95,6 +95,7 @@ function caseOpenScrollsTop(current, sakId, addsHistory) {
 
 function navigateTo(page, addToHistory) {
   usageRecordNav(page);
+  closeBeleggWhy();
   flushPendingSakEdits();
   if (activePage === 'sak') document.title = 'PatentDesk — Sakslogg';
   // Saksliste-filteret nullstilles ved sidebytte (gjelder nå alle sakslister).

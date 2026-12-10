@@ -729,10 +729,7 @@ test('AC13 prepareImportData keeps valid mappings (file, backup, workfile path)'
 
 // ── Wiring ─────────────────────────────────────────────────────────────────
 test('wiring: the reducer (_dispatch, wrapped by dispatch) handles CLAIM_MAPPING_CHANGE through mappingRound + applyClaimChange', () => {
-  const src = extractFunctionSource(HTML, '_dispatch');
-  assert.match(src, /case\s+'CLAIM_MAPPING_CHANGE'/);
-  const i = src.indexOf("'CLAIM_MAPPING_CHANGE'");
-  const body = src.slice(i, i + 3000);
+  const body = extractFunctionSource(HTML, 'act_CLAIM_MAPPING_CHANGE');
   assert.match(body, /applyClaimChange\s*\(/);
   assert.match(body, /mappingRound\s*\(/);
 });

@@ -111,3 +111,10 @@ test('the collapsed-phases setting is not stored under the case-details prefix',
   assert.strictEqual(PHASE_COLLAPSE_KEY.indexOf(SAK_KEY_PREFIX), -1);
   assert.deepStrictEqual([...orphanSakKeys([PHASE_COLLAPSE_KEY], {}, SAK_KEY_PREFIX)], []);
 });
+
+// Review round 2 (data safety), finding 3: «Slett alt» must not turn the
+// writer fence off for the rest of the session.
+test('keysForDeleteAll keeps the writer token pt_writer (both scopes)', () => {
+  assert.deepStrictEqual(keysForDeleteAll(['pt_writer', 'pt_cases']), ['pt_cases']);
+  assert.deepStrictEqual(keysForDeleteAll(['pt_writer', 'pt_cases'], 'file'), ['pt_cases']);
+});

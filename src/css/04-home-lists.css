@@ -340,6 +340,40 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                     background: repeating-linear-gradient(135deg, var(--danger) 0 4px, var(--badge-overdue-text) 4px 8px); }
 .belegg-bar-mark  { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .45; }
 .belegg-over      { color: var(--danger); font-weight: var(--weight-medium); }
+/* «Hva teller?»: hva belegget består av (beleggBreakdownHtml) */
+.belegg-why-btn   { align-self: flex-start; margin-top: var(--space-2); background: none; border: none; padding: 2px 0; min-height: 24px;
+                    color: var(--muted-text); font-family: var(--font-body); font-size: var(--text-xs); text-decoration: underline; cursor: pointer; }
+.belegg-why-btn:hover, .belegg-why-btn[aria-expanded="true"] { color: var(--text); }
+.belegg-why-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+.belegg-why       { position: absolute; right: 0; top: calc(100% + 4px); z-index: 100; width: min(460px, calc(100vw - 32px));
+                    max-height: min(70vh, 560px); overflow: auto;
+                    background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
+                    box-shadow: var(--shadow-toast); padding: var(--space-5) var(--space-6);
+                    display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); color: var(--text); }
+.belegg-why[hidden] { display: none; }
+.bw-title         { font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); margin: 0; }
+.bw-title:focus   { outline: none; }
+.bw-cap, .bw-foot, .bw-extra, .bw-empty { margin: 0; color: var(--muted-text); font-size: var(--text-xs); line-height: var(--line-normal); }
+.bw-empty         { color: var(--text); font-size: var(--text-sm); }
+.bw-table         { border-collapse: collapse; width: 100%; font-size: var(--text-xs); }
+.bw-table th, .bw-table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); }
+.bw-table thead th { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }
+.bw-table tfoot th, .bw-table tfoot td { border-bottom: none; font-weight: var(--weight-semibold); }
+.bw-table .bw-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bw-date          { white-space: nowrap; color: var(--muted-text); }
+.bw-date-late     { color: var(--danger); }
+.bw-flag          { font-weight: var(--weight-medium); }
+.bw-plan          { display: block; color: var(--muted-text); font-size: var(--text-2xs); }
+.bw-overdue td:nth-child(2) { color: var(--danger); }
+.bw-case          { color: var(--text); white-space: nowrap; }
+.bw-sub           { margin: var(--space-2) 0 0; font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }
+.bw-excl          { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
+.bw-excl-row summary { cursor: pointer; }
+.bw-excl-row > span:first-child, .bw-excl-row summary { padding: 2px 0; }
+div.bw-excl-row   { padding-left: 1.1em; }
+.bw-count         { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2); border-radius: var(--radius-pill);
+                    background: var(--surface2); border: 1px solid var(--border); text-align: center; color: var(--text); }
+.bw-excl-list     { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 var(--space-2) 1.1em; padding: 0; list-style: none; }
 /* Neste fridag: liten linje under kortene */
 .home-fridag-line { font-size: var(--text-sm); color: var(--muted-text); padding: 0 2px; margin-top: var(--space-3); }
 .home-fridag-line strong { color: var(--text); font-weight: var(--weight-semibold); }

@@ -79,7 +79,7 @@ function claimMapping(claim, round) {
   return m;
 }
 
-var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'noveltyDoc', 'inventiveDocs'];
+var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'noveltyDoc', 'inventiveDocs'];
 
 function claimVerdictsEqual(a, b) {
   return CLAIM_VERDICT_KEYS.every(function(k) { return JSON.stringify(a[k]) === JSON.stringify(b[k]); });
@@ -90,7 +90,7 @@ function claimVerdictsEqual(a, b) {
 function roundClaimVerdicts(round, k, docs) {
   var list = Array.isArray(round && round.claims) ? round.claims : [];
   var src = list.find(function(x) { return x && x.num === k; });
-  if (!src) return { novelty: null, inventive: null, formal: null, noveltyDoc: null, inventiveDocs: [] };
+  if (!src) return { novelty: null, inventive: null, formal: null, formalTypes: [], noveltyDoc: null, inventiveDocs: [] };
   var live = function(id) {
     return (docs || []).some(function(d) { return d && d.id === id && !d.withdrawn; });
   };
@@ -102,6 +102,7 @@ function roundClaimVerdicts(round, k, docs) {
   });
   return {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
+    formalTypes: activeFormalTypes(src),
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
@@ -128,16 +129,19 @@ function applyClaimChange(claim, next, round, docs) {
       verdicts = roundClaimVerdicts(round, nm.origin[0], docs);
     }
   } else if (prevChange === null || prevChange === 'uendret') {
-    verdicts = { novelty: null, inventive: null, formal: null, noveltyDoc: null, inventiveDocs: [] };
+    verdicts = { novelty: null, inventive: null, formal: null, formalTypes: [], noveltyDoc: null, inventiveDocs: [] };
   }
   var lost = false;
   if (verdicts) {
     CLAIM_VERDICT_KEYS.forEach(function(k) {
-      var was = claim[k];
+      // Skjulte typer (formal ikke ja) er ikke en synlig vurdering
+      var was = k === 'formalTypes' ? activeFormalTypes(claim) : claim[k];
       var set = Array.isArray(was) ? was.length > 0 : (was !== null && was !== undefined);
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
-      out[k] = verdicts[k];
+      out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
+    // Rydd formalTypes (tom liste står bare på krav med formelle feil)
+    normalizeClaimFormal(out);
   }
   return { claim: out, lost: lost };
 }
@@ -262,8 +266,11 @@ function deriveObjections(round, rounds) {
   round.claims.forEach(function(c) {
     if (!c || !isPositiveInt(c.num)) return;
     var add = function(kind, docs) {
-      out.push({ id: 'r' + round.n + '-k' + c.num + '-' + kind, round: round.n, claim: c.num, kind: kind,
-                 docs: docs, firstRaised: firstRaised(c, kind) });
+      var o = { id: 'r' + round.n + '-k' + c.num + '-' + kind, round: round.n, claim: c.num, kind: kind,
+                docs: docs, firstRaised: firstRaised(c, kind) };
+      // Formelle feil: én innvending per krav (id-en er uendret), med typene
+      if (kind === 'formelt') o.types = activeFormalTypes(c);
+      out.push(o);
     };
     if (c.novelty === false) {
       add('nyhet', isRoundDocId(c.noveltyDoc) ? [c.noveltyDoc] : []);
@@ -442,11 +449,13 @@ function groupObjections(list) {
       return;
     }
     var docs = o.docs.slice().sort(function(a, b) { return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10); });
-    var key = [o.kind, docs.join('+'), o.firstRaised, o.state || 'open'].join('|');
+    var types = normalizeFormalTypes(o.types);
+    var key = [o.kind, docs.join('+'), types.join('+'), o.firstRaised, o.state || 'open'].join('|');
     var g = byKey[key];
     if (!g) {
       g = byKey[key] = { manual: false, ids: [], kind: o.kind, docs: docs, firstRaised: o.firstRaised,
                          state: o.state || 'open', claims: [] };
+      if (o.kind === 'formelt') g.types = types;
       groups.push(g);
     }
     g.ids.push(o.id);
@@ -474,6 +483,8 @@ var OBJECTION_KIND_LABEL = { nyhet: 'Mangler nyhet', oh: 'Mangler OH', formelt: 
 function objectionRowParts(group, L, targets) {
   if (group.manual) return { head: '', ground: group.text, map: '' };
   var ground = OBJECTION_KIND_LABEL[group.kind] + (group.docs.length ? ' (' + group.docs.join('+') + ')' : '');
+  var typesTxt = group.kind === 'formelt' ? formalTypesText(group.types) : '';
+  if (typesTxt) ground += ' (' + typesTxt + ')';
   if (group.firstRaised < L) ground += ' (først i brev ' + group.firstRaised + ')';
   var t = targets || {}, now = [], struck = [];
   group.claims.forEach(function(n) {
@@ -553,7 +564,14 @@ function refusalWarnings(c, data, rounds) {
       kinds.forEach(function(kind) {
         var obj = raised(oldNum, kind);
         if (!obj) { out.push('Krav ' + cl.num + ': ' + OBJECTION_WARN_LABEL[kind] + ' er ikke reist i brev ' + L.n); return; }
-        if (kind === 'formelt') return;
+        if (kind === 'formelt') {
+          // En type søker ikke er hørt om. Uspesifisert i brevet kan ikke sjekkes.
+          var raisedTypes = normalizeFormalTypes(obj.types);
+          if (!raisedTypes.length) return;
+          var notRaised = activeFormalTypes(cl).filter(function(t) { return raisedTypes.indexOf(t) === -1; });
+          if (notRaised.length) out.push('Krav ' + cl.num + ': formelle feil (' + formalTypesText(notRaised) + ') er ikke reist i brev ' + L.n);
+          return;
+        }
         var ids = kind === 'nyhet' ? [cl.noveltyDoc] : (Array.isArray(cl.inventiveDocs) ? cl.inventiveDocs : []);
         var seen = [];
         ids.forEach(function(id) {
@@ -700,6 +718,8 @@ function normalizeImportSakDetails(sd) {
         var m = normalizeClaimMapping(c.mapping);
         if (m) copy.mapping = m; else delete copy.mapping;
       }
+      // Formelle feil: gammel eksport (uten typer) blir uspesifisert
+      normalizeClaimFormal(copy);
       return copy;
     });
   }

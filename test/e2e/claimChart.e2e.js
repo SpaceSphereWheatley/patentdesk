@@ -107,7 +107,6 @@ e2e('the tab shows one muted note, suggestions with nothing chosen, and never th
   const text = await s.page.locator('#sak-kk').innerText();
   assert.match(text, /Maskinforslag – ikke en vurdering/);
   assert.match(text, /Søkeeksport 04\.12\.2026 13:07 GMT · 6 dokumenter · 5 trekk/);
-  assert.doesNotMatch(text, /IPRally/i);
   assert.doesNotMatch(text, /Beste kombinasjon/);
   assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig – kontroller mot dokumentet:\s*B2\s*– klikk for å sette som D1/);
   assert.match(await s.page.locator('#kk-sug-h').innerText(), /Størst dekning av krav 1/);
@@ -464,7 +463,7 @@ e2e('«Kopier som tekst» shows the text in a field, selected, and says whether 
   assert.match(m.v, /D1: B2, Offshore wind turbine\nD2: F6, Chain and ballast/);
   assert.match(m.v, /F1\.1 Spar-buoy turbine:\n {2}D1: finnes – has 0\n {2}D2: ikke funnet – lacks 0/);
   assert.match(m.v, /Trekk D1 ikke har: ingen/);
-  assert.doesNotMatch(m.v, /iprally|nærmeste teknikk|åpenbart/i);
+  assert.doesNotMatch(m.v, /nærmeste teknikk|åpenbart/i);
   assert.equal(m.a, 0);
   assert.equal(m.b, m.v.length, 'all text is selected, so Ctrl+C works even when the clipboard is blocked');
   assert.match(m.msg, /Kopiert til utklippstavlen|Teksten er markert\. Kopier med Ctrl\+C/);

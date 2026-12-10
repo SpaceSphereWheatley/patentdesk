@@ -40,6 +40,17 @@ imports, modules, external dependencies or CDN links; the owner downloads
 - `pt_sak_{id}` in localStorage — full per-case detail data, including
   `rounds[]` (frozen per-office-action snapshots of claim assessment and
   citations, plus claim mappings and objections).
+  Each claim (in `claims[]` and in every `rounds[].claims[]`) has `formal`
+  (`true|false|null`, formelle feil ja/nei/ikke vurdert) and `formalTypes`: a
+  subset of `FORMAL_TYPES` (`klarhet`, `stotte`, `enhet`, `annet`, in that
+  order). The types count and show **only when `formal === true`**
+  (`activeFormalTypes`); then the list always exists and `[]` = uspesifisert.
+  With `formal` nei/ikke vurdert a non-empty list is kept dormant (like a
+  claim's docs), so ja again restores it, while a type key (4–7) on nei/ikke
+  vurdert gives ja with only that type; frozen rounds keep it only for ja.
+  Old `formal: true` data migrates to `[]` (schema 10, `migrateFormalTypes`),
+  never guessed. Sub-types never cascade to dependent claims
+  (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
 - IndexedDB — CPC classification database (`cpc_v2.json`, 253 K+ symbols).
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
@@ -55,13 +66,12 @@ must be set in every palette, and component CSS/JS uses only `var(--…)` colour
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 
 `pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
-opened from the left bar). Exported as `devTodos`; «Importer» merges by id (local
+Innstillinger › Utviklingsliste, under «Eierverktøy» next to «Bruk»). Exported as `devTodos`; «Importer» merges by id (local
 items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touches no case data.
 
 The «Kravkart» tab (`src/js/04d-claimchart.js` pure logic, `src/js/20b-claimchart-tab.js`
 UI) reads the newest `IPRally_*_YYYY-MM-DD_HHMM*.xlsx` search export from the case
-folder and suggests D1 + D2. It stores nothing on its own (no `SCHEMA_VERSION` impact); the one write is the «+ Legg til» button, which appends a document (`ref` only, via `addCitedDoc`, action `DOC_ADD_FROM_CHART`, one undo step) to `docs[]` in `pt_sak_{id}` unless `citedDocIdFor` finds it already there; the
-search tool's name must never appear in the UI.
+folder and suggests D1 + D2. It stores nothing on its own (no `SCHEMA_VERSION` impact); the one write is the «+ Legg til» button, which appends a document (`ref` only, via `addCitedDoc`, action `DOC_ADD_FROM_CHART`, one undo step) to `docs[]` in `pt_sak_{id}` unless `citedDocIdFor` finds it already there.
 
 «Se etter oppdatering» (`src/js/17-cpc-search-misc.js`) can also **install**: when
 the page runs on `http://localhost` and `Start-Apper.ps1` answers
@@ -83,13 +93,21 @@ buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 
 These two stores have distinct responsibilities. Do not conflate them.
 
+**Writes and tabs.** All localStorage writes go through `pdSetItem`/`pdRemoveItem`
+(`src/js/05-storage.js`; `test/dataSafety.test.js` fails on any other). The first tab
+holds the Web Lock `patentdesk-writer`; another tab is read-only (`isReadOnlyTab()`):
+those two write nothing, `_fsWriteText`, snapshots and usage flushing refuse, and
+`dispatch` runs only `READ_ONLY_VIEW_ACTIONS` (`src/js/09c-tab-lock-banners.js`). New
+write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
+`#pd-banners` (read-only, storage %, data folder) sits under the active page's top bar.
+
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.
 - No utility frameworks. All styles are hand-written in the `<style>` block.
 
 ### Versioning
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
-- Schema version: `SCHEMA_VERSION` (integer, currently `9`)
+- Schema version: `SCHEMA_VERSION` (integer, currently `10`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
   meaningful features, major for breaking changes. Every PR that changes the
   app is its own release: it bumps the version itself (see *Release*), so a
@@ -271,7 +289,7 @@ rebase-merge, so each commit on the branch stays in `main`'s history.
 ## Working conventions
 
 ### Finding your way in the file
-Never read `PatentDesk.html` broadly (~1.2 MB); work in `src/`. Run
+Never read `PatentDesk.html` broadly (~1.75 MB); work in `src/`. Run
 `npm run codemap -- <word>` to list matching functions with their source
 file and line number (no argument prints the full map), then read only those
 ranges. Test errors and lint report lines in the built `PatentDesk.html`;
@@ -329,6 +347,7 @@ asked.
 | `src/` | Source: `index.html` (markup + include lines), `css/`, `js/`, `vendor/` |
 | `scripts/build.js` | Joins `src/` into `PatentDesk.html` (`npm run build`) |
 | `CHANGELOG.md` | Version history (Keep a Changelog 1.1.0 format) |
+| `TODO.md` | Open, parked and blocked development work; remove an item in the PR that finishes it |
 | `CLAUDE.md` | These instructions |
 | `.claude/agents/reviewer.md` | Independent reviewer agent (see Workflow) |
 | `scripts/codemap.js` | Function/section map of `src/` (`npm run codemap`) |

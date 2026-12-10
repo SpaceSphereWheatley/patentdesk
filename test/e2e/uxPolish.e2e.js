@@ -235,17 +235,34 @@ e2e('AC5: focus lands on the right element when each dialog opens', async () => 
 });
 
 // Dialogs whose opener moves focus itself: checked through the real opener.
-e2e('AC5: Rediger sak and the dev to-do list open with focus in their first field', async () => {
+e2e('AC5: Rediger sak opens with focus in its first field', async () => {
   const s = await open();
   const p = s.page;
   await p.evaluate((id) => openModal(cases.find((c) => c.id === id)), CASE_ID);
   await p.waitForTimeout(120);
   assert.equal(await focusId(p), 'f-case-number', 'Rediger sak');
-  await p.evaluate(() => closeAllBackdrops());
-  await p.click('#nav-devtodo');
+  await s.close();
+});
+
+// The dev to-do list moved from the left nav into Innstillinger › Utviklingsliste.
+e2e('Utviklingsliste is a settings tab under Eierverktøy, not a nav button', async () => {
+  const s = await open();
+  const p = s.page;
+  assert.equal(await p.$('#nav-devtodo'), null, 'no nav button');
+  assert.equal(await p.$('#devtodo-backdrop'), null, 'no dialog');
+  await p.evaluate(() => navigateTo('innstillinger'));
+  await p.click('#settings-tab-utvikling');
   await p.waitForTimeout(80);
-  assert.equal(await p.evaluate(() => document.getElementById('devtodo-backdrop').classList.contains('open')), true);
-  assert.equal(await focusId(p), 'dt-input', 'dev to-do list');
+  assert.equal(await p.isVisible('#dt-input'), true);
+  await p.fill('#dt-input', 'Testpunkt');
+  await p.press('#dt-input', 'Enter');
+  await p.waitForTimeout(80);
+  assert.match(await p.textContent('#dt-list'), /Testpunkt/);
+  assert.equal(await p.textContent('#nav-devtodo-count'), '1');
+  // Arrow keys reach the new tab from Bruk
+  await p.focus('#settings-tab-bruk');
+  await p.keyboard.press('ArrowDown');
+  assert.equal(await focusId(p), 'settings-tab-utvikling');
   await s.close();
 });
 
@@ -299,7 +316,7 @@ e2e('AC7: Brev sendt (Ny) reaches the date field; Svar mottatt (Fristarkiv) open
 e2e('AC8: a frequent dialog fades in within 100 ms, with no scale or slide', async () => {
   const s = await open();
   const p = s.page;
-  for (const id of ['complete-backdrop', 'frist-backdrop', 'devtodo-backdrop']) {
+  for (const id of ['complete-backdrop', 'frist-backdrop', 'tag-backdrop']) {
     await p.evaluate((id) => openBackdrop(id), id);
     const bd = await anim(p, '#' + id);
     const m = await anim(p, '#' + id + ' .modal');

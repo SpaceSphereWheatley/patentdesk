@@ -79,6 +79,7 @@ function showView(page) {
   document.getElementById('view-sak').style.display           = isSak      ? 'block' : 'none';
   document.getElementById('view-medlesing').style.display     = isMedlesing? 'block' : 'none';
   document.body.setAttribute('data-page', page);
+  pdBannersPlace(page);
   if (typeof dpOnPageChange === 'function') dpOnPageChange(page);
   syncToastLift();
   // Close any open history rows when navigating away
@@ -600,6 +601,8 @@ function render() {
   var sorted = sortedForPage(activePage);
   document.getElementById('page-title').textContent = cfg.title;
   document.getElementById('btn-open-modal').textContent = addButtonLabel(activePage);
+  // «Sjekk mot SANT» gjelder hele sakslista og står bare på Alle saker
+  document.getElementById('btn-sant-check').hidden = activePage !== 'avsluttet';
   updateCaseStats();
 
   var isOversikt = !!cfg.showAll;

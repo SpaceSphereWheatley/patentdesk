@@ -436,6 +436,9 @@ body.mr-dragging *        { cursor: inherit !important; }
 .onb-dots      { display: flex; gap: var(--space-2); }
 .onb-dot       { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); transition: background var(--dur-base), transform var(--dur-base); }
 .onb-dot-active { background: var(--primary); transform: scale(1.25); }
+/* Knappene står på én linje; blir det trangt, brytes raden, ikke teksten */
+.onb-footer        { flex-wrap: wrap; row-gap: var(--space-3); }
+.onb-footer button { white-space: nowrap; }
 .onb-step      { display: none; flex-direction: column; gap: 0.85rem; }
 .onb-step-active { display: flex; }
 .onb-step-title { font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); }
@@ -644,20 +647,14 @@ body.mr-dragging *        { cursor: inherit !important; }
 
 
 /* ── Utviklingsliste (dt-) ────────────────────────── */
-button.dt-nav {
-  border: none; background: none; cursor: pointer; font-family: var(--font-body);
-  width: calc(100% - 2 * var(--space-2)); text-align: left;
-}
 .dt-nav-count {
-  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: var(--space-2);
   min-width: 1.6em; padding: 0 0.4em; border-radius: var(--radius-pill);
-  background: var(--surface2); border: 1px solid var(--border2);
-  font-size: var(--text-sm); color: var(--muted-text); line-height: var(--line-normal);
+  background: var(--surface); border: 1px solid var(--border2);
+  font-size: var(--text-xs); color: var(--muted-text); line-height: var(--line-normal);
 }
 .dt-nav-count[hidden] { display: none; }
-.drawer.collapsed .dt-nav-count { display: none; }
-@media (max-width: 800px) { .dt-nav-count { display: none; } }
-.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); }
+.dt-body      { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-7); }
 .dt-add-row   { display: flex; gap: var(--space-2); }
 .dt-input, .dt-edit {
   flex: 1; min-width: 0; font: inherit; font-size: var(--text-sm); color: var(--text);
@@ -684,3 +681,69 @@ button.dt-nav {
 .dt-empty     { margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--muted-text); text-align: center; }
 .dt-done      { margin-top: var(--space-4); }
 .dt-done > summary { cursor: pointer; font-size: var(--text-sm); color: var(--muted-text); padding: var(--space-2) 0; }
+
+/* ── Sjekk mot SANT (sd-, 19b-sant-diff.js) ────────── */
+.sd-modal { position: relative; width: min(880px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
+.sd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
+.sd-paste { min-height: 96px; resize: vertical; font-size: var(--text-xs); }
+.sd-hint { margin: 0; font-size: var(--text-xs); line-height: var(--line-snug); color: var(--muted-text); }
+.sd-open-btn[hidden] { display: none; }
+#sd-result { display: flex; flex-direction: column; gap: var(--space-6); }
+.sd-summary { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
+.sd-chip { padding: 2px var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--border2); color: var(--muted-text); background: var(--surface2); }
+.sd-chip strong { color: var(--text); }
+.sd-chip.is-diff { border-color: var(--primary-dim); color: var(--primary-dim); }
+.sd-chip.is-diff strong { color: var(--primary-dim); }
+.sd-chip.is-unclear { background: var(--dup-tag-bg); color: var(--dup-tag-text); border-color: var(--color-warn); }
+.sd-chip.is-unclear strong { color: var(--dup-tag-text); }
+.sd-sec-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 var(--space-2);
+  font-size: var(--text-2xs); font-weight: var(--weight-regular); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
+.sd-rows { border: 1px solid var(--border); border-radius: var(--radius); }
+.sd-row { display: grid; grid-template-columns: 22px minmax(150px, 220px) 56px minmax(0, 1fr) auto; gap: var(--space-4);
+  align-items: center; padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.sd-row:last-child { border-bottom: none; }
+.sd-row.is-info { grid-template-columns: 22px minmax(150px, 220px) minmax(0, 1fr) auto; }
+.sd-check { width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer; }
+.sd-case { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-cn { color: var(--accent-text); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-meta { display: flex; gap: var(--space-2); align-items: center; min-width: 0; font-size: var(--text-2xs); color: var(--muted-text); }
+.sd-meta .status-pill { font-size: var(--text-2xs); padding: 0 var(--space-3); }
+.sd-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-field { font-size: var(--text-xs); color: var(--muted-text); }
+.sd-change { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: baseline; min-width: 0; font-variant-numeric: tabular-nums; }
+.sd-old { color: var(--muted-text); text-decoration: line-through; }
+.sd-arrow { color: var(--muted-text); }
+.sd-new { color: var(--text); font-weight: var(--weight-semibold); }
+.sd-delta { font-size: var(--text-2xs); color: var(--muted-text); }
+.sd-title-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-change .sd-title-txt { max-width: 100%; }
+.sd-flag { font-size: var(--text-2xs); padding: 0 var(--space-2); border-radius: var(--radius-pill); border: 1px dashed var(--border2); color: var(--muted-text); }
+.sd-flag.is-overdue { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); border: 1px solid var(--badge-overdue-border); }
+.sd-btn { background: transparent; border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--primary);
+  font-family: var(--font-body); font-size: var(--text-xs); padding: 2px var(--space-4); cursor: pointer; white-space: nowrap;
+  transition: border-color var(--dur-base); }
+.sd-btn:hover { border-color: var(--primary-dim); }
+.sd-btn.is-quiet { color: var(--muted-text); }
+.sd-icon { color: var(--color-warn); text-align: center; }
+.sd-why { font-size: var(--text-xs); line-height: var(--line-snug); color: var(--notice-warn-text); }
+.sd-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--text-subtle); }
+.sd-empty { padding: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--muted-text);
+  border: 1px dashed var(--border2); border-radius: var(--radius); }
+.sd-empty.is-warn { color: var(--notice-warn-text); background: var(--notice-warn-bg); border-color: var(--color-warn); }
+.sd-foot-hint { margin-right: auto; align-self: center; font-size: var(--text-xs); color: var(--muted-text); }
+#btn-sd-apply:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 640px) {
+  .sd-row, .sd-row.is-info { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .sd-row .sd-field { display: none; }
+  .sd-row .sd-change, .sd-row .sd-why, .sd-row .sd-title-txt { grid-column: 2 / -1; }
+}
+/* «Under arbeid» (SANT_READER_READY = false) */
+.sd-open-btn { display: inline-flex; align-items: center; gap: var(--space-3); }
+.sd-wip-badge { display: inline-block; padding: 0 var(--space-3); border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-warn); background: var(--notice-warn-bg); color: var(--notice-warn-text);
+  font-size: var(--text-2xs); line-height: 1.6; letter-spacing: var(--tracking-normal); white-space: nowrap; }
+.sd-wip-badge[hidden], .sd-wip-note[hidden] { display: none; }
+.sd-wip-note { display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-4) var(--space-5);
+  background: var(--notice-warn-bg); border: 1px solid var(--color-warn); border-radius: var(--radius);
+  font-size: var(--text-xs); line-height: var(--line-snug); color: var(--notice-warn-text); }
+.sd-wip-note .sd-wip-badge { flex-shrink: 0; margin-top: 1px; }

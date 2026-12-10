@@ -47,7 +47,7 @@ function initOnboarding() {
   }
 
   function finish() {
-    localStorage.setItem(ONBOARDING_KEY, '1');
+    pdSetItem(ONBOARDING_KEY, '1');
     closeBackdrop('onboarding-backdrop');
     _cpcShowNotice();
   }
@@ -58,7 +58,7 @@ function initOnboarding() {
   btnNext.addEventListener('click', function() {
     persistStep(current);
     if (current === steps.length - 1) {
-      localStorage.setItem(ONBOARDING_KEY, '1');
+      pdSetItem(ONBOARDING_KEY, '1');
       closeBackdrop('onboarding-backdrop');
       document.getElementById('cpc-file-input').click();
     } else {
@@ -310,11 +310,19 @@ function claimKeyAction(key) {
     case 'c': case 'C': return { type: 'copyDocs' };
     case 's': case 'S': return { type: 'toggleDep' };
     case 'Escape': return { type: 'exit' };
+    case '4': case '5': case '6': case '7': return { type: 'formalType', formalType: FORMAL_TYPE_KEYS[key] };
     default: return null;
   }
 }
 
 // ── Tastatursnarveier ──────────────────────────────
+// Tallene følger rekkefølgen i menyen til venstre: 1 er øverst. Endres menyen,
+// endres denne lista og oversikten («?») med den (test/navShortcuts.test.js).
+var NAV_SHORTCUTS = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing'];
+function navShortcutPage(key) {
+  var i = /^[1-9]$/.test(key || '') ? Number(key) - 1 : -1;
+  return i >= 0 && i < NAV_SHORTCUTS.length ? NAV_SHORTCUTS[i] : null;
+}
 function _isTypingTarget(el) {
   if (!el) return false;
   var tag = el.tagName;
@@ -328,19 +336,15 @@ document.addEventListener('keydown', function(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (_isTypingTarget(e.target)) return;
   if (_anyBackdropOpen()) return;
-  // Står markøren i kravtabellen, eier den 1–5 og ?; sidenavigasjonen viker.
+  // Står markøren i kravtabellen, eier den 1–7 og ? (8 gjør ingenting der);
+  // sidenavigasjonen viker.
   if (sakClaimCursorActive()) return;
+  var page = navShortcutPage(e.key);
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
-    case '1': e.preventDefault(); navigateTo('hjem'); break;
-    case '2': e.preventDefault(); navigateTo('ny'); break;
-    case '3': e.preventDefault(); navigateTo('viderebehandling'); break;
-    case '4': e.preventDefault(); navigateTo('fristarkiv'); break;
-    case '5': e.preventDefault(); navigateTo('oppdrag'); break;
-    case '6': e.preventDefault(); navigateTo('avsluttet'); break;
-    case '7': e.preventDefault(); navigateTo('medlesing'); break;
-    case '8': e.preventDefault(); navigateTo('op'); break;
+    default:
+      if (page) { e.preventDefault(); navigateTo(page); }
   }
 });
 document.getElementById('btn-shortcuts-close').addEventListener('click', function() { closeBackdrop('shortcuts-backdrop'); });
@@ -363,8 +367,10 @@ function isDataStorageKey(key) {
          key === MEDLESING_KEY || key === MEDL_LOG_KEY || key === MEDLESERE_KEY ||
          key.indexOf(SAK_KEY_PREFIX) === 0;
 }
+// Med Web Locks erstattes varselet av kun-lesing-linjen (09c-tab-lock-banners.js);
+// uten dem gjelder det som før.
 window.addEventListener('storage', function(e) {
-  if (_multiTabWarned || !e.key) return;
+  if (_pdTab.lockSupported || _multiTabWarned || !e.key) return;
   if (!isDataStorageKey(e.key)) return;
   _multiTabWarned = true;
   showToast('⚠ Dataene ble endret i en annen fane. Last inn siden på nytt for å unngå å overskrive.', true);

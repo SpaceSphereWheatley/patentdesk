@@ -43,10 +43,9 @@ test('the motion lists name only dialogs that exist, once each', () => {
   assert.equal(new Set(all).size, all.length, 'duplicate entry');
 });
 
-test('daily dialogs are quick (usage data: Rediger sak, status steps, dev to-do list)', () => {
+test('daily dialogs are quick (usage data: Rediger sak, status steps)', () => {
   ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop', 'videre-choice-backdrop',
-   'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop', 'search-backdrop', 'history-backdrop',
-   'devtodo-backdrop'].forEach((id) => assert.equal(dialogMotion(id), 'quick', id));
+   'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop', 'search-backdrop', 'history-backdrop'].forEach((id) => assert.equal(dialogMotion(id), 'quick', id));
 });
 
 test('rare dialogs are staged', () => {

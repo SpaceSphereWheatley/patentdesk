@@ -2,6 +2,11 @@
 <html lang="no">
 <head>
   <meta charset="UTF-8" />
+  <!-- Innholdssikkerhet (CSP): bare innebygd skript/stil, ingen eval. Nett bare
+       til EPO OPS, oppdateringssjekken (raw.githubusercontent.com) og den lokale
+       serveren ('self'). PDF-paneler: /docs på localhost eller file:. Nye verter
+       må legges inn her (test/csp.test.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://ops.epo.org https://raw.githubusercontent.com; frame-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PatentDesk — Sakslogg</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15 5 80 95'%3E%3Cpolygon points='50,10 80,27 80,62 50,78 20,62 20,27' fill='%232563eb' opacity='.9'/%3E%3Cpolygon points='60,26 90,43 90,78 60,94 30,78 30,43' fill='%23b08040'/%3E%3Ctext x='60' y='80' font-family='system-ui,sans-serif' font-size='50' font-weight='500' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" sizes="any">
@@ -12,13 +17,14 @@
     try {
       var _pal = localStorage.getItem('pt_palette');
       if (_pal && _pal !== 'standard' && /^[a-z]+$/.test(_pal)) document.documentElement.setAttribute('data-palette', _pal);
-    } catch (e) {}
+    } catch (e) { /* lagring sperret: Standard-paletten brukes */ }
   </script>
   <style>
 <!-- @include css/01-base.css -->
 <!-- @include css/01a-palettes.css -->
 <!-- @include css/02-shell-components.css -->
 <!-- @include css/03-settings-toast-responsive.css -->
+<!-- @include css/03a-storage-banners.css -->
 <!-- @include css/04-home-lists.css -->
 <!-- @include css/05-cards-track-medlesing.css -->
 <!-- @include css/06-case-detail.css -->
@@ -179,11 +185,6 @@
           <svg class="ti" aria-hidden="true"><use href="#ti-settings"/></svg>
           <span class="nav-label">Innstillinger</span>
         </a>
-        <button type="button" class="nav-tab dt-nav" id="nav-devtodo" data-tooltip="Utviklingsliste" data-feature="devtodo-open" aria-label="Utviklingsliste">
-          <svg class="ti" aria-hidden="true"><use href="#ti-list-check"/></svg>
-          <span class="nav-label">Utviklingsliste</span>
-          <span class="dt-nav-count" id="nav-devtodo-count" hidden></span>
-        </button>
       </div>
 
       <div class="drawer-footer">
@@ -207,6 +208,8 @@
 
     <!-- ══ INNHOLD ══ -->
     <main class="main-content">
+      <!-- Varsellinjer: kun lesing, lagringsplass, datamappe (09c-tab-lock-banners.js; flyttes under sidens topplinje) -->
+      <div id="pd-banners" class="pdb-row" hidden></div>
 
       <!-- Hjem -->
       <div id="view-hjem" style="display:none;">
@@ -269,6 +272,8 @@
               <span class="belegg-bar-fill" id="belegg-bar-fill"></span><span class="belegg-bar-over" id="belegg-bar-over"></span><span class="belegg-bar-mark" id="belegg-bar-mark" title="100 %"></span>
             </div>
             <div class="home-card-sub" id="belegg-sub"></div>
+            <button type="button" class="belegg-why-btn" id="belegg-why-btn" aria-expanded="false" aria-controls="belegg-why" data-feature="belegg-why">Hva teller?</button>
+            <div class="belegg-why" id="belegg-why" role="region" aria-labelledby="belegg-why-title" hidden></div>
           </div>
         </div>
 
@@ -343,6 +348,7 @@
           </div>
           <div class="top-bar-actions">
             <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
+            <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
             </div>
@@ -491,7 +497,9 @@
             <button class="settings-nav-item" id="settings-tab-saksbehandling" data-settings-tab="saksbehandling" role="tab" aria-controls="settings-pane-saksbehandling">Saksbehandling</button>
             <button class="settings-nav-item" id="settings-tab-utseende" data-settings-tab="utseende" role="tab" aria-controls="settings-pane-utseende">Utseende</button>
             <button class="settings-nav-item" id="settings-tab-data" data-settings-tab="data" role="tab" aria-controls="settings-pane-data">Data</button>
-            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk">Bruk</button>
+            <div class="settings-nav-group" id="settings-nav-group-owner" aria-hidden="true">Eierverktøy</div>
+            <button class="settings-nav-item" id="settings-tab-bruk" data-settings-tab="bruk" role="tab" aria-controls="settings-pane-bruk" aria-describedby="settings-nav-group-owner">Bruk</button>
+            <button class="settings-nav-item" id="settings-tab-utvikling" data-settings-tab="utvikling" role="tab" aria-controls="settings-pane-utvikling" aria-describedby="settings-nav-group-owner">Utviklingsliste <span class="dt-nav-count" id="nav-devtodo-count" aria-hidden="true" hidden></span></button>
           </nav>
           <div class="settings-panes">
             <div class="settings-pane" id="settings-pane-arbeidsmengde" data-settings-pane="arbeidsmengde" role="tabpanel" aria-labelledby="settings-tab-arbeidsmengde">
@@ -841,6 +849,21 @@
               <section class="settings-section">
                 <h2 class="settings-section-title">Sikkerhetskopiering</h2>
                 <div class="settings-group">
+                  <div class="settings-row">
+                    <div class="lsu" id="storage-usage">
+                      <span class="settings-label-title lsu-title">Nettleserlagring</span>
+                      <div class="lsu-bar" role="img" aria-label="Nettleserlagring">
+                        <span class="lsu-seg lsu-seg-cases" data-seg></span><span class="lsu-seg lsu-seg-details" data-seg></span><span class="lsu-seg lsu-seg-other" data-seg></span><span class="lsu-seg lsu-seg-foreign" data-seg></span>
+                      </div>
+                      <div class="lsu-legend">
+                        <span class="lsu-key"><i class="lsu-seg-cases"></i>Saker <span data-lsu="cases"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-details"></i>Saksdetaljer <span data-lsu="details"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-other"></i>Annet i PatentDesk <span data-lsu="other"></span></span>
+                        <span class="lsu-key"><i class="lsu-seg-foreign"></i>Andre apper <span data-lsu="foreign"></span></span>
+                      </div>
+                      <span class="settings-label-sub">Grensen er anslått. Datamappen og eksport har ingen slik grense.</span>
+                    </div>
+                  </div>
                   <div class="settings-row" id="backup-folder-row" style="display:none;">
                     <div class="settings-label">
                       <span class="settings-label-title">Datamappe</span>
@@ -974,6 +997,20 @@
                   <button class="s-btn s-btn-danger" id="usage-reset">Nullstill</button>
                 </div>
                 <div id="usage-view" class="us-view"></div>
+              </section>
+            </div>
+            <div class="settings-pane" id="settings-pane-utvikling" data-settings-pane="utvikling" role="tabpanel" aria-labelledby="settings-tab-utvikling">
+              <section class="settings-section">
+                <h2 class="settings-section-title">Utviklingsliste</h2>
+                <p class="settings-pane-note">Din egen liste over det du vil endre i appen. Den lagres i nettleseren og følger med i eksporten.</p>
+                <div class="settings-group dt-body">
+                  <div class="dt-add-row">
+                    <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
+                    <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
+                      <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
+                  </div>
+                  <div id="dt-list" class="dt-list"></div>
+                </div>
               </section>
             </div>
           </div>
@@ -1683,6 +1720,31 @@
     </div>
   </div>
 
+  <!-- Sjekk mot SANT (19b-sant-diff.js) -->
+  <div class="modal-backdrop" id="sant-backdrop" aria-hidden="true">
+    <div class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="sant-modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sant-modal-title">Sjekk mot SANT</h2>
+        <button class="modal-close" id="btn-sd-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body sd-body">
+        <div class="sd-wip-note" id="sd-wip-note" data-sant-wip role="note">
+          <span class="sd-wip-badge">Under arbeid</span>
+          <span>Lesing av tekst fra SANT er ikke støttet ennå. Sammenligningen virker når formatet er på plass. Til da gir all innliming en melding, og ingenting endres.</span>
+        </div>
+        <label class="field-label" for="sd-paste">Saksoversikten fra SANT</label>
+        <textarea class="field-input sd-paste" id="sd-paste" data-autofocus spellcheck="false" placeholder="Merk hele saksoversikten i SANT (Ctrl+A), kopier og lim inn her."></textarea>
+        <p class="sd-hint">Sammenligner frist, status og tittel med sakene dine, og viser saker som bare finnes på én side. SANT er fasit. Bare frist og tittel kan brukes herfra; status endrer du på sakssiden. Ingenting endres før du klikker «Bruk», og ingenting sendes til SANT.</p>
+        <div id="sd-result" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="sd-foot-hint">Én «Angre» tar alt du bruker i ett klikk.</span>
+        <button class="btn-secondary" id="btn-sd-cancel">Lukk</button>
+        <button class="btn-primary" id="btn-sd-apply" disabled data-feature="sant-apply-checked">Bruk valgte</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Slett sak -->
   <!-- Historikk-modal -->
   <div class="modal-backdrop" id="history-backdrop" aria-hidden="true">
@@ -1741,7 +1803,7 @@
   <!-- Bekreft fullføring -->
   <div class="modal-backdrop" id="complete-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="complete-modal-title">
-      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft handling</h2></div>
+      <div class="modal-header"><h2 class="modal-title" id="complete-modal-title">Bekreft statusendring</h2></div>
       <div class="modal-body">
         <p class="modal-text">Saken <strong id="complete-case-number"></strong> vil bli <span id="complete-action-desc"></span>.</p>
         <p class="modal-text modal-text-mt">Vil du fortsette?</p>
@@ -2042,24 +2104,6 @@
     </div>
   </div>
 
-  <!-- Utviklingsliste -->
-  <div class="modal-backdrop" id="devtodo-backdrop" aria-hidden="true">
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="devtodo-modal-title">
-      <div class="modal-header">
-        <h2 class="modal-title" id="devtodo-modal-title">Utviklingsliste</h2>
-        <button class="modal-close" id="btn-devtodo-close" aria-label="Lukk">✕</button>
-      </div>
-      <div class="modal-body dt-body">
-        <div class="dt-add-row">
-          <input type="text" class="dt-input" id="dt-input" maxlength="500" placeholder="Nytt punkt …" aria-label="Nytt punkt" />
-          <button type="button" class="s-btn" id="dt-add" data-feature="devtodo-add" aria-label="Legg til">
-            <svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg></button>
-        </div>
-        <div id="dt-list" class="dt-list"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Om PatentDesk (Konami-kode) -->
   <div class="modal-backdrop" id="about-backdrop" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
@@ -2122,19 +2166,20 @@
           <tr><td><kbd>1</kbd></td><td>Hjem</td></tr>
           <tr><td><kbd>2</kbd></td><td>Nye saker</td></tr>
           <tr><td><kbd>3</kbd></td><td>Viderebehandling</td></tr>
-          <tr><td><kbd>4</kbd></td><td>Fristarkiv</td></tr>
-          <tr><td><kbd>5</kbd></td><td>Oppdrag</td></tr>
-          <tr><td><kbd>6</kbd></td><td>Alle saker</td></tr>
-          <tr><td><kbd>7</kbd></td><td>Medlesing</td></tr>
-          <tr><td><kbd>8</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>4</kbd></td><td>Oppdrag</td></tr>
+          <tr><td><kbd>5</kbd></td><td>OP-saker</td></tr>
+          <tr><td><kbd>6</kbd></td><td>Fristarkiv</td></tr>
+          <tr><td><kbd>7</kbd></td><td>Alle saker</td></tr>
+          <tr><td><kbd>8</kbd></td><td>Medlesing</td></tr>
           <tr><td><kbd>?</kbd></td><td>Denne oversikten</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Lukk dialog</td></tr>
         </table>
         <h3 class="shortcuts-subhead">I kravtabellen</h3>
-        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp.</p>
+        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp. Der betyr 1–7 dette, ikke sidene over.</p>
         <table class="shortcuts-table">
           <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Neste / forrige krav</td></tr>
           <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Nyhet / oppfinnelseshøyde / formelle feil</td></tr>
+          <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></td><td>Formelle feil: klarhet / støtte / enhetlighet / annet (av/på)</td></tr>
           <tr><td><kbd>Y</kbd> / <kbd>N</kbd> / <kbd>?</kbd></td><td>Ja / nei / ikke vurdert</td></tr>
           <tr><td><kbd>Mellomrom</kbd></td><td>Veksle verdien</td></tr>
           <tr><td><kbd>C</kbd></td><td>Kopier mothold fra kravet over (nyhet / oppfinnelseshøyde)</td></tr>
@@ -2172,6 +2217,7 @@
 <!-- @include js/09-ui-backup-workfile.js -->
 <!-- @include js/09a-usage-tracker.js -->
 <!-- @include js/09b-dev-todos.js -->
+<!-- @include js/09c-tab-lock-banners.js -->
 <!-- @include js/10-ui-import-export-belegg.js -->
 <!-- @include js/11-case-helpers-ops.js -->
 <!-- @include js/12-case-render.js -->
@@ -2184,6 +2230,7 @@
 <!-- @include js/18a-case-morph.js -->
 <!-- @include js/19-events-modal-home.js -->
 <!-- @include js/19a-modal-resize.js -->
+<!-- @include js/19b-sant-diff.js -->
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
 <!-- @include js/20b-claimchart-tab.js -->
@@ -2231,7 +2278,7 @@
         </div>
 
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer onb-footer">
         <button class="btn-secondary" id="btn-onb-back" style="visibility:hidden;">Tilbake</button>
         <div style="flex:1;"></div>
         <button class="btn-secondary" id="btn-onb-skip">Hopp over</button>

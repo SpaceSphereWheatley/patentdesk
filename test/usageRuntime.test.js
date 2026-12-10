@@ -8,8 +8,8 @@ const { loadFunctions } = require('./extractFunctions');
 const NAMES = ['_usageBadKey', 'usageIsEmpty', 'usageNormalizeLog', 'usageIsLossless', 'usageMerge', 'usageBump',
   'usageEnabled', '_usageEmpty', '_usageBufRead', '_usageBufWrite', 'usageRecord', 'usageRecordNav', 'usageSetEnabled',
   'usageScheduleFlush', '_usageDirReady', '_usageWithLock', '_usageReadFile', 'usageFlush', '_usageFlushLocked',
-  'usageLoadAll', '_usageReset'];
-const VARS = ['USAGE_ENABLED_KEY', 'USAGE_BUF_KEY', 'USAGE_INFLIGHT_KEY', 'USAGE_FILE_NAME', '_USAGE_FLUSH_MS', '_usageFlushing', '_usageTimer'];
+  'usageLoadAll', '_usageReset', 'pdSetItem', 'pdRemoveItem', 'pdWriterFenceOk'];
+const VARS = ['PD_WRITER_KEY', 'USAGE_ENABLED_KEY', 'USAGE_BUF_KEY', 'USAGE_INFLIGHT_KEY', 'USAGE_FILE_NAME', '_USAGE_FLUSH_MS', '_usageFlushing', '_usageTimer'];
 
 const TODAY = '2026-11-13';
 const BUF = 'pt_usage_buf', INF = 'pt_usage_inflight', FILE = 'usage.json';
@@ -34,6 +34,7 @@ function setup(opts) {
     showToast: (m) => toasts.push(m), renderUsageView: () => renders.push(1),
     setTimeout: (fn) => { timers.push(fn); return timers.length; },
     _bkDirHandle: dir, _bkFsaSupported: () => true,
+    _pdTab: { readOnly: !!opts.readOnly }, isReadOnlyTab: () => !!opts.readOnly, onReadOnlyWriteBlocked: () => toasts.push('kun lesing'),
     _fsReadText: (d, n) => Promise.resolve(n in d.files ? d.files[n] : null),
     _fsWriteText: (d, n, text) => (d.failWrite ? Promise.reject(new Error('disk')) : (d.files[n] = text, Promise.resolve())),
   };
@@ -157,4 +158,18 @@ test('AC11: turning off stops recording but keeps (and flushes) the log', async 
   assert.deepStrictEqual(plain(t.fileLog().days), { [TODAY]: { a: 1 } });
   const res = await t.F.usageLoadAll();
   assert.deepStrictEqual(plain(res.log.days), { [TODAY]: { a: 1 } });
+});
+
+// Kun lesing (en annen fane skriver): ingen telling, ingen filskriving, bufferen
+// til den andre fanen røres ikke — den skriver filen selv.
+test('read-only tab: records nothing, never flushes or resets, leaves the shared buffer alone', async () => {
+  const buffered = JSON.stringify(log({ [TODAY]: { 'btn-x': 2 } }));
+  const s = setup({ readOnly: true, ls: { pt_usage_enabled: '1', pt_usage_buf: buffered } });
+  s.F.usageRecord('btn-y');
+  await s.F.usageFlush();
+  await s.F._usageReset();
+  assert.strictEqual(s.store.get(BUF), buffered);
+  assert.strictEqual(s.store.has(INF), false);
+  assert.strictEqual(s.fileLog(), null);
+  assert.strictEqual(s.timers.length, 0);
 });

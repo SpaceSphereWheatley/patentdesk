@@ -73,10 +73,22 @@ function init() {
   // OP-saker: lagrede frister i takt med planen fra inndatoen (saker lagret
   // før planen fantes, eller under andre planinnstillinger)
   var _opSynced = opResync(cases);
-  if (_opSynced.some(function(c, i) { return c !== cases[i]; })) { cases = _opSynced; saveCases(); }
+  var _opChanged = _opSynced.some(function(c, i) { return c !== cases[i]; });
+  if (_opChanged) cases = _opSynced;
+
+  // Oppstartsjobber som skriver, venter til fanen vet at den er skriveren
+  // (en fane til åpnes som kun-lesing og skal ikke rydde eller skrive her)
+  whenTabModeKnown(function() {
+    if (isReadOnlyTab()) return;
+    cleanupOrphanSakKeys();
+    stripStoredClassDescs();
+    if (_opChanged) saveCases();
+  });
 
   // Automatisk sikkerhetskopi: last mappehåndtak og ta oppstartskopi
   _bkInit();
+  // Lagringsplassen måles ved oppstart (varsellinjen og Innstillinger › Data)
+  pdStorageCheck(true);
 
   // Start på riktig side basert på URL-hash
   var entry = initialHistoryEntry(pageFromHash(), activeSakId, activeMedlesingId, location.hash.replace('#', '').trim());

@@ -3,8 +3,8 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.95.1';
-var SCHEMA_VERSION = 9;
+var APP_VERSION    = 'v4.96.0';
+var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -72,7 +72,7 @@ var CHECKLIST_DEFAULT = [
     { id: 'gransk-gjenst',  label: 'Definer granskingsgjenstand',                   type: 'check' },
     { id: 'soketabell',     label: 'Sett opp søketabell',                            type: 'check' },
     { id: 'klasser',        label: 'Finn relevante klasser',                         type: 'check' },
-    { id: 'iprrally',       label: 'Søk i IPRrally',                                 type: 'check' },
+    { id: 'iprrally',       label: 'Søk i IPRally',                                  type: 'check' },
     { id: 'abs',            label: 'Søker- og oppfinnersøk i AbS',                  type: 'check' },
     { id: 'sant',           label: 'Søker- og oppfinnersøk i SANT',                 type: 'check' },
     { id: 'nordisk',        label: 'Utfør nordisk søk',                              type: 'check' },
@@ -248,6 +248,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     suggestMonths: 0,
     logType:       null,
     confirmDesc:   '',
+    confirmTitle:  '',
+    confirmLabel:  '',
     alwaysConfirm: false,
     dueDateDesc:   ''
   };
@@ -265,6 +267,18 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.confirmDesc   = fi !== -1 && ti > fi
       ? 'merket ferdig med «' + opPhaseLabel(fromStatus) + '» og flyttet til «' + opPhaseLabel(toStatus) + '»'
       : 'flyttet fra «' + (opPhaseLabel(fromStatus) || fromStatus) + '» til «' + opPhaseLabel(toStatus) + '»';
+    // Dialogen sier hva som skjer: fullfør en arbeidsfase, gå videre fra en
+    // ventefase, eller flytt tilbake.
+    if (fi === -1 || ti === -1) {
+      // Mellom en OP-fase og noe annet: ingen vanlig vei i appen, nøytral tekst
+      t.confirmTitle = 'Flytt til «' + (opPhaseLabel(toStatus) || toStatus) + '»'; t.confirmLabel = 'Flytt';
+    } else if (ti > fi && OP_PHASES[fi].work) {
+      t.confirmTitle = 'Fullfør «' + opPhaseLabel(fromStatus) + '»'; t.confirmLabel = 'Fullfør fasen';
+    } else if (ti > fi) {
+      t.confirmTitle = 'Gå videre til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Gå videre';
+    } else {
+      t.confirmTitle = 'Flytt tilbake til «' + opPhaseLabel(toStatus) + '»'; t.confirmLabel = 'Flytt tilbake';
+    }
     return t;
   }
 
@@ -291,6 +305,8 @@ function statusTransition(fromStatus, toStatus, isOppdrag, deadlines) {
     t.suggestMonths = fromNy ? dl.firstLetter : dl.laterLetter;
     t.logType       = fromNy ? 'ny' : 'videre';
     t.confirmDesc   = 'registreres som nybehandlet og sendes til Fristarkiv';
+    t.confirmTitle  = 'Send til Fristarkiv';
+    t.confirmLabel  = 'Send til Fristarkiv';
     t.dueDateDesc   = fromNy
       ? 'Saken markeres som fullført og sendes til Fristarkiv. Foreslått frist er ' + months(dl.firstLetter) + ' fra i dag.'
       : 'Saken sendes tilbake til Fristarkiv. Foreslått frist er ' + months(dl.laterLetter) + ' fra i dag.';
@@ -471,6 +487,71 @@ function roundTriState(v) {
   return v === true || v === false ? v : null;
 }
 
+// ── Formelle feil: undertyper (schema 10) ──────────
+// Et krav har `formal` (true|false|null) som før, og `formalTypes`: hvilke
+// formelle feil, i fast rekkefølge. Typene teller og vises bare når
+// formal === true; da finnes alltid listen, og [] betyr uspesifisert — slik
+// blir gamle data, aldri gjettet. Settes formal til nei eller ikke vurdert,
+// blir valgte typer liggende i ro (som motholdene ved nyhet), så et feilklikk
+// ikke koster noe: ja igjen gir dem tilbake. Typene arves ikke til
+// uselvstendige krav.
+// Klarhet og støtte: patl. § 8 annet ledd første punktum (manglende forgjenger
+// og kategori hører under klarhet). Enhetlighet: patl. § 10, pf. § 8.
+// Rene funksjoner — se test/formalTypes.test.js.
+var FORMAL_TYPES = ['klarhet', 'stotte', 'enhet', 'annet'];
+var FORMAL_TYPE_LABEL = { klarhet: 'Klarhet', stotte: 'Støtte i beskrivelsen', enhet: 'Enhetlighet', annet: 'Annet' };
+var FORMAL_TYPE_SHORT = { klarhet: 'K', stotte: 'S', enhet: 'E', annet: 'A' };
+var FORMAL_TYPE_KEYS = { '4': 'klarhet', '5': 'stotte', '6': 'enhet', '7': 'annet' };
+
+function normalizeFormalTypes(v) {
+  if (!Array.isArray(v)) return [];
+  return FORMAL_TYPES.filter(function(t) { return v.indexOf(t) !== -1; });
+}
+
+// Håndhever formen på ett krav (muterer): formal === true har alltid en
+// ren liste; ellers beholdes en ikke-tom liste i ro, og en tom eller ugyldig
+// fjernes. Returnerer true hvis noe endret seg.
+function normalizeClaimFormal(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  var has = Object.prototype.hasOwnProperty.call(c, 'formalTypes');
+  if (c.formal !== true && !has) return false;
+  var next = normalizeFormalTypes(c.formalTypes);
+  if (c.formal !== true && !next.length) { delete c.formalTypes; return true; }
+  if (has && JSON.stringify(c.formalTypes) === JSON.stringify(next)) return false;
+  c.formalTypes = next;
+  return true;
+}
+
+// Typene som gjelder: bare når formal === true.
+function activeFormalTypes(c) {
+  return c && c.formal === true ? normalizeFormalTypes(c.formalTypes) : [];
+}
+
+// Ja/nei/ikke vurdert på formelle feil. Typene står i ro til det blir ja igjen.
+function setClaimFormal(c, value) {
+  c.formal = value === true || value === false ? value : null;
+  normalizeClaimFormal(c);
+  return c;
+}
+
+// Slår én type av/på; kravet får formelle feil = ja.
+// På nei/ikke vurdert gir en typetast ja med bare den typen: den skjulte
+// listen erstattes (eierens valg). Y/ja gir den skjulte listen tilbake.
+function toggleFormalType(c, type) {
+  if (FORMAL_TYPES.indexOf(type) === -1) return c;
+  var cur = activeFormalTypes(c);
+  c.formal = true;
+  var i = cur.indexOf(type);
+  if (i === -1) cur.push(type); else cur.splice(i, 1);
+  c.formalTypes = normalizeFormalTypes(cur);
+  return c;
+}
+
+// «klarhet, støtte i beskrivelsen» — til innvendinger og merknader
+function formalTypesText(types) {
+  return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
+}
+
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
 // og krav uten nyhet låses til ingen oppfinnelseshøyde.
 function normalizeClaim(raw, i) {
@@ -490,6 +571,8 @@ function normalizeClaim(raw, i) {
   // nøyaktig samme form som før.
   var mapping = normalizeClaimMapping(raw.mapping);
   if (mapping) out.mapping = mapping;
+  // Undertypene bare når kravet har formelle feil (schema 10)
+  if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
   return out;
 }
 

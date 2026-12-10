@@ -8,6 +8,10 @@
 .settings-nav-item:hover { color: var(--text); background: var(--surface2); }
 .settings-nav-item:focus-visible { outline: 1px solid var(--primary); outline-offset: -1px; }
 .settings-nav-item.is-active { color: var(--text); background: var(--surface2); border-left-color: var(--primary); }
+/* Eierverktøy: en liten overskrift over Bruk og Utviklingsliste nederst i menyen */
+.settings-nav-group  { margin: var(--space-5) 0 var(--space-1); padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--border);
+                       font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
+.settings-pane-note  { margin: 0; font-size: var(--text-sm); color: var(--muted-text); }
 .settings-panes      { flex: 1 1 auto; min-width: 0; }
 .settings-panes > .settings-pane:not(.is-active) { display: none; }
 @media (max-width: 700px) {
@@ -15,6 +19,7 @@
   .settings-nav        { position: static; flex: none; width: 100%; flex-direction: row; gap: var(--space-2); border-bottom: 1px solid var(--border); }
   .settings-nav-item   { white-space: nowrap; border-left: none; border-bottom: 2px solid transparent; border-radius: var(--radius) var(--radius) 0 0; }
   .settings-nav-item.is-active { border-bottom-color: var(--primary); }
+  .settings-nav-group  { display: none; }
 }
 
 .settings-section       { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-8); }
@@ -73,8 +78,6 @@
 .wf-compare tbody th { color: var(--muted-text); font-weight: 400; }
 .wf-compare tr:last-child th,
 .wf-compare tr:last-child td { border-bottom: none; }
-.undo-toast.wf-perm-bar { top: var(--space-6); bottom: auto; }
-.wf-perm-bar .wf-later { background: transparent; color: var(--muted-text); border: 1px solid var(--border2); }
 
 /* Innstillinger: felles kontrollhøyde 32px */
 .s-btn, .s-inp, .s-sel {

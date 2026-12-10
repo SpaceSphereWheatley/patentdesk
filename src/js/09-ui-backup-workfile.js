@@ -53,7 +53,7 @@ function _bkOpenDb(cb) {
 }
 
 function scheduleAutoBackup() {
-  if (!backupEnabled()) return;
+  if (!backupEnabled() || isReadOnlyTab()) return;
   if (_bkTimer) clearTimeout(_bkTimer);
   _bkTimer = setTimeout(runAutoBackup, _BK_DEBOUNCE_MS);
 }
@@ -78,6 +78,7 @@ function _bkWarnSaveFailed() {
 }
 
 function _bkSaveSnapshot(payload) {
+  if (isReadOnlyTab()) return; // kopiene tas av fanen som skriver
   _bkOpenDb(function(err, db) {
     if (err) { _bkWarnSaveFailed(); return; }
     var tx = db.transaction(_BK_SNAP_STORE, 'readwrite');
@@ -91,7 +92,7 @@ function _bkSaveSnapshot(payload) {
     tx.onerror = function() { _bkWarnSaveFailed(); };
     tx.oncomplete = function() {
       _bkWarnedFail = false; // vellykket lagring → varsle igjen ved senere feil
-      try { localStorage.setItem(BACKUP_LAST_KEY, payload.exported); } catch(e) {}
+      try { pdSetItem(BACKUP_LAST_KEY, payload.exported); } catch(e) { /* bare tidspunktet som vises */ }
       _bkUpdateSettingsUI();
     };
   });
@@ -116,6 +117,7 @@ function _bkListSnapshots(cb) {
 function _bkFsaSupported() { return typeof window.showDirectoryPicker === 'function'; }
 
 function _bkSaveDirHandle(handle) {
+  if (isReadOnlyTab()) return;
   _bkOpenDb(function(err, db) {
     if (err) return;
     db.transaction(_BK_MISC_STORE, 'readwrite').objectStore(_BK_MISC_STORE).put(handle, 'dirHandle');
@@ -138,9 +140,8 @@ function wfForgetFolder() {
   _bkDirHandle = null;
   _wfReady = false;
   _wfPendingFile = null;
-  _wfHidePermBar();
   _bkOpenDb(function(err, db) {
-    if (err) return;
+    if (err || isReadOnlyTab()) return;
     db.transaction(_BK_MISC_STORE, 'readwrite').objectStore(_BK_MISC_STORE).delete('dirHandle');
   });
   _bkUpdateSettingsUI();
@@ -149,6 +150,7 @@ function wfForgetFolder() {
 // Kopierer arbeidsfilen til backup/ før «Også filen» tømmer den.
 // Avvises hvis kopien ikke kan tas; da skal ingenting slettes.
 function wfBackupBeforeDelete() {
+  if (isReadOnlyTab()) return Promise.reject(new Error('Kun lesing'));
   var dir = _bkDirHandle;
   if (!dir) return Promise.reject(new Error('Ingen datamappe'));
   return dir.requestPermission({ mode: 'readwrite' }).then(function(perm) {
@@ -219,7 +221,9 @@ function deleteAllBackupName(d) {
 }
 
 // ── Arbeidsfil: filoperasjoner ─────────────────────
+// Skrivevakt for datamappen: en kun-lesing-fane skriver ingen filer.
 function _fsWriteText(dir, name, text) {
+  if (isReadOnlyTab()) return Promise.reject(new Error('Kun lesing'));
   return dir.getFileHandle(name, { create: true }).then(function(fh) {
     return fh.createWritable();
   }).then(function(w) {
@@ -252,7 +256,7 @@ function _fsListNames(dir) {
 }
 
 function _lsGet(key) { try { return localStorage.getItem(key); } catch(e) { return null; } }
-function _lsSet(key, v) { try { localStorage.setItem(key, v); } catch(e) {} }
+function _lsSet(key, v) { try { pdSetItem(key, v); } catch(e) { if (e && e.name === 'QuotaExceededError') showStorageFull(); else console.warn('PatentDesk: kunne ikke lagre ' + key + '', e && e.name); } }
 
 function _wfStampSaved() { _lsSet(SAVED_AT_KEY, new Date().toISOString()); }
 
@@ -261,7 +265,7 @@ function _wfPayload() {
 }
 
 function scheduleWorkFileWrite() {
-  if (!_bkDirHandle || !_bkFsaSupported()) return;
+  if (!_bkDirHandle || !_bkFsaSupported() || isReadOnlyTab()) return;
   if (_wfTimer) clearTimeout(_wfTimer);
   _wfTimer = setTimeout(_wfFlush, _WF_DEBOUNCE_MS);
 }
@@ -270,15 +274,16 @@ function _wfFlush() {
   _wfTimer = null;
   // Ikke avstemt ennå (tilgang mangler eller konfliktdialogen er åpen): filen
   // skrives først når oppstartsavstemmingen er gjort
-  if (!_wfReady || !_bkDirHandle) return;
+  if (!_wfReady || !_bkDirHandle || isReadOnlyTab()) return;
   _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
-    if (perm !== 'granted') { _wfReady = false; _wfShowPermBar(); _bkUpdateSettingsUI(); return; }
+    if (perm !== 'granted') { _wfReady = false; _bkUpdateSettingsUI(); return; } // datamappe-linjen ber om tilgang
     return _wfWrite();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: arbeidsfilen ble ikke skrevet', e && e.name); });
 }
 
 var _wfWarnedFail = false;
 function _wfWrite() {
+  if (isReadOnlyTab()) return Promise.resolve();
   var dir = _bkDirHandle;
   var payload;
   return _wfEnsureDailyCopy(dir).then(function() {
@@ -301,7 +306,7 @@ function _wfWrite() {
 var _wfDailyWarned = false;
 function _wfEnsureDailyCopy(dir) {
   var today = todayStr();
-  if (!backupEnabled() || _wfDailyDoneFor === today) return Promise.resolve();
+  if (!backupEnabled() || _wfDailyDoneFor === today || isReadOnlyTab()) return Promise.resolve();
   var name = 'patentdesk-backup-' + today + '.json';
   return dir.getDirectoryHandle(DAILY_BACKUP_DIR, { create: true }).then(function(bdir) {
     return bdir.getFileHandle(name).then(function() {
@@ -317,7 +322,7 @@ function _wfEnsureDailyCopy(dir) {
           return Promise.all(dailyBackupsToPrune(names, DAILY_BACKUP_KEEP).map(function(n) {
             return bdir.removeEntry(n);
           }));
-        }).catch(function() {}); // mislykket opprydding er ikke kritisk
+        }).catch(function() { /* mislykket opprydding er ikke kritisk */ });
       });
     });
   }).catch(function() {
@@ -331,7 +336,7 @@ function _wfEnsureDailyCopy(dir) {
 // ── Arbeidsfil: avstemming ved oppstart ────────────
 function _wfSync() {
   var dir = _bkDirHandle;
-  if (!dir) return;
+  if (!dir || isReadOnlyTab()) return;
   _wfReady = false;
   _fsReadText(dir, WORKFILE_NAME).then(function(text) {
     var file = null;
@@ -441,42 +446,16 @@ document.getElementById('btn-wf-keep-local').addEventListener('click', function(
 
 // ── Arbeidsfil: tilgang ────────────────────────────
 // Chrome krever et klikk for å gi tilgang igjen etter omstart av nettleseren.
-function _wfShowPermBar() {
-  if (document.getElementById('wf-perm-bar')) return;
-  var bar = document.createElement('div');
-  bar.id = 'wf-perm-bar';
-  bar.className = 'undo-toast wf-perm-bar';
-  bar.setAttribute('role', 'status');
-  var span = document.createElement('span');
-  span.textContent = 'Datamappen er ikke tilkoblet';
-  var grant = document.createElement('button'); if (grant.dataset) grant.dataset.feature = 'workfile-grant-access';
-  grant.textContent = 'Gi tilgang';
-  var later = document.createElement('button'); if (later.dataset) later.dataset.feature = 'workfile-grant-later';
-  later.className = 'wf-later';
-  later.textContent = 'Senere';
-  bar.appendChild(span);
-  bar.appendChild(grant);
-  bar.appendChild(later);
-  document.body.appendChild(bar);
-  grant.addEventListener('click', _wfRequestAccess);
-  later.addEventListener('click', function() { _wfPermDismissed = true; _wfHidePermBar(); });
-}
-
-function _wfHidePermBar() {
-  var bar = document.getElementById('wf-perm-bar');
-  if (bar) bar.parentNode.removeChild(bar);
-}
-
+// Meldingen om det er datamappe-linjen (pdBanners, 09c-tab-lock-banners.js).
 function _wfRequestAccess() {
-  if (!_bkDirHandle) return;
+  if (!_bkDirHandle || isReadOnlyTab()) return;
   _wfPermAsked = true; // høyst én automatisk forespørsel per sidelasting
   _bkDirHandle.requestPermission({ mode: 'readwrite' }).then(function(p) {
     if (p !== 'granted') { showToast('Tilgang ble ikke gitt'); return; }
-    _wfHidePermBar();
     _bkUpdateSettingsUI();
     usageScheduleFlush();
     _wfSync();
-  }).catch(function() {});
+  }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke gitt', e && e.name); });
 }
 
 // Første klikk i appen ber også om tilgang, så brukeren slipper å treffe linjen.
@@ -486,12 +465,12 @@ function wfShouldAutoAsk(s) {
 }
 
 var _wfPermAsked = false;     // tilgang er bedt om denne økten, automatisk eller manuelt
-var _wfPermDismissed = false; // «Senere» trykket denne sidelastingen
+var _wfPermDismissed = false; // «Ikke nå» trykket denne sidelastingen
 
 // Fangstfase, så den kjører selv om andre lyttere stopper klikket. Endrer ikke klikket.
 function _wfAutoAskOnClick(e) {
-  if (_wfPermAsked || _wfPermDismissed || !_bkDirHandle || !_bkFsaSupported()) return;
-  var bar = document.getElementById('wf-perm-bar');
+  if (_wfPermAsked || _wfPermDismissed || !_bkDirHandle || !_bkFsaSupported() || isReadOnlyTab()) return;
+  var bar = document.getElementById('pd-banners');
   var folderBtn = document.getElementById('btn-backup-folder');
   // Mappeknappen har sin egen tilgangsflyt — behandles som linjen (ingen dobbel forespørsel)
   var onPermBar = !!(e.target && ((bar && bar.contains(e.target)) || (folderBtn && folderBtn.contains(e.target))));
@@ -501,7 +480,7 @@ function _wfAutoAskOnClick(e) {
     if (!wfShouldAutoAsk({ supported: _bkFsaSupported(), hasHandle: !!_bkDirHandle, permGranted: granted,
       attempted: _wfPermAsked, dismissed: _wfPermDismissed, onPermBar: onPermBar })) return;
     _wfRequestAccess(); // setter _wfPermAsked før requestPermission
-  }).catch(function() {});
+  }).catch(function() { /* beste forsøk; tilgangslinjen står fortsatt */ });
 }
 document.addEventListener('click', _wfAutoAskOnClick, true);
 

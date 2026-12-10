@@ -55,6 +55,7 @@ function _bkUpdateSettingsUI() {
     if (label) btn.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> ' + label;
   }
   function show(n) {
+    pdSetFolderNotice(n, _bkDirHandle && _bkDirHandle.name);
     row.classList.toggle('is-data-risk', !!(n && n.warn));
     if (!n) return;
     if (sub1) sub1.textContent = n.sub;
@@ -76,7 +77,7 @@ function _bkUpdateSettingsUI() {
           (dayLast ? ' · siste: ' + _bkFmtTime(dayLast).split(' kl.')[0] : '');
     }
     setBtn('Bytt mappe');
-  }).catch(function() {});
+  }).catch(function() { /* bare statusteksten */ });
 }
 
 function _bkOpenRestoreModal() {
@@ -116,7 +117,7 @@ function _bkRestoreSnapshot(key, btn) {
 }
 
 document.getElementById('backup-enabled-cb').addEventListener('change', function() {
-  try { localStorage.setItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) {}
+  try { pdSetItem(BACKUP_ENABLED_KEY, this.checked ? '1' : '0'); } catch(e) { /* bare et valg */ }
   _backupEnabledCache = this.checked;
   _bkUpdateSettingsUI();
   if (this.checked) { showToast('✓ Automatisk sikkerhetskopi på'); scheduleAutoBackup(); }
@@ -127,6 +128,7 @@ document.getElementById('backup-enabled-cb').addEventListener('change', function
 // ventende skriving fullføres først, så arbeidsfilen er à jour.
 document.getElementById('btn-backup-folder-disconnect').addEventListener('click', function() {
   if (!_bkDirHandle) return;
+  if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return; }
   var name = _bkDirHandle.name;
   var pending = !!_wfTimer && _wfReady;
   if (_wfTimer) { clearTimeout(_wfTimer); _wfTimer = null; }
@@ -138,29 +140,29 @@ document.getElementById('btn-backup-folder-disconnect').addEventListener('click'
 
 document.getElementById('btn-backup-folder').addEventListener('click', function() {
   if (!_bkFsaSupported()) return;
+  if (isReadOnlyTab()) { onReadOnlyWriteBlocked(); return; }
   var pick = function() {
     window.showDirectoryPicker({ mode: 'readwrite' }).then(function(handle) {
       _bkDirHandle = handle;
       _bkSaveDirHandle(handle);
       // Ny mappe: ingen kjent arbeidsfil eller daglig kopi ennå
       try {
-        localStorage.removeItem(BACKUP_LAST_FILE_KEY);
-        localStorage.removeItem(WORKFILE_LAST_KEY);
-        localStorage.removeItem(WORKFILE_SYNCED_KEY);
-      } catch(e) {}
+        pdRemoveItem(BACKUP_LAST_FILE_KEY);
+        pdRemoveItem(WORKFILE_LAST_KEY);
+        pdRemoveItem(WORKFILE_SYNCED_KEY);
+      } catch(e) { /* beste forsøk */ }
       _wfDailyDoneFor = null;
-      _wfHidePermBar();
       _bkUpdateSettingsUI();
       showToast('✓ Datamappe valgt: ' + handle.name);
       _wfSync();
-    }).catch(function() {}); // avbrutt av bruker
+    }).catch(function(e) { if (!e || e.name !== 'AbortError') console.warn('PatentDesk: datamappen ble ikke valgt', e && e.name); }); // avbrutt av bruker: stille
   };
   if (_bkDirHandle) {
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') { pick(); return; } // bytt mappe
       _wfPermAsked = true; // ingen ny automatisk forespørsel etter denne
       _bkDirHandle.requestPermission({ mode: 'readwrite' }).then(function(p2) {
-        if (p2 === 'granted') { _wfHidePermBar(); _bkUpdateSettingsUI(); _wfSync(); }
+        if (p2 === 'granted') { _bkUpdateSettingsUI(); _wfSync(); }
         else pick();
       }).catch(pick);
     }).catch(pick);
@@ -186,6 +188,14 @@ document.addEventListener('visibilitychange', function() {
 });
 
 function _bkInit() {
+  // Venter på skrivelåsen: en kun-lesing-fane avstemmer, skriver og kopierer ikke
+  whenTabModeKnown(function() {
+    if (isReadOnlyTab()) { _bkLoadDirHandle(_bkUpdateSettingsUI); return; }
+    _bkInitWriter();
+  });
+}
+
+function _bkInitWriter() {
   _bkLoadDirHandle(function() {
     _bkUpdateSettingsUI();
     usageScheduleFlush(); // tellere som ventet på datamappen
@@ -194,8 +204,8 @@ function _bkInit() {
     // Arbeidsfilen avstemmes mot nettleseren før noe skrives til den
     _bkDirHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
       if (perm === 'granted') _wfSync();
-      else _wfShowPermBar();
-    }).catch(function() {});
+      else _bkUpdateSettingsUI(); // datamappe-linjen ber om tilgang
+    }).catch(function(e) { console.warn('PatentDesk: tilgang til datamappen ble ikke sjekket ved oppstart', e && e.name); });
   });
 }
 
@@ -366,10 +376,43 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 });
 
 // ── Belegg-beregning ───────────────────────────────
-function computeBelegg(horizonDays, log) {
+// beleggCaseDays: arbeidsdagene én sak bokfører i belegget i dagene
+// [startOffset, endOffset) etter today (lokal midnatt). Delt av computeBelegg
+// og beleggBreakdown, så tallet og forklaringen alltid er like.
+// kind: 'overdue' (fast straff) eller 'window' (arbeidsvinduet).
+function beleggCaseDays(c, today, startOffset, endOffset) {
+  var planDue = opPlanDue(c, isoLocalDate(today));
+  var due     = new Date(planDue + 'T00:00:00');
+  var dueOff  = Math.round((due - today) / 86400000);
+  var n = 0;
+
+  // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
+  // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
+  // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
+  // fortsatt forfalt i neste periode, er det neste periodes problem.
+  if (dueOff < 0) {
+    overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
+      if (j >= startOffset && j < endOffset) n++;
+    });
+    return { kind: 'overdue', days: n, planDue: planDue };
+  }
+
+  // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
+  // fristen; fridager inni det strekker det bakover (workWindowStart).
+  var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
+  var winStart = Math.round((ws - today) / 86400000);
+  for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, dueOff + 1); i++) {
+    if (!isNonWorkday(addDaysLocal(today, i))) n++;
+  }
+  return { kind: 'window', days: n, planDue: planDue };
+}
+
+// today (valgfri, lokal midnatt): dagen det regnes fra. beleggBreakdown gir
+// sin, så tallet og delene regnes fra samme dag også rundt midnatt.
+function computeBelegg(horizonDays, log, today) {
   // Medlesingsloggen: saker sendt til medlesing teller ikke (countsInBelegg)
   if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
-  var today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!today) { today = new Date(); today.setHours(0, 0, 0, 0); }
 
   // Beregn arbeidsdager i perioden (ekskl. helger, røde dager, ferie)
   function workdaysInRange(startOffset, endOffset) {
@@ -397,29 +440,7 @@ function computeBelegg(horizonDays, log) {
     var busyCount = 0;
     // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
     cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
-      var planDue  = opPlanDue(c, isoLocalDate(today));
-      var due      = new Date(planDue + 'T00:00:00');
-      var dueOff   = Math.round((due - today) / 86400000);
-
-      // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
-      // Bokfør straffen på de nærmeste arbeidsdagene fra i dag — det er der
-      // arbeidet må presses inn. Den treffer derfor bare periode 1; er saken
-      // fortsatt forfalt i neste periode, er det neste periodes problem.
-      if (dueOff < 0) {
-        overduePenaltyOffsets(today, OVERDUE_PENALTY_WORKDAYS).forEach(function(j) {
-          if (j >= startOffset && j < endOffset) busyCount++;
-        });
-        return;
-      }
-
-      // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
-      // fristen; fridager inni det strekker det bakover (workWindowStart).
-      var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
-      var winStart = Math.round((ws - today) / 86400000);
-      var winEnd   = dueOff;
-      for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, winEnd + 1); i++) {
-        if (!isNonWorkday(addDaysLocal(today, i))) busyCount++;
-      }
+      busyCount += beleggCaseDays(c, today, startOffset, endOffset).days;
     });
     return busyCount;
   }
@@ -445,6 +466,121 @@ function computeBelegg(horizonDays, log) {
 
   return { pct1: pct1, pct2: pct2, busy: busy1, avail: period1Work, vac: vacDays,
            potentialBusy: potentialBusy, potentialPct: potentialPct };
+}
+
+// beleggBreakdown: «Hva teller?» — hva belegget i periode 1 består av. Tallene
+// kommer fra computeBelegg og beleggCaseDays, så delene summerer til tallet på
+// kortet (items[].days → busy). Hver sak er enten et bidrag (items) eller holdt
+// utenfor med en grunn (excluded, se beleggExclusionReason); en OP-sak kan i
+// tillegg ha sin anslåtte Avgjørelse-blokk som bidrag. Ren funksjon gitt
+// cases/medlLog/isNonWorkday — se test/beleggBreakdown.test.js.
+function beleggBreakdown(horizonDays, log) {
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var res   = computeBelegg(horizonDays, log, today);
+  var excluded = {};
+  BELEGG_EXCLUSION_ORDER.forEach(function(k) { excluded[k] = []; });
+  function ref(c) { return { id: c.id, caseNumber: c.caseNumber || '', title: c.title || '', dueDate: c.dueDate || '' }; }
+
+  var potentialCount = 0;
+  (cases || []).forEach(function(c) {
+    var why = beleggExclusionReason(c, log);
+    if (why) excluded[why].push(ref(c));
+    // Tillegget nevner bare de ikke-fordelte som faktisk gir noe i perioden
+    if (why === 'unassigned' && countsAsPotentialBelegg(c) && beleggCaseDays(c, today, 0, horizonDays).days > 0) potentialCount++;
+  });
+  var todayIso = isoLocalDate(today);
+
+  var items = [];
+  cases.concat(opProvisionalCases(cases)).filter(function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
+    var d = beleggCaseDays(c, today, 0, horizonDays);
+    if (d.days <= 0) { if (!c.provisional) excluded.later.push(ref(c)); return; }
+    var op = isOpCase(c);
+    items.push({
+      id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
+      source: op ? (c.provisional ? 'op_provisional' : 'op') : c.status,
+      phase: op ? opPhaseLabel(c.status) : '',
+      provisional: !!c.provisional,
+      kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c),
+      // Fristen som vises: den faktiske (deadlineFor), ikke planen tellingen følger
+      deadline: deadlineFor(c) || d.planDue, overdue: (deadlineFor(c) || d.planDue) < todayIso
+    });
+  });
+  items.sort(function(a, b) { return b.days - a.days || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0); });
+
+  return { horizon: horizonDays, busy: res.busy, avail: res.avail, pct: res.pct1,
+           vac: res.vac, offDays: horizonDays - res.avail,
+           potentialPct: res.potentialPct, potentialCount: potentialCount,
+           items: items, excluded: excluded };
+}
+
+// Teksten for hver grunn i «Teller ikke». Rekkefølgen er BELEGG_EXCLUSION_ORDER.
+var BELEGG_EXCLUSION_LABELS = {
+  fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
+  medl:       'Sendt til medlesing — så godt som ferdig',
+  op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
+  unassigned: 'Ikke fordelt ennå',
+  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
+  later:      'Arbeidet ligger etter perioden',
+  no_due:     'Mangler frist',
+  other:      'Annen status',
+  avsluttet:  'Avsluttet'
+};
+
+// beleggBreakdownHtml: innholdet i «Hva teller?»-panelet fra beleggBreakdown.
+// All sakstekst går gjennom esc. Ren funksjon — se test/beleggBreakdown.test.js.
+function beleggBreakdownHtml(b) {
+  function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
+  function what(i) {
+    if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
+    if (i.kind === 'overdue') return 'Forfalt · fast ' + OVERDUE_PENALTY_WORKDAYS + ' d';
+    if (i.source === 'op') return 'OP · ' + i.phase + ' · vindu ' + i.windowDays + ' d';
+    return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d';
+  }
+  var off = b.offDays > 0
+    ? ' ' + b.offDays + (b.offDays === 1 ? ' dag' : ' dager') + ' er helg, fridag eller ferie' +
+      (b.vac > 0 ? ' (herav ' + b.vac + ' feriedager)' : '') + '.'
+    : '';
+  var html = '<h3 class="bw-title" id="belegg-why-title" tabindex="-1">' + b.pct + ' % = ' + b.busy + ' av ' + dager(b.avail) + '</h3>' +
+    '<p class="bw-cap">Neste ' + b.horizon + ' dager: ' + dager(b.avail) + ' å jobbe på.' + off + '</p>';
+
+  if (!b.items.length) {
+    html += '<p class="bw-empty">Ingen saker teller i belegget nå.</p>';
+  } else {
+    html += '<table class="bw-table"><caption class="sr-only">Saker som teller i belegget</caption>' +
+      '<thead><tr><th scope="col">Sak</th><th scope="col">Hva</th><th scope="col">Frist</th><th scope="col" class="bw-num">Dager</th></tr></thead><tbody>' +
+      b.items.map(function(i) {
+        return '<tr' + (i.kind === 'overdue' ? ' class="bw-overdue"' : '') + '>' +
+          '<td><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(i.id) + '">' + esc(i.caseNumber || '(uten nummer)') + '</a></td>' +
+          '<td>' + esc(what(i)) + '</td>' +
+          '<td class="bw-date' + (i.overdue ? ' bw-date-late' : '') + '">' + esc(i.deadline ? formatDate(i.deadline) : '') +
+            (i.overdue ? ' <span class="bw-flag">forfalt</span>' : '') +
+            (i.due && i.due !== i.deadline ? '<span class="bw-plan">planlagt ' + esc(formatDate(i.due)) + '</span>' : '') + '</td>' +
+          '<td class="bw-num">' + i.days + '</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><th scope="row" colspan="3">Sum</th><td class="bw-num">' + b.busy + '</td></tr></tfoot></table>';
+  }
+  if (b.potentialPct > 0) {
+    html += '<p class="bw-extra">+' + b.potentialPct + ' % hvis du får ' +
+      (b.potentialCount === 1 ? 'den ikke-fordelte saken' : 'de ' + b.potentialCount + ' ikke-fordelte sakene') + '.</p>';
+  }
+
+  var groups = BELEGG_EXCLUSION_ORDER.filter(function(k) { return b.excluded[k] && b.excluded[k].length; });
+  if (groups.length) {
+    html += '<h4 class="bw-sub">Teller ikke</h4><div class="bw-excl">' + groups.map(function(k) {
+      var list = b.excluded[k];
+      var head = '<span class="bw-reason">' + esc(BELEGG_EXCLUSION_LABELS[k] || k) + '</span> <span class="bw-count">' + list.length + '</span>';
+      // Avsluttede saker kan være hundrevis: bare antallet
+      if (k === 'avsluttet') return '<div class="bw-excl-row">' + head + '</div>';
+      return '<details class="bw-excl-row" data-group="' + k + '"><summary data-feature="belegg-why-group">' + head + '</summary><ul class="bw-excl-list">' +
+        list.map(function(x) {
+          return '<li><a href="#" class="bw-case" data-feature="belegg-why-case" data-sak-id="' + esc(x.id) + '">' + esc(x.caseNumber || '(uten nummer)') + '</a></li>';
+        }).join('') + '</ul></details>';
+    }).join('') + '</div>';
+  }
+  html += '<p class="bw-foot">Hver sak teller arbeidsdagene i arbeidsvinduet sitt som ligger i perioden; en forfalt sak teller fast ' +
+    OVERDUE_PENALTY_WORKDAYS + ' dager. Overlapp telles dobbelt med vilje, så belegget kan gå over 100 %.</p>';
+  return html;
 }
 
 // Belegg-søylen i prosent av sin egen bredde. Over 100 % vokser skalaen, så
@@ -492,6 +628,44 @@ function renderBeleggCard() {
     (res.potentialPct > 0
       ? '&nbsp;·&nbsp;<span class="belegg-potential" title="Saker du har meldt deg på, men ikke fått fordelt ennå">+' + res.potentialPct + '% hvis du får de ikke-fordelte</span>'
       : '');
+  renderBeleggWhy();
+}
+
+// «Hva teller?»-panelet tegnes bare når det er åpent; renderBeleggCard tegner
+// det på nytt når tallene endres.
+// Fokus og åpne grupper beholdes når panelet tegnes på nytt mens det er åpent.
+var _beleggWhyHtml = '';
+function renderBeleggWhy() {
+  var panel = document.getElementById('belegg-why');
+  if (!panel || panel.hidden) return;
+  var act = document.activeElement, focusSel = null;
+  if (act && panel.contains(act)) {
+    if (act.id) focusSel = '#' + act.id;
+    else if (act.dataset && act.dataset.sakId) focusSel = '.bw-case[data-sak-id="' + CSS.escape(act.dataset.sakId) + '"]';
+    else if (act.tagName === 'SUMMARY' && act.parentNode.dataset.group) focusSel = 'details[data-group="' + act.parentNode.dataset.group + '"] > summary';
+  }
+  var html = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  // Uendret innhold: ingen ny tegning, så åpne grupper, rulling og fokus står
+  if (panel.innerHTML && _beleggWhyHtml === html) return;
+  _beleggWhyHtml = html;
+  var openGroups = Array.prototype.map.call(panel.querySelectorAll('details[open][data-group]'), function(d) { return d.dataset.group; });
+  var scroll = panel.scrollTop;
+  panel.innerHTML = html;
+  panel.scrollTop = scroll;
+  openGroups.forEach(function(g) { var d = panel.querySelector('details[data-group="' + g + '"]'); if (d) d.open = true; });
+  if (act && panel.contains(act) === false && focusSel) {
+    var t = panel.querySelector(focusSel) || document.getElementById('belegg-why-title');
+    if (t) t.focus();
+  }
+}
+
+// Lukker panelet (ved sidebytte o.l.) uten å flytte fokus.
+function closeBeleggWhy() {
+  var panel = document.getElementById('belegg-why');
+  var btn = document.getElementById('belegg-why-btn');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
 // ── Hjem: saksflyt ─────────────────────────────────
@@ -592,6 +766,7 @@ function showUndoToast(msg) {
   undoBtn.addEventListener('click', function() {
     if (!undoSnapshot) return;
     dispatch('CASE_UNDO');
+    santRefreshIfOpen();
     clearTimeout(undoToastTimer);
     if (t.parentNode) t.parentNode.removeChild(t);
   });
@@ -756,6 +931,24 @@ function migrateDocTitles(sakData) {
   return changed;
 }
 
+// Schema 10: formelle feil har undertyper. Håndhever formen (normalizeClaimFormal:
+// gamle formal: true blir uspesifisert, []; ugyldige lister ryddes) på de
+// nåværende kravene og kravene i hver frosne runde. Muterer; returnerer true
+// hvis noe ble endret. Ren funksjon — se test/formalTypes.test.js.
+function migrateFormalTypes(sakData) {
+  if (!sakData || typeof sakData !== 'object' || Array.isArray(sakData)) return false;
+  var changed = false;
+  var fix = function(list) {
+    if (!Array.isArray(list)) return;
+    list.forEach(function(c) { if (normalizeClaimFormal(c)) changed = true; });
+  };
+  fix(sakData.claims);
+  if (Array.isArray(sakData.rounds)) {
+    sakData.rounds.forEach(function(r) { if (r && typeof r === 'object') fix(r.claims); });
+  }
+  return changed;
+}
+
 // Feltene i kravtabellen har bare plassholdere («—», «Notat…»), så de trenger
 // et navn som sier hvilket krav og hvilken kolonne de står i.
 // Ren funksjon — se test/sakFristCountdown.test.js.
@@ -808,6 +1001,15 @@ function triAriaLabel(claimNum, field, val, isCascade, isLocked) {
   if (isLocked)       label += ' (låst, krav mangler nyhet)';
   else if (isCascade) label += ' (arvet fra overordnet krav)';
   return label;
+}
+
+// Leseteksten til formelle feil-knappen: som triAriaLabel, men med typene
+// når formelle feil = ja, så en skjermleser hører dem etter en typetast.
+function formalAriaLabel(c) {
+  var label = triAriaLabel(c.num, 'formal', c.formal, false, false);
+  if (c.formal !== true) return label;
+  var types = activeFormalTypes(c);
+  return label + ', ' + (types.length ? formalTypesText(types) : 'uspesifisert');
 }
 
 // Nye saker (søknad og oppdrag) starter med tom filliste; den fylles fra

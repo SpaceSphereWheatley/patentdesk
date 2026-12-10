@@ -447,7 +447,7 @@ function dpSyncFolder(id) {
   } else {
     return;
   }
-  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function() {});
+  read.then(function(raw) { _dpApplyListing(id, key, raw); }).catch(function(e) { console.warn('PatentDesk: fillisten for saksmappen kunne ikke leses', e && e.name); });
 }
 
 function _dpApplyListing(id, key, raw) {
@@ -500,6 +500,7 @@ function _fhOpenDb(cb) {
 }
 // handle = null fjerner det lagrede håndtaket.
 function _fhSave(handle, cb) {
+  if (isReadOnlyTab()) { cb(new Error('Kun lesing')); return; } // mappehåndtaket eies av fanen som skriver
   _fhOpenDb(function(err, db) {
     if (err) { cb(err); return; }
     var tx;

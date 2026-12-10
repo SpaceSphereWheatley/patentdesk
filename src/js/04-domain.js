@@ -273,7 +273,7 @@ function makeExportPayload() {
   var sakDetails = {};
   cases.forEach(function(c) {
     var sd = loadSakData(c.id);
-    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) {} }
+    if (sd) { try { sakDetails[c.id] = _stripClassDesc(sd); } catch(e) { console.warn('PatentDesk: saksdata ble ikke med i eksporten (' + c.id + ')', e && e.name); } }
   });
   return {
     version: 2, exported: new Date().toISOString(),
@@ -331,7 +331,7 @@ function _customOpChecklistTemplate() {
 function _customChecklistTemplate() {
   try {
     var tpl = JSON.parse(localStorage.getItem(CHECKLIST_KEY));
-    return isValidChecklistTemplate(tpl) ? tpl : null;
+    return isValidChecklistTemplate(tpl) ? fixChecklistLabels(tpl) : null;
   } catch(e) { return null; }
 }
 
@@ -447,7 +447,7 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
   }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
-  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
+  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_FORMAL_TYPE_TOGGLE', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
     'CLAIM_LABEL_CHANGE', 'CLAIM_NOTE_CHANGE',
     'DOC_ADD', 'DOC_ADD_FROM_CHART', 'DOC_REMOVE', 'DOC_RESTORE', 'DOC_FIELD_CHANGE',
     'SAK_CLAIM_COUNT_CHANGE', 'CLAIM_MAPPING_CHANGE'].indexOf(actionType) !== -1;

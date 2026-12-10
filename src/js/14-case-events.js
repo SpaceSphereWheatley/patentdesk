@@ -756,7 +756,7 @@ function mhCopyValue(el) {
     var r = document.createRange(); r.selectNodeContents(el);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     var res = false;
-    try { res = document.execCommand('copy'); } catch (e) {}
+    try { res = document.execCommand('copy'); } catch (e) { /* res forblir false og meldes under */ }
     s.removeAllRanges();
     if (res) ok(); else showToast('Kunne ikke kopiere til utklippstavle.');
   };
@@ -876,6 +876,12 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   if (pick && !pick.disabled) {
     dispatch('CLAIM_DOC_TOGGLE', { id: id, claimNum: parseInt(pick.dataset.claim, 10),
       field: pick.dataset.field, docId: pick.dataset.docPick });
+    return;
+  }
+  var fPick = e.target.closest('[data-formal-pick]');
+  if (fPick) {
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: parseInt(fPick.dataset.claim, 10),
+      formalType: fPick.dataset.formalPick });
     return;
   }
   var copyBtn = e.target.closest('[data-doc-copy]');
@@ -1005,7 +1011,7 @@ var _sakKeyField = 'novelty';
 function sakClaimCursorActive() {
   if (activePage !== 'sak' || _sakActiveClaimNum === null) return false;
   // Et uthevet krav er ikke nok: så lenge fokus står utenfor tabellen skal
-  // 1–5 og ? bety det de betyr ellers i appen. Dette er også det
+  // 1–7 og ? bety det de betyr ellers i appen. Dette er også det
   // snarveismodalen lover — «tabb inn i den eller klikk en ja/nei-knapp».
   var tbody = document.getElementById('sak-claims-tbody');
   var el    = document.activeElement;
@@ -1089,6 +1095,14 @@ document.addEventListener('keydown', function(e) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: _sakActiveClaimNum, field: _sakKeyField });
     var cb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
     if (cb && !cb.disabled) cb.focus();
+    paintClaimCursor();
+    return;
+  }
+  if (action.type === 'formalType') {
+    // 4–7: undertype på formelle feil, uansett hvilken kolonne markøren står i
+    dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: _sakActiveClaimNum, formalType: action.formalType });
+    var fb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
+    if (fb && !fb.disabled) fb.focus();
     paintClaimCursor();
     return;
   }

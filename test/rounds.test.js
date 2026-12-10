@@ -584,10 +584,11 @@ function fakeStorage(init) {
   };
 }
 
-// Rundene kom i v8; OP-sakene (test/opCases.test.js) løftet den til 9.
-test('AC8 SCHEMA_VERSION is 9', () => {
+// Rundene kom i v8; OP-sakene (test/opCases.test.js) løftet den til 9;
+// undertypene på formelle feil (test/formalTypes.test.js) til 10.
+test('AC8 SCHEMA_VERSION is 10', () => {
   const S = load(['SCHEMA_VERSION']);
-  assert.strictEqual(S.SCHEMA_VERSION, 9);
+  assert.strictEqual(S.SCHEMA_VERSION, 10);
 });
 
 test('AC8 SCHEMA_MIGRATIONS[7] adds rounds: [] and changes nothing else; idempotent', () => {
@@ -628,7 +629,7 @@ test('AC8 defaultSakData starts with rounds: []', () => {
 
 // ── AC14 no workload change ────────────────────────────────────────────────
 test('AC14 workload logic does not read rounds', () => {
-  ['computeBelegg', 'deadlineFor', 'effDueFor', 'workWindowStart', 'lettersSent', 'examinationRound'].forEach((fn) => {
+  ['computeBelegg', 'beleggCaseDays', 'deadlineFor', 'effDueFor', 'workWindowStart', 'lettersSent', 'examinationRound'].forEach((fn) => {
     assert.ok(!/\brounds\b/.test(extractFunctionSource(HTML, fn)), fn + ' must not depend on rounds');
   });
 });
