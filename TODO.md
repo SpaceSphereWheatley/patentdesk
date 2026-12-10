@@ -57,6 +57,8 @@ How to use this file:
 
   They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
 
+- **Write-scan gaps (`test/dataSafety.test.js`).** The scan that keeps all writes behind `pdSetItem`/`pdRemoveItem` and `isReadOnlyTab()` misses: `window['localStorage'].setItem`; `f(localStorage)` passed to a helper; `db.transaction(store, modeVar)`; `{create:true}` via a variable; a function that mentions `isReadOnlyTab()` only in a comment. No such code exists today; harden the scan (data-safety review round 2, finding 4).
+
 ## Ideas (not decided)
 
 - Belegg: should Oppdrag count in the belegg figure? Today `countsInBelegg` leaves them out. Owner decision.

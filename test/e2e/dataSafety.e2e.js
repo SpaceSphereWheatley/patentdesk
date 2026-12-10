@@ -313,6 +313,21 @@ e2e('a frozen old writer cannot write after «Ta over» (fencing token)', async 
   assert.deepEqual(r, { set: false, rm: false, ro: true, reason: 'stolen' }, 'the stale writes were refused; A is read-only');
   assert.match(await casesRaw(b), /Fra B/, 'B\'s data is intact');
   assert.equal(await b.evaluate(() => localStorage.getItem('pt_sak_dsA') !== null), true);
+  // Nor may it write the work file (or any file) in the data folder.
+  const f = await a.evaluate(async () => {
+    window.__wfA = [];
+    const file = { createWritable: async () => ({ write: async () => {}, close: async () => {} }), getFile: async () => ({ text: async () => '' }) };
+    _bkDirHandle = { name: 'f', queryPermission: async () => 'granted', getDirectoryHandle: async () => _bkDirHandle,
+      getFileHandle: async (n) => { window.__wfA.push(n); return file; } };
+    _wfDailyDoneFor = null; _wfReady = true;
+    _pdTab.readOnly = false; _pdTab.reason = null;   // woke again before handling the lost lock
+    await _wfWrite();
+    _pdTab.readOnly = false; _pdTab.reason = null;
+    let direct = 'written';
+    try { await _fsWriteText(_bkDirHandle, 'patentdesk-data.json', '{}'); } catch (e) { direct = 'refused'; }
+    return { touched: window.__wfA, direct: direct, ro: isReadOnlyTab() };
+  });
+  assert.deepEqual(f, { touched: [], direct: 'refused', ro: true }, 'the work file was not touched');
   await ctx.close();
 });
 

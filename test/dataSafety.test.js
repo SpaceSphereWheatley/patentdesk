@@ -492,3 +492,37 @@ test('_fhSave: a read-only tab does not overwrite the stored case-folder handle'
   assert.strictEqual(opened, 0);
   assert.ok(err && /Kun lesing/.test(err.message));
 });
+
+// Review round 2, finding 1: the fence also guards file/IndexedDB writes,
+// which ask isReadOnlyTab() rather than pdSetItem.
+test('isReadOnlyTab: a writer whose token was taken is read-only before it writes any file', () => {
+  const s = fakeStore({ pt_writer: 'B' });
+  const tab = { readOnly: false, writerId: 'A' };
+  let lost = 0;
+  const g = loadFunctions(['isReadOnlyTab', 'pdWriterFenceOk'], { vars: ['PD_WRITER_KEY'], globals: {
+    localStorage: s, _pdTab: tab, onWriterLost: () => { lost++; tab.readOnly = true; } } });
+  assert.strictEqual(g.isReadOnlyTab(), true);
+  assert.strictEqual(lost, 1);
+  assert.strictEqual(g.isReadOnlyTab(), true);
+  assert.strictEqual(lost, 1, 'told once; later calls read only the flag');
+});
+
+test('isReadOnlyTab: own token, no token or no Locks API → still the writer', () => {
+  const mk = (init, writerId) => loadFunctions(['isReadOnlyTab', 'pdWriterFenceOk'], { vars: ['PD_WRITER_KEY'], globals: {
+    localStorage: fakeStore(init), _pdTab: { readOnly: false, writerId: writerId }, onWriterLost: () => { throw new Error('not lost'); } } });
+  assert.strictEqual(mk({ pt_writer: 'A' }, 'A').isReadOnlyTab(), false);
+  assert.strictEqual(mk({}, 'A').isReadOnlyTab(), false);
+  assert.strictEqual(mk({ pt_writer: 'B' }, null).isReadOnlyTab(), false);
+});
+
+// Review round 2, finding 2: full storage must not lock out the only tab.
+test('pdClaimWriter: when the token cannot be stored (storage full), the tab is not fenced out', () => {
+  const s = fakeStore({ pt_writer: 'old' });
+  s.setItem = () => { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e; };
+  const g = fenced(s, null);
+  g.pdClaimWriter('A');
+  assert.strictEqual(g.tab.writerId, null, 'no token stored → no fence (as without Web Locks)');
+  assert.strictEqual(g.pdWriterFenceOk(), true);
+  assert.strictEqual(g.tab.readOnly, false);
+  assert.strictEqual(g.calls.lost, 0);
+});
