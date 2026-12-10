@@ -11886,9 +11886,11 @@ function pdRemoveItem(key) {
 }
 
 // Fanen fikk skrivelåsen: merk den som skriver (09c-tab-lock-banners.js).
+// Merket gjelder først når det er lagret: er lagringen full, blir fanen
+// stående uten gjerde (som uten Web Locks) i stedet for å stenge seg selv ute.
 function pdClaimWriter(id) {
+  try { localStorage.setItem(PD_WRITER_KEY, id); } catch(e) { _pdTab.writerId = null; console.warn('PatentDesk: skrivermerket ble ikke lagret', e && e.name); return; }
   _pdTab.writerId = id;
-  try { localStorage.setItem(PD_WRITER_KEY, id); } catch(e) { console.warn('PatentDesk: skrivermerket ble ikke lagret', e && e.name); }
 }
 
 // ── Lagringsplass ──────────────────────────────────
@@ -12576,8 +12578,10 @@ function saveUserName(v) { lsSetSafe(USER_NAME_KEY, v); }
 // Da glemmes også stempelet for arbeidsfilen, så en senere ny tilkobling til
 // samme mappe aldri tolker filen som urørt og skriver den tomme nettleseren
 // over den. scope 'file': arbeidsfilen tømmes også.
+// pt_writer (skrivermerket) beholdes også, ellers ville gjerdet mot en
+// frosset gammel skriver være av resten av økten.
 var DELETE_ALL_KEEP_KEYS = ['pt_backup_enabled', 'pt_backup_last', 'pt_backup_last_file_date',
-  'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced'];
+  'pt_saved_at', 'pt_workfile_last', 'pt_workfile_synced', 'pt_writer'];
 var DELETE_ALL_FORGET_WITH_FOLDER = ['pt_workfile_last', 'pt_workfile_synced'];
 
 // Ren funksjon — se test/dataIntegrity.test.js.
@@ -18660,7 +18664,10 @@ var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;
 
-function isReadOnlyTab() { return !!(_pdTab && _pdTab.readOnly); }
+// Sjekker også gjerdet (pdWriterFenceOk), så en frosset gammel skriver heller
+// ikke skriver filer eller IndexedDB. Billig: ett getItem, og bare i en fane
+// som har tatt skrivelåsen.
+function isReadOnlyTab() { return !!(_pdTab && (_pdTab.readOnly || !pdWriterFenceOk())); }
 
 // Kjører fn når fanen vet om den skriver (straks uten Web Locks).
 function whenTabModeKnown(fn) {

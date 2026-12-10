@@ -135,7 +135,10 @@ var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;
 
-function isReadOnlyTab() { return !!(_pdTab && _pdTab.readOnly); }
+// Sjekker også gjerdet (pdWriterFenceOk), så en frosset gammel skriver heller
+// ikke skriver filer eller IndexedDB. Billig: ett getItem, og bare i en fane
+// som har tatt skrivelåsen.
+function isReadOnlyTab() { return !!(_pdTab && (_pdTab.readOnly || !pdWriterFenceOk())); }
 
 // Kjører fn når fanen vet om den skriver (straks uten Web Locks).
 function whenTabModeKnown(fn) {
