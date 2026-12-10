@@ -432,6 +432,27 @@ body.mr-dragging *        { cursor: inherit !important; }
 .modal-text         { color: var(--muted-text); font-size: var(--text-base); line-height: var(--line-normal); }
 .modal-text strong  { color: var(--accent-text); }
 
+/* Endringslogg-dialogen (17a-changelog.js): én <details> per versjon */
+.cl-scroll   { gap: var(--space-4); }
+.cl-sub      { font-size: var(--text-sm); color: var(--muted-text); margin: 0; }
+.cl-list     { display: flex; flex-direction: column; gap: var(--space-2); }
+.cl-ver      { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.cl-sum      { cursor: pointer; padding: var(--space-3) var(--space-5); font-size: var(--text-sm); color: var(--text); }
+.cl-sum:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.cl-v        { font-weight: 600; }
+.cl-date     { color: var(--muted-text); }
+.cl-body     { padding: 0 var(--space-5) var(--space-4); font-size: var(--text-sm); color: var(--text); line-height: var(--line-normal); overflow-wrap: anywhere; }
+.cl-body h3  { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--muted-text); margin: var(--space-4) 0 var(--space-1); }
+.cl-body ul  { margin: 0; padding-left: 1.2em; }
+.cl-body li  { margin: var(--space-1) 0; }
+.cl-body p   { margin: var(--space-2) 0; }
+.cl-body code { font-family: Consolas, Menlo, monospace; font-size: 0.92em; background: var(--surface2); padding: 0 0.3em; border-radius: var(--radius-sm); }
+.cl-body a, .cl-foot a { color: var(--accent-text); }
+.cl-empty    { font-size: var(--text-sm); color: var(--muted-text); margin: 0; }
+.cl-error    { color: var(--color-error); }
+.cl-foot     { font-size: var(--text-sm); color: var(--muted-text); margin: 0; }
+.cl-foot:empty { display: none; }
+
 /* ── Onboarding-veiviser ──────────────────────────── */
 .onb-dots      { display: flex; gap: var(--space-2); }
 .onb-dot       { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); transition: background var(--dur-base), transform var(--dur-base); }
