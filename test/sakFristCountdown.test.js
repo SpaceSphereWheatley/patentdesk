@@ -135,6 +135,7 @@ function fristFns() {
       // Standardbuffer slik at en buffer faktisk trekkes fra der den gjelder
       typeBuffers: { ny: 3, viderebehandling: 1 },
       isNonWorkday: () => false,
+      workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
     },
   });
 }
