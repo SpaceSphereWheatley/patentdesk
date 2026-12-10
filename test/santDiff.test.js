@@ -326,7 +326,7 @@ const R = loadFunctions([
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
 ], { vars: ['STATUS_CONFIG', 'SANT_TITLE_MAX'], globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
-  isNonWorkday: weekend, vacations: [] } });
+  isNonWorkday: weekend, vacations: [], workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 } } });
 
 test('overdue flag follows deadlineFor: a buffered Ny case whose planned date has passed is flagged', () => {
   const c = mk({ caseNumber: '20261406', dueDate: '2026-12-10', caseBuffer: 3 });

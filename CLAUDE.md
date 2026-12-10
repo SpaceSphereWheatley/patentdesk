@@ -199,7 +199,9 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   inside the timeline's horizon). Firm: never after
   `dueDate`. A Ny case is never started (first day of its work window) more than
   3 calendar months before `dueDate` (`planEarliestStart`); other types: window end
-  at most 90 days before. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
+  at most 90 days before. The same limit holds everywhere: `bufferDaysFor` caps a Ny
+  buffer at `maxBufferFor` (stored value, default buffer; the stored number is
+  kept), and dragging and «Rediger sak» stop at it. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
   already-late soft cases (backlog) queue from today, oldest first, no limit.
   Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
   unassigned cases are not part of the plan.

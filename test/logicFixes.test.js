@@ -137,7 +137,7 @@ test('addMonthsClamped stops at the last day of a shorter month', () => {
 
 // ── Forklaringen «Faktisk frist» i tidslinjen ─────────────────
 const { showBufferLegend } = loadFunctions(['showBufferLegend', 'bufferDaysFor', 'bufferAppliesTo', 'typeBufferFor'],
-  { globals: { typeBuffers: { ny: 0, viderebehandling: 0 } } });
+  { globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, isNonWorkday: () => false, workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 } } });
 
 // Regression: the legend was decided once at startup.
 test('showBufferLegend shows the legend when any active case has a buffer', () => {
@@ -149,7 +149,7 @@ test('showBufferLegend shows the legend when any active case has a buffer', () =
 
 test('showBufferLegend shows the legend when a default buffer is set', () => {
   const { showBufferLegend: withDefault } = loadFunctions(['showBufferLegend', 'bufferDaysFor', 'bufferAppliesTo', 'typeBufferFor'],
-    { globals: { typeBuffers: { ny: 2, viderebehandling: 0 } } });
+    { globals: { typeBuffers: { ny: 2, viderebehandling: 0 }, isNonWorkday: () => false, workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 } } });
   assert.strictEqual(withDefault([{ status: 'ny', type: 'sak', dueDate: '2026-12-01' }]), true);
   assert.strictEqual(withDefault([]), false);
 });
