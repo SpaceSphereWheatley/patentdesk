@@ -575,6 +575,57 @@ test('AC1: the panel shows «Bekreft» for an estimate and «bekreftet» once co
   assert.doesNotMatch(opPanelHtml(opCase('op_skrift', op, { dueDate: '' })), /confirm-estimate/);
 });
 
+test('AC4: «Bekreft» gives one undo step that brings the estimate back; other OP edits stay without undo', () => {
+  const start = opCase('op_svar', { received: '2026-10-20' }, { dueDate: '2027-02-09' });
+  function setup() {
+    const toasts = [];
+    const AppState = { cases: [start], undoSnapshot: null };
+    const api = loadFunctions(['act_OP_UPDATE', 'opConfirmChanges', 'opApplyUpdate', 'undoPatchSnapshot', 'casesAfterUndo',
+      'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'opSuggestedDue', 'opSyncDue',
+      'isValidDate', 'parseDate', 'sanitizeText'], {
+      vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
+      globals: { opPlan: { formaliaDays: 1, replyDays: 112 }, AppState, cases: [start], activeSakId: null,
+        activeCase: null, medlLog: [], saveCases() {}, render() {}, renderSak() {}, showToast() {},
+        showUndoToast(m) { toasts.push(m); },
+        appendHistory: (c) => (c.history || []).concat([{ type: 'frist' }]) },
+    });
+    return { api, AppState, toasts };
+  }
+  const t = setup();
+  t.api.act_OP_UPDATE({ id: 'o1', changes: t.api.opConfirmChanges(start), undo: true });
+  assert.strictEqual(t.AppState.cases[0].op.replyDue, '2027-02-09');
+  assert.ok(t.AppState.undoSnapshot, 'an undo snapshot is set');
+  assert.strictEqual(t.toasts.length, 1);
+  const back = plain(t.api.casesAfterUndo(t.AppState.cases, t.AppState.undoSnapshot));
+  assert.deepStrictEqual(back[0].op, plain(start.op));
+  assert.strictEqual(back[0].dueDate, '2027-02-09');
+  // En vanlig OP-endring gir ingen angreknapp (uendret oppførsel)
+  const u = setup();
+  u.api.act_OP_UPDATE({ id: 'o1', changes: { holder: 'X' } });
+  assert.strictEqual(u.AppState.cases[0].op.holder, 'X');
+  assert.strictEqual(u.AppState.undoSnapshot, null);
+  assert.strictEqual(u.toasts.length, 0);
+});
+
+test('AC2: the «anslag» pill in lists disappears once the deadline is confirmed', () => {
+  const { opEstimatePillHtml, opConfirmChanges, opApplyUpdate } = load({ extraFns: [] }) && loadFunctions(
+    ['opEstimatePillHtml', 'opConfirmChanges', 'opApplyUpdate', 'normalizeOp', 'normalizeOpDate', 'normalizeOpText',
+      'opSuggestedDue', 'opSyncDue', 'isValidDate', 'parseDate', 'sanitizeText'],
+    { vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS'],
+      globals: { opPlan: { formaliaDays: 1, replyDays: 112 } } });
+  ['op_formalia', 'op_svar'].forEach((st) => {
+    const c = opCase(st, { received: '2026-10-20' }, { dueDate: st === 'op_svar' ? '2027-02-09' : '2026-10-21' });
+    assert.match(opEstimatePillHtml(c), /anslag/, st);
+    const after = Object.assign({}, c, opApplyUpdate(c, opConfirmChanges(c)));
+    assert.strictEqual(opEstimatePillHtml(after), '', st);
+  });
+});
+
+test('AC6: a read-only tab cannot run OP_UPDATE, so «Bekreft» changes nothing there', () => {
+  const { readOnlyAllowsAction } = loadFunctions(['readOnlyAllowsAction'], { vars: ['READ_ONLY_VIEW_ACTIONS'] });
+  assert.strictEqual(readOnlyAllowsAction('OP_UPDATE'), false);
+});
+
 test('vacation conflict: only OP work phases can collide with a vacation', () => {
   const { periodOverlapsVacation } = loadFunctions(['periodOverlapsVacation', 'effDueFor', 'getEffectiveDueDate',
     'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor', 'canPostpone', 'workWindowStart', 'workWindowDays'], {

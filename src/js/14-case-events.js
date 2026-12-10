@@ -1464,6 +1464,9 @@ document.getElementById('sak-op').addEventListener('click', function(e) {
   if (e.target.closest('[data-op-action="confirm-estimate"]')) {
     var cc = cases.find(function(c) { return c.id === activeSakId; });
     var conf = opConfirmChanges(cc);
-    if (conf) _opSend(conf);
+    if (conf && activeSakId) {
+      var cid = activeSakId;
+      setTimeout(function() { dispatch('OP_UPDATE', { id: cid, changes: conf, undo: true }); }, 0);
+    }
   }
 });
