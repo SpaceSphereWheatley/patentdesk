@@ -13055,6 +13055,31 @@ function minBufferFor(c) {
   return canPostpone(c) ? -Infinity : 0;
 }
 
+// maxBufferFor: den største bufferen saken kan få. En Ny-sak kan ikke
+// påbegynnes mer enn 3 kalendermåneder før fristen (planEarliestStart), så
+// vinduets første arbeidsdag må ligge der eller senere. Andre typer: 90 dager.
+// Ren funksjon — se test/postpone.test.js.
+function maxBufferFor(c, nonWorkday) {
+  if (!c || !c.dueDate || c.type === 'oppdrag' || isOpCase(c) || c.status !== 'ny') return TYPE_BUFFER_MAX;
+  nonWorkday = nonWorkday || isNonWorkday;
+  var d = new Date(planEarliestStart(c.dueDate) + 'T00:00:00');
+  var left = Math.max(1, workWindowDays(c));
+  for (var i = 0; i < 400; i++) {
+    if (!nonWorkday(d)) { left--; if (left === 0) break; }
+    d.setDate(d.getDate() + 1);
+  }
+  var b = Math.round((new Date(c.dueDate + 'T00:00:00') - d) / 86400000);
+  return Math.max(0, Math.min(TYPE_BUFFER_MAX, b));
+}
+
+// bufferLimitError: feilmeldingen i «Rediger sak» når en Ny-sak ville
+// påbegynnes mer enn 3 måneder før fristen, ellers ''.
+function bufferLimitError(c, buffer) {
+  if (buffer == null || !c || c.status !== 'ny' || c.type === 'oppdrag' || isOpCase(c)) return '';
+  var max = maxBufferFor(c);
+  return buffer > max ? 'Bufferen kan være høyst ' + max + ' dager — en ny sak kan ikke påbegynnes mer enn 3 måneder før fristen.' : '';
+}
+
 // postponedDaysFor: hvor mange dager etter fristen saken er planlagt, ellers 0.
 function postponedDaysFor(c) {
   if (!canPostpone(c)) return 0;
@@ -29442,6 +29467,9 @@ document.getElementById('btn-save').addEventListener('click', function() {
   var caseBuffer = isOppdrag ? null
     : plan.transitionTo ? (origCase.caseBuffer != null ? origCase.caseBuffer : null)
     : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '', fHasPriority.checked);
+  // Ny: aldri påbegynt mer enn 3 måneder før fristen
+  var limitError = isOppdrag || plan.transitionTo ? '' : bufferLimitError({ type: 'sak', status: plan.status, dueDate: internalDate }, caseBuffer);
+  if (limitError) { fieldError.textContent = limitError; _dupWarnPending = false; return; }
   // For oppdrag: bevar eksisterende status ved redigering, sett 'ny' for nye
   var existingOppdragStatus = id ? ((cases.find(function(c){return c.id===id;})||{}).status || null) : null;
   var oppdragStatus = (existingOppdragStatus && existingOppdragStatus !== 'oppdrag') ? existingOppdragStatus : 'ny';
@@ -32681,6 +32709,7 @@ function init() {
         pxPerDay: track.offsetWidth / (g.past + g.horizon),
         origBuffer: bufferDaysFor(cas),
         minBuffer: minBufferFor(cas),
+        maxBuffer: maxBufferFor(cas),
         newBuffer: null,
         blocked: false,
         tag: track.querySelector('.tl-postpone-tag[data-id="' + CSS.escape(cas.id) + '"]'),
@@ -32706,12 +32735,12 @@ function init() {
         var pop = document.querySelector('.tl-popup');
         if (pop) pop.dispatchEvent(new Event('tl-popup-hide'));
       }
-      var newBuffer = timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, TYPE_BUFFER_MAX, d.minBuffer);
+      var newBuffer = timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, d.maxBuffer, d.minBuffer);
       d.newBuffer = newBuffer;
       // Dratt mot fristen på en sak som ikke kan utsettes
       d.blocked = newBuffer <= 0 && d.minBuffer === 0 &&
-                  timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, TYPE_BUFFER_MAX, -Infinity) < 0;
-      d.bar.classList.toggle('at-limit', newBuffer <= d.minBuffer || newBuffer >= TYPE_BUFFER_MAX);
+                  timelineDragBuffer(d.origBuffer, dx, d.pxPerDay, d.maxBuffer, -Infinity) < 0;
+      d.bar.classList.toggle('at-limit', newBuffer <= d.minBuffer || newBuffer >= d.maxBuffer);
 
       var eff    = effDueWithBuffer(d.cas.dueDate, newBuffer);
       var effEnd = tlDueOffset(eff, d.g.now);
@@ -32769,7 +32798,7 @@ function init() {
       if (!cas) return;
       if (bar.dataset.provisional) cas = opProvisionalCase(cas) || cas;
       var orig = bufferDaysFor(cas);
-      var next = timelineKeyBuffer(orig, e.key, TYPE_BUFFER_MAX, minBufferFor(cas));
+      var next = timelineKeyBuffer(orig, e.key, maxBufferFor(cas), minBufferFor(cas));
       if (next === null) return;
       e.preventDefault();
       if (next === orig) return;

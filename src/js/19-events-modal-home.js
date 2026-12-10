@@ -351,6 +351,9 @@ document.getElementById('btn-save').addEventListener('click', function() {
   var caseBuffer = isOppdrag ? null
     : plan.transitionTo ? (origCase.caseBuffer != null ? origCase.caseBuffer : null)
     : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '', fHasPriority.checked);
+  // Ny: aldri påbegynt mer enn 3 måneder før fristen
+  var limitError = isOppdrag || plan.transitionTo ? '' : bufferLimitError({ type: 'sak', status: plan.status, dueDate: internalDate }, caseBuffer);
+  if (limitError) { fieldError.textContent = limitError; _dupWarnPending = false; return; }
   // For oppdrag: bevar eksisterende status ved redigering, sett 'ny' for nye
   var existingOppdragStatus = id ? ((cases.find(function(c){return c.id===id;})||{}).status || null) : null;
   var oppdragStatus = (existingOppdragStatus && existingOppdragStatus !== 'oppdrag') ? existingOppdragStatus : 'ny';
