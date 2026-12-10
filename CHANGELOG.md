@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.102.0] - 2026-12-10
+### Changed
+- **Status står først i sakskortene.** På sidene Nye saker, Viderebehandling, Fristarkiv, Oppdrag og OP-saker, og i fristlista på Oversikt, står statusen nå helt til venstre, før dager til frist: statusteksten øverst og forløpspilene under, som én blokk. Kortet leses da fra venstre: status og frist, saksnummer og tittel, merker (prioritet, utsatt, notat osv.) og til slutt menyen. Tittelen får plassen som ble ledig til høyre, og på mellomstore skjermer blir den stående på første linje. Alle saker er uendret. På telefon vises bare statusteksten, slik Oversikt alt gjorde.
+
 ## [4.101.1] - 2026-12-10
 ### Fixed
 - **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.

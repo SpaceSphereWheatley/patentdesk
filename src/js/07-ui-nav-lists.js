@@ -699,18 +699,18 @@ function trackHtml(c, mini) {
     var done = c.status === 'avsluttet';
     var text = done ? 'Oppdrag · utført' : 'Oppdrag' + (c.duration ? ' · ' + c.duration + ' dager' : '');
     if (mini) {
-      return '<span class="trk-mini"><span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span>' +
-        '<span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span></span>';
+      return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span>' +
+        '<span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span></span>';
     }
     return '<div class="trk-oppdrag"><svg class="ti" aria-hidden="true"><use href="#' + (done ? 'ti-check' : 'ti-clock') + '"/></svg>' + esc(text) + '</div>';
   }
   var cur = currentTrackSlot(slots);
   if (mini) {
     return '<span class="trk-mini" title="' + esc(slots.map(function(s) { return s.label; }).join(' → ')) + '">' +
+      '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + '</span>' +
       '<span class="trk-mini-bar" aria-hidden="true">' +
         slots.map(function(s) { return '<span class="trk-mini-seg trk-' + s.state + '"></span>'; }).join('') +
-      '</span>' +
-      '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + '</span></span>';
+      '</span></span>';
   }
   return '<div class="trk" role="group" aria-label="Forløp: ' + esc(cur.label) + '">' + slots.map(trackStepHtml).join('') + '</div>';
 }
@@ -748,6 +748,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   }
   if (emptyEl) emptyEl.style.display = 'none';
 
+  var mini = listTrackMini(activePage);
   listEl.innerHTML = rows.map(function(c) {
     var isOppdrag   = c.type === 'oppdrag';
     var isAvsluttet = c.status === 'avsluttet';
@@ -776,7 +777,10 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tooltip     = c.tags ? ' title="' + esc(c.tags) + '"' : '';
     var cardCls     = (isOppdrag ? ' case-card-oppdrag' : '') + (isOp ? ' case-card-op' : '') + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '');
     var cnCls       = isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '';
+    // Statussidene: status (tekst over minisporet) først, så fristen.
+    // Alle saker beholder hele sporet til høyre.
     return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
+      (mini ? trackHtml(c, true) : '') +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
       '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span></span>' +
@@ -787,7 +791,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
-      trackHtml(c, listTrackMini(activePage)) +
+      (mini ? '' : trackHtml(c, false)) +
       '<div class="case-card-menu">' +
         '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
         '<button class="btn-card-more" data-id="' + c.id + '" title="Mer" aria-label="Flere handlinger">⋯</button>' +
