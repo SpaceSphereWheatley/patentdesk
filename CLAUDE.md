@@ -214,7 +214,8 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   inndato (`opPlanDates`, settings `opPlan`: formalia/reply days), marked as an
   estimate (`opDueIsEstimate`) until a real date from SANT replaces it; all
   deadlines are calendar days. `dueDate` is the current phase's deadline,
-  suggested unless set by hand (`op.dueManual`); the two control deadlines
+  suggested unless set by hand (`op.dueManual`; «✓ Bekreft», `opConfirmChanges`, sets an
+  estimate as real: in svar as `replyDue`, otherwise as `dueManual` with the same date); the two control deadlines
   (`opControlDeadlines`) are shown separately. Before Avgjørelse, a provisional
   Avgjørelse block (`opProvisionalCase`) is drawn and counted in belegg. Every
   phase change is confirmed. OP cases have their own checklist template

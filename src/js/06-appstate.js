@@ -367,10 +367,13 @@ function act_OP_UPDATE(payload) {
   if (ouPatch.dueDate !== ouCase.dueDate) {
     ouPatch.history = appendHistory(ouCase, null, null, 'frist', ouCase.dueDate, ouPatch.dueDate);
   }
+  // «✓ Bekreft» (payload.undo) får ett angresteg; andre OP-endringer er som før
+  if (payload.undo) AppState.undoSnapshot = undoPatchSnapshot(ouCase, ouPatch, { activeCase: activeCase, medlLog: medlLog });
   AppState.cases = cases.map(function(c) { return c.id === payload.id ? Object.assign({}, c, ouPatch) : c; });
   saveCases();
   render();
   if (activeSakId === payload.id) renderSak(payload.id);
+  if (payload.undo) showUndoToast('Frist bekreftet for ' + ouCase.caseNumber);
   return;
 }
 

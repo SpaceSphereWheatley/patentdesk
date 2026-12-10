@@ -298,6 +298,15 @@ function opApplyUpdate(c, changes) {
   return { op: op, dueDate: opSyncDue(next) };
 }
 
+// «Bekreft»: den anslåtte fristen stemmer med SANT. Gir endringene til
+// opApplyUpdate, eller null når fristen ikke er et anslag. I «Venter på svar»
+// blir anslaget svarfristen (en reell dato som Oppstart og Avgjørelse regnes
+// fra); i de andre fasene settes fristen for hånd, med samme dato.
+function opConfirmChanges(c) {
+  if (!isOpCase(c) || c.provisional || !opDueIsEstimate(c)) return null;
+  return c.status === 'op_svar' ? { replyDue: c.dueDate } : { dueDate: c.dueDate };
+}
+
 // Feltene fra «Legg til sak» / «Rediger sak» for en OP-sak. Ny sak: bare
 // nummer og inndato kreves; alt annet er valgfritt. Redigering: bare nummer, fasens frist, eget vindu
 // (og tittel, notater, stikkord, som leses av dialogen selv); resten endres på
@@ -415,9 +424,13 @@ function opPanelHtml(c) {
   var avgPlan = opPlanDates(op).op_avgjorelse;
   var dueNote = !phase ? ''
     : op.dueManual
-      ? 'satt for hånd' + (sugg && sugg !== c.dueDate ? ' · forslag ' + toDisplay(sugg) +
-          ' <button type="button" class="op-link" data-feature="op-use-suggestion" data-op-action="use-suggestion">Bruk forslag</button>' : '')
-      : sugg ? (opDueIsEstimate(c) ? 'anslag · regnet fra inndatoen' : 'forslag · kontroller i SANT')
+      ? (sugg && sugg === c.dueDate ? 'bekreftet'
+          : 'satt for hånd' + (sugg ? ' · forslag ' + toDisplay(sugg) +
+            ' <button type="button" class="op-link" data-feature="op-use-suggestion" data-op-action="use-suggestion">Bruk forslag</button>' : ''))
+      : sugg ? (opDueIsEstimate(c)
+          ? 'anslag · regnet fra inndatoen <button type="button" class="op-link" data-feature="op-confirm-estimate" data-op-action="confirm-estimate"' +
+            ' title="Fristen i SANT er den samme — bruk den">✓ Bekreft</button>'
+          : 'forslag · kontroller i SANT')
       : 'ingen fast frist i denne fasen — sett den selv';
   var dueRow = phase
     ? '<div class="op-due"><label for="op-due-input">Frist for fasen «' + esc(phase.label) + '»</label>' +
