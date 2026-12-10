@@ -11,7 +11,7 @@ How to use this file:
 ## Blocked
 
 - **SANT diff: reader for the SANT case-list format.**
-  - What exists: the comparison, the dialog and apply-by-choice are merged into `claude/assessment-2026-12`, marked «Under arbeid». `parseSantOverview` is a stub that refuses all input.
+  - What exists: the comparison, the dialog and apply-by-choice are on `main` since v4.96.0, marked «Under arbeid». `parseSantOverview` is a stub that refuses all input.
   - Why it's blocked: the bulk paste in «Legg til sak» reads a separate SharePoint table, not SANT.
   - Waiting on: the owner, for a sample of text copied from the SANT case list (anonymised is fine; keep the layout and the dates).
   - Then: write the reader with tests in `test/santDiff.test.js` and review it on opus.
