@@ -563,20 +563,31 @@ function renderMedleserList() {
 function renderMedleserStats() {
   var el = document.getElementById('medleser-stats');
   if (!el) return;
-  var rows = medleserStats(medlLog, todayStr(), medleserList);
-  var empty = document.getElementById('medleser-stats-empty');
-  empty.style.display = medlLog.length ? 'none' : '';
-  if (!medlLog.length) { el.innerHTML = ''; return; }
-  var max = rows.reduce(function(m, r) { return Math.max(m, r.last12); }, 0) || 1;
-  el.innerHTML = '<table class="case-table medleser-stats-table"><thead><tr>' +
-    '<th>Medleser</th><th class="medleser-bar-col" aria-hidden="true"></th>' +
-    '<th class="stat-col-num">Siste 12 mnd</th><th class="stat-col-num">Totalt</th><th>Sist brukt</th>' +
-    '</tr></thead><tbody>' +
+  // Begge retninger: dine saker de har lest, og lesinger du gjør for dem.
+  var hasData = medlLog.length > 0 || medlesing.length > 0;
+  document.getElementById('medleser-stats-empty').style.display = hasData ? 'none' : '';
+  var legend = document.getElementById('medleser-stats-legend');
+  if (legend) legend.style.display = hasData ? '' : 'none';
+  if (!hasData) { el.innerHTML = ''; return; }
+  var rows = medleserStatsBoth(medlLog, medlesing, todayStr(), medleserList);
+  var max = rows.reduce(function(m, r) { return Math.max(m, r.forMe12 + r.byMe12); }, 0) || 1;
+  function pct(n) { return Math.round(n / max * 100); }
+  el.innerHTML = '<table class="case-table medleser-stats-table"><thead>' +
+    '<tr><th rowspan="2">Kollega</th><th rowspan="2" class="medleser-bar-col" aria-hidden="true"></th>' +
+    '<th colspan="2" class="stat-col-num medleser-dir-head">Leste for meg</th>' +
+    '<th colspan="2" class="stat-col-num medleser-dir-head">Jeg leste for</th><th rowspan="2">Sist</th></tr>' +
+    '<tr><th class="stat-col-num">12 mnd</th><th class="stat-col-num">Totalt</th>' +
+    '<th class="stat-col-num">12 mnd</th><th class="stat-col-num">Totalt</th></tr>' +
+    '</thead><tbody>' +
     rows.map(function(r) {
       return '<tr><td>' + esc(r.name) + '</td>' +
-        '<td class="medleser-bar-col" aria-hidden="true"><span class="medleser-bar" style="width:' + Math.round(r.last12 / max * 100) + '%"></span></td>' +
-        '<td class="stat-col-num">' + r.last12 + '</td><td class="stat-col-num">' + r.total + '</td>' +
-        '<td>' + (r.lastSent ? toDisplay(r.lastSent) : '—') + '</td></tr>';
+        '<td class="medleser-bar-col" aria-hidden="true"><span class="medleser-bars">' +
+          (r.forMe12 ? '<span class="medleser-bar medleser-bar-forme" style="width:' + pct(r.forMe12) + '%"></span>' : '') +
+          (r.byMe12 ? '<span class="medleser-bar medleser-bar-byme" style="width:' + pct(r.byMe12) + '%"></span>' : '') +
+        '</span></td>' +
+        '<td class="stat-col-num">' + r.forMe12 + '</td><td class="stat-col-num">' + r.forMeTotal + '</td>' +
+        '<td class="stat-col-num">' + r.byMe12 + '</td><td class="stat-col-num">' + r.byMeTotal + '</td>' +
+        '<td>' + (r.last ? toDisplay(r.last) : '—') + '</td></tr>';
     }).join('') + '</tbody></table>';
 }
 

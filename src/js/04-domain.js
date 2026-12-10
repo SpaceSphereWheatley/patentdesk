@@ -827,6 +827,37 @@ function medleserStats(log, today, list) {
   });
 }
 
+// Statistikk › Medlesere: begge retninger per kollega. forMe = dine saker de
+// har lest (loggen, etter sent); byMe = «Jeg medleser» (readings, etter date,
+// pågående og fullførte). Navn matches med _medlKey; listas skrivemåte vinner.
+// Alle på lista tas med (med 0). Flest siste 12 mnd i sum først, så totalt,
+// så navn. Ren funksjon — se test/medlStatsBoth.test.js.
+function medleserStatsBoth(log, readings, today, list) {
+  var cutoff = medlCutoff12m(today);
+  var by = {}, order = [];
+  function row(name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var k = _medlKey(n);
+    if (!by[k]) { by[k] = { name: n, forMe12: 0, forMeTotal: 0, byMe12: 0, byMeTotal: 0, last: null }; order.push(k); }
+    return by[k];
+  }
+  function count(r, date, dir) {
+    if (!r) return;
+    r[dir + 'Total']++;
+    if (date > cutoff) r[dir + '12']++;
+    if (date && (!r.last || date > r.last)) r.last = date;
+  }
+  (Array.isArray(list) ? list : []).forEach(function(m) { row(m.name); });
+  (Array.isArray(log) ? log : []).forEach(function(x) { count(row(x.reader), x.sent, 'forMe'); });
+  (Array.isArray(readings) ? readings : []).forEach(function(m) { if (m) count(row(m.saksbehandler), m.date, 'byMe'); });
+  return order.map(function(k) { return by[k]; }).sort(function(a, b) {
+    return (b.forMe12 + b.byMe12) - (a.forMe12 + a.byMe12) ||
+      (b.forMeTotal + b.byMeTotal) - (a.forMeTotal + a.byMeTotal) ||
+      a.name.localeCompare(b.name, 'nb');
+  });
+}
+
 // Forslaget: den aktive medleseren med færrest medlesinger siste 12 mnd. Ved
 // likhet den det er lengst siden du brukte (aldri brukt først), så navn.
 function suggestMedleser(list, log, today) {
