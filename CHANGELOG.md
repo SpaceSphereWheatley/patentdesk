@@ -7,12 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.98.0] - 2026-12-10
+## [4.99.0] - 2026-12-10
 ### Added
 - **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.
 
 ### Fixed
 - **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».
+
+## [4.98.0] - 2026-12-10
+### Changed
+- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.
 
 ## [4.97.0] - 2026-12-10
 ### Changed

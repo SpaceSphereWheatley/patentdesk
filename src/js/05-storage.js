@@ -1384,7 +1384,7 @@ function countsInBelegg(c, log) {
 // den teller. Bygger på countsInBelegg, så de to kan aldri være uenige; den
 // sier bare hvorfor. Vises i «Hva teller?» på Belegg-kortet. «later» (teller,
 // men arbeidet ligger etter perioden) og «prio_overdue» (Ny med prioritet der
-// planen er passert, beleggCaseDays) settes av beleggBreakdown.
+// den faktiske fristen er passert, isPriorityPastDue) settes av beleggBreakdown.
 // Ren funksjon — se test/beleggBreakdown.test.js.
 var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
 function beleggExclusionReason(c, log) {

@@ -393,3 +393,23 @@ test('«Rediger sak»: opening the dialog does not tick the box; only a date cha
   t.f._syncModalPriorityFromDates();
   assert.strictEqual(t.g.fHasPriority.checked, false);
 });
+
+// Review round 2: the timeline band follows the real deadline, not the plan
+test('timelineRange: prioLate only once the real deadline has passed (positive buffer: still late-eligible as normal work)', () => {
+  const { timelineRange } = loadFunctions(['timelineRange', 'timelineBarStart', 'tlDueOffset', 'timelineSpanDays', 'workWindowDays',
+    'workWindowStart', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor', 'canPostpone',
+    'postponedDaysFor', 'isUnassigned', 'canBeUnassigned', 'isoLocalDate', 'deadlineFor', 'opDueIsEstimate', 'opPlanDue',
+    'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'isSoftDeadline', 'normalizePlanRules'], {
+    vars: ['MILESTONE_DAYS', 'WORK_WINDOW_DEFAULTS'],
+    globals: { workWindows: { ny: 10 }, typeBuffers: { ny: 0, viderebehandling: 0 }, isNonWorkday: () => false, vacations: [],
+      planRules: { soft: { ny: false, viderebehandling: true }, maxPostpone: 14 } },
+  });
+  const now = new Date(2026, 11, 10, 12);
+  const base = { id: 'a', caseNumber: 'A', title: 'T', type: 'sak', status: 'ny', hasPriority: true };
+  // Planlagt tidligere (positiv buffer): planen er passert, fristen 2026-12-20 er ikke
+  assert.strictEqual(timelineRange(Object.assign({}, base, { dueDate: '2026-12-20', caseBuffer: 15 }), now, 365, 180).prioLate, false);
+  // Fristen er passert: ingen bånd
+  assert.strictEqual(timelineRange(Object.assign({}, base, { dueDate: '2026-12-01', caseBuffer: -20 }), now, 365, 180).prioLate, true);
+  // Uten prioritet: aldri prioLate
+  assert.strictEqual(timelineRange(Object.assign({}, base, { hasPriority: false, dueDate: '2026-12-01' }), now, 365, 180).prioLate, false);
+});
