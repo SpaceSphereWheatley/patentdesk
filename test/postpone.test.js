@@ -263,3 +263,14 @@ test('bufferLimitError: «Rediger sak» refuses a Ny buffer that starts the case
   assert.match(f.bufferLimitError(c, 82), /høyst 81 dager/);
   assert.strictEqual(f.bufferLimitError(vb({ dueDate: '2027-06-01' }), 85), '');
 });
+
+test('bufferDaysFor: a Ny buffer that would start the case too early counts as the largest allowed', () => {
+  const f = loadMax();
+  assert.strictEqual(f.bufferDaysFor(ny({ dueDate: '2027-06-01', caseBuffer: 85 })), 81);
+  assert.strictEqual(f.bufferDaysFor(ny({ dueDate: '2027-06-01', caseBuffer: 5 })), 5);
+  assert.strictEqual(f.bufferDaysFor(vb({ dueDate: '2027-06-01', caseBuffer: 85 })), 85);
+  // Standardbufferen fra Innstillinger følger samme grense
+  const g = load(['maxBufferFor', 'planEarliestStart', 'workWindowDays', 'isOpCase'],
+    { vars: ['TYPE_BUFFER_MAX'], globals: { isNonWorkday: weekendOnly, typeBuffers: { ny: 90, viderebehandling: 0 } } });
+  assert.strictEqual(g.bufferDaysFor(ny({ dueDate: '2027-06-01' })), 81);
+});

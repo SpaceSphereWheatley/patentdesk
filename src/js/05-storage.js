@@ -1001,7 +1001,11 @@ function typeBufferFor(c) {
 function bufferDaysFor(c) {
   if (!bufferAppliesTo(c)) return 0;
   var b = (c && c.caseBuffer != null) ? c.caseBuffer : typeBufferFor(c);
-  return b < 0 && !canPostpone(c) ? 0 : b;
+  if (b < 0 && !canPostpone(c)) return 0;
+  // Ny: aldri påbegynt mer enn 3 måneder før fristen — også for lagret
+  // buffer og standardbufferen. Lagrede data endres ikke.
+  if (b > 0 && c && c.status === 'ny') b = Math.min(b, maxBufferFor(c));
+  return b;
 }
 
 // bufferAppliesTo: om fristbufferen — standard eller per sak — skal gjelde for en

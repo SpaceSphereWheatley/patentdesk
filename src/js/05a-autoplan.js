@@ -71,10 +71,7 @@ function planTypeKey(c) {
 // 3 kalendermåneder før fristen, til siste dag i måneden når den er kortere
 // (31. mai → 28./29. feb.).
 function planEarliestStart(due) {
-  var y = +due.slice(0, 4), m = +due.slice(5, 7) - 3, d = +due.slice(8, 10);
-  if (m < 1) { m += 12; y--; }
-  var last = new Date(y, m, 0).getDate();
-  return y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, last)).padStart(2, '0');
+  return addMonthsClamped(new Date(due + 'T00:00:00'), -3);
 }
 
 // planSchedule: forslaget. opts:
