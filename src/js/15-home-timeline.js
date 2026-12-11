@@ -226,7 +226,7 @@ function renderHomeDeadlines() {
     var vacBadge = periodOverlapsVacation(c, medlLog)
       ? '<span class="vac-badge' + (isUnassigned(c) ? ' vac-badge-soft' : '') + '" title="' + esc(vacationTipText(c)) + '">⛱</span>' : '';
     return '<div class="home-upcoming-row' + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '') + '" data-id="' + c.id + '" data-page="' + (isOppdrag ? 'oppdrag' : isOp ? 'op' : c.status) + '">' +
-      trackHtml(c, true) +
+      trackHtml(c) +
       '<span class="days-badge ' + cls + '"' + (tips.length ? ' title="' + esc(tips.join(' · ')) + '"' : '') + '>' +
         (d < 0 ? Math.abs(d)+'d forfalt' : d === 0 ? 'I dag' : d+'d') + '</span>' +
       '<span class="home-upcoming-cn' + (isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '') + '">' + esc(c.caseNumber) + '</span>' +

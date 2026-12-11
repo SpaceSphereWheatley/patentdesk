@@ -670,57 +670,53 @@ function emptyStateMessage(filter, page) {
 }
 
 // ── Forløpsspor: HTML ──────────────────────────────
-var TRK_ICONS = { done: 'ti-check', granted: 'ti-check', refused: 'ti-x', closed: 'ti-minus', wait: 'ti-clock', caution: 'ti-alert-triangle' };
+var TRK_ICONS = { granted: 'ti-check', refused: 'ti-x', closed: 'ti-minus', wait: 'ti-clock', caution: 'ti-alert-triangle' };
 var TRK_STATE_TEXT = { done: 'fullført', active: 'pågår', videre: 'pågår', future: 'ikke startet', wait: 'venter på søker',
-                       caution: 'pågår, mange runder', granted: 'meddelt', refused: 'avslått', closed: 'henlagt' };
+                       caution: 'pågår, mange runder', granted: 'meddelt', refused: 'avslått', closed: 'henlagt', ended: 'avsluttet' };
 
-// Steget saken står på nå: det siste som ikke er «future».
+// Steget saken står på nå: det første som verken er fullført eller ikke
+// startet (i Fristarkiv fra 2. runde er Viderebehandling etter det fullført),
+// ellers det siste som er startet.
 // Ren funksjon — se test/caseTrack.test.js.
 function currentTrackSlot(slots) {
   if (!slots || !slots.length) return null;
-  for (var i = slots.length - 1; i >= 0; i--) {
-    if (slots[i].state !== 'future') return slots[i];
+  for (var i = 0; i < slots.length; i++) {
+    if (slots[i].state !== 'done' && slots[i].state !== 'future') return slots[i];
+  }
+  for (var j = slots.length - 1; j >= 0; j--) {
+    if (slots[j].state !== 'future') return slots[j];
   }
   return slots[0];
 }
 
-function trackStepHtml(s) {
-  var ico = TRK_ICONS[s.state];
-  return '<span class="trk-step trk-' + s.state + '" title="' + esc(s.label + ' — ' + (s.stateText || TRK_STATE_TEXT[s.state])) + '">' +
-    (ico ? '<svg class="ti" aria-hidden="true"><use href="#' + ico + '"/></svg>' : '') +
-    '<span>' + esc(s.label) + '</span></span>';
+function _trkIcon(state) {
+  var ico = TRK_ICONS[state];
+  return ico ? '<svg class="ti" aria-hidden="true"><use href="#' + ico + '"/></svg>' : '';
 }
 
-// Fullt spor (sakslister) eller minispor (Oversikt). Oppdrag har ingen
-// saksflyt og får én bjelke i sporets sted.
-function trackHtml(c, mini) {
+// Statusblokken i alle sakslister og på Hjem: statusteksten over minisporet.
+// En avsluttet søknad får en utfallsetikett i sporets sted, oppdrag én bjelke.
+// Se test/trackHtml.test.js.
+function trackHtml(c) {
   var slots = isOpCase(c) ? opTrack(c) : caseTrack(c);
   if (!slots) {
     var done = c.status === 'avsluttet';
-    var text = done ? 'Oppdrag · utført' : 'Oppdrag' + (c.duration ? ' · ' + c.duration + ' dager' : '');
-    if (mini) {
-      return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span>' +
-        '<span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span></span>';
-    }
-    return '<div class="trk-oppdrag"><svg class="ti" aria-hidden="true"><use href="#' + (done ? 'ti-check' : 'ti-clock') + '"/></svg>' + esc(text) + '</div>';
+    return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span>' +
+      '<span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span></span>';
   }
   var cur = currentTrackSlot(slots);
-  if (mini) {
-    return '<span class="trk-mini" title="' + esc(slots.map(function(s) { return s.label; }).join(' → ')) + '">' +
-      '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + '</span>' +
-      '<span class="trk-mini-bar" aria-hidden="true">' +
-        slots.map(function(s) { return '<span class="trk-mini-seg trk-' + s.state + '"></span>'; }).join('') +
-      '</span></span>';
+  var tip = cur.label + (cur.round ? ', runde ' + cur.round : '') + ' — ' + (cur.stateText || TRK_STATE_TEXT[cur.state]);
+  if (slots.length === 1) {
+    // Utfallet sier seg selv: «Meddelt», ikke «Meddelt — meddelt»
+    return '<span class="trk-mini trk-mini-outcome" title="' + esc(cur.label) + '">' +
+      '<span class="trk-outcome trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + '</span></span>';
   }
-  return '<div class="trk" role="group" aria-label="Forløp: ' + esc(cur.label) + '">' + slots.map(trackStepHtml).join('') + '</div>';
-}
-
-// Sakslister med én status viser det kompakte forløpet (som på Oversikt), så
-// tittelen får plassen; rundenummeret står fortsatt i etiketten. Alle saker
-// beholder hele forløpet, for der er statusene ulike fra rad til rad.
-// Ren funksjon — se test/listTrack.test.js.
-function listTrackMini(page) {
-  return ['ny', 'viderebehandling', 'fristarkiv', 'oppdrag', 'op'].indexOf(page) !== -1;
+  var round = cur.round ? '<span class="trk-round' + (cur.state === 'caution' ? ' is-warn' : '') + '">R' + cur.round + '</span>' : '';
+  return '<span class="trk-mini" title="' + esc(tip) + '">' +
+    '<span class="trk-mini-label trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + round + '</span>' +
+    '<span class="trk-mini-bar" aria-hidden="true">' +
+      slots.map(function(s) { return '<span class="trk-mini-seg trk-' + s.state + (s === cur ? ' is-current' : '') + '"></span>'; }).join('') +
+    '</span></span>';
 }
 
 // ── Felles kortliste-renderer ──────────────────────
@@ -748,7 +744,6 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   }
   if (emptyEl) emptyEl.style.display = 'none';
 
-  var mini = listTrackMini(activePage);
   // OP-malen leses én gang for hele lista (linjen «Nå» på OP-kortene)
   var opTpl = rows.some(isOpCase) ? getOpChecklistTemplate() : null;
   listEl.innerHTML = rows.map(function(c) {
@@ -779,10 +774,9 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var tooltip     = c.tags ? ' title="' + esc(c.tags) + '"' : '';
     var cardCls     = (isOppdrag ? ' case-card-oppdrag' : '') + (isOp ? ' case-card-op' : '') + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '');
     var cnCls       = isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '';
-    // Statussidene: status (tekst over minisporet) først, så fristen.
-    // Alle saker beholder hele sporet til høyre.
+    // Status (tekst over minisporet) først, så fristen — likt i alle lister.
     return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
-      (mini ? trackHtml(c, true) : '') +
+      trackHtml(c) +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
       '<span class="case-card-main"><span class="case-card-title">' + esc(isOp ? opCaseTitle(c) : c.title) + '</span>' +
@@ -794,7 +788,6 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       opEstimatePillHtml(c) +
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
-      (mini ? '' : trackHtml(c, false)) +
       '<div class="case-card-menu">' +
         '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
         '<button class="btn-card-more" data-id="' + c.id + '" title="Mer" aria-label="Flere handlinger">⋯</button>' +

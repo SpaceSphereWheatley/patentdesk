@@ -670,7 +670,7 @@ function opHomeHtml(rows, todayIso) {
     var wait = r.next.kind === 'wait';
     // Minisporet først (fasen + chevronene), som i fristlista, så kolonnene står likt.
     return '<div class="home-op-row' + (wait ? ' is-wait' : '') + '" data-id="' + esc(r.c.id) + '" role="button" tabindex="0">' +
-      trackHtml(r.c, true) +
+      trackHtml(r.c) +
       _opDaysBadgeHtml(r.c.dueDate || '', wait, todayIso) +
       '<span class="home-op-cn case-card-cn-op">' + esc(r.c.caseNumber) + '</span>' +
       '<span class="home-op-tx">' + (wait ? 'Venter på: ' + esc(r.next.text) : '<b>Nå:</b> ' + esc(r.next.text)) + '</span>' +

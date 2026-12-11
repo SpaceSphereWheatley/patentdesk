@@ -129,7 +129,12 @@ const TEXT_PAIRS = [
   ['--notice-warn-text', '--notice-warn-bg'], ['--dup-tag-text', '--dup-tag-bg'],
   ['--text-on-ok', '--surface'], ['--text-on-no', '--surface'],
   ['--log-ny-text', '--surface'], ['--log-videre-text', '--surface'], ['--log-avsl-text', '--surface'],
-  ['--tl-done-text', '--surface']
+  ['--tl-done-text', '--surface'],
+  // Forløpssporet: hvit tekst på stegfargene og utfallsetikettene, etiketten over sporet
+  ['--on-primary', '--trk-active'], ['--on-primary', '--trk-videre'], ['--on-primary', '--trk-caution'],
+  ['--on-primary', '--trk-granted'], ['--on-primary', '--trk-refused'], ['--on-primary', '--trk-closed'],
+  ['--trk-active', '--surface'], ['--trk-videre', '--surface'], ['--trk-wait-text', '--surface'],
+  ['--trk-wait-text', '--trk-wait-a'], ['--trk-wait-text', '--trk-wait-b']
 ];
 
 // ── Palettlista ─────────────────────────────────────
@@ -178,6 +183,27 @@ test('all lesbar tekst har minst 4.5:1 kontrast i hver palett', () => {
     TEXT_PAIRS.forEach(([fg, bg]) => {
       const r = contrast(resolve(vals, fg), resolve(vals, bg));
       if (r < 4.5) failures.push(p.id + ': ' + fg + ' mot ' + bg + ' = ' + r.toFixed(2));
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+// Forløpssporet: hver status skal ha sin egen farge, så steget kan sees raskt.
+// Avstand i RGB (0–441). Ny og Viderebehandling, og Fristarkiv mot fullført
+// og ikke startet i minisporet, må ligge tydelig fra hverandre.
+function rgbDistance(a, b) {
+  const x = hexToRgb(a), y = hexToRgb(b);
+  return Math.sqrt(x.reduce((s, v, i) => s + Math.pow(v - y[i], 2), 0));
+}
+test('forløpssporet: statusfargene skiller seg tydelig fra hverandre i hver palett', () => {
+  const PAIRS = [['--trk-active', '--trk-videre'], ['--trk-wait-mini', '--trk-done-mini'],
+    ['--trk-wait-mini', '--trk-future-mini'], ['--trk-active', '--trk-done-mini'], ['--trk-videre', '--trk-done-mini']];
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    PAIRS.forEach(([a, b]) => {
+      const d = rgbDistance(resolve(vals, a), resolve(vals, b));
+      if (d < 60) failures.push(p.id + ': ' + a + ' mot ' + b + ' = ' + d.toFixed(0));
     });
   });
   assert.deepStrictEqual(failures, []);

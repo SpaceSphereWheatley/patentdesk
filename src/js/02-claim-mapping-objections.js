@@ -894,43 +894,34 @@ function examinationRound(c) {
   return 1;
 }
 
-// De fire stegene for en sak som [{ label, state }]. state er én av done,
-// active, videre (Viderebehandling, runde 2), future, wait (søkerens tur),
-// caution (runde 3+), granted, refused, closed. Oppdrag har ingen saksflyt og gir null.
+// Stegene for en søknad som [{ label, state, round? }], de samme som
+// Saksflyt-kortene på Hjem: Ny | Fristarkiv | Viderebehandling. state er én av
+// active (Ny), wait (søkerens tur), videre (Viderebehandling), caution
+// (Viderebehandling fra 3. runde), done eller future. Steget saken står på får
+// round fra 2. runde. En avsluttet søknad er ett steg med utfallet (granted,
+// refused, closed) eller «Avsluttet» (ended). Oppdrag har ingen saksflyt: null.
 // Ren funksjon — se test/caseTrack.test.js.
 function caseTrack(c) {
   if (!isApplication(c)) return null;
   var status = c.status || 'ny';
-  var round  = examinationRound(c);
-  var slots  = [{ label: 'Formalia', state: 'done' }];
-
-  slots.push(status === 'ny' ? { label: 'Ny', state: 'active' } : { label: '1. brev', state: 'done' });
-
-  if (status === 'ny') {
-    slots.push({ label: 'Svar', state: 'future' });
-  } else if (status === 'fristarkiv') {
-    slots.push({ label: 'Fristarkiv' + (round >= 2 ? ' · ' + round : ''), state: 'wait' });
-  } else if (status === 'viderebehandling') {
-    // Egen tilstand (og farge) for Viderebehandling, så steget ikke forveksles
-    // med det aktive «1. brev» på en ny sak. Fra 3. runde vises rundenummeret,
-    // med forkortet tekst så nummeret ikke kuttes av i pilen.
-    slots.push(round >= 3
-      ? { label: 'Viderebeh. · ' + round, state: 'caution' }
-      : { label: 'Viderebehandling', state: 'videre' });
-  } else {
-    var hist = Array.isArray(c.history) ? c.history.filter(function(h) { return h && h.type === 'status'; }) : [];
-    var last = hist[hist.length - 1];
-    var direct = last && last.to === 'avsluttet' && last.from === 'ny';
-    slots.push(direct ? { label: 'Ingen runde', state: 'done' } : { label: 'Behandlet', state: 'done' });
-  }
-
   if (status === 'avsluttet') {
     var o = Object.prototype.hasOwnProperty.call(OUTCOMES, c.outcome) ? OUTCOMES[c.outcome] : null;
-    slots.push(o ? { label: o.label, state: o.state } : { label: 'Avsluttet', state: 'done' });
-  } else {
-    slots.push({ label: 'Avgjørelse', state: 'future' });
+    return [o ? { label: o.label, state: o.state } : { label: 'Avsluttet', state: 'ended' }];
   }
-  return slots;
+  var round = examinationRound(c);
+  function step(label, state) {
+    var s = { label: label, state: state };
+    if (round >= 2 && state !== 'done' && state !== 'future') s.round = round;
+    return s;
+  }
+  if (status === 'fristarkiv') {
+    // Fra 2. runde har saken vært i Viderebehandling før: det steget er fullført.
+    return [step('Ny', 'done'), step('Fristarkiv', 'wait'), step('Viderebehandling', round >= 2 ? 'done' : 'future')];
+  }
+  if (status === 'viderebehandling') {
+    return [step('Ny', 'done'), step('Fristarkiv', 'done'), step('Viderebehandling', round >= 3 ? 'caution' : 'videre')];
+  }
+  return [step('Ny', 'active'), step('Fristarkiv', 'future'), step('Viderebehandling', 'future')];
 }
 
 // Et gyldig utfall, eller null. Bare avsluttede saker har utfall; et utfall
