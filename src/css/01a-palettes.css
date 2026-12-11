@@ -77,9 +77,10 @@
   --chart-tick:   rgba(0,0,0,0.45);
   --chart-trend:  rgba(0,0,0,0.15);
   /* Tidslinje: én farge per sakstype (stolper og filterchips) */
-  --tl-ny:         var(--s-ny-text);
-  --tl-fristarkiv: var(--s-frist-text);
-  --tl-videre:     var(--s-videre-text);
+  /* Statusfargene på tidslinjen er de samme som i forløpssporet og Saksflyt */
+  --tl-ny:         var(--trk-active);
+  --tl-fristarkiv: var(--trk-wait-text);
+  --tl-videre:     var(--trk-videre);
   --tl-oppdrag:    #06b6d4;
   --tl-op:         #be185d;
   --tl-done:       var(--muted-text); /* utført arbeid (Historikk) */
@@ -222,8 +223,6 @@
   --dp-sel-text: #ffffff;
   --accent-btn-text: #212121;
   /* Tidslinje, graf og logg */
-  --tl-ny: #1f70a6;
-  --tl-videre: #7a5f99;
   --tl-oppdrag: #08808d;
   --tl-op: #a34d66;
   --tl-done-text: #444444;
