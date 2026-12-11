@@ -619,8 +619,8 @@ function render() {
   var sorted = sortedForPage(activePage);
   document.getElementById('page-title').textContent = cfg.title;
   document.getElementById('btn-open-modal').textContent = addButtonLabel(activePage);
-  // «Sjekk mot SANT» gjelder hele sakslista og står bare på Alle saker
-  document.getElementById('btn-sant-check').hidden = activePage !== 'avsluttet';
+  // «Sjekk mot SANT» gjelder hele sakslista og står på alle sakslistene
+  document.getElementById('btn-sant-check').hidden = !santButtonVisible(activePage);
   updateCaseStats();
 
   var isOversikt = !!cfg.showAll;

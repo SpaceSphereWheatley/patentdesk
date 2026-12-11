@@ -6,17 +6,17 @@
 // Innlimingen og forskjellene lever bare mens dialogen er åpen (ingen lagrede
 // data).
 //
-// Formatet på teksten som kopieres fra SANT er ikke kjent ennå. Alt som
-// avhenger av det, ligger i parseSantOverview (adapteren). Resten tar rader
-// i et fast format og vet ingenting om innlimingen:
+// Alt som avhenger av formatet fra SANT, ligger i parseSantOverview (leseren).
+// Resten tar rader i et fast format og vet ingenting om innlimingen:
 //   { caseNo, dueDate?, status?, title?, kind? }
 //   caseNo  – saksnummeret slik SANT viser det
 //   dueDate – fristen for saken, 'YYYY-MM-DD' (tom/mangler = sammenlignes ikke)
 //   status  – PatentDesk-status ('ny', 'fristarkiv', 'viderebehandling',
-//             'avsluttet', OP-fase), når adapteren kan avgjøre den sikkert;
-//             mangler = sammenlignes ikke
-//   title   – tittelen (mangler = sammenlignes ikke)
-//   kind    – SANTs egen sakstype/statustekst, vises bare som tekst
+//             'avsluttet', OP-fase), når leseren kan avgjøre den sikkert;
+//             mangler = sammenlignes ikke. Leseren for SANT gir den aldri.
+//   title   – tittelen (mangler = sammenlignes ikke). SANT avkorter lange
+//             titler med «(...)»: da sammenlignes bare starten.
+//   kind    – SANTs egen oppgavetekst, vises bare som tekst
 //
 // Regler:
 // - Saker kobles på saksnummer uten mellomrom og uten forskjell på store og
@@ -28,29 +28,78 @@
 //   vises, men brukes ikke.
 // - Status vises, men brukes aldri herfra: et statusbytte går gjennom
 //   saksflyten (historikk, statistikk, søkerens frist).
+// - Saksoversikten i SANT viser bare dine oppgaver på patentsøknader. Saker i
+//   Fristarkiv, oppdrag og OP-saker som ikke står der, telles bare
+//   (notCompared); de står ikke under «Bare i PatentDesk».
 
-// Adapteren: teksten fra SANT → rader i formatet over. Gir { rows } eller
-// { error }. STUB: formatet er ikke kjent ennå, så all tekst avvises. Skriv
-// den ferdig når det finnes en ekte kopi fra SANT — ikke gjett formatet, og
-// ikke gjenbruk «Flere saker»-tolkningen (den er for en SharePoint-tabell).
-// Ren funksjon — se test/santDiff.test.js.
-// Krav til leseren (sikkerhet, se også TODO.md): bare ren tekst fra utklippstavlen,
-// aldri text/html (må det likevel til: DOMParser og textContent, aldri innerHTML
-// på et levende element); regexer uten nøstede kvantorer, linje for linje;
-// status bare fra en fast liste; feil er faste meldinger, aldri e.message eller
-// linjen som feilet.
-var SANT_FORMAT_UNSUPPORTED = 'Formatet fra SANT er ikke støttet ennå.';
-// Settes til true i samme PR som skriver adapteren ferdig. Så lenge den er
-// false, er «Sjekk mot SANT» merket «Under arbeid» (knappen og dialogen),
-// se santWipSync og test/santDiff.test.js.
-var SANT_READER_READY = false;
+// Leseren: saksoversikten kopiert fra SANT → rader i formatet over. Gir
+// { rows } eller { rows: [], empty: true }. Kopien er en tabell med tabulator
+// mellom cellene, og hver sak går over flere linjer:
+//   [merknad]  20251420  [Utløpt frist ]2026.12.24  Redigere
+//   Oppdatere realitetsbehandling  [kommentar]
+//   Redigere  ABC  SØKER, STED  FULLMEKTIG|-  Ja|AKS  Tittel
+// En sak starter med en celle med saksnummer (8 siffer, ev. P) rett fulgt av
+// en celle med frist. Oppgaveteksten (kind) er første celle etter fristen som
+// ikke er «Redigere». Tittelen er siste celle på linja som starter med
+// «Redigere», bare når linja har minst 6 celler (ellers er kolonnen usikker).
+// Status leses aldri. Ren funksjon — se test/santDiff.test.js og
+// test/fixtures/sant-overview.txt.
+// Sikkerhet: bare ren tekst fra utklippstavlen (aldri text/html), linje for
+// linje og celle for celle, regexer uten nøstede kvantorer og med lengdegrense
+// før regexen, ingen feilmelding med innlimt tekst.
+// Settes til false hvis leseren må tas ut igjen: da er «Sjekk mot SANT» merket
+// «Under arbeid» (knappen og dialogen), se santWipSync.
+var SANT_READER_READY = true;
 // Største innliming som behandles, og lengste tittel som tas imot fra SANT
-// (samme grense som tittelfeltet i «Rediger sak»).
+// (samme grense som tittelfeltet i «Rediger sak»). Oppgaveteksten kuttes.
 var SANT_MAX_CHARS = 1000000;
 var SANT_TITLE_MAX = 200;
+var SANT_KIND_MAX = 200;
+
+// Cellene på én linje, uten usynlige tegn og uten tomme celler på slutten.
+function _santCells(line) {
+  var cells = line.split('\t').map(function(c) { return santClean(c).trim(); });
+  while (cells.length && !cells[cells.length - 1]) cells.pop();
+  return cells;
+}
+
 function parseSantOverview(text) {
   if (!String(text || '').trim()) return { rows: [], empty: true };
-  return { rows: [], error: SANT_FORMAT_UNSUPPORTED };
+  var reNo = /^\d{8}[Pp]?$/;
+  var reDate = /^[^\d\t]{0,40}(\d{4}\.\d{2}\.\d{2})$/;
+  var recs = [], cur = null;
+  String(text).split(/\r\n|\n|\r/).forEach(function(line) {
+    var cells = _santCells(line);
+    for (var i = 0; i + 1 < cells.length; i++) {
+      var cn = cells[i];
+      if (cn.length > 9 || !reNo.test(cn)) continue;
+      var dc = cells[i + 1];
+      var m = dc.length <= 60 ? reDate.exec(dc) : null;
+      if (!m) continue;
+      cur = { row: { caseNo: cn, dueDate: parseDate(m[1]) }, after: cells.slice(i + 2), lines: [] };
+      recs.push(cur);
+      return;
+    }
+    if (cur) cur.lines.push(cells);
+  });
+  return { rows: recs.map(function(r) {
+    var row = r.row;
+    // Oppgaveteksten: før linja som starter med «Redigere» (der står
+    // saksbehandlerens initialer). Linje for linje, uten å kopiere dem sammen.
+    var lines = [r.after].concat(r.lines), kind = '';
+    for (var k = 0; k < lines.length && !kind; k++) {
+      if (k > 0 && lines[k][0] === 'Redigere') break;
+      for (var i = 0; i < lines[k].length; i++) {
+        if (lines[k][i] && lines[k][i] !== 'Redigere') { kind = lines[k][i]; break; }
+      }
+    }
+    if (kind) row.kind = kind.slice(0, SANT_KIND_MAX);
+    for (var j = r.lines.length - 1; j >= 0; j--) {
+      var l = r.lines[j];
+      if (l[0] === 'Redigere') { if (l.length >= 6) row.title = l[l.length - 1]; break; }
+    }
+    return row;
+  }) };
 }
 
 // Nøkkelen et saksnummer sammenlignes på.
@@ -77,6 +126,15 @@ function santNormTitle(t) {
 
 function _santHas(v) { return v != null && String(v).trim() !== ''; }
 
+// SANT avkorter lange titler med «(...)» på slutten. Gir starten (kan være
+// tom) for en avkortet tittel, ellers null. Ren funksjon.
+function santTitleCut(t) {
+  t = String(t == null ? '' : t);
+  if (t.length > SANT_TITLE_MAX + 10) return null;
+  var m = /\((?:\.\.\.|…)\)$/.exec(t);
+  return m ? t.slice(0, m.index).trim() : null;
+}
+
 // En dato fra SANT til sammenligning: samme dato skrevet på to måter er lik.
 function _santDateKey(v) {
   var t = _santHas(v) ? String(v).trim() : '';
@@ -91,10 +149,14 @@ function _santDateKey(v) {
 //   unclear  – [{ caseId, cn, type, status, kind, reason, pd, sant, estimate,
 //                 near, count }] — vises, brukes aldri
 //   onlySant – [{ cn, title, date, kind, status }]
-//   onlyPd   – [{ caseId, cn, type, status, title, dueDate }]
+//   onlyPd   – [{ caseId, cn, type, status, title, dueDate }] — bare åpne
+//              patentsøknader som ikke er i Fristarkiv
+//   notCompared – { fristarkiv, other }: saker som ikke står i innlimingen og
+//              heller ikke i saksoversikten i SANT (Fristarkiv; oppdrag og OP)
 // Ren funksjon — se test/santDiff.test.js.
 function santDiff(rows, cases, todayIso) {
-  var out = { total: 0, same: 0, diffs: [], unclear: [], onlySant: [], onlyPd: [] };
+  var out = { total: 0, same: 0, diffs: [], unclear: [], onlySant: [], onlyPd: [],
+    notCompared: { fristarkiv: 0, other: 0 } };
   // Uten prototype: saksnumre som «constructor» eller «__proto__» er vanlige nøkler
   var byKey = Object.create(null);
   (cases || []).forEach(function(c) {
@@ -178,7 +240,15 @@ function santDiff(rows, cases, todayIso) {
       }
     }
     var rTitle = _santHas(r.title) ? sanitizeText(santClean(r.title)).replace(/\s+/g, ' ').trim() : '';
-    if (rTitle.length > SANT_TITLE_MAX) {
+    var cut = santTitleCut(rTitle);
+    if (cut != null) {
+      // Avkortet: bare starten sammenlignes, og den brukes aldri
+      var head = santNormTitle(cut);
+      if (head && santNormTitle(c.title).indexOf(head) !== 0) {
+        found++;
+        unclear(c, r, 'short-title', { pd: c.title || '', sant: rTitle.slice(0, SANT_TITLE_MAX) });
+      }
+    } else if (rTitle.length > SANT_TITLE_MAX) {
       found++;
       unclear(c, r, 'long-title', { sant: '' });
     } else if (rTitle && santNormTitle(rTitle) !== santNormTitle(c.title)) {
@@ -196,6 +266,8 @@ function santDiff(rows, cases, todayIso) {
     if (!c || c.provisional || c.status === 'avsluttet' || c.unassigned) return;
     var k = santCnKey(c.caseNumber);
     if (!k || pasted[k] || nearUsed[k]) return;
+    if (!isApplication(c)) { out.notCompared.other++; return; }
+    if (c.status === 'fristarkiv') { out.notCompared.fristarkiv++; return; }
     out.onlyPd.push({ caseId: c.id, cn: c.caseNumber, type: c.type || 'sak', status: c.status,
       title: c.title || '', dueDate: c.dueDate || '' });
   });
@@ -274,8 +346,15 @@ function santDiffHtml(res, opts) {
     (res.onlySant.length ? chip(res.onlySant.length, 'bare i SANT') : '') +
     (res.onlyPd.length ? chip(res.onlyPd.length, 'bare i PatentDesk') : '') + '</div>';
 
+  var nc = res.notCompared || { fristarkiv: 0, other: 0 };
+  var ncParts = [];
+  if (nc.fristarkiv) ncParts.push(nc.fristarkiv + (nc.fristarkiv === 1 ? ' sak' : ' saker') + ' i Fristarkiv');
+  if (nc.other) ncParts.push(nc.other + (nc.other === 1 ? ' oppdrag/OP-sak' : ' oppdrag/OP-saker'));
+  var ncNote = ncParts.length ? '<p class="sd-note">' + ncParts.join(' og ') +
+    ' er ikke sammenlignet: de står ikke i saksoversikten i SANT.</p>' : '';
+
   if (!res.diffs.length && !res.unclear.length && !res.onlySant.length && !res.onlyPd.length) {
-    return html + '<div class="sd-empty">Alt stemmer med SANT.</div>';
+    return html + '<div class="sd-empty">Alt stemmer med SANT.</div>' + ncNote;
   }
 
   if (res.diffs.length) {
@@ -315,6 +394,8 @@ function santDiffHtml(res, opts) {
             break;
           case 'closed': why = 'Står i saksoversikten i SANT, men er avsluttet i PatentDesk.'; break;
           case 'status': why = 'Status i SANT: ' + _santStatusPill(u.type, u.sant) + '. Endre status på sakssiden, så føres byttet i historikken.'; break;
+          case 'short-title': why = 'Tittelen i SANT er avkortet og stemmer ikke med starten av tittelen her: ' +
+            esc(u.sant) + '. Tittelen er ikke brukt.'; break;
           case 'long-title': why = 'Tittelen fra SANT er for lang (over ' + SANT_TITLE_MAX + ' tegn), så tittelen er ikke sammenlignet.'; break;
           case 'bad-date': why = 'Fristen fra SANT (' + esc(u.sant) + ') er ikke en gyldig dato, så fristen er ikke sammenlignet.'; break;
           case 'near': why = 'Finnes ikke i PatentDesk, men ' + esc(u.near) + ' gjør. Er det samme sak?'; break;
@@ -345,13 +426,19 @@ function santDiffHtml(res, opts) {
           '<div class="sd-title-txt">' + esc(x.title || '') + (x.dueDate ? ' · frist ' + d(x.dueDate) : '') + '</div>' +
           openBtn(x.caseId) + '</div>';
       }).join('') + '</div>' +
-      '<p class="sd-note">Kan være avsluttet i SANT, eller ikke med i det du limte inn. Oppdrag står ikke alltid i saksoversikten, og saker i Fristarkiv mangler hvis oversikten bare viser dine oppgaver.</p>' +
+      '<p class="sd-note">Kan være avsluttet i SANT, eller ikke med i det du limte inn.</p>' +
       '</section>';
   }
-  return html;
+  return html + ncNote;
 }
 
 // ── Dialogen ──────────────────────────────────────
+// Knappen står på alle sakslistene (PAGES), ikke på Hjem, Statistikk,
+// Innstillinger, Medlesing eller saksiden. Ren funksjon.
+function santButtonVisible(page) {
+  return typeof page === 'string' && Object.prototype.hasOwnProperty.call(PAGES, page);
+}
+
 // «Under arbeid»: alle elementer med data-sant-wip vises bare mens leseren
 // for SANT-teksten mangler. Knappen får en tekst som sier det samme.
 function santWipSync(ready) {

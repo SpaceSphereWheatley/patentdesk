@@ -10,21 +10,6 @@ How to use this file:
 
 ## Blocked
 
-- **SANT diff: reader for the SANT case-list format.**
-  - What exists: the comparison, the dialog and apply-by-choice are on `main` since v4.96.0, marked «Under arbeid». `parseSantOverview` is a stub that refuses all input.
-  - Why it's blocked: the bulk paste in «Legg til sak» reads a separate SharePoint table, not SANT.
-  - Waiting on: the owner, for a sample of text copied from the SANT case list (anonymised is fine; keep the layout and the dates).
-  - Then: write the reader with tests in `test/santDiff.test.js` and review it on opus.
-  - Reader contract: `parseSantOverview(text)` returns rows of `{caseNo, dueDate?, status?, title?, kind?}`. Dates are `YYYY-MM-DD` or `YYYY.MM.DD`. A status is returned only when SANT states it for certain, and a missing field is not compared.
-  - Reader security contract (security cross-review 2026-12). The dialog already caps the paste (`SANT_MAX_CHARS`, 150 ms input debounce), strips invisible/bidi characters (`santClean`), caps titles (`SANT_TITLE_MAX`) and drops unknown statuses. The reader must also:
-    - read plain text only (`text/plain`), never `text/html` from the clipboard; if HTML is ever needed, parse it with `new DOMParser().parseFromString(html, 'text/html')`, read only `textContent`, and never put `innerHTML` on a live element or insert a parsed node into the page;
-    - use regexes without nested quantifiers (no `(\s*\w+)*`), work line by line, and have a test per pattern with a 100 kB line;
-    - return a status only from a fixed allow-list (the `STATUS_CONFIG` keys), never free text;
-    - report errors as fixed messages (like `SANT_FORMAT_UNSUPPORTED`): never `e.message` from a parse, never the line that failed (it can hold applicant names and case numbers); keep pasted text out of the usage tracker.
-  - Reader fixture contract: when the owner provides the sample, commit an anonymised fixture under `test/fixtures/` and add in the same PR: (1) the output has only the five keys, each a string; (2) the fixture with injected `<img onerror>`, quotes and zero-width characters is still matched and escaped; (3) the status is always inside the allow-list.
-  - If SANT also gives the OP inndato, add it to the row and to `santDiff`.
-  - When the reader lands, remove the «Under arbeid» marker: set `SANT_READER_READY = true` in `src/js/19b-sant-diff.js` (the badge on the button and the note in the dialog follow it; `test/santDiff.test.js` checks the flag matches the stub).
-
 ## Planned
 
 - **Shared origin with other apps on `Start-Apper.ps1`** (security team, out of scope).

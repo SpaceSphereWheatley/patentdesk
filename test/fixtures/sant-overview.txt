@@ -1,0 +1,18 @@
+20259001	Utløpt frist 2026.06.27	Redigere	
+Oppdatere realitetsbehandling	Første siden må fjernes før publisering
+Redigere	ABC	SØKER, BERGEN	FULLMEKTIG, BERGEN	Ja	Avkortet tittel(...)	
+	Fakturaordre fra Altinn betalt ved innlevering	20259002	2026.12.24	Redigere	
+Oppdatere realitetsbehandling	
+Redigere	ABC	SØKER, ENGELSVIKEN	-	AKS	Avkortet tittel(...)	
+		20259003	2027.01.06	Redigere	
+Oppdatere realitetsbehandling	
+Redigere	ABC	SØKER, FULLMEKTIG, BERGEN	Ja	Avkortet tittel(...)	
+		20239004	2027.01.06	Redigere	
+Oppdatere realitetsbehandling	
+Redigere	ABC	SØKER, OSLO	FULLMEKTIG, OSLO	Ja	Full tittel	
+		20259005	2027.01.16	Redigere	
+Oppdatere realitetsbehandling	
+Redigere	ABC	SØKER, SOGNDAL	FULLMEKTIG, OSLO	AKS	Full tittel	
+	Fakturaordre fra Altinn betalt ved innlevering	20239006	2027.01.20	Redigere	
+Oppdatere realitetsbehandling	
+Redigere	ABC	SØKER, ARENDAL	-	Ja	Avkortet tittel (...)
