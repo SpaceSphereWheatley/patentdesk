@@ -15,6 +15,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **«Sjekk mot SANT» står på alle sakslistene.** Knappen står nå på Nye saker, Fristarkiv, Viderebehandling, Oppdrag og OP-saker i tillegg til Alle saker. Sammenligningen gjelder fortsatt hele sakslista.
 - **Avkortede titler fra SANT.** SANT korter ned lange titler med «(...)». Stemmer starten med tittelen i PatentDesk, regnes tittelen som lik. Ellers står saken under «Uklart», og tittelen brukes aldri.
 - **Mindre støy under «Bare i PatentDesk».** Saksoversikten i SANT viser bare oppgavene dine på patentsøknader. Saker i Fristarkiv, oppdrag og OP-saker som ikke står der, listes derfor ikke lenger som «Bare i PatentDesk». En linje sier hvor mange som ikke er sammenlignet. Står en Fristarkiv-sak i SANT-lista, sammenlignes den som før.
+
 ## [4.105.0] - 2026-12-11
 ### Changed
 - **Forløpssporet viser tydeligere hvor saken står.** Sporet har nå de samme tre stegene som Saksflyt på Hjem: Ny → Fristarkiv → Viderebehandling. Formalia (alltid fullført) og Avgjørelse (aldri startet på en aktiv sak) er fjernet, og Fristarkiv og Viderebehandling har hver sin plass i stedet for å dele én.

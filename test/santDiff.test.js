@@ -152,6 +152,17 @@ test('a truncated SANT title that matches the start of ours counts as the same',
   }
 });
 
+test('santTitleCut: long whitespace runs stay fast (100 kB)', () => {
+  const t0 = Date.now();
+  F.santTitleCut('( '.repeat(50000));
+  F.santTitleCut('\u2028'.repeat(100000) + '(.)');
+  assert.strictEqual(F.santTitleCut('Ventil ' + ' '.repeat(100000) + '(...)'), null, 'over the title cap: not a cut title');
+  assert.ok(Date.now() - t0 < 200, 'took ' + (Date.now() - t0) + ' ms');
+  assert.strictEqual(F.santTitleCut('Ventil (...)'), 'Ventil');
+  assert.strictEqual(F.santTitleCut('Ventil(…)'), 'Ventil');
+  assert.strictEqual(F.santTitleCut('Ventil'), null);
+});
+
 test('a truncated SANT title that does not match is unclear, never offered', () => {
   const r = diff([row('20261406', { title: 'Ventil for(...)' })], [mk({ caseNumber: '20261406', title: 'Anordning for lagring' })]);
   assert.strictEqual(r.diffs.length, 0);

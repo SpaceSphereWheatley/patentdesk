@@ -129,8 +129,10 @@ function _santHas(v) { return v != null && String(v).trim() !== ''; }
 // SANT avkorter lange titler med «(...)» på slutten. Gir starten (kan være
 // tom) for en avkortet tittel, ellers null. Ren funksjon.
 function santTitleCut(t) {
-  var m = /\s*\((?:\.\.\.|…)\)$/.exec(t);
-  return m ? t.slice(0, m.index) : null;
+  t = String(t == null ? '' : t);
+  if (t.length > SANT_TITLE_MAX + 10) return null;
+  var m = /\((?:\.\.\.|…)\)$/.exec(t);
+  return m ? t.slice(0, m.index).trim() : null;
 }
 
 // En dato fra SANT til sammenligning: samme dato skrevet på to måter er lik.
