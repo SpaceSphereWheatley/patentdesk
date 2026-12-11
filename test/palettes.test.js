@@ -534,3 +534,17 @@ test('nøytrale elementer bruker ikke Fristarkiv-fargen (den er nå sand)', () =
     assert.doesNotMatch(rule(sel), /--s-frist-/, sel);
   });
 });
+
+test('fyllet under diagramlinjen (--chart-fill) har samme farge som --chart-ny i hver palett', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    const fill = resolve(vals, '--chart-fill');
+    const m = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(fill);
+    if (!m) { failures.push(p.id + ': --chart-fill er ikke rgba: ' + fill); return; }
+    const ny = hexToRgb(resolve(vals, '--chart-ny'));
+    if ([m[1], m[2], m[3]].map(Number).join(',') !== ny.join(',')) failures.push(p.id + ': ' + fill + ' mot ' + resolve(vals, '--chart-ny'));
+    if (Number(m[4]) > 0.2) failures.push(p.id + ': --chart-fill er for sterk (' + m[4] + ')');
+  });
+  assert.deepStrictEqual(failures, []);
+});
