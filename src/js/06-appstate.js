@@ -955,6 +955,18 @@ function act_SETTINGS_BELEGG_CHANGE(payload) {
   return;
 }
 
+// Én bryter for hva som teller i belegget (Innstillinger › Belegg)
+function act_SETTINGS_BELEGG_COUNTS_CHANGE(payload) {
+  if (!payload || !(payload.key in BELEGG_COUNTS_DEFAULTS) || typeof payload.value !== 'boolean') return;
+  var next = Object.assign({}, beleggCounts);
+  next[payload.key] = payload.value;
+  beleggCounts = normalizeBeleggCounts(next);
+  saveBeleggCounts(beleggCounts);
+  showToast('✓ Belegg lagret');
+  if (activePage === 'hjem') renderBeleggCard();
+  return;
+}
+
 function act_SETTINGS_TYPE_BUFFER_CHANGE(payload) {
   // value null = tilbake til standard for den typen
   if (!(payload.key in TYPE_BUFFER_DEFAULTS)) return;
@@ -1238,6 +1250,7 @@ function act_DATA_IMPORT(payload) {
     var s = readImportSettings(d);
     if ('goal' in s) { productionGoal = s.goal; saveGoal(productionGoal); }
     if ('beleggHorizon' in s) { beleggHorizon = s.beleggHorizon; saveBeleggHorizon(beleggHorizon); }
+    if ('beleggCounts' in s) { beleggCounts = s.beleggCounts; saveBeleggCounts(beleggCounts); _renderBeleggCountInputs(); }
     if ('userName' in s) {
       saveUserName(s.userName);
       // Med navnet tilbake er det ingen grunn til å vise velkomstdialogen igjen
@@ -1339,6 +1352,8 @@ function act_DATA_DELETE_ALL(payload) {
   workWindows = normalizeWorkWindows(null);
   deadlines = normalizeDeadlines(null);
   planRules = normalizePlanRules(null);
+  beleggCounts = normalizeBeleggCounts(null);
+  _renderBeleggCountInputs();
   applyPalette('standard'); // pt_palette er slettet
   homeDeadlineFilter = defaultHomeDeadlineFilter();
   docLayout = defaultDocLayout();
@@ -1415,6 +1430,7 @@ var ACTION_HANDLERS = {
   'SETTINGS_TYPE_BUFFER_CHANGE': act_SETTINGS_TYPE_BUFFER_CHANGE,
   'SETTINGS_WORK_WINDOW_CHANGE': act_SETTINGS_WORK_WINDOW_CHANGE,
   'SETTINGS_PLAN_RULES_CHANGE': act_SETTINGS_PLAN_RULES_CHANGE,
+  'SETTINGS_BELEGG_COUNTS_CHANGE': act_SETTINGS_BELEGG_COUNTS_CHANGE,
   'CASES_PLAN_APPLY': act_CASES_PLAN_APPLY,
   'CASES_SANT_APPLY': act_CASES_SANT_APPLY,
   'SETTINGS_DEADLINE_CHANGE': act_SETTINGS_DEADLINE_CHANGE,
