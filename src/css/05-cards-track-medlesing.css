@@ -64,8 +64,10 @@
    Viderebehandling; OP-saker ett steg per fase). Bare steget saken står på
    har farge, og det er litt høyere; fullførte steg er nøytrale. En avsluttet
    søknad viser utfallet som en etikett i sporets sted. */
-.trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 148px; flex-shrink: 0; }
-.trk-mini-bar   { display: flex; align-items: center; width: 76px; height: 11px; flex-shrink: 0; }
+/* Fast bredde og høyde, så høyre kant og radhøyden er like for alle typer;
+   sporet fyller bredden, så teksten aldri går forbi det. */
+.trk-mini       { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; width: 144px; min-height: 29px; flex-shrink: 0; }
+.trk-mini-bar   { display: flex; align-items: center; width: 100%; height: 11px; flex-shrink: 0; }
 .trk-mini-seg   { flex: 1 1 0; height: 7px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
 .trk-mini-seg:first-child { margin-left: 0; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%); }
 .trk-mini-seg:last-child  { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%); }
@@ -78,7 +80,6 @@
 .trk-mini-seg.trk-caution { background: var(--trk-videre); }
 .trk-mini-seg.trk-opp     { background: var(--s-oppdrag-border); border-radius: 3px; clip-path: none; }
 .trk-mini-label { display: flex; align-items: center; gap: 3px; max-width: 100%; font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.2; white-space: nowrap; overflow: hidden; color: var(--text); }
-.trk-mini-label svg.ti { width: 11px; height: 11px; stroke-width: 2.5; flex-shrink: 0; }
 .trk-mini-label.trk-active  { color: var(--trk-active); }
 .trk-mini-label.trk-videre,
 .trk-mini-label.trk-caution { color: var(--trk-videre); }
@@ -87,7 +88,8 @@
 /* Runden, fra 2. runde; fra 3. runde i varselfargen */
 .trk-round { margin-left: 2px; padding: 0 4px; border-radius: var(--radius-pill); line-height: 14px; font-size: var(--text-2xs); font-weight: var(--weight-bold);
              background: color-mix(in srgb, currentColor 12%, transparent); }
-.trk-round.is-warn { background: var(--trk-caution); color: var(--on-primary); }
+.trk-round.is-warn { display: inline-flex; align-items: center; gap: 2px; background: var(--trk-caution); color: var(--on-primary); }
+.trk-round svg.ti { width: 10px; height: 10px; stroke-width: 2.5; }
 /* Utfallet til en avsluttet søknad */
 .trk-outcome { display: inline-flex; align-items: center; gap: 4px; padding: 3px var(--space-3); border-radius: var(--radius-sm);
                font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.2; white-space: nowrap; color: var(--on-primary); }

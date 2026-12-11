@@ -37,9 +37,9 @@ test('Ny: three segments, the first is current, no round mark', () => {
   assert.doesNotMatch(h, /trk-round/);
 });
 
-test('Fristarkiv round 1: clock icon, second segment current, no round mark', () => {
+test('Fristarkiv round 1: plain label (no icon), second segment current, no round mark', () => {
   const h = trackHtml(sak('fristarkiv', R1_SENT));
-  assert.match(h, /trk-mini-label trk-wait">.*ti-clock.*Fristarkiv/);
+  assert.match(h, /trk-mini-label trk-wait">Fristarkiv</);
   assert.strictEqual(currentIdx(h), 1);
   assert.doesNotMatch(h, /trk-round/);
   assert.deepStrictEqual(segs(h).map((s) => s.replace(/.*trk-mini-seg /, '').replace(/"$/, '')),
@@ -61,7 +61,8 @@ test('Viderebehandling round 2: own state, round mark R2, last segment current',
 
 test('Viderebehandling round 3+: warning icon and warning round mark, full label', () => {
   const h = trackHtml(sak('viderebehandling', R2_REPLY));
-  assert.match(h, /trk-mini-label trk-caution">.*ti-alert-triangle.*Viderebehandling<span class="trk-round is-warn">R3<\/span>/);
+  // The warning sits in the round mark, so the label text starts where every other label starts
+  assert.match(h, /trk-mini-label trk-caution">Viderebehandling<span class="trk-round is-warn"><svg[^>]*>.*ti-alert-triangle.*<\/svg>R3<\/span>/);
 });
 
 test('the tooltip names the step and the round', () => {
@@ -92,8 +93,9 @@ test('Avsluttet without an outcome: neutral «Avsluttet» label', () => {
 });
 
 test('Oppdrag keep their own bar', () => {
-  assert.match(trackHtml({ type: 'oppdrag', status: 'ny', duration: 5 }), /trk-mini-label trk-opp">5 dager</);
-  assert.match(trackHtml({ type: 'oppdrag', status: 'avsluttet' }), /trk-mini-label trk-opp">Utført</);
+  assert.match(trackHtml({ type: 'oppdrag', status: 'ny', duration: 5 }), /trk-mini-label trk-opp">Oppdrag · 5 d</);
+  assert.match(trackHtml({ type: 'oppdrag', status: 'ny' }), /trk-mini-label trk-opp">Oppdrag</);
+  assert.match(trackHtml({ type: 'oppdrag', status: 'avsluttet', duration: 5 }), /trk-mini-label trk-opp">Oppdrag · utført</);
 });
 
 test('OP cases: one segment per phase, the active phase is current', () => {
@@ -107,4 +109,13 @@ test('every list gets the same block, whatever the old mini flag says', () => {
   const c = sak('fristarkiv', R2_SENT);
   assert.strictEqual(trackHtml(c, true), trackHtml(c, false));
   assert.strictEqual(trackHtml(c), trackHtml(c, true));
+});
+
+test('no status label starts with an icon: the text lines up in every row', () => {
+  const S = (f, t) => ({ type: 'status', date: '2026-01-01T10:00:00.000Z', from: f, to: t });
+  const H = [S(null, 'ny'), S('ny', 'fristarkiv'), S('fristarkiv', 'viderebehandling'), S('viderebehandling', 'fristarkiv'), S('fristarkiv', 'viderebehandling')];
+  [['ny', 1], ['fristarkiv', 2], ['fristarkiv', 4], ['viderebehandling', 3], ['viderebehandling', 5]].forEach(([status, n]) => {
+    assert.match(trackHtml(sak(status, H.slice(0, n))), /trk-mini-label trk-[a-z]+">[A-ZÆØÅ]/, status + ' ' + n);
+  });
+  assert.match(trackHtml({ type: 'op', status: 'op_svar', op: {} }), /trk-mini-label trk-wait">Venter/);
 });
