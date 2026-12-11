@@ -19,7 +19,7 @@ test('NAV_SHORTCUTS: keys 1–8 follow the nav order', () => {
   const { NAV_SHORTCUTS } = loadFunctions([], { vars: ['NAV_SHORTCUTS'] });
   const nav = navOrder();
   assert.deepStrictEqual(nav.map((n) => n.page),
-    ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing']);
+    ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'medlesing', 'avsluttet']);
   assert.deepStrictEqual(plain(NAV_SHORTCUTS), nav.map((n) => n.page));
 });
 
@@ -34,6 +34,7 @@ test('navShortcutPage maps a key to its page and ignores others', () => {
   assert.strictEqual(navShortcutPage('1'), 'hjem');
   assert.strictEqual(navShortcutPage('4'), 'oppdrag');
   assert.strictEqual(navShortcutPage('5'), 'op');
-  assert.strictEqual(navShortcutPage('8'), 'medlesing');
+  assert.strictEqual(navShortcutPage('7'), 'medlesing');
+  assert.strictEqual(navShortcutPage('8'), 'avsluttet');
   ['0', '9', 'a', '', undefined].forEach((k) => assert.strictEqual(navShortcutPage(k), null, String(k)));
 });

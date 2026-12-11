@@ -318,7 +318,7 @@ function claimKeyAction(key) {
 // ── Tastatursnarveier ──────────────────────────────
 // Tallene følger rekkefølgen i menyen til venstre: 1 er øverst. Endres menyen,
 // endres denne lista og oversikten («?») med den (test/navShortcuts.test.js).
-var NAV_SHORTCUTS = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing'];
+var NAV_SHORTCUTS = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'medlesing', 'avsluttet'];
 function navShortcutPage(key) {
   var i = /^[1-9]$/.test(key || '') ? Number(key) - 1 : -1;
   return i >= 0 && i < NAV_SHORTCUTS.length ? NAV_SHORTCUTS[i] : null;
