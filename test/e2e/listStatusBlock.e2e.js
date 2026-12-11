@@ -79,17 +79,21 @@ e2e('a Ny card is no taller than before (block fits the padding)', async () => {
   await s.close();
 });
 
-e2e('Viderebehandling round 3 shows its full short label', async () => {
+e2e('Viderebehandling round 3 shows its full label and round mark', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
   await p.evaluate(() => {
     const lbl = document.createElement('div');
     lbl.className = 'case-card';
     lbl.id = 'probe';
-    lbl.innerHTML = trackHtml({ type: 'sak', status: 'viderebehandling', rounds: [{}, {}, {}], history: [] }, true);
+    const S = (f, t) => ({ type: 'status', from: f, to: t, date: '2026-01-01T10:00:00Z' });
+    // Two letters sent and answered: round 3, warning icon and «R3»
+    lbl.innerHTML = trackHtml({ type: 'sak', status: 'viderebehandling', history: [S(null, 'ny'), S('ny', 'fristarkiv'),
+      S('fristarkiv', 'viderebehandling'), S('viderebehandling', 'fristarkiv'), S('fristarkiv', 'viderebehandling')] });
     document.getElementById('case-list').appendChild(lbl);
   });
   const cut = await p.evaluate(() => { const e = document.querySelector('#probe .trk-mini-label'); return [e.textContent, e.scrollWidth > e.clientWidth]; });
+  assert.equal(cut[0], 'ViderebehandlingR3');
   assert.ok(!cut[1], cut[0] + ' cut');
   await s.close();
 });

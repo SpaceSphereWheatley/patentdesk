@@ -80,6 +80,11 @@ test('Avsluttet with an outcome: an outcome label in place of the track, no chev
   });
 });
 
+test('an outcome tooltip is just the outcome, not repeated', () => {
+  assert.match(trackHtml(sak('avsluttet', R1_REPLY, { outcome: 'meddelt' })), /title="Meddelt"/);
+  assert.match(trackHtml(sak('avsluttet', [])), /title="Avsluttet"/);
+});
+
 test('Avsluttet without an outcome: neutral «Avsluttet» label', () => {
   const h = trackHtml(sak('avsluttet', []));
   assert.match(h, /trk-outcome trk-ended">Avsluttet</);

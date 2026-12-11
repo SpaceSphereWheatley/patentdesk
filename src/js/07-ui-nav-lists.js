@@ -707,7 +707,8 @@ function trackHtml(c) {
   var cur = currentTrackSlot(slots);
   var tip = cur.label + (cur.round ? ', runde ' + cur.round : '') + ' — ' + (cur.stateText || TRK_STATE_TEXT[cur.state]);
   if (slots.length === 1) {
-    return '<span class="trk-mini trk-mini-outcome" title="' + esc(tip) + '">' +
+    // Utfallet sier seg selv: «Meddelt», ikke «Meddelt — meddelt»
+    return '<span class="trk-mini trk-mini-outcome" title="' + esc(cur.label) + '">' +
       '<span class="trk-outcome trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + '</span></span>';
   }
   var round = cur.round ? '<span class="trk-round' + (cur.state === 'caution' ? ' is-warn' : '') + '">R' + cur.round + '</span>' : '';

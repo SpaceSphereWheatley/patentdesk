@@ -65,7 +65,7 @@
    har farge, og det er litt høyere; fullførte steg er nøytrale. En avsluttet
    søknad viser utfallet som en etikett i sporets sted. */
 .trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 148px; flex-shrink: 0; }
-.trk-mini-bar   { display: flex; align-items: center; width: 64px; height: 11px; flex-shrink: 0; }
+.trk-mini-bar   { display: flex; align-items: center; width: 76px; height: 11px; flex-shrink: 0; }
 .trk-mini-seg   { flex: 1 1 0; height: 7px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
 .trk-mini-seg:first-child { margin-left: 0; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%); }
 .trk-mini-seg:last-child  { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%); }

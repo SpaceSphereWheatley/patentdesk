@@ -2819,7 +2819,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
    har farge, og det er litt høyere; fullførte steg er nøytrale. En avsluttet
    søknad viser utfallet som en etikett i sporets sted. */
 .trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 148px; flex-shrink: 0; }
-.trk-mini-bar   { display: flex; align-items: center; width: 64px; height: 11px; flex-shrink: 0; }
+.trk-mini-bar   { display: flex; align-items: center; width: 76px; height: 11px; flex-shrink: 0; }
 .trk-mini-seg   { flex: 1 1 0; height: 7px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
 .trk-mini-seg:first-child { margin-left: 0; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%); }
 .trk-mini-seg:last-child  { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%); }
@@ -17048,7 +17048,8 @@ function trackHtml(c) {
   var cur = currentTrackSlot(slots);
   var tip = cur.label + (cur.round ? ', runde ' + cur.round : '') + ' — ' + (cur.stateText || TRK_STATE_TEXT[cur.state]);
   if (slots.length === 1) {
-    return '<span class="trk-mini trk-mini-outcome" title="' + esc(tip) + '">' +
+    // Utfallet sier seg selv: «Meddelt», ikke «Meddelt — meddelt»
+    return '<span class="trk-mini trk-mini-outcome" title="' + esc(cur.label) + '">' +
       '<span class="trk-outcome trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + '</span></span>';
   }
   var round = cur.round ? '<span class="trk-round' + (cur.state === 'caution' ? ' is-warn' : '') + '">R' + cur.round + '</span>' : '';
