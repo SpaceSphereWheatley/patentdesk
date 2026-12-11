@@ -700,6 +700,16 @@ function closeBeleggWhy() {
 }
 
 // ── Hjem: saksflyt ─────────────────────────────────
+// Undertekst på Viderebehandling-kortet. Saker i 3.+ runde får et varselmerke
+// med ⚠, som «⚠ R3» i sakslistene.
+// Ren funksjon — se test/homePipe.test.js.
+function homePipeVidereSub(late) {
+  var n = typeof late === 'number' && late > 0 ? Math.floor(late) : 0;
+  return 'svar til behandling' + (n
+    ? ' <span class="home-pipe-flag"><svg class="ti" aria-hidden="true"><use href="#ti-alert-triangle"/></svg>' + n + ' i 3.+ runde</span>'
+    : '');
+}
+
 // Fyller de fire chevronkortene på Oversikt fra pipelineCounts. «Avgjort» er
 // kalenderåret; saker avsluttet uten registrert utfall telles ikke med.
 function renderPipeline() {
@@ -719,8 +729,7 @@ function renderPipeline() {
     : 'venter på søkerens svar');
 
   set('home-count-videre', p.videre);
-  setHtml('home-pipe-videre-sub', 'svar til behandling' +
-    (p.videreLate > 0 ? ' <span class="home-pipe-flag">' + p.videreLate + ' i 3.+ runde</span>' : ''));
+  setHtml('home-pipe-videre-sub', homePipeVidereSub(p.videreLate));
 
   var d = p.decided;
   set('home-pipe-done-label', 'Avgjort i ' + year);
