@@ -305,7 +305,8 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .home-pipe-title { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); font-weight: var(--weight-semibold); }
 .home-pipe       { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .home-pipe-card {
-  display: flex; flex-direction: column; justify-content: center; gap: var(--space-1);
+  /* Toppstilt, så etikett og tall står på samme linje i alle kortene */
+  display: flex; flex-direction: column; justify-content: flex-start; gap: var(--space-1);
   min-height: 100px; padding: var(--space-5) 30px var(--space-5) 36px; margin-left: -10px;
   clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%, 20px 50%);
   transition: filter var(--dur-fast);
@@ -317,15 +318,17 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .home-pipe-card:hover { filter: brightness(0.97); }
 .home-pipe-card:focus-visible { outline: none; filter: brightness(0.92); text-decoration: underline; }
 .home-pipe-label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; font-weight: var(--weight-semibold); }
-.home-pipe-label svg.ti { width: 12px; height: 12px; stroke-width: 2.5; }
 .home-pipe-value { font-family: var(--font-head); font-size: 2rem; font-weight: var(--weight-semibold); line-height: 1; }
 .home-pipe-sub   { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
 /* Samme farger som forløpssporet i sakslistene: en tone av statusfargen og en stripe nederst */
 .home-pipe-ny     { background: color-mix(in srgb, var(--trk-active) 12%, var(--surface)); color: var(--trk-active); box-shadow: inset 0 -4px 0 var(--trk-active); }
 .home-pipe-wait   { background: repeating-linear-gradient(135deg, var(--trk-wait-a) 0 8px, var(--trk-wait-b) 8px 16px); color: var(--trk-wait-text); box-shadow: inset 0 -4px 0 var(--trk-wait-mini); }
 .home-pipe-videre { background: color-mix(in srgb, var(--trk-videre) 12%, var(--surface)); color: var(--trk-videre); box-shadow: inset 0 -4px 0 var(--trk-videre); }
-.home-pipe-done   { background: var(--trk-done-bg); color: var(--trk-done-text); }
-.home-pipe-flag   { font-size: var(--text-2xs); font-weight: var(--weight-semibold); padding: 1px var(--space-3); border-radius: var(--radius-pill); background: var(--trk-caution); color: var(--on-primary); }
+/* Avgjort er ingen arbeidsstatus: nøytral tone og grå stripe; utfallene står i søylen */
+.home-pipe-done   { background: color-mix(in srgb, var(--text) 5%, var(--surface)); color: var(--text); box-shadow: inset 0 -4px 0 var(--trk-done-mini); }
+.home-pipe-done .home-pipe-label, .home-pipe-done .home-pipe-sub { color: var(--muted-text); }
+.home-pipe-flag   { display: inline-flex; align-items: center; gap: 3px; font-size: var(--text-2xs); font-weight: var(--weight-semibold); padding: 1px var(--space-3); border-radius: var(--radius-pill); background: var(--trk-caution); color: var(--on-primary); }
+.home-pipe-flag svg.ti { width: 11px; height: 11px; stroke-width: 2.5; }
 .home-pipe-bar    { display: flex; height: 6px; max-width: 220px; border-radius: 3px; overflow: hidden; background: var(--trk-future-mini); }
 .home-pipe-bar:empty { display: none; }
 .home-pipe-bar > span { display: block; }
