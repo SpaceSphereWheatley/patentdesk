@@ -1,6 +1,6 @@
 'use strict';
-// Browser tests for «Sjekk mot SANT»: the button on Alle saker, the stub
-// adapter's message, rendering of a diff, and apply + one undo.
+// Browser tests for «Sjekk mot SANT»: the button on the case lists, the reader
+// on the SANT sample, rendering of a diff, and apply + one undo.
 // NOT part of `npm test`; run with: node --test test/e2e/santDiff.e2e.js
 
 const { test, before, after } = require('node:test');
@@ -45,26 +45,35 @@ async function freshApp() {
   return { page, errors, close: () => ctx.close() };
 }
 
-e2e('button only on Alle saker; pasted text gets the "not supported yet" message', async () => {
+e2e('button on every case list, not on Hjem; the SANT sample is read and compared', async () => {
   const { page, errors, close } = await freshApp();
-  await page.evaluate(() => navigateTo('ny'));
+  await page.evaluate(() => navigateTo('hjem'));
   assert.equal(await page.isVisible('#btn-sant-check'), false);
-  await page.evaluate(() => navigateTo('avsluttet'));
-  // Not finished yet: the badge and the note are visible, and the button says so
-  assert.equal(await page.isVisible('#btn-sant-check .sd-wip-badge'), true);
-  assert.match(await page.getAttribute('#btn-sant-check', 'aria-label'), /under arbeid/i);
+  for (const p of ['ny', 'fristarkiv', 'viderebehandling', 'oppdrag', 'op', 'avsluttet']) {
+    await page.evaluate((x) => navigateTo(x), p);
+    assert.equal(await page.isVisible('#btn-sant-check'), true, p);
+  }
+  // The reader is done: no «Under arbeid» marker
+  assert.equal(await page.isVisible('#btn-sant-check .sd-wip-badge'), false);
+  assert.doesNotMatch(await page.getAttribute('#btn-sant-check', 'aria-label'), /under arbeid/i);
+  await page.evaluate(() => navigateTo('ny'));
   await page.click('#btn-sant-check');
   await page.waitForSelector('#sant-backdrop.open');
-  assert.equal(await page.isVisible('#sd-wip-note'), true);
-  assert.match(await page.textContent('#sd-wip-note'), /ikke støttet ennå/);
+  assert.equal(await page.isVisible('#sd-wip-note'), false);
   assert.match(await page.textContent('#sd-result'), /Lim inn saksoversikten/);
-  await page.fill('#sd-paste', '20261406\n<img src=x onerror="window.__x=1">\n25.05.2027');
+  const sample = require('node:fs').readFileSync(path.join(__dirname, '..', 'fixtures', 'sant-overview.txt'), 'utf8')
+    .replace('20259002', '20261406').replace('Full tittel', '<img src=x onerror="window.__x=1">');
+  await page.fill('#sd-paste', sample);
   // the input handler is debounced (150 ms)
-  await page.waitForFunction(() => /ikke støttet ennå/.test(document.getElementById('sd-result').textContent));
-  assert.match(await page.textContent('#sd-result'), /ikke støttet ennå/);
-  assert.equal(await page.isDisabled('#btn-sd-apply'), true);
+  await page.waitForSelector('#sd-result .sd-check');
+  const txt = await page.textContent('#sd-result');
+  assert.match(txt, /6 saker limt inn/);
+  assert.match(txt, /Oppdatere realitetsbehandling/);
+  assert.match(txt, /1 sak i Fristarkiv er ikke sammenlignet/);
+  assert.equal(await page.locator('#sd-result img').count(), 0);
   await page.keyboard.press('Escape');
   assert.equal(await page.isVisible('#sant-backdrop'), false);
+  assert.equal(await page.evaluate(() => window.__x), undefined);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -73,7 +82,7 @@ e2e('a diff renders, «Bruk valgte» applies both dates in one step, and one und
   const { page, errors, close } = await freshApp();
   await page.evaluate(() => navigateTo('avsluttet'));
   await page.click('#btn-sant-check');
-  // The adapter is a stub, so feed rows straight to the engine
+  // Feed rows straight to the engine
   await page.evaluate(() => {
     _santRes = santDiff([
       { caseNo: '20261406', dueDate: '2027-05-25', title: '<img src=x onerror="window.__x=1">' },
@@ -103,7 +112,7 @@ e2e('a diff renders, «Bruk valgte» applies both dates in one step, and one und
 e2e('ticks survive a single-row «Bruk», and «Angre» refreshes the open list', async () => {
   const { page, errors, close } = await freshApp();
   await page.evaluate(() => navigateTo('avsluttet'));
-  // Stand-in reader (the real one is a stub): JSON rows
+  // Stand-in reader: JSON rows
   await page.evaluate(() => { window.parseSantOverview = (t) => (String(t).trim() ? { rows: JSON.parse(t) } : { rows: [], empty: true }); });
   await page.click('#btn-sant-check');
   await page.fill('#sd-paste', JSON.stringify([

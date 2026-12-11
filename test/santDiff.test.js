@@ -1,6 +1,6 @@
 'use strict';
-// «Sjekk mot SANT» (src/js/19b-sant-diff.js). The SANT copy format is not known
-// yet, so the adapter (parseSantOverview) is a stub that rejects all text. The
+// «Sjekk mot SANT» (src/js/19b-sant-diff.js). The reader (parseSantOverview)
+// turns the SANT case list into rows { caseNo, dueDate, title, kind }; the
 // diff engine, apply and rendering work on rows { caseNo, dueDate, status,
 // title, kind } and are tested here directly. Dates are fixed.
 const test = require('node:test');
@@ -8,12 +8,12 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
-  'parseSantOverview', 'santCnKey', 'santNormTitle', '_santHas', 'santDiff', 'santApplyPatch',
+  'parseSantOverview', '_santCells', 'santTitleCut', 'santCnKey', 'santNormTitle', '_santHas', 'santDiff', 'santApplyPatch',
   'santCountChecked', 'santClean', 'santFold', 'santDiffHtml', 'santRefreshView', '_santStatusPill', '_santCaseCell',
   'appendHistory', 'isValidDate', 'parseDate', 'sanitizeText', 'esc', 'toDisplay', 'daysBetweenIso', '_santDateKey',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
-], { vars: ['STATUS_CONFIG', 'SANT_FORMAT_UNSUPPORTED', 'SANT_MAX_CHARS', 'SANT_TITLE_MAX'],
+], { vars: ['STATUS_CONFIG', 'SANT_MAX_CHARS', 'SANT_TITLE_MAX', 'SANT_KIND_MAX'],
   globals: { typeBuffers: { ny: 0, viderebehandling: 0 }, planRules: { soft: { ny: false, viderebehandling: true } },
     isNonWorkday: (d) => [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay()), vacations: [] } });
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -26,22 +26,113 @@ function mk(o) {
 }
 function diff(rows, cases) { return F.santDiff(rows, cases, TODAY); }
 
-// ── Adapter (stub) ────────────────────────────────
-test('parseSantOverview is a stub: empty is empty, any text is rejected with a message', () => {
+// ── Reader (parseSantOverview) ────────────────────
+// test/fixtures/sant-overview.txt: the owner's copy of the SANT case list,
+// anonymised (case numbers and initials changed; layout, tabs and dates kept).
+const fs = require('node:fs');
+const path = require('node:path');
+const SAMPLE = fs.readFileSync(path.join(__dirname, 'fixtures', 'sant-overview.txt'), 'utf8');
+
+test('parseSantOverview: empty is empty', () => {
   assert.strictEqual(F.parseSantOverview('').empty, true);
-  assert.strictEqual(F.parseSantOverview('  \n ').empty, true);
-  for (const t of ['20261406\nPat. Upri 7mnd\n25.05.2027', '20261406\tTitle\t25.05.2027', '<b>x</b>']) {
-    const r = F.parseSantOverview(t);
-    assert.strictEqual(r.error, 'Formatet fra SANT er ikke støttet ennå.');
-    assert.deepStrictEqual(plain(r.rows), []);
+  assert.strictEqual(F.parseSantOverview('  \n\t ').empty, true);
+  assert.strictEqual(F.parseSantOverview(null).empty, true);
+});
+
+test('parseSantOverview reads the SANT sample: number, date, kind, title', () => {
+  const r = F.parseSantOverview(SAMPLE);
+  assert.ok(!r.error);
+  assert.deepStrictEqual(plain(r.rows), [
+    { caseNo: '20259001', dueDate: '2026-06-27', kind: 'Oppdatere realitetsbehandling', title: 'Avkortet tittel(...)' },
+    { caseNo: '20259002', dueDate: '2026-12-24', kind: 'Oppdatere realitetsbehandling', title: 'Avkortet tittel(...)' },
+    // only 5 cells on the «Redigere» line: the title column is not certain, so no title
+    { caseNo: '20259003', dueDate: '2027-01-06', kind: 'Oppdatere realitetsbehandling' },
+    { caseNo: '20239004', dueDate: '2027-01-06', kind: 'Oppdatere realitetsbehandling', title: 'Full tittel' },
+    { caseNo: '20259005', dueDate: '2027-01-16', kind: 'Oppdatere realitetsbehandling', title: 'Full tittel' },
+    { caseNo: '20239006', dueDate: '2027-01-20', kind: 'Oppdatere realitetsbehandling', title: 'Avkortet tittel (...)' },
+  ]);
+});
+
+test('parseSantOverview: LF and CRLF give the same rows; lines before the first case are ignored', () => {
+  const lf = F.parseSantOverview(SAMPLE.replace(/\r\n/g, '\n'));
+  const crlf = F.parseSantOverview(SAMPLE.replace(/\r?\n/g, '\r\n'));
+  assert.deepStrictEqual(plain(lf.rows), plain(crlf.rows));
+  const withHeader = F.parseSantOverview('Mine oppgaver\nSaksnr\tFrist\tHandling\n' + SAMPLE);
+  assert.deepStrictEqual(plain(withHeader.rows), plain(lf.rows));
+});
+
+test('parseSantOverview: «P» numbers, «Utløpt frist», invalid dates passed on for santDiff to flag', () => {
+  const r = F.parseSantOverview('20261406P\tUtløpt frist 2026.02.31\tRedigere\t\nOppdatere realitetsbehandling\t');
+  assert.deepStrictEqual(plain(r.rows), [{ caseNo: '20261406P', dueDate: '2026-02-31', kind: 'Oppdatere realitetsbehandling' }]);
+  const d = F.santDiff(r.rows, [mk({ caseNumber: '20261406P' })], TODAY);
+  assert.deepStrictEqual(plain(d.unclear.map((u) => u.reason)), ['bad-date']);
+});
+
+test('parseSantOverview: only patent numbers (8 digits, optional P) followed by a date start a case', () => {
+  const t = ['OP 2026/00012\t2027.01.06\tRedigere', '2025123\t2027.01.06', '202512345\t2027.01.06',
+    '20251234\tRedigere\t2027.01.06', 'Frist 2027.01.06\t20251234'].join('\n');
+  assert.deepStrictEqual(plain(F.parseSantOverview(t).rows), []);
+  assert.strictEqual(F.santRefreshView(t, [], TODAY).res, null);
+  assert.ok(/Fant ingen saker/.test(F.santRefreshView(t, [], TODAY).html));
+});
+
+test('parseSantOverview: output has only the four keys, all strings, never a status', () => {
+  const r = F.parseSantOverview(SAMPLE + '\n20260001\t2027.02.02\tRedigere\t\nAvsluttet\t\nRedigere\tABC\tA\tB\tJa\tT');
+  r.rows.forEach((x) => {
+    Object.keys(x).forEach((k) => assert.ok(['caseNo', 'dueDate', 'kind', 'title'].includes(k), k));
+    Object.values(x).forEach((v) => assert.strictEqual(typeof v, 'string'));
+    assert.ok(!('status' in x));
+  });
+});
+
+test('parseSantOverview: injected markup, quotes and zero-width characters still match and are escaped', () => {
+  const evil = SAMPLE.replace('20259002', '2025\u200B9002').replace('Full tittel', '<img src=x onerror="alert(1)">"\'')
+    .replace('Oppdatere realitetsbehandling', '<script>x</script>');
+  const r = F.parseSantOverview(evil);
+  assert.strictEqual(r.rows.length, 6);
+  const res = F.santDiff(r.rows, [mk({ caseNumber: '20259002' }), mk({ caseNumber: '20239004' })], TODAY);
+  assert.ok(!res.onlySant.some((x) => x.cn.indexOf('9002') !== -1), 'zero-width number still matches');
+  const html = F.santDiffHtml(res);
+  assert.ok(!/<img|<script/i.test(html));
+  assert.ok(/&lt;img/.test(html));
+});
+
+test('parseSantOverview: a 100 kB line is handled fast (no regex blow-up), and long kinds are cut', () => {
+  const big = 'a'.repeat(100000);
+  const lines = [big, '9'.repeat(100000), '2025\t'.repeat(20000), 'Utløpt frist '.repeat(8000) + '2026.01.01',
+    '20251234\t' + ' '.repeat(100000) + '2027.01.06\tRedigere', '20251234\t2027.01.06\t' + big];
+  const t0 = Date.now();
+  lines.forEach((l) => F.parseSantOverview(l));
+  const r = F.parseSantOverview(lines[5]);
+  assert.ok(Date.now() - t0 < 1000, 'took ' + (Date.now() - t0) + ' ms');
+  assert.ok(r.rows[0].kind.length <= 200);
+});
+
+test('santRefreshView: the SANT sample gives a diff', () => {
+  const v = F.santRefreshView(SAMPLE, [mk({ caseNumber: '20239004', title: 'Full tittel', dueDate: '2027-01-01' })], TODAY);
+  assert.ok(v.res);
+  assert.strictEqual(v.res.total, 6);
+  assert.deepStrictEqual(plain(v.res.diffs.map((d) => [d.cn, d.field, d.sant])), [['20239004', 'dueDate', '2027-01-06']]);
+});
+
+// ── Truncated titles («(...)» from SANT) ──────────
+test('a truncated SANT title that matches the start of ours counts as the same', () => {
+  const c = mk({ caseNumber: '20261406', title: 'Anordning for lagring av energi i et batteri' });
+  for (const t of ['Anordning for lagring(...)', 'anordning  for LAGRING (...)', 'Anordning for lagring (…)']) {
+    const r = diff([row('20261406', { title: t })], [c]);
+    assert.strictEqual(r.same, 1, t);
+    assert.strictEqual(r.diffs.length + r.unclear.length, 0, t);
   }
 });
 
-test('santRefreshView: empty hint, stub message, and a diff when rows exist', () => {
-  assert.strictEqual(F.santRefreshView('', [], TODAY).res, null);
-  const v = F.santRefreshView('anything', [], TODAY);
-  assert.strictEqual(v.res, null);
-  assert.ok(v.html.indexOf('ikke støttet ennå') !== -1);
+test('a truncated SANT title that does not match is unclear, never offered', () => {
+  const r = diff([row('20261406', { title: 'Ventil for(...)' })], [mk({ caseNumber: '20261406', title: 'Anordning for lagring' })]);
+  assert.strictEqual(r.diffs.length, 0);
+  assert.deepStrictEqual(plain(r.unclear.map((u) => u.reason)), ['short-title']);
+  assert.ok(/avkortet/.test(F.santDiffHtml(r)));
+  // only the marker: nothing to compare
+  const bare = diff([row('20261406', { title: '(...)' })], [mk({ caseNumber: '20261406' })]);
+  assert.strictEqual(bare.same, 1);
 });
 
 test('santCnKey ignores case and whitespace', () => {
@@ -152,6 +243,7 @@ test('Avsluttet on both sides is the same', () => {
 test('only in SANT / only in PatentDesk; Avsluttet and unassigned are never "only in PatentDesk"', () => {
   const cases = [
     mk({ caseNumber: '20261406' }),
+    mk({ caseNumber: '20260004', status: 'viderebehandling' }),
     mk({ caseNumber: '20260001', status: 'fristarkiv' }),
     mk({ caseNumber: '20260002', status: 'avsluttet' }),
     mk({ caseNumber: '20260003', unassigned: true }),
@@ -159,7 +251,32 @@ test('only in SANT / only in PatentDesk; Avsluttet and unassigned are never "onl
   ];
   const r = diff([row('20261406'), row('20261511', { title: 'Heat exchanger' }), row('20200001', { status: 'avsluttet' })], cases);
   assert.deepStrictEqual(plain(r.onlySant.map((x) => [x.cn, x.title])), [['20261511', 'Heat exchanger']]);
-  assert.deepStrictEqual(plain(r.onlyPd.map((x) => x.cn)), ['20260001', 'OPPDRAG-1']);
+  assert.deepStrictEqual(plain(r.onlyPd.map((x) => x.cn)), ['20260004']);
+});
+
+test('SANT lists only patent tasks: Fristarkiv, Oppdrag and OP cases are counted, not listed as "only in PatentDesk"', () => {
+  const cases = [
+    mk({ caseNumber: '20260001', status: 'fristarkiv' }),
+    mk({ caseNumber: '20260005', status: 'fristarkiv' }),
+    mk({ caseNumber: 'OPPDRAG-1', type: 'oppdrag' }),
+    mk({ caseNumber: 'OPPDRAG-2', type: 'oppdrag', status: 'fristarkiv' }),
+    mk({ caseNumber: 'OP 2026/00012', type: 'op', status: 'op_formalia' }),
+    mk({ caseNumber: '20260002', status: 'avsluttet' }),
+  ];
+  const r = diff([row('20260005', { dueDate: '2027-06-01' })], cases);
+  assert.deepStrictEqual(plain(r.onlyPd), []);
+  assert.deepStrictEqual(plain(r.notCompared), { fristarkiv: 1, other: 3 });
+  // a Fristarkiv case that SANT does list is still compared
+  assert.deepStrictEqual(plain(r.diffs.map((d) => d.cn)), ['20260005']);
+  const html = F.santDiffHtml(r);
+  assert.ok(/1 sak i Fristarkiv/.test(html));
+  assert.ok(/3 oppdrag og OP-saker/.test(html));
+  assert.ok(!/Bare i PatentDesk/.test(html));
+  assert.ok(!/Alt stemmer/.test(html), 'not "all equal" when there is a difference');
+  // nothing else: still «Alt stemmer», with the note
+  const quiet = F.santDiffHtml(diff([], [mk({ caseNumber: '20260001', status: 'fristarkiv' })]));
+  assert.ok(/Alt stemmer/.test(quiet) && /1 sak i Fristarkiv/.test(quiet));
+  assert.ok(!/ikke sammenlignet/.test(F.santDiffHtml(diff([], []))));
 });
 
 test('unassigned PatentDesk case listed in SANT gets a note', () => {
@@ -200,6 +317,7 @@ test('empty data and junk rows', () => {
   assert.strictEqual(j.total, 0);
   assert.strictEqual(j.onlyPd.length, 1);
   assert.strictEqual(F.santDiff(null, null, TODAY).total, 0);
+  assert.deepStrictEqual(plain(F.santDiff(null, null, TODAY).notCompared), { fristarkiv: 0, other: 0 });
 });
 
 test('santCountChecked counts ticked applicable rows', () => {
@@ -292,15 +410,19 @@ test('one undo restores dueDate, title and history of every case (multi snapshot
   assert.deepStrictEqual(plain(undone), plain(before));
 });
 
-// ── «Under arbeid» while the reader is a stub ─────
-test('the "Under arbeid" marker stays on while parseSantOverview is the stub', () => {
-  const W = loadFunctions(['parseSantOverview', 'santWipSync'], { vars: ['SANT_FORMAT_UNSUPPORTED', 'SANT_READER_READY'] });
-  const stub = !!W.parseSantOverview('20261406\n25.05.2027').error;
-  // Flip SANT_READER_READY in the same PR that writes the reader
-  assert.strictEqual(W.SANT_READER_READY, !stub);
-  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'index.html'), 'utf8');
-  assert.match(html, /id="btn-sant-check"[^>]*>Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip[^>]*>Under arbeid<\/span>/);
-  assert.match(html, /id="sd-wip-note" data-sant-wip[\s\S]{0,200}ikke støttet ennå/);
+// ── «Under arbeid» follows the reader ─────────────
+test('the reader is done, so the "Under arbeid" marker is off', () => {
+  const W = loadFunctions(['parseSantOverview', '_santCells', 'santClean', 'parseDate'], { vars: ['SANT_READER_READY', 'SANT_KIND_MAX'] });
+  assert.strictEqual(W.parseSantOverview(SAMPLE).rows.length, 6);
+  assert.strictEqual(W.SANT_READER_READY, true);
+});
+
+test('the button is shown on every case list page, not elsewhere', () => {
+  const P = loadFunctions(['santButtonVisible'], { vars: ['PAGES'] });
+  for (const p of ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet', 'oppdrag', 'op']) assert.strictEqual(P.santButtonVisible(p), true, p);
+  for (const p of ['hjem', 'statistikk', 'innstillinger', 'sak', 'medlesing', '', undefined, 'constructor', '__proto__']) {
+    assert.strictEqual(P.santButtonVisible(p), false, String(p));
+  }
 });
 
 test('santWipSync shows the markers and labels the button until the reader is ready', () => {
@@ -321,7 +443,7 @@ test('santWipSync shows the markers and labels the button until the reader is re
 // Real deadline logic (deadlineFor/effDueFor) with weekends off, no vacations
 const weekend = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; };
 const R = loadFunctions([
-  'santCnKey', 'santClean', 'santFold', 'santNormTitle', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
+  'santCnKey', 'santClean', 'santFold', 'santNormTitle', 'santTitleCut', '_santHas', '_santDateKey', 'santDiff', 'santCarryTicks',
   'isValidDate', 'parseDate', 'daysBetweenIso', 'sanitizeText',
   'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor',
   'canPostpone', 'postponedDaysFor', 'isUnassigned', 'canBeUnassigned',
