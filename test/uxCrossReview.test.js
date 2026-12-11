@@ -80,7 +80,7 @@ function whyLoad(html) {
     get innerHTML() { return store; }, set innerHTML(v) { sets++; store = v; } };
   const fns = loadFunctions(['renderBeleggWhy'], {
     vars: ['_beleggWhyHtml'],
-    globals: { beleggHorizon: 60, beleggBreakdown: () => 0, beleggBreakdownHtml: () => html.v,
+    globals: { beleggHorizon: 60, beleggCounts: {}, isReadOnlyTab: () => false, beleggBreakdown: () => 0, beleggBreakdownHtml: () => html.v,
       document: { getElementById: () => panel, activeElement: null } },
   });
   return { fns, sets: () => sets, panel };

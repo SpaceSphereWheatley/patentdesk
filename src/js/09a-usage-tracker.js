@@ -37,6 +37,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
   'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
   'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',
+  'belegg-why-count': 'Hjem: Hva teller? Bryter for hva som teller',
   'palette-choose': 'Innstillinger: Velg fargepalett',
   'devtodo-delete': 'Utviklingsliste: Slett punkt',
   'devtodo-done': 'Utviklingsliste: Vis ferdige',

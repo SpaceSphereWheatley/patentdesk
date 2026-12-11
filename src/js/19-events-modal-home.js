@@ -555,6 +555,15 @@ document.getElementById('home-upcoming-list').addEventListener('click', handleHo
     setOpen(false);
     navigateTo('sak/' + a.dataset.sakId);
   });
+  // Bryterne for hva som teller: samme handling som i Innstillinger › Belegg.
+  // Panelet tegnes på nytt (renderBeleggCard), og fokus blir på bryteren.
+  panel.addEventListener('change', function(e) {
+    var cb = e.target.closest('[data-bw-count]');
+    if (!cb) return;
+    dispatch('SETTINGS_BELEGG_COUNTS_CHANGE', { key: cb.dataset.bwCount, value: cb.checked });
+    // Avvist (skrivebeskyttet fane): boksen viser det som faktisk er lagret
+    if (cb.isConnected) cb.checked = beleggCounts[cb.dataset.bwCount] === true;
+  });
   document.addEventListener('click', function(e) {
     if (!panel.hidden && !e.target.closest('#home-card-belegg')) setOpen(false);
   });

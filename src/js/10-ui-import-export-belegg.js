@@ -526,11 +526,11 @@ function beleggBreakdown(horizonDays, log) {
 // Teksten for hver grunn i «Teller ikke». Rekkefølgen er BELEGG_EXCLUSION_ORDER.
 var BELEGG_EXCLUSION_LABELS = {
   fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
-  medl:       'Sendt til medlesing — så godt som ferdig (kan slås på i Innstillinger)',
+  medl:       'Sendt til medlesing — så godt som ferdig (kan slås på over)',
   vb_off:     'Viderebehandling (slått av)',
   op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
-  unassigned: 'Ikke fordelt ennå (kan slås på i Innstillinger)',
-  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget (kan slås på i Innstillinger)',
+  unassigned: 'Ikke fordelt ennå (kan slås på over)',
+  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget (kan slås på over)',
   later:      'Arbeidet ligger etter perioden',
   prio_overdue: 'Prioritet fra annen søknad, forfalt — myk frist, ingen straff',
   no_due:     'Mangler frist',
@@ -538,9 +538,17 @@ var BELEGG_EXCLUSION_LABELS = {
   avsluttet:  'Avsluttet'
 };
 
+// Bryterne øverst i «Hva teller?» (samme som i Innstillinger › Belegg).
+var BELEGG_COUNT_SWITCHES = [
+  ['oppdrag', 'Oppdrag'], ['unassigned', 'Ikke fordelt'],
+  ['medl', 'Hos medleser'], ['viderebehandling', 'Viderebehandling']
+];
+
 // beleggBreakdownHtml: innholdet i «Hva teller?»-panelet fra beleggBreakdown.
-// All sakstekst går gjennom esc. Ren funksjon — se test/beleggBreakdown.test.js.
-function beleggBreakdownHtml(b) {
+// opts (valgfri): { counts: beleggCounts, readOnly } tegner bryterne for hva
+// som teller; deaktivert i en skrivebeskyttet fane. All sakstekst går gjennom
+// esc. Ren funksjon — se test/beleggBreakdown.test.js og test/beleggCounts.test.js.
+function beleggBreakdownHtml(b, opts) {
   function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
   function what(i) {
     if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
@@ -557,6 +565,15 @@ function beleggBreakdownHtml(b) {
     : '';
   var html = '<h3 class="bw-title" id="belegg-why-title" tabindex="-1">' + b.pct + ' % = ' + b.busy + ' av ' + dager(b.avail) + '</h3>' +
     '<p class="bw-cap">Neste ' + b.horizon + ' dager: ' + dager(b.avail) + ' å jobbe på.' + off + '</p>';
+
+  if (opts && opts.counts) {
+    html += '<fieldset class="bw-counts"><legend class="bw-counts-legend">Ta med</legend>' +
+      BELEGG_COUNT_SWITCHES.map(function(sw) {
+        return '<label class="bw-count-opt"><input type="checkbox" id="bw-count-' + sw[0] + '" data-bw-count="' + sw[0] + '"' +
+          ' data-feature="belegg-why-count"' + (opts.counts[sw[0]] === true ? ' checked' : '') + (opts.readOnly ? ' disabled' : '') + '> ' +
+          sw[1] + '</label>';
+      }).join('') + '</fieldset>';
+  }
 
   if (!b.items.length) {
     html += '<p class="bw-empty">Ingen saker teller i belegget nå.</p>';
@@ -658,7 +675,7 @@ function renderBeleggWhy() {
     else if (act.dataset && act.dataset.sakId) focusSel = '.bw-case[data-sak-id="' + CSS.escape(act.dataset.sakId) + '"]';
     else if (act.tagName === 'SUMMARY' && act.parentNode.dataset.group) focusSel = 'details[data-group="' + act.parentNode.dataset.group + '"] > summary';
   }
-  var html = beleggBreakdownHtml(beleggBreakdown(beleggHorizon));
+  var html = beleggBreakdownHtml(beleggBreakdown(beleggHorizon), { counts: beleggCounts, readOnly: isReadOnlyTab() });
   // Uendret innhold: ingen ny tegning, så åpne grupper, rulling og fokus står
   if (panel.innerHTML && _beleggWhyHtml === html) return;
   _beleggWhyHtml = html;
