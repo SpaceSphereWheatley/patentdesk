@@ -41,10 +41,11 @@
   --logo-a:      var(--primary);
   --logo-b:      var(--accent);
   --logo-letter: var(--on-primary);
-  /* Status tokens */
-  --s-ny-bg:        #e6f1fb; --s-ny-text:    #185fa5; --s-ny-border:    #b5d4f4;
-  --s-frist-bg:     #f3f4f6; --s-frist-text: #667080; --s-frist-border: #d1d5db;
-  --s-videre-bg:    #eef2ff; --s-videre-text:#4338ca; --s-videre-border:#c7d2fe;
+  /* Status tokens. Ny, Fristarkiv og Viderebehandling har sporets farger (--trk-*);
+     tekst er sporfargen (mørkere bare der 4.5:1 krever det), bg/border lyse toner av den. */
+  --s-ny-bg:        #e9effd; --s-ny-text:    #2461e6; --s-ny-border:    #b9cdf9;
+  --s-frist-bg:     #fdf0d5; --s-frist-text: #7a5200; --s-frist-border: #f6e2b3;
+  --s-videre-bg:    #f4ebfd; --s-videre-text:#9333ea; --s-videre-border:#dcbef8;
   --s-avsl-bg:      #f3f4f6; --s-avsl-text:  #667080; --s-avsl-border:  #d1d5db;
   --s-oppdrag-bg:   #ecfeff; --s-oppdrag-text:#0e7490; --s-oppdrag-border:#a5f3fc;
   --s-op-bg:        #fdf2f8; --s-op-text:     #9d174d; --s-op-border:     #fbcfe8;
@@ -70,9 +71,9 @@
   --dup-tag-text:       #92400e;
   --text-subtle:        #6b7280;
   /* Chart/graf (Chart.js leser disse; de må være vanlige farger, ikke color-mix) */
-  --chart-ny:     #63b3ed;
-  --chart-videre: #b794f4;
-  --chart-fill:   rgba(99,179,237,0.10);
+  --chart-ny:     var(--trk-active); /* samme som forløpssporet */
+  --chart-videre: var(--trk-videre);
+  --chart-fill:   rgba(37,99,235,0.10);
   --chart-grid:   rgba(0,0,0,0.06);
   --chart-tick:   rgba(0,0,0,0.45);
   --chart-trend:  rgba(0,0,0,0.15);
@@ -85,12 +86,12 @@
   --tl-op:         #be185d;
   --tl-done:       var(--muted-text); /* utført arbeid (Historikk) */
   --tl-done-text:  #4b5563;
-  --tl-actual-due: #7F77DD; /* faktisk frist bak bufferen */
+  --tl-actual-due: #6b7280; /* faktisk frist bak bufferen: nøytral, ikke lik status eller «I dag» */
   --tl-holiday:    var(--color-ok); /* røde dager: feriegrønt, med striper */
   --tl-bar-label: #ffffff;
   /* Log badges */
-  --log-ny-text:    #1d4ed8;
-  --log-videre-text:#4c1d95;
+  --log-ny-text:    var(--trk-active); /* samme som forløpssporet */
+  --log-videre-text:var(--trk-videre);
   --log-avsl-text:  #374151;
   /* Belegg */
   --belegg-low:  #22c55e;
@@ -169,15 +170,15 @@
   --logo-b: #cef261;
   --logo-letter: #00342e;
   /* Status */
-  --s-ny-bg: #e8f7ff;
-  --s-ny-text: #00234b;
-  --s-ny-border: #aee5ff;
-  --s-frist-bg: #f2f2f2;
-  --s-frist-text: #666666;
-  --s-frist-border: #cccccc;
-  --s-videre-bg: #f1edfc;
-  --s-videre-text: #311255;
-  --s-videre-border: #dfd7f9;
+  --s-ny-bg: #e6ebea;
+  --s-ny-text: #00342e;
+  --s-ny-border: #adbebc;
+  --s-frist-bg: #f3f0d2;
+  --s-frist-text: #5e5424;
+  --s-frist-border: #e8e2b0;
+  --s-videre-bg: #efeaf5;
+  --s-videre-text: #5b2a9e;
+  --s-videre-border: #cbbbe0;
   --s-oppdrag-bg: #e6faf6;
   --s-oppdrag-text: #003c46;
   --s-oppdrag-border: #b1f2e6;
@@ -226,16 +227,12 @@
   --tl-oppdrag: #08808d;
   --tl-op: #a34d66;
   --tl-done-text: #444444;
-  --tl-actual-due: #7a5f99;
+  --tl-actual-due: #666666;
   --tl-bar-label: #ffffff;
-  --chart-ny: #1f70a6;
-  --chart-videre: #7a5f99;
-  --chart-fill: rgba(31,112,166,0.1);
+  --chart-fill: rgba(0,52,46,0.10);
   --chart-grid: rgba(33,33,33,0.06);
   --chart-tick: rgba(33,33,33,0.55);
   --chart-trend: rgba(33,33,33,0.15);
-  --log-ny-text: #00234b;
-  --log-videre-text: #311255;
   --log-avsl-text: #333333;
   /* Belegg */
   --belegg-low: #009e6e;
@@ -293,15 +290,15 @@
   --logo-b: #cbd5e1;
   --logo-letter: #1e293b;
   /* Status */
-  --s-ny-bg: #e7eef7;
-  --s-ny-text: #2d4f80;
-  --s-ny-border: #bccde3;
-  --s-frist-bg: #eef1f5;
-  --s-frist-text: #5b6779;
-  --s-frist-border: #cdd5df;
-  --s-videre-bg: #ece9f5;
-  --s-videre-text: #4c3f8a;
-  --s-videre-border: #cec6ea;
+  --s-ny-bg: #ebeff4;
+  --s-ny-text: #3b5b8c;
+  --s-ny-border: #c0cbda;
+  --s-frist-bg: #f1e8cf;
+  --s-frist-text: #5e4a12;
+  --s-frist-border: #e6d8b0;
+  --s-videre-bg: #f2edf4;
+  --s-videre-text: #7b4a8f;
+  --s-videre-border: #d5c5db;
   --s-oppdrag-bg: #e5f2f2;
   --s-oppdrag-text: #246767;
   --s-oppdrag-border: #b4d9d9;
@@ -350,16 +347,12 @@
   --tl-oppdrag: #246767;
   --tl-op: #8a2f52;
   --tl-done-text: #333d50;
-  --tl-actual-due: #4c3f8a;
+  --tl-actual-due: #2f3a48;
   --tl-bar-label: #ffffff;
-  --chart-ny: #2d4f80;
-  --chart-videre: #4c3f8a;
-  --chart-fill: rgba(45,79,128,0.1);
+  --chart-fill: rgba(59,91,140,0.10);
   --chart-grid: rgba(15,23,42,0.06);
   --chart-tick: rgba(15,23,42,0.55);
   --chart-trend: rgba(15,23,42,0.15);
-  --log-ny-text: #2d4f80;
-  --log-videre-text: #4c3f8a;
   --log-avsl-text: #334155;
   /* Belegg */
   --belegg-low: #2f8a7a;
@@ -413,15 +406,15 @@
   --drawer-logo: #2f6f4f;
   --drawer-border2: #c4d3c6;
   /* Status */
-  --s-ny-bg: #e4f0e8;
-  --s-ny-text: #256045;
-  --s-ny-border: #b7d6c2;
-  --s-frist-bg: #eff2ef;
-  --s-frist-text: #5f6b62;
-  --s-frist-border: #d0d9d2;
-  --s-videre-bg: #eef0e0;
-  --s-videre-text: #5b6618;
-  --s-videre-border: #d6dcae;
+  --s-ny-bg: #eaf1ed;
+  --s-ny-text: #2f6f4f;
+  --s-ny-border: #bcd1c7;
+  --s-frist-bg: #f1e8cf;
+  --s-frist-text: #5e4a12;
+  --s-frist-border: #e6d8b0;
+  --s-videre-bg: #f2ecf0;
+  --s-videre-text: #7a3e6b;
+  --s-videre-border: #d4c1d0;
   --s-oppdrag-bg: #e4eff2;
   --s-oppdrag-text: #285f6e;
   --s-oppdrag-border: #b7d3db;
@@ -470,16 +463,12 @@
   --tl-oppdrag: #285f6e;
   --tl-op: #8a4320;
   --tl-done-text: #35473b;
-  --tl-actual-due: #5b6618;
+  --tl-actual-due: #4b5563;
   --tl-bar-label: #ffffff;
-  --chart-ny: #256045;
-  --chart-videre: #5b6618;
-  --chart-fill: rgba(37,96,69,0.1);
+  --chart-fill: rgba(47,111,79,0.10);
   --chart-grid: rgba(19,35,26,0.06);
   --chart-tick: rgba(19,35,26,0.55);
   --chart-trend: rgba(19,35,26,0.15);
-  --log-ny-text: #256045;
-  --log-videre-text: #5b6618;
   --log-avsl-text: #34423a;
   /* Belegg */
   --belegg-low: #3f9a6a;
@@ -533,24 +522,24 @@
   --drawer-logo: #94551f;
   --drawer-border2: #d7c9b3;
   /* Status */
-  --s-ny-bg: #e9eef3;
+  --s-ny-bg: #ebeef2;
   --s-ny-text: #33597d;
-  --s-ny-border: #c3d1de;
-  --s-frist-bg: #f2ede5;
-  --s-frist-text: #6a5c4c;
-  --s-frist-border: #dccfbd;
-  --s-videre-bg: #f8e9df;
+  --s-ny-border: #becad5;
+  --s-frist-bg: #ece6d2;
+  --s-frist-text: #4f4430;
+  --s-frist-border: #ddd3b4;
+  --s-videre-bg: #f4ece8;
   --s-videre-text: #94401c;
-  --s-videre-border: #ecc7b2;
+  --s-videre-border: #ddc2b6;
   --s-oppdrag-bg: #eaf0e4;
   --s-oppdrag-text: #4a6424;
   --s-oppdrag-border: #cbd9b8;
   --s-op-bg: #f3e7ee;
   --s-op-text: #86325e;
   --s-op-border: #e2c2d4;
-  --s-avsl-bg: #f2ede5;
-  --s-avsl-text: #6a5c4c;
-  --s-avsl-border: #dccfbd;
+  --s-avsl-bg: #eeefef;
+  --s-avsl-text: #5f6163;
+  --s-avsl-border: #d4d6d8;
   /* Frister */
   --badge-overdue-bg: #f8e6e1;
   --badge-overdue-text: #9c2a1a;
@@ -590,16 +579,12 @@
   --tl-oppdrag: #4a6424;
   --tl-op: #86325e;
   --tl-done-text: #4d4135;
-  --tl-actual-due: #94401c;
+  --tl-actual-due: #6b6f76;
   --tl-bar-label: #ffffff;
-  --chart-ny: #33597d;
-  --chart-videre: #94401c;
-  --chart-fill: rgba(51,89,125,0.1);
+  --chart-fill: rgba(51,89,125,0.10);
   --chart-grid: rgba(42,33,24,0.06);
   --chart-tick: rgba(42,33,24,0.55);
   --chart-trend: rgba(42,33,24,0.15);
-  --log-ny-text: #33597d;
-  --log-videre-text: #94401c;
   --log-avsl-text: #45392c;
   /* Belegg */
   --belegg-low: #6f8f3a;
@@ -653,15 +638,15 @@
   --drawer-logo: #6d3fb0;
   --drawer-border2: #cfcae4;
   /* Status */
-  --s-ny-bg: #e8edfa;
+  --s-ny-bg: #ebeef6;
   --s-ny-text: #3550a8;
-  --s-ny-border: #c2cdf0;
-  --s-frist-bg: #f1f0f6;
-  --s-frist-text: #67637d;
-  --s-frist-border: #d8d5e6;
-  --s-videre-bg: #efe8fa;
-  --s-videre-text: #5f34a8;
-  --s-videre-border: #d6c6f0;
+  --s-ny-border: #bec7e3;
+  --s-frist-bg: #f1e8cf;
+  --s-frist-text: #5e4a12;
+  --s-frist-border: #e6d8b0;
+  --s-videre-bg: #f6edf2;
+  --s-videre-text: #a3477e;
+  --s-videre-border: #e2c4d6;
   --s-oppdrag-bg: #e5f3f4;
   --s-oppdrag-text: #1f6870;
   --s-oppdrag-border: #b6dbdf;
@@ -710,16 +695,12 @@
   --tl-oppdrag: #1f6870;
   --tl-op: #9a2766;
   --tl-done-text: #403c54;
-  --tl-actual-due: #5f34a8;
+  --tl-actual-due: #615c7a;
   --tl-bar-label: #ffffff;
-  --chart-ny: #3550a8;
-  --chart-videre: #5f34a8;
-  --chart-fill: rgba(53,80,168,0.1);
+  --chart-fill: rgba(53,80,168,0.10);
   --chart-grid: rgba(30,27,46,0.06);
   --chart-tick: rgba(30,27,46,0.55);
   --chart-trend: rgba(30,27,46,0.15);
-  --log-ny-text: #3550a8;
-  --log-videre-text: #5f34a8;
   --log-avsl-text: #3a3650;
   /* Belegg */
   --belegg-low: #2f9a8c;
@@ -774,14 +755,14 @@
   --drawer-border2: #cccccc;
   /* Status */
   --s-ny-bg: #eaedf1;
-  --s-ny-text: #3b4a5e;
-  --s-ny-border: #cdd3db;
-  --s-frist-bg: #f0f0f0;
-  --s-frist-text: #5e5e5e;
-  --s-frist-border: #d6d6d6;
-  --s-videre-bg: #eeebf1;
-  --s-videre-text: #4f4362;
-  --s-videre-border: #d4cede;
+  --s-ny-text: #2f4a6e;
+  --s-ny-border: #bcc5d1;
+  --s-frist-bg: #efe9dc;
+  --s-frist-text: #4a4030;
+  --s-frist-border: #e2d9c3;
+  --s-videre-bg: #f1edea;
+  --s-videre-text: #6e4f2e;
+  --s-videre-border: #d1c7bc;
   --s-oppdrag-bg: #e9efee;
   --s-oppdrag-text: #3b5b57;
   --s-oppdrag-border: #ccd9d7;
@@ -830,16 +811,12 @@
   --tl-oppdrag: #3b5b57;
   --tl-op: #6a3c4a;
   --tl-done-text: #3c3c3c;
-  --tl-actual-due: #4f4362;
+  --tl-actual-due: #8a8a8a;
   --tl-bar-label: #ffffff;
-  --chart-ny: #3b4a5e;
-  --chart-videre: #4f4362;
-  --chart-fill: rgba(59,74,94,0.1);
+  --chart-fill: rgba(47,74,110,0.10);
   --chart-grid: rgba(21,21,21,0.06);
   --chart-tick: rgba(21,21,21,0.55);
   --chart-trend: rgba(21,21,21,0.15);
-  --log-ny-text: #3b4a5e;
-  --log-videre-text: #4f4362;
   --log-avsl-text: #333333;
   /* Belegg */
   --belegg-low: #5f8a84;

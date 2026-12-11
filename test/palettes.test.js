@@ -411,3 +411,126 @@ test('røde dager følger feriegrønt (--color-ok) i alle paletter, med striper'
   const legend = css.slice(css.indexOf('.tl-legend-swatch-holiday'));
   assert.match(legend.slice(0, legend.indexOf('}')), /repeating-linear-gradient/);
 });
+
+// ── B: samme statusfarger i hele appen (4.109.0) ────
+// Sporfargene (--trk-*) er fasiten. Statusmerkene (--s-*), diagrammet og loggen
+// skal ha samme fargetone, så en status har én farge overalt.
+
+function hueOf(hex) {
+  const [r, g, b] = hexToRgb(hex).map((x) => x / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (!d) return null;
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+function hueDiff(a, b) {
+  const d = Math.abs(hueOf(a) - hueOf(b)) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+test('statusmerkene har sporets fargetone (lik eller mørkere) i hver palett', () => {
+  const SAME = [['--s-ny-text', '--trk-active'], ['--s-videre-text', '--trk-videre'], ['--s-frist-text', '--trk-wait-text']];
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    SAME.forEach(([s, trk]) => {
+      const a = resolve(vals, s), b = resolve(vals, trk);
+      if (hueDiff(a, b) > 2) failures.push(p.id + ': ' + s + ' ' + a + ' har annen fargetone enn ' + trk + ' ' + b);
+      if (luminance(a) > luminance(b) + 1e-6) failures.push(p.id + ': ' + s + ' ' + a + ' er lysere enn ' + trk + ' ' + b);
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('Fristarkiv-merket er sand (sporets ventefarger), ikke grått, i hver palett', () => {
+  const SAME = [['--s-frist-text', '--trk-wait-text'], ['--s-frist-bg', '--trk-wait-a'], ['--s-frist-border', '--trk-wait-b']];
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    SAME.forEach(([s, trk]) => {
+      const a = resolve(vals, s).toLowerCase(), b = resolve(vals, trk).toLowerCase();
+      if (a !== b) failures.push(p.id + ': ' + s + ' = ' + a + ', ' + trk + ' = ' + b);
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('Ny- og Videre-merket har bakgrunn og kant i samme fargetone som sporet', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    [['ny', '--trk-active'], ['videre', '--trk-videre']].forEach(([st, trk]) => {
+      // Svært lyse toner får avrundingsfeil i fargetonen (8-bit hex), derfor ±8° for bg.
+      [['bg', 8], ['border', 3]].forEach(([part, max]) => {
+        const a = resolve(vals, '--s-' + st + '-' + part);
+        if (hueDiff(a, resolve(vals, trk)) > max) failures.push(p.id + ': --s-' + st + '-' + part + ' ' + a);
+      });
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('diagrammet og loggen har nøyaktig sporets statusfarger i hver palett', () => {
+  const SAME = [['--chart-ny', '--trk-active'], ['--chart-videre', '--trk-videre'],
+    ['--log-ny-text', '--trk-active'], ['--log-videre-text', '--trk-videre']];
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    SAME.forEach(([x, trk]) => {
+      const a = resolve(vals, x).toLowerCase(), b = resolve(vals, trk).toLowerCase();
+      if (a !== b) failures.push(p.id + ': ' + x + ' = ' + a + ', ' + trk + ' = ' + b);
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('Viderebehandling ligner ikke aksenten («I dag») i noen palett (ΔE ≥ 20)', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    const d = deltaE(resolve(vals, '--s-videre-text'), resolve(vals, '--accent'));
+    if (d < 20) failures.push(p.id + ': ΔE ' + d.toFixed(1));
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('«faktisk frist» på tidslinjen skiller seg fra statusene og «I dag», og synes mot flaten', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    const due = resolve(vals, '--tl-actual-due');
+    ['--accent', '--trk-active', '--trk-videre', '--trk-wait-text'].forEach((k) => {
+      const d = deltaE(due, resolve(vals, k));
+      if (d < 20) failures.push(p.id + ': --tl-actual-due mot ' + k + ' = ΔE ' + d.toFixed(1));
+    });
+    const c = contrast(due, resolve(vals, '--surface'));
+    if (c < 3) failures.push(p.id + ': --tl-actual-due mot --surface = ' + c.toFixed(2));
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('Avsluttet er nøytral og skiller seg fra Fristarkiv i hver palett', () => {
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    const dt = deltaE(resolve(vals, '--s-avsl-text'), resolve(vals, '--s-frist-text'));
+    const db = deltaE(resolve(vals, '--s-avsl-bg'), resolve(vals, '--s-frist-bg'));
+    if (dt < 15) failures.push(p.id + ': tekst ΔE ' + dt.toFixed(1));
+    if (db < 7) failures.push(p.id + ': bakgrunn ΔE ' + db.toFixed(1));
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
+test('nøytrale elementer bruker ikke Fristarkiv-fargen (den er nå sand)', () => {
+  const css = fs.readdirSync(path.join(SRC, 'css')).map((f) => read('css/' + f)).join('\n');
+  const rule = (sel) => {
+    const i = css.indexOf(sel + ' ');
+    const j = css.indexOf(sel + '{');
+    const at = i !== -1 ? i : j;
+    assert.ok(at !== -1, 'fant ikke ' + sel);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  ['.log-badge.log-avsluttet', '.stat-st-badge.none', '.tl-bar.tl-bar-unassigned', '.tl-plan-ghost'].forEach((sel) => {
+    assert.doesNotMatch(rule(sel), /--s-frist-/, sel);
+  });
+});

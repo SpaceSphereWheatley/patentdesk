@@ -527,7 +527,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .stat-st-badge.ok   { background: var(--tone-ok-strong); color: var(--text-on-ok); }
 .stat-st-badge.near { background: var(--badge-urgent-bg); color: var(--badge-urgent-text); }
 .stat-st-badge.low  { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); }
-.stat-st-badge.none { background: var(--s-frist-bg); color: var(--s-frist-text); }
+.stat-st-badge.none { background: var(--s-avsl-bg); color: var(--s-avsl-text); }
 .stat-st-progress { position: relative; height: 10px; border-radius: var(--radius-pill); background: var(--border); }
 .stat-st-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--radius-pill); background: var(--chart-ny); }
 .stat-st-fc   { position: absolute; top: 0; bottom: 0; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; opacity: .55;
@@ -633,7 +633,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .log-badge            { display: inline-block; padding: 0.15rem var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-xs); white-space: nowrap; }
 .log-badge.log-ny         { background:color-mix(in srgb, var(--log-ny-text) 10%, transparent);   color:var(--log-ny-text); border:1px solid color-mix(in srgb, var(--log-ny-text) 30%, transparent); }
 .log-badge.log-videre     { background:color-mix(in srgb, var(--log-videre-text) 10%, transparent);   color:var(--log-videre-text); border:1px solid color-mix(in srgb, var(--log-videre-text) 30%, transparent); }
-.log-badge.log-avsluttet  { background:color-mix(in srgb, var(--s-frist-text) 12%, transparent); color:var(--log-avsl-text); border:1px solid color-mix(in srgb, var(--s-frist-text) 30%, transparent); }
+.log-badge.log-avsluttet  { background:color-mix(in srgb, var(--s-avsl-text) 12%, transparent); color:var(--log-avsl-text); border:1px solid color-mix(in srgb, var(--s-avsl-text) 30%, transparent); }
 .log-badge.log-oppdrag    { background:color-mix(in srgb, var(--tl-oppdrag) 12%, transparent); color:var(--color-info); border:1px solid color-mix(in srgb, var(--tl-oppdrag) 35%, transparent); }
 .log-badge.log-op         { background:var(--s-op-bg); color:var(--s-op-text); border:1px solid var(--s-op-border); }
 
