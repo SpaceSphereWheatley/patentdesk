@@ -480,7 +480,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .tl-bar.tl-bar-plan-still { opacity: 0.4; }
 .tl-plan-ghost {
   position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
-  border: 1.5px dashed color-mix(in srgb, var(--s-frist-text) 75%, transparent); background: color-mix(in srgb, var(--s-frist-text) 6%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--s-avsl-text) 75%, transparent); background: color-mix(in srgb, var(--s-avsl-text) 6%, transparent);
 }
 .tl-actual-line.tl-plan-arrow { border-top: 1.5px solid var(--primary); opacity: 0.9; }
 .tl-plan-arrow::after { content: ''; position: absolute; top: -5px; border: 4px solid transparent; }
