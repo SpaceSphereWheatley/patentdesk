@@ -28,7 +28,7 @@ const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggExclusionReason', 'comp
 function load(cases, opts) {
   opts = opts || {};
   return loadFunctions(FNS, {
-    vars: ['WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS', 'BELEGG_COUNTS_DEFAULTS'],
+    vars: ['WORK_WINDOW_DEFAULTS', 'BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS', 'BELEGG_COUNTS_DEFAULTS', 'BELEGG_COUNT_SWITCHES'],
     globals: {
       cases: cases,
       workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2, op_formalia: 1, op_oppstart: 1, op_avgjorelse: 10 },
@@ -204,11 +204,12 @@ test('AC9: weekends/holidays inside a switched-in case\'s window are not counted
 
 // ── AC10: labels ───────────────────────────────────
 
-test('AC10: switched-off groups say they can be switched on in Innstillinger', () => {
+test('AC10 (4.108.0 AC8): switched-off groups point to the switches above in the panel', () => {
   const f = load(fixture(), { medlLog: MEDL, counts: ALL_OFF });
-  const html = f.beleggBreakdownHtml(f.beleggBreakdown(60));
-  ['oppdrag', 'unassigned', 'medl'].forEach((k) => assert.match(f.BELEGG_EXCLUSION_LABELS[k], /kan slås på i Innstillinger/));
-  assert.match(html, /kan slås på i Innstillinger/);
+  const html = f.beleggBreakdownHtml(f.beleggBreakdown(60), { counts: ALL_OFF });
+  ['oppdrag', 'unassigned', 'medl'].forEach((k) => assert.match(f.BELEGG_EXCLUSION_LABELS[k], /\(kan slås på over\)/));
+  assert.match(html, /kan slås på over/);
+  assert.doesNotMatch(html, /i Innstillinger\)/);
 });
 
 test('AC10: an Oppdrag in the breakdown is labelled as an Oppdrag', () => {
@@ -267,4 +268,63 @@ test('AC13: the export file carries beleggCounts', () => {
   assert.match(extractFunctionSource(HTML, 'makeExportPayload'), /beleggCounts:\s*beleggCounts/);
   const imp = extractFunctionSource(HTML, 'act_DATA_IMPORT');
   assert.match(imp, /'beleggCounts' in s\) \{ beleggCounts = s\.beleggCounts; saveBeleggCounts\(beleggCounts\)/);
+});
+
+// ── 4.108.0: the switches inside «Hva teller?» ─────
+
+const SWITCH_KEYS = ['oppdrag', 'unassigned', 'medl', 'viderebehandling'];
+function switchesIn(html) {
+  const out = {};
+  const re = /<input type="checkbox"[^>]*data-bw-count="([a-z]+)"[^>]*>/g;
+  let m;
+  while ((m = re.exec(html))) out[m[1]] = m[0];
+  return out;
+}
+
+test('panel AC1: the four switches show with the stored values', () => {
+  const counts = { oppdrag: true, unassigned: false, medl: true, viderebehandling: false };
+  const f = load(fixture(), { medlLog: MEDL, counts });
+  const sw = switchesIn(f.beleggBreakdownHtml(f.beleggBreakdown(60), { counts }));
+  assert.deepStrictEqual(Object.keys(sw), SWITCH_KEYS);
+  SWITCH_KEYS.forEach((k) => {
+    assert.strictEqual(/\schecked/.test(sw[k]), counts[k], k + ' checked state');
+    assert.match(sw[k], new RegExp('id="bw-count-' + k + '"'));
+    assert.doesNotMatch(sw[k], /disabled/);
+  });
+});
+
+test('panel AC7: every switch sits inside its own <label> with visible text', () => {
+  const f = load(fixture(), { counts: ALL_OFF });
+  const html = f.beleggBreakdownHtml(f.beleggBreakdown(60), { counts: ALL_OFF });
+  ['Oppdrag', 'Ikke fordelt', 'Hos medleser', 'Viderebehandling'].forEach((t) => {
+    assert.match(html, new RegExp('<label[^>]*><input type="checkbox"[^>]*>\\s*' + t + '</label>'));
+  });
+  assert.match(html, /<fieldset class="bw-counts"><legend[^>]*>Ta med<\/legend>/);
+});
+
+test('panel AC5: a read-only tab shows the switches disabled', () => {
+  const f = load(fixture(), { counts: ALL_OFF });
+  const sw = switchesIn(f.beleggBreakdownHtml(f.beleggBreakdown(60), { counts: ALL_OFF, readOnly: true }));
+  SWITCH_KEYS.forEach((k) => assert.match(sw[k], /\sdisabled/));
+});
+
+test('panel AC6: with no cases the switches still show, with the empty text', () => {
+  const f = load([], { counts: ALL_OFF });
+  const html = f.beleggBreakdownHtml(f.beleggBreakdown(60), { counts: ALL_OFF });
+  assert.strictEqual(Object.keys(switchesIn(html)).length, 4);
+  assert.match(html, /Ingen saker teller i belegget nå/);
+});
+
+test('panel: without opts (old callers) no switches are drawn', () => {
+  const f = load(fixture(), { counts: ALL_OFF });
+  assert.strictEqual(Object.keys(switchesIn(f.beleggBreakdownHtml(f.beleggBreakdown(60)))).length, 0);
+});
+
+test('panel AC2/3: the change handler syncs Innstillinger and redraws the card', () => {
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
+  const act = extractFunctionSource(HTML, 'act_SETTINGS_BELEGG_COUNTS_CHANGE');
+  assert.match(act, /_renderBeleggCountInputs\(\)/);
+  assert.match(act, /renderBeleggCard\(\)/);
+  assert.match(extractFunctionSource(HTML, 'renderBeleggWhy'), /beleggBreakdownHtml\(beleggBreakdown\(beleggHorizon\), \{ counts: beleggCounts, readOnly: /);
+  assert.match(HTML, /'belegg-why-count':/);
 });

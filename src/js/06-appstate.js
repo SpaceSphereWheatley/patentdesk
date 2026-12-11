@@ -962,6 +962,7 @@ function act_SETTINGS_BELEGG_COUNTS_CHANGE(payload) {
   next[payload.key] = payload.value;
   beleggCounts = normalizeBeleggCounts(next);
   saveBeleggCounts(beleggCounts);
+  _renderBeleggCountInputs(); // Innstillinger og «Hva teller?» viser det samme
   showToast('✓ Belegg lagret');
   if (activePage === 'hjem') renderBeleggCard();
   return;
