@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.105.0] - 2026-12-11
+### Changed
+- **Forløpssporet viser tydeligere hvor saken står.** Sporet har nå de samme tre stegene som Saksflyt på Hjem: Ny → Fristarkiv → Viderebehandling. Formalia (alltid fullført) og Avgjørelse (aldri startet på en aktiv sak) er fjernet, og Fristarkiv og Viderebehandling har hver sin plass i stedet for å dele én.
+- **Én farge per status, i hvert fargetema.** Bare steget saken står på er farget, og det er litt høyere enn de andre; fullførte steg er nøytrale grå. Fristarkiv er sand med striper (søkerens tur), og Viderebehandling har en egen farge som ikke ligner Ny. I Skog var Ny, fullført og Viderebehandling før alle grønne. Saksflyt-kortene på Hjem bruker de samme fargene.
+- **Runden står som et merke** («R2») fra 2. runde, i stedet for i teksten. Fra 3. runde er merket i varselfargen og får ⚠, og «Viderebehandling» skrives helt ut.
+- **Alle saker ser ut som de andre listene.** Statusblokken (teksten over minisporet) står først i raden, og de brede pilene til høyre er borte. En avsluttet søknad viser utfallet som en farget etikett (Meddelt, Avslått, Henlagt) i sporets sted, eller «Avsluttet» når utfallet ikke er registrert. «Ingen runde» (en sak som ble avsluttet rett fra Ny) vises ikke lenger i lista, men står i saksloggen.
+
 ## [4.104.4] - 2026-12-10
 ### Fixed
 - **OP-kortet på Hjem står likt med fristlista.** Hver OP-rad starter nå med minisporet (fasen og de fem chevronene, samme bredde som for søknader), så dager-merket og saksnummeret står i samme kolonne som i radene over. Fasenavnet til høyre i raden er fjernet, siden det nå står over sporet.

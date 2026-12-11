@@ -107,13 +107,26 @@ e2e('Oversikt: status block first, text over the chevrons', async () => {
   await s.close();
 });
 
-e2e('Alle saker keeps the full track at the right', async () => {
+// Since 4.105.0 Alle saker uses the same status block as every other list.
+e2e('Alle saker: the same status block first, for active and closed cases', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
-  await setStatus(p, 'ny', 'avsluttet');
-  const b = await blockInfo(p, '.case-card[data-id="' + CASE_ID + '"]');
-  assert.ok(b && b.full, 'full track shown');
-  assert.equal(b.fullIdx, b.n - 2, 'full track just before the menu');
+  await setStatus(p, 'fristarkiv', 'avsluttet');
+  let b = await blockInfo(p, '.case-card[data-id="' + CASE_ID + '"]');
+  assert.ok(b && !b.full, 'status block, not the old full track');
+  assert.equal(b.idx, 0, 'status block is first');
+  assert.equal(b.daysIdx, 1, 'days badge right after it');
+  assert.ok(b.labelAbove && !b.labelCut);
+  await p.evaluate(() => { cases[0].outcome = 'meddelt'; });
+  await setStatus(p, 'avsluttet', 'avsluttet');
+  const o = await p.evaluate((id) => {
+    const row = document.querySelector('.case-card[data-id="' + id + '"]');
+    const lbl = row.querySelector('.trk-outcome');
+    return { first: row.firstElementChild.classList.contains('trk-mini'), text: lbl && lbl.textContent, cut: lbl && lbl.scrollWidth > lbl.clientWidth };
+  }, CASE_ID);
+  assert.ok(o.first, 'outcome block first');
+  assert.equal(o.text, 'Meddelt');
+  assert.ok(!o.cut, 'outcome label not cut');
   await s.close();
 });
 

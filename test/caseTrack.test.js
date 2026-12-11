@@ -92,66 +92,73 @@ test('examinationRound falls back to the minimum for the status when history is 
 });
 
 // ── caseTrack ────────────────────────────────────────
+// Since 4.105.0: three steps for an active application, the same as the
+// Saksflyt cards on Hjem (Ny | Fristarkiv | Viderebehandling). Formalia and
+// Avgjørelse are gone; a closed application is one slot with its outcome.
 
 function states(c) { return caseTrack(c).map((s) => s.state); }
 function labels(c) { return caseTrack(c).map((s) => s.label); }
 
-test('caseTrack always returns exactly four slots for a sak', () => {
-  ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet'].forEach((status) => {
-    assert.strictEqual(caseTrack(sak(status, [])).length, 4, status);
+test('caseTrack: an active application has three steps named after the statuses', () => {
+  ['ny', 'fristarkiv', 'viderebehandling'].forEach((status) => {
+    assert.deepStrictEqual(plain(labels(sak(status, []))), ['Ny', 'Fristarkiv', 'Viderebehandling'], status);
   });
 });
 
-test('caseTrack: Formalia is always done', () => {
-  ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet'].forEach((status) => {
-    assert.deepStrictEqual(plain(caseTrack(sak(status, []))[0]), { label: 'Formalia', state: 'done' });
-  });
+test('caseTrack: Ny — the first step is active, the rest not started, no round', () => {
+  const t = caseTrack(sak('ny', NY));
+  assert.deepStrictEqual(plain(t.map((s) => s.state)), ['active', 'future', 'future']);
+  assert.ok(t.every((s) => s.round === undefined));
 });
 
-test('caseTrack: Ny — the active step is named after the status (as in the menu), everything after is future', () => {
-  const c = sak('ny', NY);
-  assert.deepStrictEqual(plain(states(c)), ['done', 'active', 'future', 'future']);
-  assert.deepStrictEqual(plain(labels(c)), ['Formalia', 'Ny', 'Svar', 'Avgjørelse']);
+test('caseTrack: Fristarkiv round 1 — waiting on the applicant, Viderebehandling not started, no round mark', () => {
+  const t = caseTrack(sak('fristarkiv', R1_SENT));
+  assert.deepStrictEqual(plain(t.map((s) => s.state)), ['done', 'wait', 'future']);
+  assert.strictEqual(t[1].round, undefined);
 });
 
-test('caseTrack: Fristarkiv — waiting on the applicant, round shown from 2', () => {
-  assert.deepStrictEqual(plain(caseTrack(sak('fristarkiv', R1_SENT))[2]), { label: 'Fristarkiv', state: 'wait' });
-  assert.deepStrictEqual(plain(caseTrack(sak('fristarkiv', R2_SENT))[2]), { label: 'Fristarkiv · 2', state: 'wait' });
-  assert.strictEqual(caseTrack(sak('fristarkiv', R1_SENT))[1].state, 'done');
+test('caseTrack: Fristarkiv round 2+ — round on the step, Viderebehandling already done once', () => {
+  const t = caseTrack(sak('fristarkiv', R2_SENT));
+  assert.deepStrictEqual(plain(t.map((s) => s.state)), ['done', 'wait', 'done']);
+  assert.strictEqual(t[1].round, 2);
+  assert.strictEqual(t[1].label, 'Fristarkiv');
 });
 
-// Viderebehandling gets its own state (and colour) so it can't be mistaken for
-// a Ny case's active «1. brev» step.
-test('caseTrack: Viderebehandling — round 2 is its own state, round 3+ is a caution', () => {
-  assert.deepStrictEqual(plain(caseTrack(sak('viderebehandling', R1_REPLY))[2]), { label: 'Viderebehandling', state: 'videre' });
-  assert.deepStrictEqual(plain(caseTrack(sak('viderebehandling', R2_REPLY))[2]), { label: 'Viderebeh. · 3', state: 'caution' });
+test('caseTrack: Viderebehandling round 2 is its own state with the round', () => {
+  const t = caseTrack(sak('viderebehandling', R1_REPLY));
+  assert.deepStrictEqual(plain(t.map((s) => s.state)), ['done', 'done', 'videre']);
+  assert.deepStrictEqual(plain(t[2]), { label: 'Viderebehandling', state: 'videre', round: 2 });
+});
+
+test('caseTrack: Viderebehandling round 3+ is a caution, label stays whole', () => {
+  assert.deepStrictEqual(plain(caseTrack(sak('viderebehandling', R2_REPLY))[2]), { label: 'Viderebehandling', state: 'caution', round: 3 });
   const r4 = R2_REPLY.concat([st('viderebehandling', 'fristarkiv'), st('fristarkiv', 'viderebehandling')]);
-  assert.deepStrictEqual(plain(caseTrack(sak('viderebehandling', r4))[2]), { label: 'Viderebeh. · 4', state: 'caution' });
+  assert.deepStrictEqual(plain(caseTrack(sak('viderebehandling', r4))[2]), { label: 'Viderebehandling', state: 'caution', round: 4 });
+});
+
+test('caseTrack: missing history falls back to the lowest round for the status', () => {
+  assert.strictEqual(caseTrack(sak('fristarkiv', []))[1].round, undefined);
+  assert.strictEqual(caseTrack(sak('viderebehandling', []))[2].round, 2);
 });
 
 test('caseTrack: Ny and Viderebehandling never share the active state', () => {
-  const ny = caseTrack(sak('ny', NY)).map((s) => s.state);
-  const vb = caseTrack(sak('viderebehandling', R1_REPLY)).map((s) => s.state);
-  assert.ok(ny.indexOf('active') !== -1);
-  assert.strictEqual(vb.indexOf('active'), -1);
+  assert.ok(states(sak('ny', NY)).indexOf('active') !== -1);
+  assert.strictEqual(states(sak('viderebehandling', R1_REPLY)).indexOf('active'), -1);
 });
 
-test('caseTrack: Avsluttet with an outcome shows it in the terminal slot', () => {
+test('caseTrack: Avsluttet with an outcome is one slot with the outcome', () => {
   const hist = R1_REPLY.concat([st('viderebehandling', 'avsluttet')]);
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'meddelt' }))[3]), { label: 'Meddelt', state: 'granted' });
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'avslatt' }))[3]), { label: 'Avslått', state: 'refused' });
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'henlagt' }))[3]), { label: 'Henlagt', state: 'closed' });
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'meddelt' }))[2]), { label: 'Behandlet', state: 'done' });
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'meddelt' }))), [{ label: 'Meddelt', state: 'granted' }]);
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'avslatt' }))), [{ label: 'Avslått', state: 'refused' }]);
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', hist, { outcome: 'henlagt' }))), [{ label: 'Henlagt', state: 'closed' }]);
 });
 
-test('caseTrack: Avsluttet without an outcome (legacy) reads neutral "Avsluttet"', () => {
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', []))[3]), { label: 'Avsluttet', state: 'done' });
-  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', [], { outcome: 'tull' }))[3]), { label: 'Avsluttet', state: 'done' });
-});
-
-test('caseTrack: closed straight from Ny had no reply round', () => {
-  const c = sak('avsluttet', NY.concat([st('ny', 'avsluttet')]), { outcome: 'meddelt' });
-  assert.deepStrictEqual(plain(caseTrack(c)[2]), { label: 'Ingen runde', state: 'done' });
+test('caseTrack: Avsluttet without a valid outcome reads neutral "Avsluttet"', () => {
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', []))), [{ label: 'Avsluttet', state: 'ended' }]);
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', [], { outcome: 'tull' }))), [{ label: 'Avsluttet', state: 'ended' }]);
+  // closed straight from Ny: same single slot, no «Ingen runde» step any more
+  assert.deepStrictEqual(plain(caseTrack(sak('avsluttet', NY.concat([st('ny', 'avsluttet')]), { outcome: 'meddelt' }))),
+    [{ label: 'Meddelt', state: 'granted' }]);
 });
 
 test('caseTrack returns null for oppdrag — they have no examination flow', () => {
@@ -159,7 +166,7 @@ test('caseTrack returns null for oppdrag — they have no examination flow', () 
 });
 
 test('caseTrack treats a missing status as Ny', () => {
-  assert.deepStrictEqual(plain(states({ type: 'sak', history: [] })), ['done', 'active', 'future', 'future']);
+  assert.deepStrictEqual(plain(states({ type: 'sak', history: [] })), ['active', 'future', 'future']);
 });
 
 // ── closedDate ───────────────────────────────────────
@@ -240,15 +247,12 @@ test('OUTCOMES defines the three decisions with their track states', () => {
 
 // ── currentTrackSlot ─────────────────────────────────
 
-test('currentTrackSlot picks the step the case is on, for the dashboard mini-track', () => {
+test('currentTrackSlot picks the step the case is on', () => {
   assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('ny', NY)))), { label: 'Ny', state: 'active' });
   assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('fristarkiv', R1_SENT)))), { label: 'Fristarkiv', state: 'wait' });
-  assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('viderebehandling', R2_REPLY)))), { label: 'Viderebeh. · 3', state: 'caution' });
+  // Fristarkiv round 2: Viderebehandling after it is done, but the case is in Fristarkiv
+  assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('fristarkiv', R2_SENT)))), { label: 'Fristarkiv', state: 'wait', round: 2 });
+  assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('viderebehandling', R2_REPLY)))), { label: 'Viderebehandling', state: 'caution', round: 3 });
   assert.deepStrictEqual(plain(currentTrackSlot(caseTrack(sak('avsluttet', [], { outcome: 'avslatt' })))), { label: 'Avslått', state: 'refused' });
   assert.strictEqual(currentTrackSlot(null), null);
-});
-
-test('caseTrack: a done first round keeps its step name, so history still reads as steps', () => {
-  assert.strictEqual(caseTrack(sak('fristarkiv', R1_SENT))[1].label, '1. brev');
-  assert.strictEqual(caseTrack(sak('viderebehandling', R2_REPLY))[1].label, '1. brev');
 });

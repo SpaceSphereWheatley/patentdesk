@@ -59,56 +59,45 @@
 .tl-bar-op.tl-bar-est .tl-bar-label { color: var(--s-op-text); }
 
 /* ── Forløpsspor ─────────────────────────────────
-   Fire chevroner per sak: Formalia → 1. brev → Svar/Viderebehandling → Avgjørelse. Pilene
-   overlapper 6px, så det blir en jevn 4px-glipe mellom dem. Siste steg er en
-   rett blokk — avgjørelsen er endepunktet. */
-.trk { display: flex; width: 560px; flex-shrink: 0; }
-.trk-step {
-  flex: 1 1 0; min-width: 0; height: 28px; margin-left: -6px; padding: 0 10px 0 16px;
-  display: flex; align-items: center; justify-content: center; gap: var(--space-1);
-  font-size: var(--text-xs); font-weight: var(--weight-medium); white-space: nowrap; overflow: hidden;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
-}
-.trk-step:first-child { margin-left: 0; padding-left: 10px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
-.trk-step:last-child  { padding-right: 10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); }
-.trk-step svg.ti { width: 12px; height: 12px; stroke-width: 2.5; }
-.trk-step > span { overflow: hidden; text-overflow: ellipsis; }
-.trk-done    { background: var(--trk-done-bg);   color: var(--trk-done-text); }
-.trk-future  { background: var(--trk-future-bg); color: var(--trk-future-text); }
-.trk-active  { background: var(--trk-active);    color: var(--on-primary); }
-.trk-videre  { background: var(--trk-videre);    color: var(--on-primary); }
-.trk-wait    { background: repeating-linear-gradient(135deg, var(--trk-wait-a) 0 6px, var(--trk-wait-b) 6px 12px); color: var(--trk-wait-text); }
-.trk-caution { background: var(--trk-caution);   color: var(--on-primary); }
-.trk-granted { background: var(--trk-granted);   color: var(--on-primary); }
-.trk-refused { background: var(--trk-refused);   color: var(--on-primary); }
-.trk-closed  { background: var(--trk-closed);    color: var(--on-primary); }
-.trk-oppdrag {
-  width: 560px; flex-shrink: 0; height: 28px; border-radius: var(--radius-sm);
-  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
-  background: var(--s-oppdrag-bg); border: 1px solid var(--s-oppdrag-border); color: var(--s-oppdrag-text);
-  font-size: var(--text-xs); font-weight: var(--weight-medium);
-}
-.trk-oppdrag svg.ti { width: 13px; height: 13px; }
-/* Minispor på Oversikt: fire små segmenter + etiketten for steget saken står på */
-/* Statusblokk til venstre i kortet: statusteksten over minisporet. */
-.trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 110px; flex-shrink: 0; }
-.trk-mini-bar   { display: flex; width: 76px; flex-shrink: 0; }
-.trk-mini-seg   { flex: 1 1 0; height: 9px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
+   Statusblokken først i hver saksrad, likt i alle lister og på Hjem:
+   statusteksten over et minispor med tre steg (Ny → Fristarkiv →
+   Viderebehandling; OP-saker ett steg per fase). Bare steget saken står på
+   har farge, og det er litt høyere; fullførte steg er nøytrale. En avsluttet
+   søknad viser utfallet som en etikett i sporets sted. */
+.trk-mini       { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 148px; flex-shrink: 0; }
+.trk-mini-bar   { display: flex; align-items: center; width: 64px; height: 11px; flex-shrink: 0; }
+.trk-mini-seg   { flex: 1 1 0; height: 7px; margin-left: -2px; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%); }
 .trk-mini-seg:first-child { margin-left: 0; clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%); }
 .trk-mini-seg:last-child  { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%); }
+.trk-mini-seg.is-current  { height: 11px; }
 .trk-mini-seg.trk-done    { background: var(--trk-done-mini); }
 .trk-mini-seg.trk-future  { background: var(--trk-future-mini); }
+.trk-mini-seg.trk-active  { background: var(--trk-active); }
 .trk-mini-seg.trk-wait    { background: var(--trk-wait-mini); }
+.trk-mini-seg.trk-videre,
+.trk-mini-seg.trk-caution { background: var(--trk-videre); }
 .trk-mini-seg.trk-opp     { background: var(--s-oppdrag-border); border-radius: 3px; clip-path: none; }
-.trk-mini-label { max-width: 100%; font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-.trk-mini-label.trk-active  { background: none; color: var(--primary-dim); }
-.trk-mini-label.trk-videre  { background: none; color: var(--trk-videre); }
-.trk-mini-label.trk-caution { background: none; color: var(--trk-caution); }
-.trk-mini-label.trk-wait    { background: none; color: var(--trk-wait-text); }
-.trk-mini-label.trk-opp     { color: var(--s-oppdrag-text); }
+.trk-mini-label { display: flex; align-items: center; gap: 3px; max-width: 100%; font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.2; white-space: nowrap; overflow: hidden; color: var(--text); }
+.trk-mini-label svg.ti { width: 11px; height: 11px; stroke-width: 2.5; flex-shrink: 0; }
+.trk-mini-label.trk-active  { color: var(--trk-active); }
+.trk-mini-label.trk-videre,
+.trk-mini-label.trk-caution { color: var(--trk-videre); }
+.trk-mini-label.trk-wait    { color: var(--trk-wait-text); }
+.trk-mini-label.trk-opp     { color: var(--s-oppdrag-text); font-weight: var(--weight-medium); }
+/* Runden, fra 2. runde; fra 3. runde i varselfargen */
+.trk-round { margin-left: 2px; padding: 0 4px; border-radius: var(--radius-pill); line-height: 14px; font-size: var(--text-2xs); font-weight: var(--weight-bold);
+             background: color-mix(in srgb, currentColor 12%, transparent); }
+.trk-round.is-warn { background: var(--trk-caution); color: var(--on-primary); }
+/* Utfallet til en avsluttet søknad */
+.trk-outcome { display: inline-flex; align-items: center; gap: 4px; padding: 3px var(--space-3); border-radius: var(--radius-sm);
+               font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.2; white-space: nowrap; color: var(--on-primary); }
+.trk-outcome svg.ti { width: 12px; height: 12px; stroke-width: 2.5; }
+.trk-outcome.trk-granted { background: var(--trk-granted); }
+.trk-outcome.trk-refused { background: var(--trk-refused); }
+.trk-outcome.trk-closed  { background: var(--trk-closed); }
+.trk-outcome.trk-ended   { background: transparent; color: var(--muted-text); border: 1px dashed var(--border2); }
 /* Svarfristen i Fristarkiv er søkerens, ikke din: stiplet og nøytral */
 .days-badge.theirs { background: transparent; color: var(--badge-ok-text); border: 1px dashed var(--border2); }
-.case-card .trk, .case-card .trk-oppdrag { margin-left: auto; }
 
 /* Saksrad: på smale skjermer har raden ikke plass til alle faste bredder
    (dagbadge/status/saksnr/notater), og tittelen ble klemt uleselig. Fra
@@ -119,15 +108,8 @@
   .case-card-title   { flex-basis: 100%; white-space: normal; }
   .case-card-main    { flex-basis: 100%; }
 }
-/* Sporet får egen linje før det må krympe under lesbar bredde. */
-@media (max-width: 1100px) {
-  .case-card { flex-wrap: wrap; row-gap: var(--space-3); }
-  .case-card .case-card-title { flex: 1 1 calc(100% - 300px); }
-  .case-card .case-card-main  { flex: 1 1 calc(100% - 300px); }
-  .case-card .trk, .case-card .trk-oppdrag { width: 100%; margin-left: 0; order: 10; }
-}
-/* Med statusblokken til venstre er det ikke noe spor til høyre å gi plass til:
-   tittelen blir på første linje og tar det som er igjen. */
+/* Statusblokken står til venstre, så tittelen blir på første linje og tar det
+   som er igjen. */
 @media (min-width: 701px) and (max-width: 1100px) {
   .case-card .trk-mini ~ .case-card-main { flex: 1 1 0; }
 }
@@ -142,10 +124,6 @@
   /* Som på Oversikt: bare statusteksten, så første linje får plass. */
   .case-card .trk-mini        { width: auto; }
   .case-card .trk-mini-bar    { display: none; }
-}
-@media (max-width: 480px) {
-  .trk-step { padding: 0 6px 0 13px; font-size: var(--text-2xs); }
-  .trk-step svg.ti { display: none; }
 }
 
 .case-card-menu {
