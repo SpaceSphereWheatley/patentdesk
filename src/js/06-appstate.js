@@ -957,7 +957,7 @@ function act_SETTINGS_BELEGG_CHANGE(payload) {
 
 // Én bryter for hva som teller i belegget (Innstillinger › Belegg)
 function act_SETTINGS_BELEGG_COUNTS_CHANGE(payload) {
-  if (!payload || !(payload.key in BELEGG_COUNTS_DEFAULTS) || typeof payload.value !== 'boolean') return;
+  if (!payload || !Object.prototype.hasOwnProperty.call(BELEGG_COUNTS_DEFAULTS, payload.key) || typeof payload.value !== 'boolean') return;
   var next = Object.assign({}, beleggCounts);
   next[payload.key] = payload.value;
   beleggCounts = normalizeBeleggCounts(next);

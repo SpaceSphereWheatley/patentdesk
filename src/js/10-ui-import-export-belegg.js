@@ -527,7 +527,7 @@ function beleggBreakdown(horizonDays, log) {
 var BELEGG_EXCLUSION_LABELS = {
   fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
   medl:       'Sendt til medlesing — så godt som ferdig (kan slås på i Innstillinger)',
-  vb_off:     'Viderebehandling — slått av i Innstillinger',
+  vb_off:     'Viderebehandling (slått av)',
   op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
   unassigned: 'Ikke fordelt ennå (kan slås på i Innstillinger)',
   oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget (kan slås på i Innstillinger)',

@@ -1424,7 +1424,7 @@ function overduePenaltyOffsets(today, n, nonWorkday) {
 function countsInBelegg(c, log) {
   var bc = (typeof beleggCounts !== 'undefined' && beleggCounts) || {};
   if (!c || !c.dueDate) return false;
-  if (c.type === 'oppdrag') return bc.oppdrag === true && c.status !== 'avsluttet';
+  if (c.type === 'oppdrag') return bc.oppdrag === true && c.status !== 'avsluttet' && c.status !== 'fristarkiv';
   if (isOpCase(c)) return isOpWorkPhase(c);
   if (c.status !== 'ny' && c.status !== 'viderebehandling') return false;
   if (isUnassigned(c) && bc.unassigned !== true) return false;
@@ -1440,16 +1440,22 @@ function countsInBelegg(c, log) {
 // den faktiske fristen er passert, isPriorityPastDue) settes av beleggBreakdown.
 // Ren funksjon — se test/beleggBreakdown.test.js.
 var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'vb_off', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
+// En grunn som peker på en bryter, gis bare når den bryteren er av; ellers
+// gjelder neste grunn (f.eks. «Viderebehandling slått av»).
 function beleggExclusionReason(c, log) {
   if (countsInBelegg(c, log)) return null;
+  var bc = (typeof beleggCounts !== 'undefined' && beleggCounts) || {};
   if (!c) return 'other';
   if (c.status === 'avsluttet') return 'avsluttet';
-  if (c.type === 'oppdrag') return 'oppdrag';
+  if (c.type === 'oppdrag') {
+    if (c.status === 'fristarkiv') return 'fristarkiv';
+    if (bc.oppdrag !== true) return 'oppdrag';
+  }
   if (!c.dueDate) return 'no_due';
   if (isOpCase(c)) return isOpWaitPhase(c) ? 'op_wait' : 'other';
-  if (isUnassigned(c)) return 'unassigned';
+  if (isUnassigned(c) && bc.unassigned !== true) return 'unassigned';
   if (c.status === 'fristarkiv') return 'fristarkiv';
-  if (log && log.length && isMedlDone(c, log)) return 'medl';
+  if (log && log.length && isMedlDone(c, log) && bc.medl !== true) return 'medl';
   if (c.status === 'viderebehandling') return 'vb_off';
   return 'other';
 }

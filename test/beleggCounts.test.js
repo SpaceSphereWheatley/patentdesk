@@ -6,7 +6,9 @@ process.env.TZ = 'Europe/Oslo';
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadFunctions } = require('./extractFunctions');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadFunctions, extractFunctionSource } = require('./extractFunctions');
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -157,7 +159,7 @@ test('AC15: Viderebehandling off → VB cases (also overdue and postponed) book 
   assert.deepStrictEqual(plain(b.excluded.vb_off.map((x) => x.id).sort()), ['vb', 'vbl', 'vbp']);
   assert.ok(off.BELEGG_EXCLUSION_ORDER.indexOf('vb_off') !== -1);
   assert.ok(off.BELEGG_EXCLUSION_LABELS.vb_off);
-  assert.match(off.beleggBreakdownHtml(b), /Viderebehandling — slått av i Innstillinger/);
+  assert.match(off.beleggBreakdownHtml(b), /Viderebehandling \(slått av\)/);
 });
 
 // ── AC7–8: never/always ────────────────────────────
@@ -170,6 +172,14 @@ test('AC7: Fristarkiv, Avsluttet and OP wait phases never count, whatever the sw
   assert.strictEqual(f.countsInBelegg(sak({ status: 'avsluttet', dueDate: inDays(5) })), false);
   assert.strictEqual(f.countsInBelegg(sak({ type: 'op', status: 'op_svar', dueDate: inDays(5), op: {} })), false);
   assert.strictEqual(f.countsInBelegg(sak({ dueDate: '' })), false);
+});
+
+test('AC8: a postponed VB case keeps its planned window with the other switches on', () => {
+  const vbP = sak({ id: 'vbp', status: 'viderebehandling', dueDate: inDays(-2), caseBuffer: -10 });
+  const off = load([vbP], { counts: ALL_OFF });
+  const on  = load([vbP], { counts: { oppdrag: true, unassigned: true, medl: true, viderebehandling: true } });
+  assert.deepStrictEqual(plain(on.computeBelegg(60)), plain(off.computeBelegg(60)));
+  assert.strictEqual(on.computeBelegg(60).busy, 3);
 });
 
 test('AC8: OP work phases and Ny cases are not affected by the switches', () => {
@@ -229,4 +239,32 @@ test('AC13: beleggCounts survives an import; old files and junk change nothing',
   assert.ok(!('beleggCounts' in f.readImportSettings({ beleggCounts: [true] })));
   assert.ok(!('beleggCounts' in f.readImportSettings({ beleggCounts: 'x' })));
   assert.deepStrictEqual(plain(f.readImportSettings({ beleggCounts: { oppdrag: 'ja' } }).beleggCounts), ALL_OFF);
+});
+
+// ── Review fixes ───────────────────────────────────
+
+test('AC7: an Oppdrag in Fristarkiv (old/imported data) never counts, reason Fristarkiv', () => {
+  const opp = sak({ id: 'opp', type: 'oppdrag', duration: 4, status: 'fristarkiv', dueDate: inDays(5) });
+  const on = load([opp], { counts: Object.assign({}, ALL_OFF, { oppdrag: true }) });
+  assert.strictEqual(on.countsInBelegg(opp), false);
+  assert.strictEqual(on.beleggExclusionReason(opp), 'fristarkiv');
+});
+
+test('AC10/15: the reason names the switch that is actually off', () => {
+  const vbMedl = sak({ id: 'medl', status: 'viderebehandling', dueDate: inDays(15), history: [{ status: 'viderebehandling', date: inDays(-30) }] });
+  const vbUn = sak({ id: 'un', status: 'viderebehandling', unassigned: true, dueDate: inDays(15) });
+  const f = load([], { medlLog: MEDL, counts: { oppdrag: false, unassigned: true, medl: true, viderebehandling: false } });
+  assert.strictEqual(f.countsInBelegg(vbMedl, MEDL), false);
+  assert.strictEqual(f.beleggExclusionReason(vbMedl, MEDL), 'vb_off');
+  assert.strictEqual(f.beleggExclusionReason(vbUn, MEDL), 'vb_off');
+  // With its switch off, the medlesing reason is still given
+  const g = load([], { medlLog: MEDL, counts: Object.assign({}, ALL_OFF, { viderebehandling: false }) });
+  assert.strictEqual(g.beleggExclusionReason(vbMedl, MEDL), 'medl');
+});
+
+test('AC13: the export file carries beleggCounts', () => {
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
+  assert.match(extractFunctionSource(HTML, 'makeExportPayload'), /beleggCounts:\s*beleggCounts/);
+  const imp = extractFunctionSource(HTML, 'act_DATA_IMPORT');
+  assert.match(imp, /'beleggCounts' in s\) \{ beleggCounts = s\.beleggCounts; saveBeleggCounts\(beleggCounts\)/);
 });
