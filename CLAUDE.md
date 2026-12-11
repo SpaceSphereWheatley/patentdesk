@@ -66,6 +66,14 @@ others are `:root[data-palette="id"]` blocks. Every literal colour in Standard
 must be set in every palette, and component CSS/JS uses only `var(--…)` colours
 (`test/palettes.test.js`).
 
+`pt_belegg_counts` holds the four «Hva teller i belegget» switches (Innstillinger ›
+Belegg; `BELEGG_COUNTS_DEFAULTS` `{oppdrag:false, unassigned:false, medl:false,
+viderebehandling:true}` = the old behaviour; exported as `beleggCounts`; no
+`SCHEMA_VERSION` impact). Read only by `countsInBelegg`, `beleggExclusionReason`
+and `countsAsPotentialBelegg`, so they change the Belegg card and «Hva teller?»
+only — never «⇄ Planlegg», the timeline or vacation conflicts. Fristarkiv, OP wait
+phases and Avsluttet never count.
+
 `pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
 (a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
 

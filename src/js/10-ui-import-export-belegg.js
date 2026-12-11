@@ -504,7 +504,10 @@ function beleggBreakdown(horizonDays, log) {
     var op = isOpCase(c);
     items.push({
       id: c.id, caseNumber: c.caseNumber || '', title: c.title || '',
-      source: op ? (c.provisional ? 'op_provisional' : 'op') : c.status,
+      source: op ? (c.provisional ? 'op_provisional' : 'op') : c.type === 'oppdrag' ? 'oppdrag' : c.status,
+      // Tatt med av en bryter i Innstillinger › Belegg (beleggCounts)
+      unassigned: !op && isUnassigned(c),
+      medl: !op && !!(log && log.length && isMedlDone(c, log)),
       phase: op ? opPhaseLabel(c.status) : '',
       provisional: !!c.provisional,
       kind: d.kind, days: d.days, due: d.planDue, windowDays: workWindowDays(c),
@@ -523,10 +526,11 @@ function beleggBreakdown(horizonDays, log) {
 // Teksten for hver grunn i «Teller ikke». Rekkefølgen er BELEGG_EXCLUSION_ORDER.
 var BELEGG_EXCLUSION_LABELS = {
   fristarkiv: 'Fristarkiv — søkerens frist, ikke ditt arbeid',
-  medl:       'Sendt til medlesing — så godt som ferdig',
+  medl:       'Sendt til medlesing — så godt som ferdig (kan slås på i Innstillinger)',
+  vb_off:     'Viderebehandling (slått av)',
   op_wait:    'OP i ventefase — en milepæl, ikke arbeid',
-  unassigned: 'Ikke fordelt ennå',
-  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget',
+  unassigned: 'Ikke fordelt ennå (kan slås på i Innstillinger)',
+  oppdrag:    'Oppdrag — tar tid i planen, men teller ikke i belegget (kan slås på i Innstillinger)',
   later:      'Arbeidet ligger etter perioden',
   prio_overdue: 'Prioritet fra annen søknad, forfalt — myk frist, ingen straff',
   no_due:     'Mangler frist',
@@ -540,9 +544,12 @@ function beleggBreakdownHtml(b) {
   function dager(n) { return n + (n === 1 ? ' arbeidsdag' : ' arbeidsdager'); }
   function what(i) {
     if (i.source === 'op_provisional') return 'OP · Avgjørelse (anslått)' + (i.kind === 'overdue' ? ' · forfalt' : '');
-    if (i.kind === 'overdue') return 'Forfalt · vindu ' + i.windowDays + ' d';
+    // Saker en bryter i Innstillinger har tatt med, sier hvorfor de er med
+    var extra = (i.unassigned ? ' · ikke fordelt' : '') + (i.medl ? ' · hos medleser' : '');
+    if (i.source === 'oppdrag') return 'Oppdrag · ' + (i.kind === 'overdue' ? 'forfalt · ' : '') + 'varighet ' + i.windowDays + ' d';
+    if (i.kind === 'overdue') return 'Forfalt · vindu ' + i.windowDays + ' d' + extra;
     if (i.source === 'op') return 'OP · ' + i.phase + ' · vindu ' + i.windowDays + ' d';
-    return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d';
+    return (i.source === 'viderebehandling' ? 'Viderebehandling' : 'Ny') + ' · vindu ' + i.windowDays + ' d' + extra;
   }
   var off = b.offDays > 0
     ? ' ' + b.offDays + (b.offDays === 1 ? ' dag' : ' dager') + ' er helg, fridag eller ferie' +

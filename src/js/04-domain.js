@@ -284,6 +284,7 @@ function makeExportPayload() {
     vacations:  vacations,
     goal:       productionGoal,
     beleggHorizon: beleggHorizon,
+    beleggCounts: beleggCounts,
     docRoot:    loadDocRoot() || null,
     userName:   loadUserName() || null,
     caseSource: loadCaseSource().url ? loadCaseSource() : null,
@@ -388,6 +389,9 @@ function readImportSettings(d) {
   }
   // Belegg-horisonten har bare tre gyldige valg; målet er et helt tall ≥ 0.
   if ([30, 60, 90].indexOf(d.beleggHorizon) !== -1) out.beleggHorizon = d.beleggHorizon;
+  if (d.beleggCounts && typeof d.beleggCounts === 'object' && !Array.isArray(d.beleggCounts)) {
+    out.beleggCounts = normalizeBeleggCounts(d.beleggCounts);
+  }
   if (typeof d.goal === 'number' && isFinite(d.goal) && d.goal >= 0 && Math.floor(d.goal) === d.goal) out.goal = d.goal;
   if (Array.isArray(d.medlesere)) out.medlesere = normalizeMedleserList(d.medlesere);
   if (Array.isArray(d.medlLog))   out.medlLog   = normalizeMedlLog(d.medlLog);
@@ -577,9 +581,11 @@ function isUnassignedStale(c, reminderDays, todayIso) {
   return d !== null && d >= reminderDays;
 }
 
-// Saker som ville kommet i tillegg i belegget om du får dem.
+// Saker som ville kommet i tillegg i belegget om du får dem. Er bryteren
+// «Ikke fordelt» på (beleggCounts.unassigned), teller de allerede i tallet.
 function countsAsPotentialBelegg(c) {
-  return !!c && !!c.dueDate && isUnassigned(c);
+  var bc = (typeof beleggCounts !== 'undefined' && beleggCounts) || {};
+  return !!c && !!c.dueDate && isUnassigned(c) && bc.unassigned !== true;
 }
 
 // ── Hos medleser ───────────────────────────────────

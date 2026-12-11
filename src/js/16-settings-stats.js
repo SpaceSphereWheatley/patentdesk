@@ -134,6 +134,7 @@ function renderInnstillinger() {
   showSettingsTab(loadSettingsTab());
   var beleggSel = document.getElementById('input-belegg-horizon');
   if (beleggSel) beleggSel.value = String(beleggHorizon);
+  _renderBeleggCountInputs();
   var remInp = document.getElementById('input-unassigned-reminder');
   if (remInp) remInp.value = String(unassignedReminder);
   _renderWorkWindowInputs();
