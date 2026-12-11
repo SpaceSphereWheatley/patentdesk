@@ -11,6 +11,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Added
 - **Bryterne for belegget står også i «Hva teller?».** Øverst i panelet på belegg-kortet kan du nå velge om Oppdrag, saker som ikke er fordelt, saker hos medleser og Viderebehandling skal telle. Tallet og listen oppdateres med en gang, og panelet blir stående åpent. Det er de samme bryterne som i Innstillinger › Belegg, så en endring det ene stedet vises det andre. Grupper under «Teller ikke» som kan slås på, sier nå «(kan slås på over)».
 
+## [4.107.1] - 2026-12-11
+### Fixed
+- **Statusblokken i sakslistene står rett.** Sporet er nå like bredt som blokken, så statusteksten («Viderebehandling R2») aldri går forbi chevronene, og høyre kant er lik i alle rader. Teksten starter likt i alle rader: klokka foran Fristarkiv og ⚠ foran Viderebehandling er fjernet, og ⚠ står i stedet i rundemerket («⚠ R3»). Avsluttede saker har samme radhøyde som aktive, og oppdrag viser «Oppdrag · 5 d» i stedet for bare «5 dager».
+
 ## [4.107.0] - 2026-12-11
 ### Added
 - **«Sjekk mot SANT» leser saksoversikten fra SANT.** Marker oppgavelista i SANT, kopier (Ctrl+C) og lim den inn i dialogen. Saksnummer, frist og oppgavetekst leses for hver sak, også når fristen står som «Utløpt frist 2026.06.27». Tittelen leses når raden har alle kolonnene. Status leses ikke fra SANT. Merket «Under arbeid» er borte.

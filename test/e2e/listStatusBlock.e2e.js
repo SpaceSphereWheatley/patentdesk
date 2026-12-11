@@ -163,3 +163,34 @@ e2e('medium width: the title stays on the first line next to the status block', 
   assert.ok(Math.abs(r.title - r.days) < 6, 'title on the first line');
   await s.close();
 });
+
+// 4.107.1: the text never runs past the track, every label starts at the same
+// x, and a closed case's row is as tall as an active one.
+e2e('status block: text inside the track, same left edge, same row height for every type', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  const r = await p.evaluate(() => {
+    const S = (f, t) => ({ type: 'status', from: f, to: t, date: '2026-05-01T10:00:00Z' });
+    const H = [S(null, 'ny'), S('ny', 'fristarkiv'), S('fristarkiv', 'viderebehandling'), S('viderebehandling', 'fristarkiv'), S('fristarkiv', 'viderebehandling')];
+    const base = cases[0];
+    const mk = (i, st, n, extra) => Object.assign({}, base, { id: 'm' + i, caseNumber: 'M' + i, title: 'Sak ' + i, status: st, history: H.slice(0, n), dueDate: '2027-01-1' + i }, extra || {});
+    cases.length = 0;
+    cases.push(mk(1, 'ny', 1), mk(2, 'fristarkiv', 4), mk(3, 'viderebehandling', 3), mk(4, 'viderebehandling', 5),
+      mk(5, 'avsluttet', 3, { outcome: 'meddelt' }), mk(6, 'avsluttet', 3),
+      Object.assign({}, base, { id: 'o1', caseNumber: 'O1', type: 'oppdrag', status: 'ny', duration: 12, title: 'Oppdrag', dueDate: '2027-01-19' }));
+    saveCases(); navigateTo('avsluttet');
+    return Array.from(document.querySelectorAll('#case-list .case-card')).map((row) => {
+      const lbl = row.querySelector('.trk-mini-label, .trk-outcome').getBoundingClientRect();
+      const bar = row.querySelector('.trk-mini-bar');
+      return { cn: row.querySelector('.case-card-cn').textContent, left: lbl.left, right: lbl.right,
+        barRight: bar ? bar.getBoundingClientRect().right : null, h: row.getBoundingClientRect().height };
+    });
+  });
+  assert.equal(r.length, 7);
+  r.forEach((x) => {
+    assert.ok(Math.abs(x.left - r[0].left) < 1, x.cn + ': label starts with the others');
+    if (x.barRight !== null) assert.ok(x.right <= x.barRight + 0.5, x.cn + ': text ends inside the track (' + x.right + ' > ' + x.barRight + ')');
+    assert.ok(Math.abs(x.h - r[0].h) < 1, x.cn + ': row height ' + x.h + ' vs ' + r[0].h);
+  });
+  await s.close();
+});
