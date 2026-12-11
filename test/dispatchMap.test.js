@@ -92,16 +92,18 @@ const OLD_ACTION_TYPES = [
   'DEV_TODOS_SET',
   'DATA_IMPORT',
   'HIST_DATE_EDIT',
-  'DATA_DELETE_ALL'
+  'DATA_DELETE_ALL',
+  // Added after the refactor (4.106.0): «Hva teller i belegget»
+  'SETTINGS_BELEGG_COUNTS_CHANGE'
 ];
 
 const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE' : t);
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the old switch had 84 distinct action types', () => {
+test('the map has 84 old action types plus 1 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 84);
+  assert.equal(OLD_ACTION_TYPES.length, 85);
 });
 
 test('every old action type has a handler function in the map', () => {

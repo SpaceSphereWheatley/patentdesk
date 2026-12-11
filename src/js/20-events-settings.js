@@ -133,6 +133,23 @@ function _caseSourceFillInputs() {
   });
 })();
 
+// ── Hva teller i belegget ──────────────────────────
+function _renderBeleggCountInputs() {
+  document.querySelectorAll('[data-belegg-count]').forEach(function(cb) {
+    cb.checked = beleggCounts[cb.dataset.beleggCount] === true;
+  });
+}
+(function() {
+  _renderBeleggCountInputs();
+  document.querySelectorAll('[data-belegg-count]').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      dispatch('SETTINGS_BELEGG_COUNTS_CHANGE', { key: this.dataset.beleggCount, value: this.checked });
+      // Avvist (f.eks. skrivebeskyttet fane): boksen viser det som faktisk er lagret
+      this.checked = beleggCounts[this.dataset.beleggCount] === true;
+    });
+  });
+})();
+
 // ── Frister (måneder som foreslås i dialogene) ─────
 function _renderDeadlineInputs() {
   document.querySelectorAll('[data-dl-key]').forEach(function(inp) {

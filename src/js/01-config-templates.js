@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.105.0';
+var APP_VERSION    = 'v4.106.0';
 var SCHEMA_VERSION = 10;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -14,6 +14,10 @@ var VACATION_KEY = 'pt_vacations';
 var STATS_KEY    = 'pt_stats';
 var GOAL_KEY     = 'pt_goal';
 var BELEGG_KEY   = 'pt_belegg_horizon';
+// Hva som teller i belegget (Innstillinger › Belegg); i eksport som beleggCounts.
+// Standard = slik det alltid har vært: bare Viderebehandling er på.
+var BELEGG_COUNTS_KEY = 'pt_belegg_counts';
+var BELEGG_COUNTS_DEFAULTS = { oppdrag: false, unassigned: false, medl: false, viderebehandling: true };
 var BUFFER_KEY   = 'pt_frist_buffer';   // gammel global buffer, leses bare ved oppgradering
 var TYPE_BUFFER_KEY = 'pt_type_buffers';
 var WORK_WINDOW_KEY = 'pt_work_windows';

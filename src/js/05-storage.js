@@ -858,6 +858,25 @@ function loadBeleggHorizon() {
 function saveBeleggHorizon(val) {
   lsSetSafe(BELEGG_KEY, String(val));
 }
+// normalizeBeleggCounts: bryterne for hva som teller i belegget. Bare ekte
+// true/false tas med; alt annet gir standardverdien. Ren funksjon — se
+// test/beleggCounts.test.js.
+function normalizeBeleggCounts(raw) {
+  var src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  var out = {};
+  Object.keys(BELEGG_COUNTS_DEFAULTS).forEach(function(k) {
+    out[k] = typeof src[k] === 'boolean' ? src[k] : BELEGG_COUNTS_DEFAULTS[k];
+  });
+  return out;
+}
+function loadBeleggCounts() {
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(BELEGG_COUNTS_KEY)); } catch(e) { console.warn('PatentDesk: belegg-bryterne kunne ikke leses; bruker standard', e && e.name); }
+  return normalizeBeleggCounts(raw);
+}
+function saveBeleggCounts(bc) {
+  lsSetSafe(BELEGG_COUNTS_KEY, JSON.stringify(normalizeBeleggCounts(bc)));
+}
 // Standardbuffer per type. Finnes ikke den nye nøkkelen ennå, brukes den gamle
 // globale bufferen for begge typene, så oppgraderingen ikke flytter noen frister.
 function loadTypeBuffers() {
@@ -1397,13 +1416,21 @@ function overduePenaltyOffsets(today, n, nonWorkday) {
 // som et mulig tillegg (se countsAsPotentialBelegg). Saker sendt til
 // medlesing i denne fasen er så godt som ferdige og teller ikke (isMedlDone;
 // log er medlesingsloggen).
+//
+// Bryterne i Innstillinger › Belegg (beleggCounts) kan ta med Oppdrag, saker
+// som ikke er fordelt og saker sendt til medlesing, og holde Viderebehandling
+// utenfor. Uten bryterne (eller med standardverdiene) er alt som før.
+// Fristarkiv, OP i ventefase og Avsluttet teller aldri.
 function countsInBelegg(c, log) {
+  var bc = (typeof beleggCounts !== 'undefined' && beleggCounts) || {};
   if (!c || !c.dueDate) return false;
-  if (c.type === 'oppdrag') return false;
+  if (c.type === 'oppdrag') return bc.oppdrag === true && c.status !== 'avsluttet' && c.status !== 'fristarkiv';
   if (isOpCase(c)) return isOpWorkPhase(c);
-  if (isUnassigned(c)) return false;
-  if (log && log.length && isMedlDone(c, log)) return false;
-  return c.status === 'ny' || c.status === 'viderebehandling';
+  if (c.status !== 'ny' && c.status !== 'viderebehandling') return false;
+  if (isUnassigned(c) && bc.unassigned !== true) return false;
+  if (log && log.length && isMedlDone(c, log) && bc.medl !== true) return false;
+  if (c.status === 'viderebehandling' && bc.viderebehandling === false) return false;
+  return true;
 }
 
 // beleggExclusionReason: hvorfor saken ikke teller i belegget, eller null når
@@ -1412,17 +1439,24 @@ function countsInBelegg(c, log) {
 // men arbeidet ligger etter perioden) og «prio_overdue» (Ny med prioritet der
 // den faktiske fristen er passert, isPriorityPastDue) settes av beleggBreakdown.
 // Ren funksjon — se test/beleggBreakdown.test.js.
-var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
+var BELEGG_EXCLUSION_ORDER = ['fristarkiv', 'medl', 'vb_off', 'op_wait', 'unassigned', 'oppdrag', 'later', 'prio_overdue', 'no_due', 'other', 'avsluttet'];
+// En grunn som peker på en bryter, gis bare når den bryteren er av; ellers
+// gjelder neste grunn (f.eks. «Viderebehandling slått av»).
 function beleggExclusionReason(c, log) {
   if (countsInBelegg(c, log)) return null;
+  var bc = (typeof beleggCounts !== 'undefined' && beleggCounts) || {};
   if (!c) return 'other';
   if (c.status === 'avsluttet') return 'avsluttet';
-  if (c.type === 'oppdrag') return 'oppdrag';
+  if (c.type === 'oppdrag') {
+    if (c.status === 'fristarkiv') return 'fristarkiv';
+    if (bc.oppdrag !== true) return 'oppdrag';
+  }
   if (!c.dueDate) return 'no_due';
   if (isOpCase(c)) return isOpWaitPhase(c) ? 'op_wait' : 'other';
-  if (isUnassigned(c)) return 'unassigned';
+  if (isUnassigned(c) && bc.unassigned !== true) return 'unassigned';
   if (c.status === 'fristarkiv') return 'fristarkiv';
-  if (log && log.length && isMedlDone(c, log)) return 'medl';
+  if (log && log.length && isMedlDone(c, log) && bc.medl !== true) return 'medl';
+  if (c.status === 'viderebehandling') return 'vb_off';
   return 'other';
 }
 
@@ -2182,6 +2216,7 @@ var activeMedlesingId = null;
 var vacations = loadVacations();
 var productionGoal = loadGoal();
 var beleggHorizon  = loadBeleggHorizon();
+var beleggCounts   = loadBeleggCounts();
 var typeBuffers    = loadTypeBuffers();
 var workWindows    = loadWorkWindows();
 var deadlines      = loadDeadlines();
