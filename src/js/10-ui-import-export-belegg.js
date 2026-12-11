@@ -108,8 +108,9 @@ function _bkRestoreSnapshot(key, btn) {
     var snap = snaps.find(function(s) { return s.exported === key; });
     if (!snap) { resetBtn(); showToast('✗ Fant ikke sikkerhetskopien', true); return; }
     try {
-      pendingImportData = prepareImportData(JSON.parse(JSON.stringify(snap))).data;
-      _prepareImportModal(0);
+      var prep = prepareImportData(JSON.parse(JSON.stringify(snap)));
+      pendingImportData = prep.data;
+      _prepareImportModal(0, prep.newer);
       closeBackdrop('backup-restore-backdrop');
       openBackdrop('import-backdrop');
     } catch(e) { resetBtn(); showToast('✗ Kunne ikke lese sikkerhetskopien', true); }
@@ -256,6 +257,7 @@ var pendingImportData = null;
 // skipped = antall saker forkastet ved validering.
 function prepareImportData(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.cases)) throw new Error('Ugyldig format');
+  var newer    = importSchemaCheck(data) === 'newer';
   var migrated = migrateCases(data.cases.map(decodeCase));
   var valid    = migrated.filter(_validateImportCase);
   data.cases   = valid;
@@ -272,7 +274,7 @@ function prepareImportData(data) {
   if (data.stats && (typeof data.stats !== 'object' || !Array.isArray(data.stats.log))) {
     delete data.stats;
   }
-  return { data: data, skipped: migrated.length - valid.length };
+  return { data: data, skipped: migrated.length - valid.length, newer: newer };
 }
 
 // Velger hvilke saksdetaljer DATA_IMPORT skriver til pt_sak_*. Flett: bare for
@@ -295,7 +297,8 @@ function importSakDetailsToWrite(sakDetails, validCases, mode) {
 
 // Fyller import-modalen med antall og fletteforklaring (matcher på sakens id),
 // og nullstiller modus til «Erstatt alt». skipped = antall rader forkastet ved validering.
-function _prepareImportModal(skipped) {
+// newer: filen er fra en nyere app (importSchemaCheck) — vis advarselen.
+function _prepareImportModal(skipped, newer) {
   var n = pendingImportData ? pendingImportData.cases.length : 0;
   var countTxt = n + ' sak' + (n !== 1 ? 'er' : '');
   if (skipped > 0) countTxt += ' (' + skipped + ' hoppet over — ugyldig format)';
@@ -309,6 +312,11 @@ function _prepareImportModal(skipped) {
   if (desc) {
     desc.textContent = 'Beholder nåværende saker. ' +
       matched + ' oppdateres (finnes allerede), ' + fresh + ' ny' + (fresh !== 1 ? 'e' : '') + ' legges til.';
+  }
+  var warn = document.getElementById('import-newer-warning');
+  if (warn) {
+    warn.textContent = newer && pendingImportData ? importNewerNotice(pendingImportData) : '';
+    warn.hidden = !warn.textContent;
   }
   var replaceRadio = document.querySelector('input[name="import-mode"][value="replace"]');
   if (replaceRadio) replaceRadio.checked = true;
@@ -330,7 +338,7 @@ document.getElementById('import-file-input').addEventListener('change', function
     try {
       var prep = prepareImportData(JSON.parse(ev.target.result));
       pendingImportData = prep.data;
-      _prepareImportModal(prep.skipped);
+      _prepareImportModal(prep.skipped, prep.newer);
       openBackdrop('import-backdrop');
     } catch(err) { showToast('✗ Kunne ikke lese filen — ugyldig format', true); }
   };

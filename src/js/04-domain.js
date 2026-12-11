@@ -277,6 +277,8 @@ function makeExportPayload() {
   });
   return {
     version: 2, exported: new Date().toISOString(),
+    // Dataversjonen filen er skrevet med; en eldre app advarer/blokkerer (importSchemaCheck)
+    schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION,
     statusMap: { '0':'ny','1':'viderebehandling','2':'fristarkiv','3':'avsluttet' },
     cases:      cases.map(encodeCase),
     stats:      stats,
@@ -308,6 +310,24 @@ function makeExportPayload() {
     devTodos:   devTodos,
     palette:    loadPalette()
   };
+}
+
+// 'newer' når filen er skrevet av en app med nyere dataversjon enn denne, så
+// felt denne versjonen ikke kjenner kan gå tapt. Mangler eller ugyldig
+// schemaVersion (eldre filer) = 'ok'. Ren funksjon — se test/exportSchema.test.js.
+function importSchemaCheck(data) {
+  var v = data && data.schemaVersion;
+  if (typeof v !== 'number' || !isFinite(v) || v < 0 || Math.floor(v) !== v) return 'ok';
+  return v > SCHEMA_VERSION ? 'newer' : 'ok';
+}
+
+// Advarselen i import-dialogen for en fil fra en nyere app, eller ''.
+// appVersion kommer fra filen og tas bare med når den er en ren versjon.
+function importNewerNotice(data) {
+  if (importSchemaCheck(data) !== 'newer') return '';
+  var v = data.appVersion;
+  var ver = (typeof v === 'string' && /^v\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v)) ? ' (' + v + ')' : '';
+  return 'Filen er fra en nyere PatentDesk' + ver + '. Noen data kan gå tapt ved import — oppdater appen først.';
 }
 
 // En mal kan komme fra en importert fil. id-en havner i et HTML-attributt og

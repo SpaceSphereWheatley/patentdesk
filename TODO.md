@@ -25,8 +25,6 @@ How to use this file:
   - Real localStorage size per browser is still not measured; the meter assumes 5 MiB at 2 bytes/char (conservative for Chrome).
   - Waiting on: owner, if wanted.
 
-- **Export format carries no schema version** (formal team cross-review). A new export opened in an older app silently drops `formalTypes` in rounds. Idea: `schemaVersion` in the export, and a warning when importing newer data. Also open for the owner: a fifth formal type «utvidelse» (§ 13) would change `FORMAL_TYPES` and needs a schema bump.
-
 ## Test health
 
 - **Load-sensitive timing tests:**

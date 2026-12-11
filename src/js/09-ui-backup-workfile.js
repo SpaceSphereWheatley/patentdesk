@@ -183,7 +183,9 @@ function workFileStartupAction(local, file) {
 
 // Sammenligningsnøkkel for en eksportfil som ser bort fra tidsstemplene.
 function workFileSignature(payload) {
-  return JSON.stringify(Object.assign({}, payload, { exported: null, savedAt: null }));
+  // Versjonsfeltene tas ut (undefined faller bort), så en arbeidsfil fra før
+  // de fantes ikke ser endret ut etter en oppdatering
+  return JSON.stringify(Object.assign({}, payload, { exported: null, savedAt: null, schemaVersion: undefined, appVersion: undefined }));
 }
 
 // Antall saker som finnes bare på én side, eller er ulike (inkl. saksdetaljer).
@@ -354,6 +356,12 @@ function _wfSync() {
         _wfReady = true;
         return _wfWrite();
       });
+    }
+    if (file && importSchemaCheck(file) === 'newer') {
+      // Skrevet av en nyere app: ikke last inn (felt ville gått tapt) og ikke
+      // skriv over. _wfReady forblir false til appen er oppdatert.
+      showToast('✗ Arbeidsfilen er fra en nyere PatentDesk — oppdater appen. Filen er ikke lest inn eller endret.', true);
+      return;
     }
     var localPayload = makeExportPayload();
     var info = file && {

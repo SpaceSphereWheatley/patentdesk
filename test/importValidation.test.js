@@ -67,8 +67,8 @@ test('migrateCases sanitizes notes of control characters', () => {
 
 // ── prepareImportData: shared by file import, snapshot restore and work file ──
 const { prepareImportData } = loadFunctions(
-  ['prepareImportData', '_validateImportCase', 'migrateCases', 'decodeCase', 'parseDate', 'sanitizeText', 'uid', 'normaliseOutcome'],
-  { vars: ['VALID_IMPORT_STATUSES', 'INT_TO_STATUS', 'OUTCOMES'] }
+  ['prepareImportData', '_validateImportCase', 'migrateCases', 'decodeCase', 'parseDate', 'sanitizeText', 'uid', 'normaliseOutcome', 'importSchemaCheck'],
+  { vars: ['VALID_IMPORT_STATUSES', 'INT_TO_STATUS', 'OUTCOMES', 'SCHEMA_VERSION'] }
 );
 
 test('prepareImportData decodes integer statuses and keeps valid cases', () => {
