@@ -209,6 +209,21 @@ test('forløpssporet: statusfargene skiller seg tydelig fra hverandre i hver pal
   assert.deepStrictEqual(failures, []);
 });
 
+// Tidslinjen (Arbeidsplan) bruker de samme statusfargene som forløpssporet og
+// Saksflyt, så en status har samme farge på Hjem som i sakslistene (4.108.2).
+test('tidslinjen har samme statusfarger som forløpssporet i hver palett', () => {
+  const SAME = [['--tl-ny', '--trk-active'], ['--tl-fristarkiv', '--trk-wait-text'], ['--tl-videre', '--trk-videre']];
+  const failures = [];
+  PALETTES.forEach((p) => {
+    const vals = paletteValues(p.id);
+    SAME.forEach(([tl, trk]) => {
+      const a = resolve(vals, tl).toLowerCase(), b = resolve(vals, trk).toLowerCase();
+      if (a !== b) failures.push(p.id + ': ' + tl + ' = ' + a + ', ' + trk + ' = ' + b);
+    });
+  });
+  assert.deepStrictEqual(failures, []);
+});
+
 // Kravkart: «ikke funnet» er en tynn ring i --muted-text (--kk-ring). Grafikk skal ha minst 3:1.
 test('ringen for «ikke funnet» i Kravkart har minst 3:1 mot flatene i hver palett', () => {
   const failures = [];
