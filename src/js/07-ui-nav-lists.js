@@ -670,7 +670,9 @@ function emptyStateMessage(filter, page) {
 }
 
 // ── Forløpsspor: HTML ──────────────────────────────
-var TRK_ICONS = { granted: 'ti-check', refused: 'ti-x', closed: 'ti-minus', wait: 'ti-clock', caution: 'ti-alert-triangle' };
+// Ikoner bare på utfallsetikettene og i varselmerket for runde 3+: statusteksten
+// står uten ikon foran, så den starter likt i alle rader.
+var TRK_ICONS = { granted: 'ti-check', refused: 'ti-x', closed: 'ti-minus', caution: 'ti-alert-triangle' };
 var TRK_STATE_TEXT = { done: 'fullført', active: 'pågår', videre: 'pågår', future: 'ikke startet', wait: 'venter på søker',
                        caution: 'pågår, mange runder', granted: 'meddelt', refused: 'avslått', closed: 'henlagt', ended: 'avsluttet' };
 
@@ -701,7 +703,8 @@ function trackHtml(c) {
   var slots = isOpCase(c) ? opTrack(c) : caseTrack(c);
   if (!slots) {
     var done = c.status === 'avsluttet';
-    return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(done ? 'Utført' : (c.duration ? c.duration + ' dager' : 'Oppdrag')) + '</span>' +
+    var oppTxt = 'Oppdrag' + (done ? ' · utført' : c.duration ? ' · ' + c.duration + ' d' : '');
+    return '<span class="trk-mini"><span class="trk-mini-label trk-opp">' + esc(oppTxt) + '</span>' +
       '<span class="trk-mini-bar" aria-hidden="true"><span class="trk-mini-seg trk-opp"></span></span></span>';
   }
   var cur = currentTrackSlot(slots);
@@ -711,9 +714,10 @@ function trackHtml(c) {
     return '<span class="trk-mini trk-mini-outcome" title="' + esc(cur.label) + '">' +
       '<span class="trk-outcome trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + '</span></span>';
   }
-  var round = cur.round ? '<span class="trk-round' + (cur.state === 'caution' ? ' is-warn' : '') + '">R' + cur.round + '</span>' : '';
+  var warn = cur.state === 'caution';
+  var round = cur.round ? '<span class="trk-round' + (warn ? ' is-warn' : '') + '">' + (warn ? _trkIcon('caution') : '') + 'R' + cur.round + '</span>' : '';
   return '<span class="trk-mini" title="' + esc(tip) + '">' +
-    '<span class="trk-mini-label trk-' + cur.state + '">' + _trkIcon(cur.state) + esc(cur.label) + round + '</span>' +
+    '<span class="trk-mini-label trk-' + cur.state + '">' + esc(cur.label) + round + '</span>' +
     '<span class="trk-mini-bar" aria-hidden="true">' +
       slots.map(function(s) { return '<span class="trk-mini-seg trk-' + s.state + (s === cur ? ' is-current' : '') + '"></span>'; }).join('') +
     '</span></span>';
