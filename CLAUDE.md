@@ -103,6 +103,11 @@ default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
 buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 
+Export files, snapshots and the work file carry `schemaVersion` and `appVersion`
+(`makeExportPayload`). A file with a newer `schemaVersion` (`importSchemaCheck`)
+gets a warning in the import dialog (`importNewerNotice`); a newer work file is
+neither loaded nor overwritten (`_wfSync`). `workFileSignature` ignores both fields.
+
 These two stores have distinct responsibilities. Do not conflate them.
 
 **Writes and tabs.** All localStorage writes go through `pdSetItem`/`pdRemoveItem`

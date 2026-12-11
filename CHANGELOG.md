@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.110.0] - 2026-12-11
+### Added
+- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.
+- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.
+
+### Changed
+- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.
+
 ## [4.109.1] - 2026-12-11
 ### Changed
 - **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.
