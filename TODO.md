@@ -12,11 +12,6 @@ How to use this file:
 
 ## Planned
 
-- **Shared origin with other apps on `Start-Apper.ps1`** (security team, out of scope).
-  - Every app the server serves runs on `http://localhost:8080` and shares localStorage/IndexedDB with PatentDesk, so any of them can read `pt_*` case data. A CSP can't separate them.
-  - The tab lock (`patentdesk-writer`, channel `patentdesk-tabs`, token `pt_writer`) is not a security boundary: any page on the origin can post «yield», steal the lock or rewrite the token. It only keeps PatentDesk's own tabs from overwriting each other.
-  - Options: a port per app, or only serving trusted apps. Also: `frame-ancestors` is ignored in a meta CSP; clickjacking protection would need a header from the server.
-  - Waiting on: owner decision (`.ps1` changes are manual).
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
 - **Data safety follow-ups** (datasafety team, not started).
@@ -35,8 +30,6 @@ How to use this file:
   - `test/e2e/mhReportView.e2e.js` «valget huskes etter omlasting…», `test/e2e/listTimeline.e2e.js` AC2/AC3 and `test/e2e/objections2c.e2e.js` AC11 «state buttons…» (each failed now and then, also on the base build for the first two; pass alone)
 
   They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
-
-- **Write-scan gaps (`test/dataSafety.test.js`).** The scan that keeps all writes behind `pdSetItem`/`pdRemoveItem` and `isReadOnlyTab()` misses: `window['localStorage'].setItem`; `f(localStorage)` passed to a helper; `db.transaction(store, modeVar)`; `{create:true}` via a variable; a function that mentions `isReadOnlyTab()` only in a comment. No such code exists today; harden the scan (data-safety review round 2, finding 4).
 
 ## Ideas (not decided)
 

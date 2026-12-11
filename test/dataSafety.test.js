@@ -287,6 +287,76 @@ function scanSources() {
   return out;
 }
 function lineOf(text, i) { return text.slice(0, i).split('\n').length; }
+
+// Bytter ut kommentarer med mellomrom (linjeskift beholdes, så posisjoner og
+// linjenumre står). Strenger, malstrenger og regex-litteraler hoppes over, så
+// 'http://' eller /\/\// ikke leses som kommentarer.
+function stripComments(text) {
+  let out = '';
+  let i = 0;
+  let prev = ''; // siste tegn som ikke er mellomrom, utenfor kommentarer
+  const blank = (str) => str.replace(/[^\n]/g, ' ');
+  while (i < text.length) {
+    const c = text[i], d = text[i + 1];
+    if (c === '/' && d === '/') {
+      let j = text.indexOf('\n', i); if (j === -1) j = text.length;
+      out += blank(text.slice(i, j)); i = j; continue;
+    }
+    if (c === '/' && d === '*') {
+      let j = text.indexOf('*/', i + 2); j = j === -1 ? text.length : j + 2;
+      out += blank(text.slice(i, j)); i = j; continue;
+    }
+    if (c === '"' || c === "'" || c === '`' || (c === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev)))) {
+      let j = i + 1, inClass = false;
+      while (j < text.length) {
+        const e = text[j];
+        if (e === '\\') { j += 2; continue; }
+        if (c === '/' && e === '[') inClass = true;
+        else if (c === '/' && e === ']') inClass = false;
+        else if (e === c && !inClass) break;
+        else if (e === '\n' && c !== '`') break;
+        j++;
+      }
+      out += text.slice(i, j + 1); i = j + 1; prev = c; continue;
+    }
+    out += c;
+    if (!/\s/.test(c)) prev = c;
+    i++;
+  }
+  return out;
+}
+
+// Argumentene (som tekst) til kallet som åpner med '(' på plass open: delt på
+// kommaer på øverste nivå, til den tilhørende ')'.
+function callArgs(text, open) {
+  const args = [];
+  let depth = 0, start = open + 1, i = open;
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1;
+      i = j; continue;
+    }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      depth--;
+      if (depth === 0) break;
+    } else if (c === ',' && depth === 1) { args.push(text.slice(start, i).trim()); start = i + 1; }
+  }
+  const last = text.slice(start, i).trim();
+  if (last || args.length) args.push(last);
+  return args;
+}
+
+// Skriver kallet? transaction(store) og transaction(store, 'readonly') leser;
+// get…Handle(navn) og get…Handle(navn, { create: false }) lager ingenting.
+function isWriteCall(token, args) {
+  if (args.length < 2) return false;
+  const second = args[1].replace(/\s+/g, '');
+  if (/^\.transaction/.test(token)) return !/^(['"`])readonly\1$/.test(second);
+  return second !== '{create:false}';
+}
 const LS_WRITE_PATTERNS = [
   /localStorage\s*(?:\.\s*|\[\s*['"`])(?:setItem|removeItem|clear)\b/g,
   /localStorage\s*\[[^\]]*\]\s*=(?!=)/g,
@@ -295,14 +365,18 @@ const LS_WRITE_PATTERNS = [
   /\bdelete\s+(?:window\s*\.\s*)?localStorage\b/g,
   /\bStorage\s*\.\s*prototype\b/g,
   /Object\s*\.\s*assign\s*\(\s*(?:window\s*\.\s*)?localStorage\b/g,
+  /(['"`])localStorage\1/g, // window['localStorage']
+  // Sendt videre til en hjelper: f(localStorage). lsUsage(localStorage) bare leser.
+  /(?<!\blsUsage\s*)\(\s*(?:window\s*\.\s*)?localStorage\s*[,)]/g,
 ];
 function lsWriteHits(files) {
   const hits = [];
   files.forEach(({ name, text }) => {
+    const code = stripComments(text); // samme posisjoner, uten kommentarer
     LS_WRITE_PATTERNS.forEach((re) => {
       re.lastIndex = 0;
       let m;
-      while ((m = re.exec(text))) {
+      while ((m = re.exec(code))) {
         const ln = lineOf(text, m.index);
         hits.push(name + ':' + ln + ': ' + text.split('\n')[ln - 1].trim());
       }
@@ -331,6 +405,10 @@ test('the localStorage scan catches aliases, bracket calls, multi-line calls, de
     "localStorage['pt_x'] = '1';",
     'const { setItem } = window.localStorage;',
     'localStorage.clear();',
+    "window['localStorage'].setItem('a', 1);",
+    'window["localStorage"]["removeItem"]("a");',
+    'save(localStorage);',
+    'helper(window.localStorage, 1);',
   ];
   bad.forEach((code) => assert.ok(lsWriteHits([{ name: 'x.js', text: code }]).length > 0, code));
   const ok = [
@@ -338,6 +416,9 @@ test('the localStorage scan catches aliases, bracket calls, multi-line calls, de
     'for (var i = 0; i < localStorage.length; i++) localStorage.key(i);',
     '_pdUsage = lsUsage(localStorage);',
     "if (localStorage.getItem('a') === localStorage.getItem('b')) {}",
+    '// alle saker (localStorage, pt_doc_layout) følger med',
+    "/* save(localStorage); */ var x = 1;",
+    "var u = 'http://x/'; localStorage.getItem('a');",
   ];
   ok.forEach((code) => assert.deepStrictEqual(lsWriteHits([{ name: 'x.js', text: code }]), [], code));
 });
@@ -349,14 +430,18 @@ test('the localStorage scan catches aliases, bracket calls, multi-line calls, de
 const WRITE_GUARD_ALLOW = {
   _cpcSaveToDb: 'CPC database: reference data, loaded in a read-only tab too (decision)',
 };
-test('every IndexedDB / file write sits in a function that checks isReadOnlyTab() (or is allow-listed)', () => {
+// Skrivinger som må vaktes: 'readwrite' og transaksjoner med en modus som ikke
+// er bokstavelig 'readonly' (en variabel kan være 'readwrite'), createWritable,
+// removeEntry, { create: true } og getFileHandle/getDirectoryHandle med et
+// andre argument som ikke er bokstavelig { create: false }. Kommentarer telles
+// ikke, verken som skriving eller som vakt.
+function guardHits(files) {
   const { extractFunctionSource } = require('./extractFunctions');
-  const dir = path.join(__dirname, '..', 'src', 'js');
-  const re = /\.transaction\s*\([^)]*['"]readwrite['"]|createWritable\s*\(|removeEntry\s*\(|\bcreate\s*:\s*true/g;
+  const re = /\.transaction\s*\(|\.get(?:File|Directory)Handle\s*\(|createWritable\s*\(|removeEntry\s*\(|\bcreate\s*:\s*true/g;
   const bad = [];
   const seen = {};
-  fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => {
-    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+  files.forEach(({ name, text: raw }) => {
+    const text = stripComments(raw);
     const tops = [];
     const fre = /^function\s+([\w$]+)\s*\(/gm;
     let fm;
@@ -364,18 +449,51 @@ test('every IndexedDB / file write sits in a function that checks isReadOnlyTab(
       const src = extractFunctionSource(text.slice(fm.index), fm[1]);
       tops.push({ name: fm[1], start: fm.index, end: fm.index + src.length, src });
     }
+    re.lastIndex = 0;
     let m;
     while ((m = re.exec(text))) {
+      if (/^\.(transaction|get)/.test(m[0]) && !isWriteCall(m[0], callArgs(text, m.index + m[0].length - 1))) continue;
       const fn = tops.find((t) => m.index >= t.start && m.index < t.end);
-      const where = f + ':' + lineOf(text, m.index) + ' ' + m[0];
+      const where = name + ':' + lineOf(text, m.index) + ' ' + m[0];
       if (!fn) { bad.push(where + ' (top-level code)'); continue; }
       seen[fn.name] = true;
       if (WRITE_GUARD_ALLOW[fn.name]) continue;
       if (!/isReadOnlyTab\(\)/.test(fn.src)) bad.push(where + ' in ' + fn.name);
     }
   });
+  return { bad, seen };
+}
+
+test('every IndexedDB / file write sits in a function that checks isReadOnlyTab() (or is allow-listed)', () => {
+  const dir = path.join(__dirname, '..', 'src', 'js');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
+    .map((f) => ({ name: f, text: fs.readFileSync(path.join(dir, f), 'utf8') }));
+  const { bad, seen } = guardHits(files);
   assert.deepStrictEqual(bad, []);
   ['_fhSave', '_bkSaveSnapshot', '_fsWriteText', '_wfEnsureDailyCopy'].forEach((n) => assert.ok(seen[n], n + ' is scanned'));
+});
+
+test('the write-guard scan catches a mode variable, create via a variable and a guard only in a comment', () => {
+  const bad = [
+    "function f(db, mode) { db.transaction('s', mode); }",
+    "function f(db) { db.transaction(['a', 'b'], 'readwrite'); }",
+    "function f(d, opts) { return d.getFileHandle('x', opts); }",
+    "function f(d, c) { return d.getDirectoryHandle('x', { create: c }); }",
+    "function f() { var o = { create: true }; return o; }",
+    "function f(db) {\n  // isReadOnlyTab() is checked by the caller\n  db.transaction('s', 'readwrite');\n}",
+    "function f(db) { /* if (isReadOnlyTab()) return; */ db.transaction('s', 'readwrite'); }",
+    "db.transaction('s', 'readwrite');",
+  ];
+  bad.forEach((code) => assert.ok(guardHits([{ name: 'x.js', text: code }]).bad.length > 0, code));
+  const ok = [
+    "function f(db) { db.transaction('s', 'readonly'); db.transaction(\"s\", \"readonly\"); db.transaction('s'); }",
+    "function f(d) { return d.getFileHandle('x').then(function() { return d.getDirectoryHandle('y', { create: false }); }); }",
+    "function f(db, mode) { if (isReadOnlyTab()) return; db.transaction('s', mode); }",
+    "function f(d, o) { if (isReadOnlyTab()) return; return d.getFileHandle('x', o); }",
+    "function f() { var u = 'http://x/' + 'readwrite'; return u; }",
+    "// db.transaction('s', 'readwrite');\nfunction f() {}",
+  ];
+  ok.forEach((code) => assert.deepStrictEqual(guardHits([{ name: 'x.js', text: code }]).bad, [], code));
 });
 
 // ── pdBannersDefer ──────────────────────────────────
