@@ -12,10 +12,10 @@ function load(extra) {
   return loadFunctions([
     'opTaskGroups', 'opNextTask', 'opTasksHtml', 'opNextLineHtml', 'opHomeRows', 'opHomeHtml', '_opMilestoneDue', '_opDaysTo', '_opDaysBadgeHtml',
     'normalizeOp', 'normalizeOpDate', 'normalizeOpText', 'opSuggestedDue', 'checklistOpenKey', 'esc', 'toDisplay',
-    'isValidDate', 'parseDate', 'sanitizeText', 'trackHtml', 'opTrack', 'currentTrackSlot', 'caseTrack',
+    'isValidDate', 'parseDate', 'sanitizeText', 'trackHtml', '_trkIcon', 'opTrack', 'currentTrackSlot', 'caseTrack',
   ], Object.assign({
     vars: ['OP_OUTCOMES', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS',
-      'OP_MILESTONES', 'OP_WAIT_TEXT', 'OP_CHECKLIST_DEFAULT'],
+      'OP_MILESTONES', 'OP_WAIT_TEXT', 'OP_CHECKLIST_DEFAULT', 'TRK_ICONS', 'TRK_STATE_TEXT'],
     globals: { opPlan: { formaliaDays: 1, replyDays: 112 }, isNonWorkday: weekend },
   }, extra || {}));
 }

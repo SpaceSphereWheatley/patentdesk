@@ -7,9 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.105.0] - 2026-12-11
+## [4.106.0] - 2026-12-11
 ### Added
 - **Velg selv hva som teller i belegget.** Under Innstillinger › Belegg finnes det nå fire brytere: «Oppdrag teller», «Saker som ikke er fordelt teller», «Saker sendt til medlesing teller» og «Viderebehandling teller». Som standard er det slik det har vært: bare Viderebehandling er på. Et oppdrag teller med varigheten sin fram til fristen, og hele varigheten fra i dag hvis det er forfalt. Slår du på «ikke fordelt», er de sakene med i tallet, og linjen «mulig tillegg» forsvinner. Bryterne gjelder bare belegg-kortet og «Hva teller?», ikke «⇄ Planlegg», tidslinjen eller ferievarselet. Fristarkiv, OP i ventefase og avsluttede saker teller aldri. «Hva teller?» viser hvorfor en sak er med («ikke fordelt», «hos medleser») eller holdt utenfor. Bryterne følger med eksport og import.
+
+## [4.105.0] - 2026-12-11
+### Changed
+- **Forløpssporet viser tydeligere hvor saken står.** Sporet har nå de samme tre stegene som Saksflyt på Hjem: Ny → Fristarkiv → Viderebehandling. Formalia (alltid fullført) og Avgjørelse (aldri startet på en aktiv sak) er fjernet, og Fristarkiv og Viderebehandling har hver sin plass i stedet for å dele én.
+- **Én farge per status, i hvert fargetema.** Bare steget saken står på er farget, og det er litt høyere enn de andre; fullførte steg er nøytrale grå. Fristarkiv er sand med striper (søkerens tur), og Viderebehandling har en egen farge som ikke ligner Ny. I Skog var Ny, fullført og Viderebehandling før alle grønne. Saksflyt-kortene på Hjem bruker de samme fargene.
+- **Runden står som et merke** («R2») fra 2. runde, i stedet for i teksten. Fra 3. runde er merket i varselfargen og får ⚠, og «Viderebehandling» skrives helt ut.
+- **Alle saker ser ut som de andre listene.** Statusblokken (teksten over minisporet) står først i raden, og de brede pilene til høyre er borte. En avsluttet søknad viser utfallet som en farget etikett (Meddelt, Avslått, Henlagt) i sporets sted, eller «Avsluttet» når utfallet ikke er registrert. «Ingen runde» (en sak som ble avsluttet rett fra Ny) vises ikke lenger i lista, men står i saksloggen.
 
 ## [4.104.4] - 2026-12-10
 ### Fixed

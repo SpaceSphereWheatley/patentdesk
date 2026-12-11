@@ -93,7 +93,7 @@ const OLD_ACTION_TYPES = [
   'DATA_IMPORT',
   'HIST_DATE_EDIT',
   'DATA_DELETE_ALL',
-  // Added after the refactor (4.105.0): «Hva teller i belegget»
+  // Added after the refactor (4.106.0): «Hva teller i belegget»
   'SETTINGS_BELEGG_COUNTS_CHANGE'
 ];
 

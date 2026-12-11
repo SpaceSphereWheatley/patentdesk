@@ -79,17 +79,21 @@ e2e('a Ny card is no taller than before (block fits the padding)', async () => {
   await s.close();
 });
 
-e2e('Viderebehandling round 3 shows its full short label', async () => {
+e2e('Viderebehandling round 3 shows its full label and round mark', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
   await p.evaluate(() => {
     const lbl = document.createElement('div');
     lbl.className = 'case-card';
     lbl.id = 'probe';
-    lbl.innerHTML = trackHtml({ type: 'sak', status: 'viderebehandling', rounds: [{}, {}, {}], history: [] }, true);
+    const S = (f, t) => ({ type: 'status', from: f, to: t, date: '2026-01-01T10:00:00Z' });
+    // Two letters sent and answered: round 3, warning icon and «R3»
+    lbl.innerHTML = trackHtml({ type: 'sak', status: 'viderebehandling', history: [S(null, 'ny'), S('ny', 'fristarkiv'),
+      S('fristarkiv', 'viderebehandling'), S('viderebehandling', 'fristarkiv'), S('fristarkiv', 'viderebehandling')] });
     document.getElementById('case-list').appendChild(lbl);
   });
   const cut = await p.evaluate(() => { const e = document.querySelector('#probe .trk-mini-label'); return [e.textContent, e.scrollWidth > e.clientWidth]; });
+  assert.equal(cut[0], 'ViderebehandlingR3');
   assert.ok(!cut[1], cut[0] + ' cut');
   await s.close();
 });
@@ -107,13 +111,26 @@ e2e('Oversikt: status block first, text over the chevrons', async () => {
   await s.close();
 });
 
-e2e('Alle saker keeps the full track at the right', async () => {
+// Since 4.105.0 Alle saker uses the same status block as every other list.
+e2e('Alle saker: the same status block first, for active and closed cases', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
-  await setStatus(p, 'ny', 'avsluttet');
-  const b = await blockInfo(p, '.case-card[data-id="' + CASE_ID + '"]');
-  assert.ok(b && b.full, 'full track shown');
-  assert.equal(b.fullIdx, b.n - 2, 'full track just before the menu');
+  await setStatus(p, 'fristarkiv', 'avsluttet');
+  let b = await blockInfo(p, '.case-card[data-id="' + CASE_ID + '"]');
+  assert.ok(b && !b.full, 'status block, not the old full track');
+  assert.equal(b.idx, 0, 'status block is first');
+  assert.equal(b.daysIdx, 1, 'days badge right after it');
+  assert.ok(b.labelAbove && !b.labelCut);
+  await p.evaluate(() => { cases[0].outcome = 'meddelt'; });
+  await setStatus(p, 'avsluttet', 'avsluttet');
+  const o = await p.evaluate((id) => {
+    const row = document.querySelector('.case-card[data-id="' + id + '"]');
+    const lbl = row.querySelector('.trk-outcome');
+    return { first: row.firstElementChild.classList.contains('trk-mini'), text: lbl && lbl.textContent, cut: lbl && lbl.scrollWidth > lbl.clientWidth };
+  }, CASE_ID);
+  assert.ok(o.first, 'outcome block first');
+  assert.equal(o.text, 'Meddelt');
+  assert.ok(!o.cut, 'outcome label not cut');
   await s.close();
 });
 
