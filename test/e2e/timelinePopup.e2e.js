@@ -293,7 +293,18 @@ e2e('keyboard focus on a bar scrolled out of view still shows the popup, at the 
     return { arrow: pr.left + parseFloat(p.style.getPropertyValue('--tl-popup-arrow-x')), mid: br.left + br.width / 2 };
   });
   assert.ok(Math.abs(g.arrow - g.mid) <= 12, 'the arrow points at the focused bar: ' + JSON.stringify(g));
-  assertOutsideTrack(await geom(page, 'home-timeline'));
+  // Fokus ruller siden, og popupen flyttes etter sporet i nettleserens neste
+  // virkelige bildeoppdatering (ikke på testens falske klokke); på en travel
+  // maskin kom målingen før den (popupen ~4 px for lavt). Vent i virkelig tid
+  // til plasseringen står stille (høyst ca. 1 s), som testen for sporhøyden under.
+  let gm = await geom(page, 'home-timeline'), prev = null;
+  for (let i = 0; i < 50 && JSON.stringify(gm) !== JSON.stringify(prev); i++) {
+    prev = gm;
+    await page.waitForTimeout(20);
+    await page.clock.runFor(20);
+    gm = await geom(page, 'home-timeline');
+  }
+  assertOutsideTrack(gm);
   assert.deepEqual(errors, []);
   await close();
 });

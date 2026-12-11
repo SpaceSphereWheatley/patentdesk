@@ -45,7 +45,8 @@ async function openApp(cases, log, readings, sak) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.addInitScript(([cs, lg, rd, sk]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

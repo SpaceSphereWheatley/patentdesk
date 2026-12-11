@@ -75,7 +75,8 @@ async function openCase(url, opts) {
   const page = await ctx.newPage();
   const s = seedFor(opts);
   await page.addInitScript(([id, cs, sak, layout]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');
@@ -644,7 +645,8 @@ e2e('compact header: the documents fill the window also when the tab row wraps (
     const page = await ctx.newPage();
     const sd = seedFor({ files: FILES });
     await page.addInitScript(([id, cs, sak]) => {
-      if (sessionStorage.getItem('__seeded')) return;
+      if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+      window.name = '__seeded';
       sessionStorage.setItem('__seeded', '1');
       localStorage.clear();
       localStorage.setItem('pt_onboarding_completed', '1');

@@ -104,7 +104,8 @@ async function openCase(width, opts) {
   const s = seedData(opts);
   const medl = JSON.stringify((opts && opts.medlLog) || []);
   await page.addInitScript(([id, cs, sak, ml]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

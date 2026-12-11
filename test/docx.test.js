@@ -494,13 +494,28 @@ test('_fileIsDocx / _fileIsFormatted / _fileIsPaneDoc: .docx opens in a pane; .d
 // Inndataene er så store som utpakkingsgrensen tillater i praksis (MB-er);
 // en lineær løsning bruker brøkdeler av et sekund, en kvadratisk minutter.
 function timed(fn) { const t = Date.now(); fn(); return Date.now() - t; }
-// Hver test er målt mot koden før rettingen: ny ~1 s, gammel 12–60 s eller mer.
-const FAST_MS = 8000;
+// Lineær tid uten fast tidsgrense, så en travel maskin ikke gir feil: samme
+// kode kjøres på en fjerdedel og på hele størrelsen rett etter hverandre.
+// Lineær kode tar ~4× så lang tid, den gamle kvadratiske ~16× (målt mot koden
+// før rettingen: 12–60 s mot ~1 s). Med fire parallelle kjøringer ble lineær
+// målt til opptil 8, kvadratisk til 14–16; grensen 11 ligger imellom.
+// Beste av to for den lille, som er mest følsom for oppvarming og støy. Ligger
+// forholdet over, måles den store én gang til (beste av to): kvadratisk kode
+// feiler begge gangene. run(n) returnerer resultatet for kontroll.
+const LINEAR_MAX_RATIO = 11;
+function assertLinear(run, n) {
+  const small = Math.max(1, Math.min(timed(() => run(n / 4)), timed(() => run(n / 4))));
+  let out;
+  let big = timed(() => { out = run(n); });
+  if (big / small >= LINEAR_MAX_RATIO) big = Math.min(big, timed(() => run(n)));
+  const ratio = big / small;
+  assert.ok(ratio < LINEAR_MAX_RATIO, 'n/4: ' + small + ' ms, n: ' + big + ' ms, ratio ' + ratio.toFixed(1));
+  return out;
+}
 
 test('docxParseXml: many unmatched closing tags parse in linear time', () => {
-  const n = 300000; // ~2,4 MB
-  const ms = timed(() => docxParseXml('<x>'.repeat(n) + '</y>'.repeat(n)));
-  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  // n = 600 000: ~4,8 MB (stor nok til at målingene ikke drukner i støy)
+  assertLinear((n) => docxParseXml('<x>'.repeat(n) + '</y>'.repeat(n)), 600000);
 });
 
 test('docxParseXml: a close tag matching a deep ancestor still closes the right elements', () => {
@@ -511,34 +526,32 @@ test('docxParseXml: a close tag matching a deep ancestor still closes the right 
 
 test('docxToHtml: many table rows wrapped in content controls render in linear time', () => {
   const n = 100000; // ~5 MB
-  const body = '<w:tbl>' + '<w:sdt><w:sdtContent><w:tr><w:tc><w:p/></w:tc></w:tr></w:sdtContent></w:sdt>'.repeat(n) + '</w:tbl>';
-  let h;
-  const ms = timed(() => { h = html(body); });
-  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  const h = assertLinear((k) => html('<w:tbl>' +
+    '<w:sdt><w:sdtContent><w:tr><w:tc><w:p/></w:tc></w:tr></w:sdtContent></w:sdt>'.repeat(k) + '</w:tbl>'), n);
   assert.strictEqual((h.match(/<tr>/g) || []).length, n);
 });
 
 test('docxToHtml: a wide table of vertically merged cells renders in linear time', () => {
   // Bred og lav: den gamle kostnaden vokste med kolonner × celler
   const cols = 20000, rows = 10; // 200 000 celler, ~9 MB
-  const first = '<w:tr>' + '<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p/></w:tc>'.repeat(cols) + '</w:tr>';
-  const rest = ('<w:tr>' + '<w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>'.repeat(cols) + '</w:tr>').repeat(rows - 1);
-  let h;
-  const ms = timed(() => { h = html('<w:tbl>' + first + rest + '</w:tbl>'); });
-  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  const table = (c) => {
+    const first = '<w:tr>' + '<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p/></w:tc>'.repeat(c) + '</w:tr>';
+    const rest = ('<w:tr>' + '<w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>'.repeat(c) + '</w:tr>').repeat(rows - 1);
+    return html('<w:tbl>' + first + rest + '</w:tbl>');
+  };
+  const h = assertLinear(table, cols);
   assert.match(h, /rowspan="10"/);
   assert.strictEqual((h.match(/rowspan="10"/g) || []).length, cols);
 });
 
 test('docxToHtml: many unclosed field codes do not slow text down', () => {
   // Mange åpne felt (forbi separate) og enda flere tekstbiter; prefiksene er
-  // valgfrie for parseren, så filen holder seg under 12 MB
+  // valgfrie for parseren, så filen holder seg under 12 MB. Den gamle
+  // kostnaden var felt × tekstbiter, så begge skaleres.
   const n = 100000, m = 300000;
-  const body = para('<r><fldChar fldCharType="begin"/><fldChar fldCharType="separate"/></r>'.repeat(n) +
-    '<r><t>a</t></r>'.repeat(m));
-  let h;
-  const ms = timed(() => { h = html(body); });
-  assert.ok(ms < FAST_MS, 'took ' + ms + ' ms');
+  const h = assertLinear((k) => html(para(
+    '<r><fldChar fldCharType="begin"/><fldChar fldCharType="separate"/></r>'.repeat(k) +
+    '<r><t>a</t></r>'.repeat(k * m / n))), n);
   assert.strictEqual((h.match(/a/g) || []).length, m);
 });
 

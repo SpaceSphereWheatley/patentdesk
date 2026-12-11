@@ -127,7 +127,8 @@ async function openCase(opts) {
     claims: [{ num: 1, novelty: null, inventive: null, formal: false, notes: '', independent: true, dep: null, depManual: false, label: '', noveltyDoc: null, inventiveDocs: [] }],
     files: FILES };
   await page.addInitScript(([id, cs, s]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

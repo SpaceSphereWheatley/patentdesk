@@ -61,7 +61,11 @@ async function openCase(browser, width, opts) {
   const page = await ctx.newPage();
   const s = seed(opts);
   await page.addInitScript(([id, cs, sak]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    // window.name følger fanen gjennom omlasting med en gang; sessionStorage
+    // ble på en travel maskin ikke alltid lagret før page.reload(), så dataene
+    // ble sådd på nytt og localStorage tømt midt i testen.
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return;
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

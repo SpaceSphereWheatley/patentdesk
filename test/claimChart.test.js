@@ -131,12 +131,20 @@ test('for store filer gir en melding: filstørrelse, utpakket størrelse og glis
   const colName = (n) => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
   const last = colName(F.KK_MAX_COLS - 1);
   assert.strictEqual(F.xlsxColIndex(last), F.KK_MAX_COLS - 1);
-  let rows = '';
+  let rows = '', narrow = '';
   const n = Math.ceil(F.KK_MAX_CELLS / F.KK_MAX_COLS) + 1;
-  for (let r = 1; r <= n; r++) rows += '<row r="' + r + '"><c r="' + last + r + '"><v>1</v></c></row>';
-  const t0 = Date.now();
-  assert.throws(() => F.xlsxSheetRows('<worksheet ' + NS + '><sheetData>' + rows + '</sheetData></worksheet>', []), { message: F.KK_ERR.tooBig });
-  assert.ok(Date.now() - t0 < 300, 'avvises raskt');
+  for (let r = 1; r <= n; r++) {
+    rows += '<row r="' + r + '"><c r="' + last + r + '"><v>1</v></c></row>';
+    narrow += '<row r="' + r + '"><c r="A' + r + '"><v>1</v></c></row>';
+  }
+  // «Avvises raskt» måles mot samme antall rader med cellen i kolonne A, rett
+  // før, så en travel maskin rammer begge likt (ingen fast tidsgrense). Å fylle
+  // ut de tomme cellene ville kostet ~KK_MAX_COLS ganger så mye.
+  const timed = (fn) => { const t = Date.now(); fn(); return Date.now() - t; };
+  const base = Math.max(30, Math.min(timed(() => F.xlsxSheetRows('<worksheet ' + NS + '><sheetData>' + narrow + '</sheetData></worksheet>', [])),
+    timed(() => F.xlsxSheetRows('<worksheet ' + NS + '><sheetData>' + narrow + '</sheetData></worksheet>', []))));
+  const ms = timed(() => assert.throws(() => F.xlsxSheetRows('<worksheet ' + NS + '><sheetData>' + rows + '</sheetData></worksheet>', []), { message: F.KK_ERR.tooBig }));
+  assert.ok(ms < 10 * base, 'avvises raskt: ' + ms + ' ms, mot ' + base + ' ms for smale rader');
   // Kolonner langt til høyre for det et trekkart bruker, hoppes over
   const one = F.xlsxSheetRows('<worksheet ' + NS + '><sheetData><row r="1"><c r="A1"><v>a</v></c><c r="XFD1"><v>z</v></c></row></sheetData></worksheet>', []);
   deq(one, [['a']]);
