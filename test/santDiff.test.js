@@ -108,6 +108,33 @@ test('parseSantOverview: a 100 kB line is handled fast (no regex blow-up), and l
   assert.ok(r.rows[0].kind.length <= 200);
 });
 
+test('parseSantOverview: many short lines after one case stay fast (no quadratic copying)', () => {
+  const t = '20251234\t2027.01.06\tRedigere\n' + 'x\n'.repeat(200000);
+  const t0 = Date.now();
+  const r = F.parseSantOverview(t);
+  assert.ok(Date.now() - t0 < 1500, 'took ' + (Date.now() - t0) + ' ms');
+  assert.strictEqual(r.rows.length, 1);
+  assert.strictEqual(r.rows[0].kind, 'x');
+});
+
+test('parseSantOverview: invisible characters inside «Redigere» do not change kind or title', () => {
+  const t = '20251234\t2027.01.06\tRedige\u200Bre\t\nOppdatere realitetsbehandling\t\nRe\u00ADdigere\tABC\tS\tF\tJa\tTittel\t';
+  assert.deepStrictEqual(plain(F.parseSantOverview(t).rows),
+    [{ caseNo: '20251234', dueDate: '2027-01-06', kind: 'Oppdatere realitetsbehandling', title: 'Tittel' }]);
+});
+
+test('parseSantOverview: no task line means no kind (never the initials on the «Redigere» line)', () => {
+  const t = '20251234\t2027.01.06\tRedigere\nRedigere\tABC\tS\tF\tJa\tT';
+  assert.deepStrictEqual(plain(F.parseSantOverview(t).rows), [{ caseNo: '20251234', dueDate: '2027-01-06', title: 'T' }]);
+});
+
+test('the dialog hint does not promise a status comparison', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  const hint = /<p class="sd-hint">([^<]*)<\/p>/.exec(html)[1];
+  assert.doesNotMatch(hint, /Sammenligner[^.]*status/i);
+  assert.match(hint, /Status leses ikke/);
+});
+
 test('santRefreshView: the SANT sample gives a diff', () => {
   const v = F.santRefreshView(SAMPLE, [mk({ caseNumber: '20239004', title: 'Full tittel', dueDate: '2027-01-01' })], TODAY);
   assert.ok(v.res);
@@ -270,12 +297,14 @@ test('SANT lists only patent tasks: Fristarkiv, Oppdrag and OP cases are counted
   assert.deepStrictEqual(plain(r.diffs.map((d) => d.cn)), ['20260005']);
   const html = F.santDiffHtml(r);
   assert.ok(/1 sak i Fristarkiv/.test(html));
-  assert.ok(/3 oppdrag og OP-saker/.test(html));
+  assert.ok(/1 sak i Fristarkiv og 3 oppdrag\/OP-saker er ikke sammenlignet/.test(html));
   assert.ok(!/Bare i PatentDesk/.test(html));
   assert.ok(!/Alt stemmer/.test(html), 'not "all equal" when there is a difference');
   // nothing else: still «Alt stemmer», with the note
   const quiet = F.santDiffHtml(diff([], [mk({ caseNumber: '20260001', status: 'fristarkiv' })]));
-  assert.ok(/Alt stemmer/.test(quiet) && /1 sak i Fristarkiv/.test(quiet));
+  assert.ok(/Alt stemmer/.test(quiet) && /1 sak i Fristarkiv er ikke sammenlignet/.test(quiet));
+  const one = F.santDiffHtml(diff([], [mk({ caseNumber: 'OPPDRAG-1', type: 'oppdrag' })]));
+  assert.ok(/1 oppdrag\/OP-sak er ikke sammenlignet/.test(one));
   assert.ok(!/ikke sammenlignet/.test(F.santDiffHtml(diff([], []))));
 });
 

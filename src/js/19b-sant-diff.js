@@ -56,9 +56,9 @@ var SANT_MAX_CHARS = 1000000;
 var SANT_TITLE_MAX = 200;
 var SANT_KIND_MAX = 200;
 
-// Cellene på én linje, uten tomme celler på slutten.
+// Cellene på én linje, uten usynlige tegn og uten tomme celler på slutten.
 function _santCells(line) {
-  var cells = line.split('\t').map(function(c) { return c.trim(); });
+  var cells = line.split('\t').map(function(c) { return santClean(c).trim(); });
   while (cells.length && !cells[cells.length - 1]) cells.pop();
   return cells;
 }
@@ -71,9 +71,9 @@ function parseSantOverview(text) {
   String(text).split(/\r\n|\n|\r/).forEach(function(line) {
     var cells = _santCells(line);
     for (var i = 0; i + 1 < cells.length; i++) {
-      var cn = santClean(cells[i]);
+      var cn = cells[i];
       if (cn.length > 9 || !reNo.test(cn)) continue;
-      var dc = santClean(cells[i + 1]);
+      var dc = cells[i + 1];
       var m = dc.length <= 60 ? reDate.exec(dc) : null;
       if (!m) continue;
       cur = { row: { caseNo: cn, dueDate: parseDate(m[1]) }, after: cells.slice(i + 2), lines: [] };
@@ -84,10 +84,16 @@ function parseSantOverview(text) {
   });
   return { rows: recs.map(function(r) {
     var row = r.row;
-    var rest = r.lines.reduce(function(a, l) { return a.concat(l); }, r.after.slice());
-    for (var i = 0; i < rest.length; i++) {
-      if (rest[i] && rest[i] !== 'Redigere') { row.kind = rest[i].slice(0, SANT_KIND_MAX); break; }
+    // Oppgaveteksten: før linja som starter med «Redigere» (der står
+    // saksbehandlerens initialer). Linje for linje, uten å kopiere dem sammen.
+    var lines = [r.after].concat(r.lines), kind = '';
+    for (var k = 0; k < lines.length && !kind; k++) {
+      if (k > 0 && lines[k][0] === 'Redigere') break;
+      for (var i = 0; i < lines[k].length; i++) {
+        if (lines[k][i] && lines[k][i] !== 'Redigere') { kind = lines[k][i]; break; }
+      }
     }
+    if (kind) row.kind = kind.slice(0, SANT_KIND_MAX);
     for (var j = r.lines.length - 1; j >= 0; j--) {
       var l = r.lines[j];
       if (l[0] === 'Redigere') { if (l.length >= 6) row.title = l[l.length - 1]; break; }
@@ -341,7 +347,7 @@ function santDiffHtml(res, opts) {
   var nc = res.notCompared || { fristarkiv: 0, other: 0 };
   var ncParts = [];
   if (nc.fristarkiv) ncParts.push(nc.fristarkiv + (nc.fristarkiv === 1 ? ' sak' : ' saker') + ' i Fristarkiv');
-  if (nc.other) ncParts.push(nc.other + ' oppdrag og OP-saker');
+  if (nc.other) ncParts.push(nc.other + (nc.other === 1 ? ' oppdrag/OP-sak' : ' oppdrag/OP-saker'));
   var ncNote = ncParts.length ? '<p class="sd-note">' + ncParts.join(' og ') +
     ' er ikke sammenlignet: de står ikke i saksoversikten i SANT.</p>' : '';
 
