@@ -320,9 +320,10 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
 .home-pipe-label svg.ti { width: 12px; height: 12px; stroke-width: 2.5; }
 .home-pipe-value { font-family: var(--font-head); font-size: 2rem; font-weight: var(--weight-semibold); line-height: 1; }
 .home-pipe-sub   { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
-.home-pipe-ny     { background: var(--s-ny-bg); color: var(--s-ny-text); }
-.home-pipe-wait   { background: repeating-linear-gradient(135deg, var(--trk-wait-a) 0 8px, var(--trk-wait-b) 8px 16px); color: var(--trk-wait-text); }
-.home-pipe-videre { background: var(--s-videre-bg); color: var(--s-videre-text); }
+/* Samme farger som forløpssporet i sakslistene: en tone av statusfargen og en stripe nederst */
+.home-pipe-ny     { background: color-mix(in srgb, var(--trk-active) 12%, var(--surface)); color: var(--trk-active); box-shadow: inset 0 -4px 0 var(--trk-active); }
+.home-pipe-wait   { background: repeating-linear-gradient(135deg, var(--trk-wait-a) 0 8px, var(--trk-wait-b) 8px 16px); color: var(--trk-wait-text); box-shadow: inset 0 -4px 0 var(--trk-wait-mini); }
+.home-pipe-videre { background: color-mix(in srgb, var(--trk-videre) 12%, var(--surface)); color: var(--trk-videre); box-shadow: inset 0 -4px 0 var(--trk-videre); }
 .home-pipe-done   { background: var(--trk-done-bg); color: var(--trk-done-text); }
 .home-pipe-flag   { font-size: var(--text-2xs); font-weight: var(--weight-semibold); padding: 1px var(--space-3); border-radius: var(--radius-pill); background: var(--trk-caution); color: var(--on-primary); }
 .home-pipe-bar    { display: flex; height: 6px; max-width: 220px; border-radius: 3px; overflow: hidden; background: var(--trk-future-mini); }
