@@ -40,7 +40,8 @@ async function openApp(width, opts) {
   const ctx = await browser.newContext({ viewport: { width: width, height: 900 } });
   const page = await ctx.newPage();
   await page.addInitScript(([cs, onb]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     if (onb) localStorage.setItem('pt_onboarding_completed', '1');
@@ -124,7 +125,7 @@ e2e('the confirm dialog names the action (Ny → Fristarkiv)', async () => {
 e2e('number keys follow the nav order', async () => {
   const s = await openApp(1440);
   const p = s.page;
-  const expect = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'avsluttet', 'medlesing'];
+  const expect = ['hjem', 'ny', 'viderebehandling', 'oppdrag', 'op', 'fristarkiv', 'medlesing', 'avsluttet'];
   for (let i = 0; i < expect.length; i++) {
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     await p.keyboard.press(String(i + 1));

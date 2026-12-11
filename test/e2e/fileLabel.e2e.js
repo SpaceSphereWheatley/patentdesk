@@ -44,7 +44,8 @@ async function openCase(files) {
     tags: '', createdAt: '2026-03-01T10:00:00.000Z', history: [], type: 'sak', duration: null, caseBuffer: null };
   const sak = { numClaims: 0, checklist: {}, classes: [], docs: [], claims: [], rounds: [], files };
   await page.addInitScript(([cs, sd]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

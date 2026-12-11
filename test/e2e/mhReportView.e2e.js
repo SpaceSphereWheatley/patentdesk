@@ -55,8 +55,15 @@ e2e('valget huskes etter omlasting og gjelder andre saker', async () => {
   assert.equal(await page.evaluate(() => localStorage.getItem('pt_mh_view')), 'report');
   await page.reload();
   await page.evaluate((id) => { navigateTo('sak/' + id); }, h.CASE_ID);
-  await page.waitForTimeout(150);
-  assert.equal(await page.locator(LIST + ' .mr-row').count(), 2);
+  // Vent på at listen er tegnet (en fast pause på 150 ms var for kort på en
+  // travel maskin); antallet sjekkes eksakt etterpå
+  // Meldingen viser tilstanden hvis den feiler (slik ble det funnet at
+  // testdataene ble sådd på nytt ved omlasting; se claimsNotesHarness).
+  await page.waitForFunction((sel) => document.querySelectorAll(sel).length > 0, LIST + ' .mr-row', { timeout: 5000 }).catch(() => {});
+  const state = await page.evaluate((list) => ({ page: activePage, hash: location.hash, view: localStorage.getItem('pt_mh_view'),
+    mr: document.querySelectorAll(list + ' .mr-row').length, mh: document.querySelectorAll(list + ' .mh-row').length,
+    readOnly: isReadOnlyTab() }), LIST);
+  assert.equal(state.mr, 2, 'rows after reload: ' + JSON.stringify(state));
   // En annen sak åpnes også i Rapport
   await page.evaluate(() => {
     const cs = JSON.parse(localStorage.getItem('pt_cases'));
@@ -68,7 +75,7 @@ e2e('valget huskes etter omlasting og gjelder andre saker', async () => {
     localStorage.setItem('pt_sak_e2eother', JSON.stringify(sak));
     cases = loadCases(); navigateTo('sak/e2eother');
   });
-  await page.waitForTimeout(150);
+  await page.waitForFunction((sel) => document.querySelectorAll(sel).length === 1, LIST + ' .mr-row', { timeout: 5000 }).catch(() => {});
   assert.equal(await page.locator(LIST + ' .mr-row').count(), 1);
   assert.equal(await page.getAttribute(VIEW('report'), 'aria-pressed'), 'true');
   await close();

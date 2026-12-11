@@ -31,7 +31,8 @@ async function open(fileCount, height) {
   const files = Array.from({ length: fileCount }, (_, i) => ({ name: 'Dokument-' + String(i + 1).padStart(2, '0') + '.pdf' }));
   const sak = { numClaims: 0, filingDate: '', priorityDate: '', checklist: [], classes: [], docs: [], claims: [], files };
   await page.addInitScript(([c, s]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+    if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
+    window.name = '__seeded';
     sessionStorage.setItem('__seeded', '1');
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');

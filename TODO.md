@@ -22,14 +22,13 @@ How to use this file:
 
 ## Test health
 
-- **Load-sensitive timing tests:**
-  - `test/claimChart.test.js` «avvises raskt» (300 ms)
-  - `test/e2e/caseMorph.e2e.js` AC14 (frame time) and, once, AC11
-  - `test/docx.test.js` «render in linear time» / «unclosed field codes» (both linear-time checks)
-  - `test/e2e/timelinePopup.e2e.js` «keyboard focus on a bar scrolled out of view…» and `test/e2e/folderSync.e2e.js` «files found in the folder…» (fail only in a full parallel run; pass alone)
-  - `test/e2e/mhReportView.e2e.js` «valget huskes etter omlasting…», `test/e2e/listTimeline.e2e.js` AC2/AC3 and `test/e2e/objections2c.e2e.js` AC11 «state buttons…» (each failed now and then, also on the base build for the first two; pass alone)
+- **Flaky e2e tests left after the 2026-12 cleanup.** These did not fail in three full parallel runs, so they were not changed:
+  - `test/e2e/folderSync.e2e.js` «files found in the folder…»
+  - `test/e2e/listTimeline.e2e.js` AC2/AC3
+  - `test/e2e/objections2c.e2e.js` AC11 «state buttons…»
+  - `test/e2e/caseMorph.e2e.js` AC11
 
-  They fail when the machine is busy, and AC14 also failed on the base build. Check them on a quiet machine. If AC14 still fails, find out why; otherwise make the limits robust without weakening what they test.
+- **e2e tests are not in CI.** The key-order test was left stale by 4.109.1 and nobody noticed. Run `node --test test/e2e/*.e2e.js` before merging UI changes, or add a CI job.
 
 ## Ideas (not decided)
 
