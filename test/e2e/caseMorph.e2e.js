@@ -77,6 +77,10 @@ async function newPage(opts) {
 }
 const vts = (p) => p.evaluate(() => window.__vt.map((r) => Object.assign({}, r)));
 const settle = (p) => p.waitForTimeout(300);
+// Ro på siden: ingen animasjon går og ingen overgangsnavn står igjen. En fast
+// pause kunne ende midt i animasjonen på en travel maskin.
+const quiet = (p) => p.waitForFunction(() => document.getAnimations().length === 0 &&
+  !Array.from(document.querySelectorAll('*')).some((e) => e.style.viewTransitionName), null, { timeout: 5000 }).catch(() => {});
 const onCase = (p) => p.evaluate(() => ({ page: activePage, id: activeSakId, visible: document.getElementById('view-sak').style.display !== 'none' }));
 const card = (p, id) => p.locator('#case-list .case-card[data-id="' + id + '"]');
 
@@ -342,6 +346,7 @@ e2e('AC11: back during the opening animation ends on the list, no error', async 
     setTimeout(() => history.back(), 30);
   });
   await s.page.waitForTimeout(500);
+  await quiet(s.page);
   const st = await onCase(s.page);
   assert.equal(st.page, 'ny');
   assert.equal(st.visible, false);
@@ -358,8 +363,10 @@ e2e('AC11: two quick clicks on cards open the last one, no error', async () => {
     document.querySelector('#case-list .case-card[data-id="ny4"]').click();
   });
   await s.page.waitForTimeout(500);
+  await quiet(s.page);
   const st = await onCase(s.page);
   assert.equal(st.page, 'sak');
+  assert.equal(st.id, 'ny4', 'the last card is the one open');
   assert.equal(st.visible, true);
   assert.deepEqual(s.errors, []);
   await s.close();

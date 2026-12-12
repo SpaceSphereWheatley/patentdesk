@@ -6,9 +6,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
-const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 let chromium = null, browser = null, skipReason = null;
 try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
 before(async () => {
@@ -29,6 +28,7 @@ const mk = (id, n, status, due, extra) => Object.assign({
 
 async function openApp(cases, horizon) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date('2026-12-03T09:00:00') });
   await page.goto(APP_URL);

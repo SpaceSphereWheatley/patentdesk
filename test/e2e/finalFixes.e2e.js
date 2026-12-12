@@ -12,9 +12,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
-const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 const HEIGHT = 900;
 const CASE_ID = 'e2efinal';
 const EVIL_NUM = '1" onfocus=alert(1) x="';
@@ -84,6 +83,7 @@ function seedData(opts) {
 
 async function openCase(opts, width) {
   const ctx = await browser.newContext({ viewport: { width: width || 1280, height: HEIGHT } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   const errors = [];
   const dialogs = [];
