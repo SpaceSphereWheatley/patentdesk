@@ -25,9 +25,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
-const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 const HEIGHT = 900;
 const CASE_ID = 'e2eobj2c';
 const XSS = '<img src=x onerror=alert(1)>';
@@ -104,6 +103,7 @@ function seedData(opts) {
 
 async function openCase(opts, width) {
   const ctx = await browser.newContext({ viewport: { width: width || 1280, height: HEIGHT } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   const errors = [];
   const dialogs = [];
@@ -126,7 +126,31 @@ async function openCase(opts, width) {
 }
 async function gotoCase(page) {
   await page.evaluate((id) => { navigateTo('sak/' + id); }, CASE_ID);
-  await page.waitForTimeout(150);
+  // Vent til innvendingene er tegnet (en fast pause på 150 ms var for kort på en travel maskin)
+  await page.waitForFunction(() => document.querySelectorAll('#sak-svar .ob-row').length > 0, null, { timeout: 5000 }).catch(() => {});
+}
+// Vent til den lagrede saken oppfyller fn (i stedet for en fast pause etter et klikk)
+async function untilStored(page, fn) {
+  for (let i = 0; i < 100; i++) {
+    if (fn(await stored(page))) return;
+    await page.waitForTimeout(20);
+  }
+}
+// En ny fane i samme kontekst, som skrivende fane. Den forrige fanen gir fra
+// seg skrivelåsen når den lukkes, men det kan komme etter at den nye fanen har
+// startet; da starter den som kun-lesing og lagrer ingenting. Vent i så fall til
+// låsen er fri og last fanen på nytt (ingen init-skript her, så ingen ny såing).
+async function freshWriterPage(ctx) {
+  const page = await ctx.newPage();
+  await page.goto(APP_URL);
+  await page.waitForFunction(() => typeof isReadOnlyTab === 'function', null, { timeout: 10000 });
+  if (await page.evaluate(() => isReadOnlyTab())) {
+    await page.waitForFunction(() => navigator.locks.query().then((q) => !q.held.some((l) => l.name === 'patentdesk-writer')), null, { timeout: 10000 });
+    await page.reload();
+    await page.waitForFunction(() => typeof isReadOnlyTab === 'function', null, { timeout: 10000 });
+  }
+  assert.equal(await page.evaluate(() => isReadOnlyTab()), false, 'the new tab writes');
+  return page;
 }
 const list = (page) => page.locator('#sak-svar .ob-list');
 const rows = (page) => page.locator('#sak-svar .ob-row');
@@ -213,23 +237,21 @@ e2e('AC11 state buttons: default Åpen, «Løst» persists in objectionStates["2
   assert.equal(await first.locator('.ob-state button').count(), 4);
   assert.equal(await first.locator('.ob-state button[data-state="open"]').getAttribute('aria-pressed'), 'true');
   await first.locator('.ob-state button[data-state="resolved"]').click();
-  await page.waitForTimeout(100);
+  await untilStored(page, (sd) => !!(sd.objectionStates && sd.objectionStates[2]));
   assert.deepEqual((await stored(page)).objectionStates, { 2: { 'r1-k1-nyhet': 'resolved' } });
   assert.equal((await list(page).locator('.ob-progress').textContent()).trim(), '1 / 3 vurdert');
 
-  // «Reload» = a fresh page in the same context (same localStorage). Not
-  // page.reload(): the seeding init script would run again, and its
-  // sessionStorage guard is not reliably visible after a reload of a file://
-  // page, so it sometimes wipes and reseeds localStorage (the old flake).
+  // «Reload» = a fresh page in the same context (same localStorage). Chosen
+  // when the app ran on file://, where a reload could lose localStorage or
+  // reseed it; now on http (appOrigin.js), and a fresh tab still tests the same.
   await page.close();
-  page = await ctx.newPage();
-  await page.goto(APP_URL);
+  page = await freshWriterPage(ctx);
   await gotoCase(page);
   assert.equal(await rows(page).first().locator('.ob-state button[data-state="resolved"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await rows(page).nth(1).locator('.ob-state button[data-state="open"]').getAttribute('aria-pressed'), 'true');
 
   await rows(page).first().locator('.ob-state button[data-state="open"]').click();
-  await page.waitForTimeout(100);
+  await untilStored(page, (sd) => !sd.objectionStates || !sd.objectionStates[2] || !('r1-k1-nyhet' in sd.objectionStates[2]));
   const s = await stored(page);
   assert.ok(!s.objectionStates || !s.objectionStates[2] || !('r1-k1-nyhet' in s.objectionStates[2]), 'open is not stored');
   await close();

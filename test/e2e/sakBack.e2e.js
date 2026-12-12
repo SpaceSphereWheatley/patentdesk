@@ -6,7 +6,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
 let chromium = null, browser = null, skipReason = null;
 try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
@@ -18,7 +17,7 @@ before(async () => {
 after(async () => { if (browser) await browser.close(); });
 function e2e(name, fn) { test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); }); }
 
-const APP = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL: APP, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 const CASE = {
   id: 'backcase', caseNumber: '20261301', status: 'ny', dueDate: '2026-12-15', title: 'Tilbake-sak', notes: '', tags: '',
   createdAt: '2026-10-01T08:00:00.000Z', history: [{ status: 'ny', date: '2026-10-01T08:00:00.000Z' }],
@@ -27,6 +26,7 @@ const CASE = {
 
 async function newPage(url) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   await page.addInitScript((cs) => {
     if (window.name === '__seeded' || sessionStorage.getItem('__seeded')) return; // window.name: se claimsNotesHarness
@@ -79,6 +79,7 @@ e2e('Tilbake still goes back after a reload of the case page', async () => {
 const MANY = Array.from({ length: 30 }, (_, i) => Object.assign({}, CASE, { id: 'm' + i, caseNumber: '2026' + (2000 + i), title: 'Sak ' + i }));
 async function manyPage(noVt) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   await page.addInitScript(([cs, noVt]) => {
     if (noVt) delete Document.prototype.startViewTransition;

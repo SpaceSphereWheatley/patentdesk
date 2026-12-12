@@ -16,7 +16,15 @@ try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwr
 const APP_FILE = process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html');
 
 let server = null, base = '';
-const state = { listing: null, status: 200, requests: [], delay: 0 };
+const state = { listing: null, status: 200, requests: [], delay: 0, gate: null, sent: 0 };
+// Holder svaret på /docs/list tilbake til testen slipper det, så rekkefølgen
+// ikke avhenger av hvor rask maskinen er (en fast forsinkelse på 500 ms rakk
+// av og til å gå ut før fanen var åpnet på en travel maskin).
+function holdAnswers() {
+  let release;
+  state.gate = new Promise((r) => { release = r; });
+  return () => { state.gate = null; release(); };
+}
 
 before(async () => {
   if (skipReason) return;
@@ -30,11 +38,13 @@ before(async () => {
     } else if (url.pathname === '/docs/list') {
       state.requests.push({ root: url.searchParams.get('root'), case: url.searchParams.get('case'), site: req.headers['sec-fetch-site'] });
       const send = () => {
+        state.sent++;
         res.writeHead(state.status, { 'Content-Type': 'application/json' });
         const l = typeof state.listing === 'function' ? state.listing(url.searchParams.get('case')) : state.listing;
         res.end(typeof l === 'string' ? l : JSON.stringify(l));
       };
-      if (state.delay) setTimeout(send, state.delay); else send();
+      if (state.gate) state.gate.then(send);
+      else if (state.delay) setTimeout(send, state.delay); else send();
     } else if (url.pathname === '/docs') {
       res.writeHead(200, { 'Content-Type': 'application/pdf' });
       res.end('%PDF-1.1');
@@ -175,26 +185,34 @@ e2e('it works the same for every status and for an Oppdrag', async () => {
 
 e2e('files found in the folder go through the slot rules at once, also with the tab already open', async () => {
   state.listing = { exists: true, files: ['Claims_v2.pdf', 'Figures.pdf'] };
-  state.delay = 500;
-  const s = await open({ files: [], settle: 50 });
-  await s.page.click('#sak-tab-docs'); // the tab is open before the folder answer arrives
-  await s.page.waitForTimeout(100);
-  assert.equal(await s.page.evaluate(() => document.getElementById('dp-frame-0').getAttribute('src')), null, 'nothing yet');
-  await s.page.waitForFunction(() => /Claims_v2/.test(document.getElementById('dp-frame-0').getAttribute('src') || ''), null, { timeout: 3000 });
-  assert.match(await s.page.evaluate(() => document.getElementById('dp-frame-1').getAttribute('src')), /file=Figures\.pdf/);
-  state.delay = 0;
-  await s.close();
+  const release = holdAnswers();
+  const sent0 = state.sent;
+  try {
+    const s = await open({ files: [], settle: 50 });
+    await s.page.click('#sak-tab-docs'); // the tab is open before the folder answer arrives
+    await s.page.waitForTimeout(100);
+    assert.equal(state.sent, sent0, 'the answer is still held back');
+    assert.equal(await s.page.evaluate(() => document.getElementById('dp-frame-0').getAttribute('src')), null, 'nothing yet');
+    release();
+    await s.page.waitForFunction(() => /Claims_v2/.test(document.getElementById('dp-frame-0').getAttribute('src') || ''), null, { timeout: 10000 });
+    assert.match(await s.page.evaluate(() => document.getElementById('dp-frame-1').getAttribute('src')), /file=Figures\.pdf/);
+    await s.close();
+  } finally { release(); }
 });
 
 e2e('a late answer for a case that was deleted meanwhile writes nothing', async () => {
   state.listing = { exists: true, files: ['D1.pdf', 'D2.pdf'] };
-  state.delay = 500;
+  const release = holdAnswers();
   const s = await open({ settle: 50 });
   await s.page.evaluate((id) => dispatch('CASE_DELETE', { id }), CASE_ID);
-  await s.page.waitForTimeout(900);
+  const sentBefore = state.sent;
+  release(); // the answer arrives only after the case is gone
+  await s.page.waitForFunction(() => true); // round trip
+  for (let i = 0; i < 100 && state.sent === sentBefore; i++) await s.page.waitForTimeout(20);
+  assert.ok(state.sent > sentBefore, 'the late answer was sent');
+  await s.page.waitForTimeout(400); // the page handles it
   assert.equal(await s.page.evaluate((id) => localStorage.getItem('pt_sak_' + id), CASE_ID), null, 'no orphaned case details');
   assert.equal(await s.page.locator('.save-toast').allTextContents().then((a) => a.some((t) => /funnet i saksmappen/.test(t))), false, 'no toast about a deleted case');
-  state.delay = 0;
   await s.close();
 });
 
@@ -254,15 +272,25 @@ e2e('changing the case number re-reads the folder: marks and added files follow 
 
 e2e('an answer for the old case number that arrives after the edit is dropped', async () => {
   state.listing = (n) => byNumber[n] || { exists: false, files: [] };
-  state.delay = 500;
-  const s = await open({ files: [{ name: 'Claims.pdf' }], settle: 50 });
-  await editNumber(s.page, '20261401'); // while the first answer is still pending
-  await s.page.waitForTimeout(1200);
-  const names = await stored(s.page);
-  assert.ok(!names.includes('Old1.pdf'), 'the old folder\'s file did not leak in: ' + names.join('|'));
-  assert.ok(names.includes('New1.pdf') && names.includes('New2.pdf'), 'the new folder\'s files did: ' + names.join('|'));
-  state.delay = 0;
-  await s.close();
+  const release = holdAnswers();
+  const sent0 = state.sent;
+  try {
+    const s = await open({ files: [{ name: 'Claims.pdf' }], settle: 50 });
+    await editNumber(s.page, '20261401'); // while the first answer is still held back
+    assert.equal(state.sent, sent0, 'the first answer is still held back');
+    release(); // both answers go out, the old one first
+    let names = [];
+    for (let i = 0; i < 100; i++) {
+      names = await stored(s.page);
+      if (names.includes('New1.pdf') && names.includes('New2.pdf')) break;
+      await s.page.waitForTimeout(50);
+    }
+    await s.page.waitForTimeout(200); // a late old answer would land by now
+    names = await stored(s.page);
+    assert.ok(!names.includes('Old1.pdf'), 'the old folder\'s file did not leak in: ' + names.join('|'));
+    assert.ok(names.includes('New1.pdf') && names.includes('New2.pdf'), 'the new folder\'s files did: ' + names.join('|'));
+    await s.close();
+  } finally { release(); }
 });
 
 e2e('AC9: a sync changes nothing about the case itself (due date, status, history, other cases data)', async () => {

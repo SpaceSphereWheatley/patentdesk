@@ -8,9 +8,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
-const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 let chromium = null, browser = null, skipReason = null;
 try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
 before(async () => {
@@ -43,6 +42,7 @@ const CASES = [
 
 async function openApp(viewport) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1440, height: 900 } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -247,6 +247,7 @@ e2e('drag: no popup, and the chip stands outside the track', async () => {
 
 e2e('empty timeline: hovering it raises no error', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

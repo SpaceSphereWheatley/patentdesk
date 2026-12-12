@@ -22,12 +22,6 @@ How to use this file:
 
 ## Test health
 
-- **Flaky e2e tests left after the 2026-12 cleanup.** These did not fail in three full parallel runs, so they were not changed:
-  - `test/e2e/folderSync.e2e.js` «files found in the folder…»
-  - `test/e2e/listTimeline.e2e.js` AC2/AC3
-  - `test/e2e/objections2c.e2e.js` AC11 «state buttons…»
-  - `test/e2e/caseMorph.e2e.js` AC11
-
 - **e2e tests are not in CI.** The key-order test was left stale by 4.109.1 and nobody noticed. Run `node --test test/e2e/*.e2e.js` before merging UI changes, or add a CI job.
 
 ## Ideas (not decided)

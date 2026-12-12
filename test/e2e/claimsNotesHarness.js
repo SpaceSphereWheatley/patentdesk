@@ -5,10 +5,9 @@
 // Not a test file itself: the name does not match *.e2e.js or *.test.js.
 
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
 // E2E_APP_FILE lets QA point the suite at a scratch copy of the app.
-const APP_URL = pathToFileURL(process.env.E2E_APP_FILE || path.join(__dirname, '..', '..', 'PatentDesk.html')).href;
+const { APP_URL, serveApp } = require('./appOrigin'); // http, ikke file:// (se appOrigin.js)
 const HEIGHT = 900;
 const CASE_ID = 'e2enotes';
 const LONG_NOTE = 'Trekk fra D1 kombinert med D2 gir ikke det samme resultatet som kravet beskriver her egentlig';
@@ -58,6 +57,7 @@ function seed(opts) {
 async function openCase(browser, width, opts) {
   opts = Object.assign({ numClaims: 12 }, opts || {});
   const ctx = await browser.newContext({ viewport: { width: width, height: HEIGHT } });
+  await serveApp(ctx);
   const page = await ctx.newPage();
   const s = seed(opts);
   await page.addInitScript(([id, cs, sak]) => {
