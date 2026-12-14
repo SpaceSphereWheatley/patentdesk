@@ -746,6 +746,8 @@ function _syncModalBuffer(keepValue) {
   if (hint) hint.hidden = !late;
   var orig = editIdEl.value ? cases.find(function(c) { return c.id === editIdEl.value; }) : null;
   if (keepValue) return;
+  // En dato du har skrevet står ved statusbytte; bufferen regnes fra den
+  if (_modalPlannedTyped) { _syncModalBufferFromPlanned(); return; }
   if (isApplication(orig)) {
     fCaseBuffer.value = (st === orig.status && orig.caseBuffer != null) ? String(orig.caseBuffer) : '';
   }
@@ -779,6 +781,7 @@ function addButtonLabel(page) {
   return defaultAddTab(page) === 'bulk' ? '+ Legg til saker' : '+ Legg til sak';
 }
 function openModal(c) {
+  _modalPlannedTyped = false;   // ny dialog: datofeltet speiler bufferen
   fieldError.textContent = '';
   fieldWarn.textContent  = '';
   _dupWarnPending = false;

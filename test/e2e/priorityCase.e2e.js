@@ -179,6 +179,14 @@ e2e('«Planlagt ferdig»: a date typed before the deadline is kept; hidden for O
     assert.equal(await plannedVisible(page), false);
     await page.evaluate(() => setSelectedStatus('ny'));
     assert.equal(await plannedVisible(page), true);
+    // Statusbytte fram og tilbake: datoen du skrev står (også uten frist)
+    await page.fill('#f-due-date', '');
+    await page.fill('#f-planned-date', '2027.06.01');
+    await page.evaluate(() => setSelectedStatus('viderebehandling'));
+    await page.evaluate(() => setSelectedStatus('ny'));
+    assert.equal(await page.inputValue('#f-planned-date'), '2027.06.01');
+    await page.fill('#f-due-date', '2028.12.14');
+    assert.equal(await page.inputValue('#f-case-buffer'), '562');
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
