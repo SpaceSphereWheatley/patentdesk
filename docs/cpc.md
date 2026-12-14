@@ -1,0 +1,13 @@
+# CPC classes
+
+Read before changing the CPC database, a case's `classes[]`, sorting or copying.
+
+IndexedDB holds the CPC classification database (`cpc_v2.json`, 253 K+ symbols).
+Only `{code, inUse, role?, note?}` is persisted per case (`cpcKeepClassFields`;
+`role` `'I'|'A'` counts only when `inUse`, a ticked class without it is I
+(`cpcClassRole`); `note` one line ≤ 500, `cpcCleanNote`; schema 12, no rewrite);
+descriptions are looked up live from `_cpcDb` and never stored. The order of
+`classes[]` is the owner's order («Sorter etter hierarki» `CPC_SORT`, one undo;
+dragging or Alt + ↑/↓ `CPC_MOVE`); the tree indent is computed
+(`cpcIndentLevels`). The copy buttons take only the `inUse` classes, or all when
+none are ticked (`cpcCopyList`); sorting puts I, then A, then unticked classes.
