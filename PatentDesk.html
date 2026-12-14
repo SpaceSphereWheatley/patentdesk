@@ -27144,6 +27144,7 @@ function planBuildControls(wrap, header) {
     else if (t.hasAttribute('data-plan-prio-free')) next.prioNoLimit = t.checked;
     else return;
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: next, quiet: true });
+    planSyncControls(box);   // f.eks. grå ut «Prio uten 3-månedersgrense» når Ny tas bort
     planRecalc();
   });
   menu.querySelector('[data-feature="plan-settings"]').addEventListener('click', function() {
@@ -29533,8 +29534,11 @@ function _syncModalBufferFromPlanned() {
 }
 if (fPlannedDate) fPlannedDate.addEventListener('input', _syncModalBufferFromPlanned);
 fCaseBuffer.addEventListener('input', _syncModalPlannedFromBuffer);
-// Ny frist: bufferen står, og datoen følger fristen
-fDueDate.addEventListener('input', _syncModalPlannedFromBuffer);
+// Ny frist: bufferen står, og datoen følger fristen — men en dato du nettopp
+// skrev (f.eks. før fristen var fylt ut) står, og bufferen regnes ut fra den
+fDueDate.addEventListener('input', function() {
+  if (_modalPlannedTyped) _syncModalBufferFromPlanned(); else _syncModalPlannedFromBuffer();
+});
 
 // «Prioritet fra annen søknad» krysses av når eieren endrer en dato i dialogen
 // og prioritetsdatoen er før innleveringsdatoen (priorityFromDates); den
@@ -29542,10 +29546,11 @@ fDueDate.addEventListener('input', _syncModalPlannedFromBuffer);
 function _syncModalPriorityFromDates() {
   if (fHasPriority.checked) return;
   var filing = filingDateFromInput(fFilingDate.value), prio = filingDateFromInput(fPriorityDate.value);
-  if (priorityFromDates(filing, prio)) { fHasPriority.checked = true; _syncModalBuffer(); }
+  if (priorityFromDates(filing, prio)) { fHasPriority.checked = true; _syncModalBuffer(true); }
 }
 [fFilingDate, fPriorityDate].forEach(function(el) { el.addEventListener('change', _syncModalPriorityFromDates); });
-fHasPriority.addEventListener('change', function() { _syncModalBuffer(); });
+// Prioritet endrer bare grensene; det du har skrevet i buffer/dato står
+fHasPriority.addEventListener('change', function() { _syncModalBuffer(true); });
 
 // Modal-tidslinje state
 // _tlModalHorizon / _tlModalAxisMode er nå i _tlConfig['modal-timeline']
@@ -29640,7 +29645,8 @@ function _syncModalUnassigned() {
 // bort fra sakens nåværende, tømmes feltet — egen buffer følger ikke med til
 // en ny frist (se modalCaseBuffer). Tilbake til opprinnelig status gir den
 // tilbake.
-function _syncModalBuffer() {
+// keepValue: behold det som står i feltene (bare grensene oppdateres).
+function _syncModalBuffer(keepValue) {
   if (!fCaseBuffer) return;
   var st = getSelectedStatus();
   var applies = st !== 'oppdrag' && st !== 'op' && st !== 'fristarkiv' && st !== 'avsluttet';
@@ -29656,6 +29662,7 @@ function _syncModalBuffer() {
   var hint = document.getElementById('f-case-buffer-hint');
   if (hint) hint.hidden = !late;
   var orig = editIdEl.value ? cases.find(function(c) { return c.id === editIdEl.value; }) : null;
+  if (keepValue) return;
   if (isApplication(orig)) {
     fCaseBuffer.value = (st === orig.status && orig.caseBuffer != null) ? String(orig.caseBuffer) : '';
   }

@@ -1330,6 +1330,7 @@ function planBuildControls(wrap, header) {
     else if (t.hasAttribute('data-plan-prio-free')) next.prioNoLimit = t.checked;
     else return;
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: next, quiet: true });
+    planSyncControls(box);   // f.eks. grå ut «Prio uten 3-månedersgrense» når Ny tas bort
     planRecalc();
   });
   menu.querySelector('[data-feature="plan-settings"]').addEventListener('click', function() {

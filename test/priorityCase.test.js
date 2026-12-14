@@ -554,3 +554,14 @@ test('modalPlannedBuffer: reads the «Planlagt ferdig» field', () => {
   // Uten frist kan ingen buffer regnes ut
   assert.deepStrictEqual(plain(f.modalPlannedBuffer('', '2026.11.10', true)), { buffer: null, error: '' });
 });
+
+test('planSchedule: without the option, a prio case placed by hand before the 3-month limit stays (deadline within the plan)', () => {
+  const f = loadPlanMax();
+  // Frist 1. juni 2027 (innenfor planens arbeidsdager); lagt manuelt til 15. jan.
+  const p = farPrio({ dueDate: '2027-06-01', caseBuffer: calDiff('2027-01-15', '2027-06-01') });
+  assert.strictEqual(planWith(f, [p], {}).changes.length, 0, 'early');
+  assert.strictEqual(planWith(f, [p], { mode: 'late' }).changes.length, 0, 'late');
+  // Med valget på kan den flyttes (Tidlig: til i dag)
+  const ch = planWith(f, [p], { prioNoLimit: true }).changes.find((c) => c.id === 'p');
+  assert.ok(ch && ch.to === '2026-12-14');
+});
