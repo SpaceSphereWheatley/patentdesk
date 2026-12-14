@@ -213,8 +213,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC2 SCHEMA_VERSION er minst 10, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
-  assert.ok(F.SCHEMA_VERSION >= 10); // 11 fra 4.111.0 (medlesingsfrist)
+test('AC2 SCHEMA_VERSION er 11, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
+  assert.strictEqual(F.SCHEMA_VERSION, 11); // 11 fra 4.111.0 (medlesingsfrist)
   const a = { numClaims: 1, claims: [claim(1, { formal: true })], rounds: [round(1, [claim(1, { formal: true })])] };
   const b = { numClaims: 1, claims: [claim(1, { formal: false })], rounds: [] };
   const casesJson = JSON.stringify([{ id: 'a', caseNumber: '1', status: 'ny' }]);

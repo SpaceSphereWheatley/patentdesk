@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
-  'normalizeMedlesingRec', 'normalizeMedlesingList', '_medlCaseKey', 'medlesingDuplicate',
+  'normalizeMedlesingRec', 'normalizeMedlesingList', 'pickMedlesingFields', '_medlCaseKey', 'medlesingDuplicate',
   'checkMedlesingFields', 'sortMedlesingList', 'medlesingDueRows', 'medlesingDueBadge',
   'medlesingAfterUndo', 'medlLogSyncCaseNumbers'
 ], { vars: ['MEDL_DUE_WARN_WORKDAYS'] });
@@ -202,4 +202,191 @@ test('fillMedlesingDue fills due on stored readings and keeps entries without id
   assert.strictEqual(out[0], bad);
   assert.strictEqual(out[1].due, '2026-03-03');
   assert.deepStrictEqual(plain(G.fillMedlesingDue(null)), []);
+});
+
+// ── Etter review (4.111.0) ─────────────────────────────────────
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { extractFunctionSource } = require('./extractFunctions');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'PatentDesk.html'), 'utf8');
+
+test('review 1/8: import keeps only known fields, clamps type, and never takes __proto__', () => {
+  const evil = JSON.parse('{"id":"x","type":"\\"><img src=x>","__proto__":{"polluted":1},"caseNumber":"1","date":"2026-01-01","extra":"bort"}');
+  const out = F.normalizeMedlesingList([evil])[0];
+  assert.strictEqual(out.type, 'normal');
+  assert.strictEqual(out.polluted, undefined);
+  assert.strictEqual(Object.getPrototypeOf(out), Object.getPrototypeOf(F.normalizeMedlesingList([{ id: 'y' }])[0]));
+  assert.strictEqual('extra' in out, false);
+  assert.strictEqual(F.normalizeMedlesingRec(rec({ type: 'medium_stor' })).type, 'medium_stor');
+  assert.strictEqual(F.normalizeMedlesingRec(rec({ type: 'tull' })).type, 'normal');
+});
+
+test('review 1: the list escapes id and type in attributes', () => {
+  const src = extractFunctionSource(HTML, 'renderMedlesingList');
+  assert.match(src, /data-id="' \+ esc\(rec\.id\)/);
+  assert.match(src, /medl-type-' \+ esc\(rec\.type\)/);
+});
+
+test('review 5: a deadline on a non-workday with no workday before it reads «I dag», never «0 arb.dager»', () => {
+  assert.deepStrictEqual(plain(F.medlesingDueBadge(1, 0)), { cls: 'urgent', text: 'I dag' });
+});
+
+test('review 6: in edit mode only the changed fields give warnings', () => {
+  const list = [rec({ id: 'f', caseNumber: '23/009', completed: true })];
+  const fields = Object.assign({}, base, { date: '2026-12-18', due: '2026-12-22' });
+  assert.strictEqual(F.checkMedlesingFields(fields, list, TODAY, 'self', ['due']).warnings.length, 0);
+  assert.strictEqual(F.checkMedlesingFields(fields, list, TODAY, 'self', ['date']).warnings.length, 1);
+  assert.strictEqual(F.checkMedlesingFields(fields, list, TODAY, 'self', ['caseNumber']).warnings.length, 1);
+  assert.strictEqual(F.checkMedlesingFields(fields, list, TODAY, 'self').warnings.length, 2);
+});
+
+// Actions i en egen kontekst, så tilstanden kan leses mellom kallene
+function actionSandbox(start, extra) {
+  const ctx = vm.createContext(Object.assign({
+    console, medlesing: start, medleserList: [{ name: 'Kari', active: true }], undoSnapshot: null,
+    sanitizeText: (x) => String(x == null ? '' : x), uid: () => 'new1', todayStr: () => TODAY,
+    saveMedlesing: () => {}, saveMedleserList: () => {}, navigateTo: () => {}, renderMedlesingDetail: () => {},
+    showUndoToast: (m) => { ctx.toasts.push(m); }, showToast: (m) => { ctx.toasts.push(m); }, toasts: []
+  }, extra || {}));
+  ctx.AppState = {
+    get medlesing() { return ctx.medlesing; }, set medlesing(v) { ctx.medlesing = v; },
+    set undoSnapshot(v) { ctx.undoSnapshot = v; }, get undoSnapshot() { return ctx.undoSnapshot; }
+  };
+  const names = ['_medlUndo', '_medlReplace', 'applyMedlesingEdit', 'toDisplay', 'act_MEDLESING_CREATE', 'act_MEDLESING_EDIT',
+    'act_MEDLESING_COMPLETE_TOGGLE', 'act_MEDLESING_ITEM_TOGGLE', 'act_MEDLESING_TYPE_CHANGE', 'act_MEDLESING_DELETE',
+    'addMedleser', '_medlKey', 'checkMedlesingFields', 'medlesingDuplicate', '_medlCaseKey', 'medlesingAfterUndo', 'medlesingDuplicate'];
+  vm.runInContext(names.map((n) => extractFunctionSource(HTML, n)).join('\n') +
+    '\nvar MEDL_DUE_WARN_WORKDAYS = 3;', ctx);
+  return ctx;
+}
+const undo = (ctx) => { ctx.medlesing = ctx.medlesingAfterUndo(ctx.medlesing, ctx.undoSnapshot); };
+
+test('AC10: create, item toggle, type change and complete/reopen each undo in one step', () => {
+  const a = rec({ id: 'a', due: '2026-12-30' }), b = rec({ id: 'b', caseNumber: '2', due: '2026-12-30' });
+  const ctx = actionSandbox([a, b]);
+  ctx.act_MEDLESING_CREATE({ caseNumber: '9', saksbehandler: 'Kari', type: 'normal', date: TODAY, due: '2026-12-22' });
+  assert.strictEqual(ctx.medlesing.length, 3);
+  undo(ctx);
+  assert.deepStrictEqual(ctx.medlesing.map((m) => m.id), ['a', 'b']);
+
+  ctx.act_MEDLESING_ITEM_TOGGLE({ id: 'a', itemId: 'x', checked: true });
+  assert.strictEqual(ctx.medlesing[0].checklist.x, true);
+  assert.strictEqual(a.checklist.x, undefined, 'the stored record is not mutated');
+  undo(ctx);
+  assert.strictEqual(ctx.medlesing[0].checklist.x, undefined);
+
+  ctx.act_MEDLESING_TYPE_CHANGE({ id: 'a', type: 'medium_stor' });
+  undo(ctx);
+  assert.strictEqual(ctx.medlesing[0].type, 'normal');
+
+  ctx.act_MEDLESING_COMPLETE_TOGGLE({ id: 'b' });
+  assert.strictEqual(ctx.medlesing[1].completed, true);
+  undo(ctx);
+  assert.strictEqual(ctx.medlesing[1].completed, false);
+});
+
+test('review 7: the undo index is where the record stood before the action', () => {
+  const ctx = actionSandbox([rec({ id: 'a' }), rec({ id: 'b', caseNumber: '2' }), rec({ id: 'c', caseNumber: '3' })]);
+  ctx.act_MEDLESING_TYPE_CHANGE({ id: 'b', type: 'medium_stor' });
+  assert.strictEqual(ctx.undoSnapshot.index, 1);
+  ctx.act_MEDLESING_EDIT({ id: 'c', changes: { caseNumber: '33' } });
+  assert.strictEqual(ctx.undoSnapshot.index, 2);
+});
+
+test('AC7: editing to a new saksbehandler adds the name to the colleague list, and stats follow', () => {
+  const ctx = actionSandbox([rec({ id: 'a', due: '2026-12-30' })]);
+  ctx.act_MEDLESING_EDIT({ id: 'a', changes: { saksbehandler: 'Lise', addToList: true } });
+  assert.strictEqual(ctx.medlesing[0].saksbehandler, 'Lise');
+  assert.deepStrictEqual(plain(ctx.medleserList), [{ name: 'Kari', active: true }, { name: 'Lise', active: true }]);
+  const S = loadFunctions(['medleserStatsBoth', 'medlCutoff12m', '_medlKey']);
+  const rows = plain(S.medleserStatsBoth([], ctx.medlesing, TODAY, ctx.medleserList));
+  assert.strictEqual(rows.find((r) => r.name === 'Lise').byMeTotal, 1);
+  assert.strictEqual(rows.find((r) => r.name === 'Kari').byMeTotal, 0);
+});
+
+test('AC7: an edit that fails the check changes nothing', () => {
+  const ctx = actionSandbox([rec({ id: 'a', due: '2026-12-30' }), rec({ id: 'b', caseNumber: '2' })]);
+  const before = ctx.medlesing;
+  ctx.act_MEDLESING_EDIT({ id: 'a', changes: { caseNumber: '2' } });   // pågående dublett
+  ctx.act_MEDLESING_EDIT({ id: 'a', changes: { saksbehandler: '' } });
+  ctx.act_MEDLESING_EDIT({ id: 'a', changes: { due: '' } });
+  assert.strictEqual(ctx.medlesing, before);
+  assert.strictEqual(ctx.undoSnapshot, null);
+});
+
+test('review 4: moving the date of a migrated reading (due = date) moves due along', () => {
+  const r = rec({ date: '2026-11-02', due: '2026-11-02' });
+  assert.strictEqual(F2().applyMedlesingEdit(r, { date: '2026-11-05' }).due, '2026-11-05');
+  // a real deadline later than the new date stays
+  assert.strictEqual(F2().applyMedlesingEdit(rec({ date: '2026-11-02', due: '2026-11-20' }), { date: '2026-11-05' }).due, '2026-11-20');
+  // due given in the same edit wins
+  assert.strictEqual(F2().applyMedlesingEdit(r, { date: '2026-11-05', due: '2026-11-09' }).due, '2026-11-09');
+  const ctx = actionSandbox([rec({ id: 'm', date: '2026-11-02', due: '2026-11-02' })]);
+  ctx.act_MEDLESING_EDIT({ id: 'm', changes: { date: '2026-11-05' } });
+  assert.strictEqual(ctx.medlesing[0].date, '2026-11-05');
+  assert.strictEqual(ctx.medlesing[0].due, '2026-11-05');
+});
+function F2() { return loadFunctions(['applyMedlesingEdit'], { globals: { sanitizeText: (x) => String(x == null ? '' : x) } }); }
+
+test('AC9: no medlesing action, and no undo, is allowed in a read-only tab', () => {
+  const R = loadFunctions(['readOnlyAllowsAction'], { vars: ['READ_ONLY_VIEW_ACTIONS'] });
+  ['MEDLESING_CREATE', 'MEDLESING_EDIT', 'MEDLESING_NOTAT_CHANGE', 'MEDLESING_ITEM_TOGGLE', 'MEDLESING_TYPE_CHANGE',
+    'MEDLESING_COMPLETE_TOGGLE', 'MEDLESING_DELETE', 'CASE_UNDO'].forEach((a) => {
+    assert.strictEqual(R.readOnlyAllowsAction(a), false, a);
+  });
+  // The note is saved through dispatch only, so the read-only guard covers typing and pagehide
+  const ev = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '20-events-settings.js'), 'utf8');
+  assert.match(ev, /dispatch\('MEDLESING_NOTAT_CHANGE'/);
+  assert.doesNotMatch(ev, /saveMedlesing\(/);
+});
+
+// ── Migrering 10 → 11 ─────────────────────────────────────────
+function fakeStorage(init) {
+  const m = new Map(Object.entries(init));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); },
+    writes: 0, dump: () => Object.fromEntries(m) };
+}
+// Steg 10 i SCHEMA_MIGRATIONS, hentet ut med klammetelling
+function migrationStep10Source() {
+  const start = HTML.indexOf('  10: function() {');
+  assert.ok(start > 0, 'SCHEMA_MIGRATIONS[10] finnes');
+  let i = HTML.indexOf('{', start), depth = 0;
+  for (; i < HTML.length; i++) { if (HTML[i] === '{') depth++; else if (HTML[i] === '}' && --depth === 0) break; }
+  return HTML.slice(HTML.indexOf('function', start), i + 1);
+}
+function migration(ls) {
+  let writes = 0;
+  const ctx = vm.createContext({ console, localStorage: ls, MEDLESING_KEY: 'pt_medlesing',
+    pdSetItem: (k, v) => { writes++; ls.setItem(k, v); } });
+  vm.runInContext(['fillMedlesingDue', 'normalizeMedlesingRec'].map((n) => extractFunctionSource(HTML, n)).join('\n') +
+    '\nvar step10 = ' + migrationStep10Source() + ';', ctx);
+  return { run: () => ctx.step10(), writes: () => writes };
+}
+
+test('SCHEMA_MIGRATIONS[10]: gives old readings due = date, idempotent, writes only on change', () => {
+  const ls = fakeStorage({ pt_medlesing: JSON.stringify([{ id: 'a', caseNumber: '1', date: '2026-03-03', checklist: {}, notat: '' }, { caseNumber: 'uten id' }]) });
+  const m = migration(ls);
+  m.run();
+  const after = JSON.parse(ls.dump().pt_medlesing);
+  assert.strictEqual(after[0].due, '2026-03-03');
+  assert.deepStrictEqual(after[1], { caseNumber: 'uten id' }, 'nothing is lost');
+  assert.strictEqual(m.writes(), 1);
+  m.run();
+  assert.strictEqual(m.writes(), 1, 'second run writes nothing');
+});
+
+test('SCHEMA_MIGRATIONS[10]: invalid JSON and a missing key are left alone', () => {
+  const bad = fakeStorage({ pt_medlesing: '{oops' });
+  const m = migration(bad);
+  m.run();
+  assert.strictEqual(bad.dump().pt_medlesing, '{oops');
+  assert.strictEqual(m.writes(), 0);
+  const none = migration(fakeStorage({}));
+  none.run();
+  assert.strictEqual(none.writes(), 0);
+});
+
+test('SCHEMA_VERSION is 11', () => {
+  assert.strictEqual(loadFunctions([], { vars: ['SCHEMA_VERSION'] }).SCHEMA_VERSION, 11);
 });

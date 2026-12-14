@@ -932,15 +932,35 @@ function normalizeMedlesingRec(m) {
   if (typeof m.due !== 'string' || !iso.test(m.due)) patch.due = typeof m.date === 'string' && iso.test(m.date) ? m.date : '';
   if (!m.checklist || typeof m.checklist !== 'object' || Array.isArray(m.checklist)) patch.checklist = {};
   if (typeof m.notat !== 'string') patch.notat = '';
+  if (m.type !== 'normal' && m.type !== 'medium_stor') patch.type = 'normal';
   if (patch.due === m.due) delete patch.due;
   return Object.keys(patch).length ? Object.assign({}, m, patch) : m;
+}
+
+// Import: bare kjente felt tas med, i et nytt objekt. En «__proto__»-nøkkel
+// fra JSON.parse blir aldri kopiert (den ville byttet prototype).
+function pickMedlesingFields(m) {
+  var out = {};
+  ['id', 'caseNumber', 'saksbehandler', 'type', 'date', 'due', 'checklist', 'notat', 'completed'].forEach(function(k) {
+    if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+  });
+  if (out.checklist && typeof out.checklist === 'object' && !Array.isArray(out.checklist)) {
+    var cl = {};
+    Object.keys(out.checklist).forEach(function(k) {
+      if (k !== '__proto__' && out.checklist[k] === true) cl[k] = true;
+    });
+    out.checklist = cl;
+  }
+  if ('completed' in out) out.completed = out.completed === true;
+  ['caseNumber', 'saksbehandler'].forEach(function(k) { if (k in out && typeof out[k] !== 'string') out[k] = ''; });
+  return out;
 }
 
 function normalizeMedlesingList(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.filter(function(m) {
     return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '';
-  }).map(normalizeMedlesingRec);
+  }).map(function(m) { return normalizeMedlesingRec(pickMedlesingFields(m)); });
 }
 
 // Lagret liste (oppstart, migrering): bare frist m.m. fylles inn; en
@@ -970,8 +990,10 @@ function medlesingDuplicate(list, caseNumber, exceptId) {
 
 // Sjekk ved «+ Ny medlesing» og ved redigering. fields: { caseNumber, date,
 // due } med datoer som ISO (tom/ugyldig = ''). → { error, warnings }; en
-// advarsel må bekreftes, en feil stopper.
-function checkMedlesingFields(fields, list, today, exceptId) {
+// advarsel må bekreftes, en feil stopper. only (redigering): feltene som er
+// endret; bare de gir advarsler. Uten only gjelder alle.
+function checkMedlesingFields(fields, list, today, exceptId, only) {
+  function warnFor(k) { return !Array.isArray(only) || only.indexOf(k) !== -1; }
   var iso = /^\d{4}-\d{2}-\d{2}$/;
   var out = { error: null, warnings: [] };
   var cn = String(fields.caseNumber || '').trim();
@@ -981,9 +1003,22 @@ function checkMedlesingFields(fields, list, today, exceptId) {
   if (fields.due < fields.date) { out.error = 'Frist kan ikke være før datoen.'; return out; }
   var dup = medlesingDuplicate(list, cn, exceptId);
   if (dup && dup.open) { out.error = 'Du har allerede en pågående medlesing av ' + dup.rec.caseNumber + '.'; return out; }
-  if (dup) out.warnings.push('Du har en fullført medlesing av ' + dup.rec.caseNumber + ' fra før.');
-  if (today && fields.date > today) out.warnings.push('Datoen er frem i tid.');
+  if (dup && warnFor('caseNumber')) out.warnings.push('Du har en fullført medlesing av ' + dup.rec.caseNumber + ' fra før.');
+  if (today && fields.date > today && warnFor('date')) out.warnings.push('Datoen er frem i tid.');
   return out;
+}
+
+// Redigering i detaljvisningen: ny post med endringene. Flyttes datoen på en
+// lesing der fristen er lik datoen (migrerte lesinger), og fristen ville
+// havnet før datoen, flyttes fristen med; en frist i samme endring vinner.
+function applyMedlesingEdit(rec, ch) {
+  var next = Object.assign({}, rec);
+  if ('caseNumber' in ch)    next.caseNumber    = sanitizeText(String(ch.caseNumber || '')).trim();
+  if ('saksbehandler' in ch) next.saksbehandler = sanitizeText(String(ch.saksbehandler || '')).trim();
+  if ('date' in ch)          next.date          = ch.date || '';
+  if ('due' in ch)           next.due           = ch.due || '';
+  else if ('date' in ch && rec.due && rec.due === rec.date && next.date > rec.due) next.due = next.date;
+  return next;
 }
 
 // Pågående først, etter frist (uten frist sist), så fullførte, nyeste først.
@@ -1019,7 +1054,8 @@ function medlesingDueRows(list, workDaysFn, daysFn) {
 
 function medlesingDueBadge(d, wd) {
   if (d < 0) return { cls: 'overdue', text: Math.abs(d) + 'd forfalt' };
-  if (d === 0) return { cls: 'urgent', text: 'I dag' };
+  // Ingen arbeidsdag igjen før fristen (den er på en fridag): i dag er siste sjanse
+  if (d === 0 || wd === 0) return { cls: 'urgent', text: 'I dag' };
   return { cls: 'urgent', text: wd + (wd === 1 ? ' arb.dag' : ' arb.dager') };
 }
 

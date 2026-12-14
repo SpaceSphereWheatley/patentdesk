@@ -1141,23 +1141,25 @@ function act_CHECKLIST_TEMPLATE_SAVE(payload) {
 }
 
 // «Angre» for en lesing: hele posten slik den var (notatet angres ikke, se
-// medlesingAfterUndo). before null = opprettet.
-function _medlUndo(rec, isNew, msg) {
+// medlesingAfterUndo). before null = opprettet. index: der posten sto før
+// handlingen (tas før lista erstattes).
+function _medlUndo(rec, isNew, msg, index) {
   AppState.undoSnapshot = {
     mode: 'medlesing', medlId: rec.id, logIds: [], label: rec.caseNumber,
     before: isNew ? null : Object.assign({}, rec, { checklist: Object.assign({}, rec.checklist) }),
-    index: medlesing.indexOf(rec)
+    index: typeof index === 'number' ? index : medlesing.indexOf(rec)
   };
   showUndoToast(msg);
 }
 
 function _medlReplace(id, fn) {
-  var rec = medlesing.find(function(m) { return m.id === id; });
-  if (!rec) return null;
+  var index = medlesing.findIndex(function(m) { return m.id === id; });
+  if (index === -1) return null;
+  var rec = medlesing[index];
   var next = fn(rec);
   AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
   saveMedlesing(medlesing);
-  return { before: rec, after: next };
+  return { before: rec, after: next, index: index };
 }
 
 function act_MEDLESING_CREATE(payload) {
@@ -1188,15 +1190,13 @@ function act_MEDLESING_CREATE(payload) {
 // changes har bare feltene som er endret; datoene er ISO. En feil stopper og
 // feltene settes tilbake; en advarsel vises, men endringen lagres.
 function act_MEDLESING_EDIT(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
+  var index = medlesing.findIndex(function(m) { return m.id === payload.id; });
+  if (index === -1) return;
+  var rec = medlesing[index];
   var ch = payload.changes || {};
-  var next = Object.assign({}, rec);
-  if ('caseNumber' in ch)    next.caseNumber    = sanitizeText(String(ch.caseNumber || '')).trim();
-  if ('saksbehandler' in ch) next.saksbehandler = sanitizeText(String(ch.saksbehandler || '')).trim();
-  if ('date' in ch)          next.date          = ch.date || '';
-  if ('due' in ch)           next.due           = ch.due || '';
-  var check = checkMedlesingFields(next, medlesing, todayStr(), rec.id);
+  var next = applyMedlesingEdit(rec, ch);
+  // Advarsler bare for det som faktisk ble endret
+  var check = checkMedlesingFields(next, medlesing, todayStr(), rec.id, Object.keys(ch));
   if (!check.error && !next.saksbehandler) check.error = 'Velg saksbehandler.';
   if (check.error) { showToast('✗ ' + check.error, true); renderMedlesingDetail(rec.id); return; }
   if (ch.addToList) {
@@ -1206,7 +1206,9 @@ function act_MEDLESING_EDIT(payload) {
   AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
   saveMedlesing(medlesing);
   renderMedlesingDetail(rec.id);
-  _medlUndo(rec, false, 'Medlesing ' + next.caseNumber + ' endret' + (check.warnings.length ? ' · ⚠ ' + check.warnings.join(' ') : ''));
+  _medlUndo(rec, false, 'Medlesing ' + next.caseNumber + ' endret' +
+    (next.due !== rec.due && !('due' in ch) ? ' · fristen fulgte med til ' + toDisplay(next.due) : '') +
+    (check.warnings.length ? ' · ⚠ ' + check.warnings.join(' ') : ''), index);
   return;
 }
 
@@ -1214,7 +1216,7 @@ function act_MEDLESING_COMPLETE_TOGGLE(payload) {
   var r = _medlReplace(payload.id, function(m) { return Object.assign({}, m, { completed: !m.completed }); });
   if (!r) return;
   renderMedlesingDetail(payload.id);
-  _medlUndo(r.before, false, r.after.completed ? 'Merket fullført' : 'Gjenåpnet');
+  _medlUndo(r.before, false, r.after.completed ? 'Merket fullført' : 'Gjenåpnet', r.index);
   return;
 }
 
@@ -1226,7 +1228,7 @@ function act_MEDLESING_ITEM_TOGGLE(payload) {
   });
   if (!r) return;
   renderMedlesingDetail(payload.id);
-  _medlUndo(r.before, false, payload.checked ? 'Punkt krysset av' : 'Avkrysning fjernet');
+  _medlUndo(r.before, false, payload.checked ? 'Punkt krysset av' : 'Avkrysning fjernet', r.index);
   return;
 }
 
@@ -1236,7 +1238,7 @@ function act_MEDLESING_TYPE_CHANGE(payload) {
   });
   if (!r) return;
   renderMedlesingDetail(payload.id);
-  _medlUndo(r.before, false, 'Type endret');
+  _medlUndo(r.before, false, 'Type endret', r.index);
   return;
 }
 
