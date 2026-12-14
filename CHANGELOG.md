@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.113.0] - 2026-12-14
+### Added
+- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.
+- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.
+
 ## [4.112.0] - 2026-12-14
 ### Added
 - **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.

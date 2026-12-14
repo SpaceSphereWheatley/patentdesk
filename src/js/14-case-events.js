@@ -754,8 +754,9 @@ function mhToggleEdit(idx, forceDone) {
   }
 }
 
-function mhCopyValue(el) {
-  var text = el.textContent;
+// text: det som kopieres, når det ikke er det elementet viser.
+function mhCopyValue(el, text) {
+  if (text == null) text = el.textContent;
   var ok = function() {
     showToast(copyToastText(text));
     el.classList.add('mh-v-copied');
@@ -763,11 +764,21 @@ function mhCopyValue(el) {
   };
   var fallback = function() {
     // Eldre nettlesere / file:// uten utklippstavle-API: kopier via markering
-    var r = document.createRange(); r.selectNodeContents(el);
+    // Er teksten en annen enn den som vises, markeres et skjult element med den.
+    var src = el, tmp = null;
+    if (text !== el.textContent) {
+      tmp = document.createElement('span');
+      tmp.textContent = text;
+      tmp.style.position = 'fixed'; tmp.style.left = '-9999px';
+      document.body.appendChild(tmp);
+      src = tmp;
+    }
+    var r = document.createRange(); r.selectNodeContents(src);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     var res = false;
     try { res = document.execCommand('copy'); } catch (e) { /* res forblir false og meldes under */ }
     s.removeAllRanges();
+    if (tmp) tmp.remove();
     if (res) ok(); else showToast('Kunne ikke kopiere til utklippstavle.');
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
