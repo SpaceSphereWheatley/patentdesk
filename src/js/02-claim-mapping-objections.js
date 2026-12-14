@@ -723,6 +723,13 @@ function normalizeImportSakDetails(sd) {
       return copy;
     });
   }
+  // CPC-klassene: bare rader med en kode; feltene som appen selv lagrer, med
+  // renset notat og gyldig I/A-merke (cpcKeepClassFields).
+  if (Array.isArray(sd.classes)) {
+    out.classes = sd.classes.filter(function(c) {
+      return c && typeof c === 'object' && !Array.isArray(c) && typeof c.code === 'string' && c.code;
+    }).map(cpcKeepClassFields);
+  }
   // Mothold: søker, oppfinner, CPC og IPC er fri tekst fra filen — kuttes og gjøres til
   // tekst her, så de aldri lagres i en form appen selv ikke ville skrevet.
   if (Array.isArray(sd.docs)) {
