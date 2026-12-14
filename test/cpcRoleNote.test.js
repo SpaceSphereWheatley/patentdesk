@@ -156,3 +156,60 @@ test('act_CPC_NOTE_SET: renset notat lagres; tomt fjerner feltet; uendret lagrer
   h.f.act_CPC_NOTE_SET({ id: 'X', idx: 0, note: '   ' });
   assert.strictEqual('note' in h.store.X.classes[0], false);
 });
+
+// ── Etter review (4.118.0) ─────────────────────────
+const G = loadFunctions(['cpcIndentLevels', 'cpcIsAncestor', 'cpcParse', 'cpcKeepClassFields', 'cpcCleanNote',
+  'normalizeImportSakDetails', 'readOnlyAllowsAction'], {
+  vars: ['CPC_NOTE_MAX', 'READ_ONLY_VIEW_ACTIONS'],
+  globals: { normalizeRounds: (r) => r || [], normalizeClaimMapping: () => null, normalizeClaimFormal: () => {}, isPositiveInt: () => true,
+    capDocText: (s) => s, capCpcText: (s) => s, normalizeDocFlags: (d) => d, normalizeObjections: (o) => o },
+});
+
+test('cpcIndentLevels: innrykk bare innenfor samme gruppe (I, A, uvalgt)', () => {
+  const list = ['H04L9/00', 'H04L9/32', 'H04L9/08'];
+  assert.deepStrictEqual(plain(G.cpcIndentLevels(list, null, ['I', 'A', null])), [0, 0, 0]);
+  assert.deepStrictEqual(plain(G.cpcIndentLevels(list, null, ['I', 'I', 'A'])), [0, 1, 0]);
+  assert.deepStrictEqual(plain(G.cpcIndentLevels(list)), [0, 1, 1]); // uten grupper som før
+});
+
+test('CPC_NOTE_MAX er grensen cpcCleanNote bruker', () => {
+  assert.strictEqual(G.cpcCleanNote('x'.repeat(G.CPC_NOTE_MAX + 50)).length, G.CPC_NOTE_MAX);
+});
+
+test('cpcKeepClassFields: renser notatet; tomt eller ikke-tekst fjernes; ukjent merke fjernes', () => {
+  assert.deepStrictEqual(plain(G.cpcKeepClassFields({ code: 'A', inUse: true, role: 'A', note: ' a\nb ', x: 1 })),
+    { code: 'A', inUse: true, role: 'A', note: 'a b' });
+  assert.deepStrictEqual(plain(G.cpcKeepClassFields({ code: 'A', inUse: false, role: 'Q', note: 5 })), { code: 'A', inUse: false });
+  assert.deepStrictEqual(plain(G.cpcKeepClassFields({ code: 'A', note: '   ' })), { code: 'A' });
+});
+
+test('normalizeImportSakDetails: klassene normaliseres ved import; ugyldige rader forkastes', () => {
+  const out = G.normalizeImportSakDetails({ classes: [
+    { code: 'H04L9/32', inUse: true, role: 'A', note: 'x'.repeat(700) },
+    { code: 'G06F21/60', inUse: false, note: 'linje1\nlinje2', desc: 'gammel' },
+    null, 'tekst', { inUse: true }, { code: 7 },
+  ] });
+  const c = plain(out.classes);
+  assert.strictEqual(c.length, 2);
+  assert.strictEqual(c[0].note.length, 500);
+  assert.deepStrictEqual(c[1], { code: 'G06F21/60', inUse: false, note: 'linje1 linje2' });
+});
+
+test('kun-lesing-fane: I/A og notat er ikke tillatt', () => {
+  for (const a of ['CPC_ROLE_SET', 'CPC_NOTE_SET', 'CPC_SORT', 'CPC_MOVE']) assert.strictEqual(G.readOnlyAllowsAction(a), false, a);
+});
+
+test('stripStoredClassDescs: den gamle desc-ryddingen beholder merke og notat', () => {
+  const store = { pt_sak_a: JSON.stringify({ classes: [{ code: 'A', inUse: true, role: 'A', note: 'n', desc: 'gammel' }] }) };
+  const ls = {
+    get length() { return Object.keys(store).length; },
+    key: (i) => Object.keys(store)[i],
+    getItem: (k) => (k in store ? store[k] : null),
+  };
+  const S = loadFunctions(['stripStoredClassDescs', 'cpcKeepClassFields', 'cpcCleanNote'], {
+    vars: ['SAK_KEY_PREFIX'],
+    globals: { localStorage: ls, pdSetItem: (k, v) => { store[k] = v; } },
+  });
+  S.stripStoredClassDescs();
+  assert.deepStrictEqual(JSON.parse(store.pt_sak_a).classes, [{ code: 'A', inUse: true, role: 'A', note: 'n' }]);
+});

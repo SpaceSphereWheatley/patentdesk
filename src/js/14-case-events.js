@@ -457,6 +457,21 @@ document.getElementById('sak-classes-list').addEventListener('click', function(e
   if (again) again.focus();
 });
 
+// Notatlinja og notatknappen på én rad, uten å tegne lista på nytt.
+function cpcNoteRowUpdate(row, note) {
+  var text = row.querySelector('.sak-class-note-text');
+  if (note) {
+    if (!text) { text = document.createElement('div'); text.className = 'sak-class-note-text'; row.appendChild(text); }
+    text.textContent = note;
+    text.title = note;
+    text.hidden = false;
+  } else if (text) {
+    text.remove();
+  }
+  var btn = row.querySelector('.btn-sak-class-note');
+  if (btn) { btn.classList.toggle('has-note', !!note); btn.title = note ? 'Rediger notat' : 'Legg til notat'; }
+}
+
 // CPC-klasser: notat. Feltet åpnes under raden; Enter eller å gå ut lagrer, Esc avbryter.
 document.getElementById('sak-classes-list').addEventListener('click', function(e) {
   var btn = e.target.closest('.btn-sak-class-note'); if (!btn || !activeSakId) return;
@@ -477,12 +492,15 @@ document.getElementById('sak-classes-list').addEventListener('click', function(e
   row.appendChild(inp);
   inp.focus();
   var done = false;
+  // Raden oppdateres der den står, ikke hele lista: lagres notatet fordi du
+  // klikker et annet sted i lista, skal klikket treffe det du klikket på.
   function finish(save) {
     if (done) return;
     done = true;
-    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value });
-    // Uendret eller avbrutt: tegn raden slik den var
-    if (inp.isConnected) renderSakClasses(loadSakData(id) || defaultSakData(0));
+    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value, render: false });
+    var now = ((loadSakData(id) || defaultSakData(0)).classes || [])[idx];
+    cpcNoteRowUpdate(row, now && typeof now.note === 'string' ? cpcCleanNote(now.note) : '');
+    if (inp.isConnected) inp.remove();
   }
   inp.addEventListener('keydown', function(ev) {
     if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }

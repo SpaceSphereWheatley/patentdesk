@@ -180,14 +180,16 @@ function cpcIsAncestor(anc, code, hierFn) {
 }
 
 // Innrykk per rad: antall overordnede klasser i blokken over raden.
-function cpcIndentLevels(list, hierFn) {
+// groups (valgfri): gruppen per rad (I, A, uvalgt) — innrykk bare innenfor en gruppe.
+function cpcIndentLevels(list, hierFn, groups) {
   var stack = [];
   // Databasens kjede slås opp én gang per kode (oppslaget går gjennom 253K nøkler).
   if (hierFn) {
     var inner = hierFn, memo = Object.create(null);
     hierFn = function(code) { return code in memo ? memo[code] : (memo[code] = inner(code)); };
   }
-  return (list || []).map(function(code) {
+  return (list || []).map(function(code, i) {
+    if (groups && i > 0 && groups[i] !== groups[i - 1]) stack = [];
     while (stack.length && !cpcIsAncestor(stack[stack.length - 1], code, hierFn)) stack.pop();
     var depth = stack.length;
     stack.push(code);
@@ -240,7 +242,8 @@ function renderSakClasses(data) {
     return;
   }
   var movable = arr.length > 1;
-  var depths = cpcIndentLevels(arr.map(function(c) { return c.code; }), _cpcDb ? _cpcHierarchy : null);
+  var depths = cpcIndentLevels(arr.map(function(c) { return c.code; }), _cpcDb ? _cpcHierarchy : null,
+    arr.map(cpcClassRole));
   el.classList.toggle('sak-classes-tree', depths.some(function(d) { return d > 0; }));
   el.innerHTML = arr.map(function(cls, i) {
     var desc = (_cpcDb && _cpcDb[cls.code]) ? _cpcDb[cls.code].t : '';

@@ -827,7 +827,8 @@ function act_CPC_NOTE_SET(payload) {
   if ((cls.note || '') === note) return;
   if (note) cls.note = note; else delete cls.note;
   saveSakData(payload.id, data);
-  renderSakClasses(data);
+  // render: false — notatfeltet oppdaterer raden selv (se cpcNoteRowUpdate)
+  if (payload.render !== false) renderSakClasses(data);
   return;
 }
 

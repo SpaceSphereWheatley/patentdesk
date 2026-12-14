@@ -264,7 +264,8 @@ function decodeCase(c) {
 function cpcKeepClassFields(cls) {
   var out = { code: cls.code, inUse: cls.inUse };
   if (cls.role === 'I' || cls.role === 'A') out.role = cls.role;
-  if (typeof cls.note === 'string' && cls.note) out.note = cls.note;
+  var note = typeof cls.note === 'string' ? cpcCleanNote(cls.note) : '';
+  if (note) out.note = note;
   return out;
 }
 

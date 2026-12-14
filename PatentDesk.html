@@ -8639,6 +8639,13 @@ function normalizeImportSakDetails(sd) {
       return copy;
     });
   }
+  // CPC-klassene: bare rader med en kode; feltene som appen selv lagrer, med
+  // renset notat og gyldig I/A-merke (cpcKeepClassFields).
+  if (Array.isArray(sd.classes)) {
+    out.classes = sd.classes.filter(function(c) {
+      return c && typeof c === 'object' && !Array.isArray(c) && typeof c.code === 'string' && c.code;
+    }).map(cpcKeepClassFields);
+  }
   // Mothold: søker, oppfinner, CPC og IPC er fri tekst fra filen — kuttes og gjøres til
   // tekst her, så de aldri lagres i en form appen selv ikke ville skrevet.
   if (Array.isArray(sd.docs)) {
@@ -9390,7 +9397,8 @@ function decodeCase(c) {
 function cpcKeepClassFields(cls) {
   var out = { code: cls.code, inUse: cls.inUse };
   if (cls.role === 'I' || cls.role === 'A') out.role = cls.role;
-  if (typeof cls.note === 'string' && cls.note) out.note = cls.note;
+  var note = typeof cls.note === 'string' ? cpcCleanNote(cls.note) : '';
+  if (note) out.note = note;
   return out;
 }
 
@@ -16379,7 +16387,8 @@ function act_CPC_NOTE_SET(payload) {
   if ((cls.note || '') === note) return;
   if (note) cls.note = note; else delete cls.note;
   saveSakData(payload.id, data);
-  renderSakClasses(data);
+  // render: false — notatfeltet oppdaterer raden selv (se cpcNoteRowUpdate)
+  if (payload.render !== false) renderSakClasses(data);
   return;
 }
 
@@ -23808,14 +23817,16 @@ function cpcIsAncestor(anc, code, hierFn) {
 }
 
 // Innrykk per rad: antall overordnede klasser i blokken over raden.
-function cpcIndentLevels(list, hierFn) {
+// groups (valgfri): gruppen per rad (I, A, uvalgt) — innrykk bare innenfor en gruppe.
+function cpcIndentLevels(list, hierFn, groups) {
   var stack = [];
   // Databasens kjede slås opp én gang per kode (oppslaget går gjennom 253K nøkler).
   if (hierFn) {
     var inner = hierFn, memo = Object.create(null);
     hierFn = function(code) { return code in memo ? memo[code] : (memo[code] = inner(code)); };
   }
-  return (list || []).map(function(code) {
+  return (list || []).map(function(code, i) {
+    if (groups && i > 0 && groups[i] !== groups[i - 1]) stack = [];
     while (stack.length && !cpcIsAncestor(stack[stack.length - 1], code, hierFn)) stack.pop();
     var depth = stack.length;
     stack.push(code);
@@ -23868,7 +23879,8 @@ function renderSakClasses(data) {
     return;
   }
   var movable = arr.length > 1;
-  var depths = cpcIndentLevels(arr.map(function(c) { return c.code; }), _cpcDb ? _cpcHierarchy : null);
+  var depths = cpcIndentLevels(arr.map(function(c) { return c.code; }), _cpcDb ? _cpcHierarchy : null,
+    arr.map(cpcClassRole));
   el.classList.toggle('sak-classes-tree', depths.some(function(d) { return d > 0; }));
   el.innerHTML = arr.map(function(cls, i) {
     var desc = (_cpcDb && _cpcDb[cls.code]) ? _cpcDb[cls.code].t : '';
@@ -25568,6 +25580,21 @@ document.getElementById('sak-classes-list').addEventListener('click', function(e
   if (again) again.focus();
 });
 
+// Notatlinja og notatknappen på én rad, uten å tegne lista på nytt.
+function cpcNoteRowUpdate(row, note) {
+  var text = row.querySelector('.sak-class-note-text');
+  if (note) {
+    if (!text) { text = document.createElement('div'); text.className = 'sak-class-note-text'; row.appendChild(text); }
+    text.textContent = note;
+    text.title = note;
+    text.hidden = false;
+  } else if (text) {
+    text.remove();
+  }
+  var btn = row.querySelector('.btn-sak-class-note');
+  if (btn) { btn.classList.toggle('has-note', !!note); btn.title = note ? 'Rediger notat' : 'Legg til notat'; }
+}
+
 // CPC-klasser: notat. Feltet åpnes under raden; Enter eller å gå ut lagrer, Esc avbryter.
 document.getElementById('sak-classes-list').addEventListener('click', function(e) {
   var btn = e.target.closest('.btn-sak-class-note'); if (!btn || !activeSakId) return;
@@ -25588,12 +25615,15 @@ document.getElementById('sak-classes-list').addEventListener('click', function(e
   row.appendChild(inp);
   inp.focus();
   var done = false;
+  // Raden oppdateres der den står, ikke hele lista: lagres notatet fordi du
+  // klikker et annet sted i lista, skal klikket treffe det du klikket på.
   function finish(save) {
     if (done) return;
     done = true;
-    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value });
-    // Uendret eller avbrutt: tegn raden slik den var
-    if (inp.isConnected) renderSakClasses(loadSakData(id) || defaultSakData(0));
+    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value, render: false });
+    var now = ((loadSakData(id) || defaultSakData(0)).classes || [])[idx];
+    cpcNoteRowUpdate(row, now && typeof now.note === 'string' ? cpcCleanNote(now.note) : '');
+    if (inp.isConnected) inp.remove();
   }
   inp.addEventListener('keydown', function(ev) {
     if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
