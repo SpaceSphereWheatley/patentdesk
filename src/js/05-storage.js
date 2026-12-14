@@ -2137,23 +2137,70 @@ function cleanupOrphanSakKeys() {
 // ── CPC-database ───────────────────────────────────
 var _cpcDb = null;
 var _cpcKeys = null;
-var _cpcKeysNorm = null; // nøkler uten whitespace, store bokstaver — for raskt prefikssøk
+var _cpcIndex = null; // cpcBuildIndex(_cpcKeys): nøkler uten mellomrom og skråstrek, for søk
 var _CPC_DB_NAME = 'PatentDeskCPC';
 var _CPC_STORE   = 'classes';
 var _CPC_KEY     = 'all';
 var _CPC_VERSION = 1; // øk ved framtidige endringer i CPC-lagerets struktur
 
 // ── CPC-søk ────────────────────────────────────────
+// Søk og Enter ser bort fra mellomrom og skråstrek: «b63b3514» finner B63B35/14.
+// Uten skråstrek blir noen koder like (A44B1/126 og A44B11/26), så indeksen
+// holder en liste per nøkkel. Rene funksjoner — se test/cpcSearch.test.js.
+function cpcFlat(s) {
+  return String(s == null ? '' : s).replace(/[\s\/]+/g, '').toUpperCase();
+}
+
+function cpcBuildIndex(keys) {
+  var flat = new Array(keys.length);
+  var byFlat = Object.create(null);
+  for (var i = 0; i < keys.length; i++) {
+    var f = cpcFlat(keys[i]);
+    flat[i] = f;
+    (byFlat[f] || (byFlat[f] = [])).push(keys[i]);
+  }
+  return { flat: flat, byFlat: byFlat };
+}
+
+// Eksakt treff først, så koder som begynner med teksten, i CPC-rekkefølge.
+function cpcMatches(query, keys, index, limit) {
+  var q = cpcFlat(query);
+  if (!q || !keys || !index) return [];
+  var out = (index.byFlat[q] || []).slice(0, limit);
+  for (var i = 0; i < keys.length && out.length < limit; i++) {
+    if (index.flat[i].indexOf(q) === 0 && out.indexOf(keys[i]) === -1) out.push(keys[i]);
+  }
+  return out;
+}
+
+// Hva Enter i CPC-feltet skal lagre: exact (databasens kode), ambiguous,
+// unknown eller nodb (databasen ikke lastet). code er alltid uten mellomrom.
+function cpcResolveInput(text, db, index) {
+  var raw = String(text == null ? '' : text).replace(/\s+/g, '').toUpperCase();
+  if (!raw) return { status: 'empty', code: '' };
+  if (!db || !index) return { status: 'nodb', code: raw };
+  if (db[raw]) return { status: 'exact', code: raw };
+  var m = index.byFlat[cpcFlat(raw)] || [];
+  if (m.length === 1) return { status: 'exact', code: m[0] };
+  if (m.length > 1) return { status: 'ambiguous', code: raw, codes: m.slice() };
+  return { status: 'unknown', code: raw };
+}
+
+function cpcInputMessage(res) {
+  if (res.status === 'ambiguous') {
+    return res.code + ' kan være ' + res.codes.join(' eller ') + '. Velg en av dem i lista.';
+  }
+  if (res.status === 'unknown') {
+    return 'Fant ikke ' + res.code + ' i CPC-databasen. Trykk Enter igjen for å legge den til likevel.';
+  }
+  return '';
+}
+
 function cpcSearch(query) {
   if (!_cpcDb || !query) return [];
-  var q = query.replace(/\s+/g, '').toUpperCase();
-  var results = [];
-  for (var i = 0; i < _cpcKeys.length && results.length < 10; i++) {
-    if (_cpcKeysNorm[i].indexOf(q) === 0) {
-      results.push({ code: _cpcKeys[i], title: _cpcDb[_cpcKeys[i]].t });
-    }
-  }
-  return results;
+  return cpcMatches(query, _cpcKeys, _cpcIndex, 10).map(function(code) {
+    return { code: code, title: _cpcDb[code].t };
+  });
 }
 
 // ── CPC-UI-funksjoner er definert i SEKSJON 5 ──────
@@ -2170,7 +2217,7 @@ function _cpcLoaded(data) {
   _cpcDb   = data;
   _cpcKeys = keys;
   // Forhåndsnormaliser nøklene én gang, så søk slipper replace/toUpperCase per nøkkel per tastetrykk
-  _cpcKeysNorm = keys.map(function(k) { return k.replace(/\s+/g, '').toUpperCase(); });
+  _cpcIndex = cpcBuildIndex(keys);
   _cpcSetLoaded();
   _cpcHideNotice();
 }

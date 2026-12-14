@@ -329,16 +329,35 @@ document.getElementById('view-sak').addEventListener('change', function(e) {
   }
 });
 
-// CPC-klasser: legg til (via Enter i inputfeltet)
+// CPC-klasser: legg til (via Enter i inputfeltet).
+// Teksten blir databasens kode når én kode passer (cpcResolveInput). En kode som
+// passer to, lagres ikke; en ukjent kode lagres først ved Enter nummer to.
+var _cpcUnknownPending = '';
+function _cpcSetInputMsg(text) {
+  var el = document.getElementById('cpc-input-msg');
+  if (el) el.textContent = text;
+}
+document.getElementById('sak-class-assumed-input').addEventListener('input', function() {
+  _cpcUnknownPending = '';
+  _cpcSetInputMsg('');
+});
 document.getElementById('sak-class-assumed-input').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') {
     var box = document.getElementById('cpc-suggestions');
     if (box.style.display !== 'none' && box.querySelector('.cpc-suggestion.active')) return;
     var codeInp = document.getElementById('sak-class-assumed-input');
-    var code = codeInp.value.trim().toUpperCase(); if (!code) return;
     var id = activeSakId; if (!id) return;
+    var res = cpcResolveInput(codeInp.value, _cpcDb, _cpcIndex);
+    if (res.status === 'empty') return;
+    if (res.status === 'ambiguous' || (res.status === 'unknown' && _cpcUnknownPending !== res.code)) {
+      _cpcUnknownPending = res.status === 'unknown' ? res.code : '';
+      _cpcSetInputMsg(cpcInputMessage(res));
+      return;
+    }
+    _cpcUnknownPending = '';
+    _cpcSetInputMsg('');
     codeInp.value = '';
-    dispatch('CPC_ADD', { id: id, code: code });
+    dispatch('CPC_ADD', { id: id, code: res.code });
   }
 });
 // CPC-klasser: hierarki-tooltip.
