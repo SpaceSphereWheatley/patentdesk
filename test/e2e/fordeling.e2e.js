@@ -161,5 +161,53 @@ e2e('empty list and no link configured', async () => {
   const b = await openApp({ noSource: true });
   assert.equal(await b.page.isVisible('#fd-open-home'), false);
   assert.equal(await b.page.isVisible('#case-source-link-home'), false);
+  assert.equal(await b.page.evaluate(() => document.getElementById('fd-open-cases').hidden), true);
   await b.close();
+});
+
+e2e('both buttons (Oversikt and Nye saker) are shown when the link is set', async () => {
+  const { page, close } = await openApp();
+  assert.equal(await page.evaluate(() => document.getElementById('fd-open-home').hidden), false);
+  assert.equal(await page.evaluate(() => document.getElementById('fd-open-cases').hidden), false);
+  await page.evaluate(() => navigateTo('ny'));
+  await page.click('#fd-open-cases');
+  await page.waitForSelector('#fd-backdrop.open');
+  await close();
+});
+
+e2e('no answer: «Fikk ikke svar», and a late answer still fills the table', async () => {
+  const { ctx, page, close } = await openApp();
+  await page.evaluate(() => { FD_WAIT_MS = 50; });
+  await page.click('#fd-open-home');
+  const code = await page.evaluate(() => decodeURIComponent(document.getElementById('fd-bm').href.slice('javascript:'.length)));
+  const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click('#btn-fd-fetch')]);
+  await sp.waitForLoadState('domcontentloaded');
+  await page.waitForSelector('#fd-result .fd-empty:has-text("Fikk ikke svar")');
+  const closed = sp.waitForEvent('close');
+  await sp.evaluate(code);
+  await closed;
+  await page.waitForSelector('.fd-table');
+  assert.equal(await page.locator('.fd-table tbody tr').count(), 3);
+  await close();
+});
+
+e2e('an answer while another dialog is open does not cover it; the table waits in the popup', async () => {
+  const { ctx, page, close } = await openApp();
+  await page.click('#fd-open-home');
+  const code = await page.evaluate(() => decodeURIComponent(document.getElementById('fd-bm').href.slice('javascript:'.length)));
+  const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click('#btn-fd-fetch')]);
+  await sp.waitForLoadState('domcontentloaded');
+  await page.click('#btn-fd-close');
+  await page.click('#btn-home-add');
+  await page.waitForSelector('#modal-backdrop.open');
+  const closed = sp.waitForEvent('close');
+  await sp.evaluate(code);
+  await closed;
+  await page.waitForSelector('.save-toast:has-text("Til fordeling")');
+  assert.equal(await page.isVisible('#fd-backdrop.open'), false);
+  assert.equal(await page.isVisible('#modal-backdrop.open'), true);
+  await page.keyboard.press('Escape');
+  await page.click('#fd-open-home');
+  await page.waitForSelector('.fd-table');
+  await close();
 });

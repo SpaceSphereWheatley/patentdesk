@@ -135,8 +135,15 @@ function fdOnMessage(ev) {
   if (p.error) { _fd.error = p.error; _fd.outdated = !!p.outdated; }
   else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; }
   var bd = document.getElementById('fd-backdrop');
-  if (!bd.classList.contains('open')) openFordeling();
-  else {
+  if (!bd.classList.contains('open')) {
+    // En annen dialog er åpen (f.eks. «Legg til sak»): ikke legg popupen over den
+    if (document.querySelector('.modal-backdrop.open')) {
+      fdRender();
+      showToast(_fd.error ? 'Til fordeling: ' + _fd.error : 'Sakene til fordeling er hentet. Åpne «Til fordeling» for å se dem.', !!_fd.error);
+      return;
+    }
+    openFordeling();
+  } else {
     if (_fd.outdated) document.getElementById('fd-setup').open = true;
     fdRender();
   }

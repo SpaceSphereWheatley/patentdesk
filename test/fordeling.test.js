@@ -11,7 +11,7 @@ const { loadFunctions } = require('./extractFunctions');
 const F = loadFunctions(
   ['fdAppOrigin', 'fdSourceOrigin', 'fdAcceptMessage', 'fdCellText', 'fdParsePayload',
    'fdDateIso', 'fdCaseKey', 'fdCaseNumberForApp', 'fdColumnIndex', 'fdRowPrefill',
-   '_fdGroupValues', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref'],
+   '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref'],
   { vars: ['FD_VERSION', 'FD_MAX_ROWS', 'FD_MAX_FIELDS', 'FD_TEXT_MAX', 'FD_COLS'] }
 );
 
@@ -499,4 +499,23 @@ test('fdStatusHtml: one message per state, in priority order', () => {
   assert.match(V.fdStatusHtml(Object.assign({}, base, { hasData: false })), /Hent fra SharePoint/);
   assert.match(V.fdStatusHtml(Object.assign({}, base, { total: 0, shown: 0 })), /Ingen saker til fordeling/);
   assert.match(V.fdStatusHtml(Object.assign({}, base, { shown: 0 })), /passer filteret/);
+});
+
+// ── Etter review ────────────────────────────────────
+
+test('fdFilterRows: a date can be searched as shown in the table (yyyy.mm.dd) and as in SharePoint', () => {
+  const p = F.fdParsePayload(payload([row({ Fristfortilbakemelding: '16.12.2026' }), row({ Fristfortilbakemelding: '05.01.2027' })]));
+  assert.deepEqual(F.fdFilterRows(p, { query: '2026.12.16' }, {}), [0]);
+  assert.deepEqual(F.fdFilterRows(p, { query: '05.01.2027' }, {}), [1]);
+});
+
+test('Faggruppe: a choice that contains a comma stays one value', () => {
+  const p = F.fdParsePayload(payload([row({ Faggruppe: ['Maskin, bygg', 'Skip'] }), row({ Faggruppe: ['Skip'] }),
+    row({ Faggruppe: 'Bygg' }), row({ Faggruppe: '' })]));
+  assert.deepEqual(F.fdGroups(p), ['Bygg', 'Maskin, bygg', 'Skip']);
+  assert.deepEqual(F.fdFilterRows(p, { group: 'Maskin, bygg' }, {}), [0]);
+  assert.deepEqual(F.fdFilterRows(p, { group: 'Skip' }, {}), [0, 1]);
+  assert.deepEqual(F.fdFilterRows(p, { group: 'Bygg' }, {}), [2]);
+  // Teksten i tabellen er den samme som før
+  assert.strictEqual(p.rows[0][3], 'Maskin, bygg, Skip');
 });

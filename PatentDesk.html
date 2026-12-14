@@ -12670,12 +12670,18 @@ function fdParsePayload(d) {
       type: typeof f.type === 'string' ? fdCellText(f.type) : '' };
   });
   if (!fields.length) return { error: 'Fant ingen kolonner i listen på SharePoint-siden.' };
-  var rows = d.rows.filter(function(r) { return r && typeof r === 'object' && !Array.isArray(r); })
-    .slice(0, FD_MAX_ROWS).map(function(r) {
-      return fields.map(function(f) { return Object.prototype.hasOwnProperty.call(r, f.name) ? fdCellText(r[f.name]) : ''; });
-    });
+  var raw = d.rows.filter(function(r) { return r && typeof r === 'object' && !Array.isArray(r); }).slice(0, FD_MAX_ROWS);
+  function own(r, f) { return Object.prototype.hasOwnProperty.call(r, f.name) ? r[f.name] : ''; }
+  var rows = raw.map(function(r) { return fields.map(function(f) { return fdCellText(own(r, f)); }); });
+  // Faggruppe som egne verdier: et valg kan selv inneholde komma
+  var gi = fdColumnIndex(fields, FD_COLS.group);
+  var groups = raw.map(function(r) {
+    if (gi === -1) return [];
+    var v = own(r, fields[gi]);
+    return (Array.isArray(v) ? v : [v]).map(fdCellText).filter(Boolean);
+  });
   return { list: typeof d.list === 'string' ? fdCellText(d.list) : '', view: typeof d.view === 'string' ? fdCellText(d.view) : '',
-    fields: fields, rows: rows };
+    fields: fields, rows: rows, groups: groups };
 }
 
 // SharePoint viser datoer som d.m.åååå i lokal tid → åååå-mm-dd, ellers ''.
@@ -12726,15 +12732,22 @@ function fdRowPrefill(p, idx) {
     dueDate: fdDateIso(cell(FD_COLS.due)) };
 }
 
-function _fdGroupValues(p, r) {
-  var i = fdColumnIndex(p.fields, FD_COLS.group);
-  return i === -1 || !r[i] ? [] : r[i].split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+function _fdGroupValues(p, i) {
+  return (Array.isArray(p.groups) && Array.isArray(p.groups[i])) ? p.groups[i] : [];
 }
 function fdGroups(p) {
   if (!p || !Array.isArray(p.rows)) return [];
   var seen = {};
-  p.rows.forEach(function(r) { _fdGroupValues(p, r).forEach(function(g) { seen[g] = true; }); });
+  p.rows.forEach(function(r, i) { _fdGroupValues(p, i).forEach(function(g) { seen[g] = true; }); });
   return Object.keys(seen).sort(function(a, b) { return a.localeCompare(b, 'nb'); });
+}
+
+// Søketeksten for en rad: datoer også slik tabellen viser dem (åååå.mm.dd).
+function _fdSearchText(p, r) {
+  return r.map(function(v, j) {
+    var iso = p.fields[j] && p.fields[j].type === 'DateTime' ? fdDateIso(v) : '';
+    return iso ? v + ' ' + iso.replace(/-/g, '.') : v;
+  }).join('\n').toLowerCase();
 }
 
 // Indeksene til radene som vises: søk i alle kolonner, faggruppe, skjul de som finnes.
@@ -12745,8 +12758,8 @@ function fdFilterRows(p, f, existing) {
   var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber);
   var out = [];
   p.rows.forEach(function(r, i) {
-    if (q && r.join('\n').toLowerCase().indexOf(q) === -1) return;
-    if (f.group && _fdGroupValues(p, r).indexOf(f.group) === -1) return;
+    if (q && _fdSearchText(p, r).indexOf(q) === -1) return;
+    if (f.group && _fdGroupValues(p, i).indexOf(f.group) === -1) return;
     if (f.hideExisting && ci !== -1 && existing && existing[fdCaseKey(r[ci])]) return;
     out.push(i);
   });
@@ -34131,8 +34144,15 @@ function fdOnMessage(ev) {
   if (p.error) { _fd.error = p.error; _fd.outdated = !!p.outdated; }
   else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; }
   var bd = document.getElementById('fd-backdrop');
-  if (!bd.classList.contains('open')) openFordeling();
-  else {
+  if (!bd.classList.contains('open')) {
+    // En annen dialog er åpen (f.eks. «Legg til sak»): ikke legg popupen over den
+    if (document.querySelector('.modal-backdrop.open')) {
+      fdRender();
+      showToast(_fd.error ? 'Til fordeling: ' + _fd.error : 'Sakene til fordeling er hentet. Åpne «Til fordeling» for å se dem.', !!_fd.error);
+      return;
+    }
+    openFordeling();
+  } else {
     if (_fd.outdated) document.getElementById('fd-setup').open = true;
     fdRender();
   }
