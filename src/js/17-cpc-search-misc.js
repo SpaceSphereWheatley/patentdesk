@@ -152,7 +152,7 @@ function initCpcAutocomplete() {
     activeIdx = -1;
     box.innerHTML = items.map(function(item, i) {
       return '<div class="cpc-suggestion" data-idx="' + i + '" data-code="' + esc(item.code) + '" data-title="' + esc(item.title) + '">' +
-        '<span class="cpc-sug-code">' + esc(item.code) + '</span>' +
+        '<span class="cpc-sug-code">' + esc(cpcDisplayCode(item.code)) + '</span>' +
         ' <span class="cpc-sug-title">' + esc(item.title) + '</span>' +
         '</div>';
     }).join('');

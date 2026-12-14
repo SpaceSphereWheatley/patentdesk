@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
-  'cpcParse', '_cpcSubgCompare', 'cpcCompare', 'cpcSortClasses', 'cpcIsAncestor', 'cpcIndentLevels',
+  'cpcParse', '_cpcSubgCompare', 'cpcCompare', 'cpcDisplayCode', 'cpcSortClasses', 'cpcIsAncestor', 'cpcIndentLevels',
   'cpcCopyList', 'cpcMoveClass', 'cpcInsertToIndex', 'cpcCopyText', 'cpcRowHtml', 'esc'
 ]);
 
@@ -185,4 +185,35 @@ test('act_CPC_MOVE: flytter og lagrer; samme plass lagrer ingenting', () => {
   h.f.act_CPC_MOVE({ id: 'X', from: 1, to: 1 });
   assert.strictEqual(h.calls.saved, 1);
   assert.strictEqual(h.g.AppState.undoSnapshot, undefined);
+});
+
+// Ytelse: databasens oppslag er dyrt (indexOf over 253K nøkler).
+test('cpcIndentLevels: slår opp hver kode høyst én gang, og aldri på tvers av underklasser', () => {
+  const calls = {};
+  const hier = (code) => { calls[code] = (calls[code] || 0) + 1; return []; };
+  F.cpcIndentLevels(['A01B1/00', 'G06F21/60', 'H04L9/00', 'H04L9/08', 'H04L9/32', 'H04W12/00'], hier);
+  assert.ok(Object.values(calls).every((n) => n === 1), JSON.stringify(calls));
+  assert.strictEqual(calls['G06F21/60'], undefined);
+  assert.strictEqual(calls['H04W12/00'], undefined);
+});
+
+// ── Visning med mellomrom etter underklassen; kopiering uten ──
+test('cpcDisplayCode: mellomrom etter underklassen', () => {
+  assert.strictEqual(F.cpcDisplayCode('B63B35/00'), 'B63B 35/00');
+  assert.strictEqual(F.cpcDisplayCode('b63b 35/00'), 'B63B 35/00');
+  assert.strictEqual(F.cpcDisplayCode('H04L9/0819'), 'H04L 9/0819');
+  assert.strictEqual(F.cpcDisplayCode('H04L'), 'H04L');
+  assert.strictEqual(F.cpcDisplayCode('Y02E10/50'), 'Y02E 10/50');
+  assert.strictEqual(F.cpcDisplayCode('tull 1'), 'tull 1'); // ukjent form vises som lagret
+  assert.strictEqual(F.cpcDisplayCode(''), '');
+});
+
+test('cpcRowHtml: koden vises med mellomrom', () => {
+  const html = F.cpcRowHtml({ code: 'B63B35/00', inUse: false }, 0, '', '', { movable: true });
+  assert.match(html, />B63B 35\/00</);
+  assert.match(html, /aria-label="Flytt klasse B63B 35\/00"/);
+});
+
+test('cpcCopyText: kopieres uten mellomrom', () => {
+  assert.strictEqual(F.cpcCopyText([{ code: 'B63B 35/00' }], 'low'), 'B63B35/low');
 });

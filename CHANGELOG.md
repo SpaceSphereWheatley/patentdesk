@@ -13,6 +13,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.
 
 ### Changed
+- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).
 - **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.
 
 ## [4.116.1] - 2026-12-14

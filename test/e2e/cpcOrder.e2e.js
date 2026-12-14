@@ -68,13 +68,16 @@ e2e('sort, indent, keyboard move, drag and copy only the selected', async () => 
   // Drag the last row to the top.
   await p.dragAndDrop('.sak-class-grip[data-idx="3"]', '.sak-class-row[data-idx="0"]', { targetPosition: { x: 40, y: 2 } });
   assert.deepEqual(await saved(p), ['H04L9/32', 'G06F21/60', 'H04L9/00', 'H04L9/08']);
-  assert.deepEqual(await rows(p), ['H04L9/32', 'G06F21/60', 'H04L9/00', 'H04L9/08']);
+  assert.deepEqual(await rows(p), ['H04L 9/32', 'G06F 21/60', 'H04L 9/00', 'H04L 9/08']); // shown with a space
 
   // Copy: all when none ticked, only the ticked otherwise.
   await p.click('#btn-copy-classes');
+  await p.waitForFunction(() => /Klasser kopiert: H04L9\/low, G06F21\/low/.test(document.body.textContent));
   await p.check('.sak-class-inuse-cb[data-idx="2"]');
   await p.click('#btn-copy-classes');
   await p.click('#btn-copy-classes-rough');
   assert.deepEqual(await p.evaluate(() => window._copied), ['H04L9/low, G06F21/low', 'H04L9/low', 'H04L']);
+  // The toast says that only the selected were copied.
+  await p.waitForFunction(() => /Grovklasser \(valgte\) kopiert: H04L/.test(document.body.textContent));
   await s.close();
 });

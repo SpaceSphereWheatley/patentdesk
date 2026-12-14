@@ -91,6 +91,14 @@ function _cpcResetState() {
 // Rekkefølgen er rekkefølgen i data.classes; ingenting nytt lagres.
 // Rene funksjoner — se test/cpcOrder.test.js.
 
+// Slik koden vises: mellomrom etter underklassen («B63B35/00» → «B63B 35/00»).
+// Lagres og kopieres uten mellomrom. En kode med en annen form vises som lagret.
+function cpcDisplayCode(code) {
+  var raw = String(code == null ? '' : code);
+  var m = /^([A-HY]\d{2}[A-Z])(\d{1,4}\/\d+)$/.exec(raw.replace(/\s+/g, '').toUpperCase());
+  return m ? m[1] + ' ' + m[2] : raw;
+}
+
 // «H04L 9/0819» → deler som kan sammenlignes. null når koden ikke kan leses.
 function cpcParse(code) {
   var s = String(code == null ? '' : code).replace(/\s+/g, '').toUpperCase();
@@ -142,6 +150,8 @@ function cpcIsAncestor(anc, code, hierFn) {
   var flatA = String(anc).replace(/\s+/g, '').toUpperCase();
   var flatC = String(code).replace(/\s+/g, '').toUpperCase();
   if (flatA === flatC) return false;
+  // Ulik seksjon, klasse eller underklasse: aldri forelder (og spar oppslaget).
+  if (a.sec !== c.sec || a.cls !== c.cls || a.sub !== c.sub) return false;
   if (hierFn) {
     var chain = hierFn(flatC) || [];
     for (var i = 0; i < chain.length - 1; i++) if (chain[i].code === flatA) return true;
@@ -156,6 +166,11 @@ function cpcIsAncestor(anc, code, hierFn) {
 // Innrykk per rad: antall overordnede klasser i blokken over raden.
 function cpcIndentLevels(list, hierFn) {
   var stack = [];
+  // Databasens kjede slås opp én gang per kode (oppslaget går gjennom 253K nøkler).
+  if (hierFn) {
+    var inner = hierFn, memo = Object.create(null);
+    hierFn = function(code) { return code in memo ? memo[code] : (memo[code] = inner(code)); };
+  }
   return (list || []).map(function(code) {
     while (stack.length && !cpcIsAncestor(stack[stack.length - 1], code, hierFn)) stack.pop();
     var depth = stack.length;
@@ -233,7 +248,7 @@ function cpcTooltipHtml(code, minRows) {
     var sep = isCurrent && hier.length > 1 ? '<div class="sak-class-tooltip-sep"></div>' : '';
     return sep + '<div class="sak-class-tooltip-row">' +
       '<span class="sak-class-tooltip-dots">' + dots + '</span>' +
-      '<span class="sak-class-tooltip-code">' + esc(item.code) + '</span>' +
+      '<span class="sak-class-tooltip-code">' + esc(cpcDisplayCode(item.code)) + '</span>' +
       '<span class="sak-class-tooltip-desc' + (isCurrent ? ' is-current' : '') + '">' + esc(item.entry.t) + '</span>' +
     '</div>';
   }).join('');
@@ -257,7 +272,7 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     : '<span class="sak-class-desc sak-class-desc-missing">beskrivelse ikke tilgjengelig</span>';
   var grip = opts.movable
     ? '<button type="button" class="sak-class-grip" draggable="true" data-feature="cpc-move" data-idx="' + i + '"' +
-      ' title="Dra, eller Alt + ↑/↓ for å flytte" aria-label="Flytt klasse ' + esc(cls.code) + '">' +
+      ' title="Dra, eller Alt + ↑/↓ for å flytte" aria-label="Flytt klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
       '<svg class="ti" aria-hidden="true"><use href="#ti-grip-vertical"/></svg></button>'
     : '';
   return '<div class="sak-class-row' + (opts.movable ? ' sak-class-row-movable' : '') +
@@ -266,7 +281,7 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     '<label class="sak-class-inuse-label" title="I bruk">' +
       '<input type="checkbox" class="sak-class-inuse-cb" data-idx="' + i + '"' + (cls.inUse ? ' checked' : '') + '  data-feature="cpc-in-use"/>' +
     '</label>' +
-    '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cls.code) + '</span>' +
+    '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cpcDisplayCode(cls.code)) + '</span>' +
     descHtml +
     '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
   '</div>';
