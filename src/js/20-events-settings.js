@@ -54,18 +54,6 @@
 // ── Lenke til nye saker ────────────────────────────
 function renderCaseSourceLinks() {
   var src = loadCaseSource();
-  ['case-source-link-home', 'case-source-link-cases'].forEach(function(id) {
-    var a = document.getElementById(id);
-    if (!a) return;
-    a.hidden = !src.url;
-    if (src.url) {
-      a.href = src.url;
-      a.title = caseSourceTitle(src);
-      a.setAttribute('aria-label', caseSourceTitle(src));
-    } else {
-      a.removeAttribute('href');
-    }
-  });
   ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
     var b = document.getElementById(id);
     if (b) b.hidden = !src.url;

@@ -160,7 +160,6 @@ e2e('empty list and no link configured', async () => {
   await a.close();
   const b = await openApp({ noSource: true });
   assert.equal(await b.page.isVisible('#fd-open-home'), false);
-  assert.equal(await b.page.isVisible('#case-source-link-home'), false);
   assert.equal(await b.page.evaluate(() => document.getElementById('fd-open-cases').hidden), true);
   await b.close();
 });
@@ -209,5 +208,14 @@ e2e('an answer while another dialog is open does not cover it; the table waits i
   await page.keyboard.press('Escape');
   await page.click('#fd-open-home');
   await page.waitForSelector('.fd-table');
+  await close();
+});
+
+e2e('only «Til fordeling» by «Legg til saker»; the SharePoint link sits in the popup, named by the label', async () => {
+  const { page, close } = await openApp();
+  assert.equal(await page.locator('#case-source-link-home, #case-source-link-cases, .top-bar-actions .btn-add-link').count(), 0);
+  await page.click('#fd-open-home');
+  assert.equal((await page.textContent('#fd-open-sp')).trim(), 'Åpne Oppgavefordeling ↗');
+  assert.equal(await page.getAttribute('#fd-open-sp', 'href'), PAGE);
   await close();
 });
