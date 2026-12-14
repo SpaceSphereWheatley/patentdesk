@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const { loadFunctions } = require('./extractFunctions');
 
-const { sakMetaParts, sakEditFieldId, sakHeadCopyable } = loadFunctions(
-  ['sakMetaParts', 'sakEditFieldId', 'sakHeadCopyable'],
+const { sakMetaParts, sakEditFieldId, sakHeadCopyable, sakFristCopyText } = loadFunctions(
+  ['sakMetaParts', 'sakEditFieldId', 'sakHeadCopyable', 'sakFristCopyText'],
   { vars: ['SAK_HEAD_COPY_KEYS'], globals: { toDisplay: (d) => (d ? d.split('-').reverse().join('.') : '') } }
 );
 
@@ -46,6 +46,20 @@ test('sakHeadCopyable: saksnummer, tittel, innleveringsdato og frist kan kopiere
 });
 test('sakHeadCopyable: prioritet, buffer, medlesing og varighet kan ikke kopieres', () => {
   ['priority', 'buffer', 'medl', 'duration', '', undefined, 'x'].forEach((k) => assert.strictEqual(sakHeadCopyable(k), false, String(k)));
+});
+
+// ── sakFristCopyText: fristen kopieres alltid som den faktiske fristen ──
+test('sakFristCopyText: den faktiske fristen (dueDate), også med buffer eller utsettelse', () => {
+  assert.strictEqual(sakFristCopyText({ status: 'ny', dueDate: '2027-01-06', caseBuffer: 3 }), '06.01.2027');
+  assert.strictEqual(sakFristCopyText({ status: 'viderebehandling', dueDate: '2027-01-06', caseBuffer: -5 }), '06.01.2027');
+  assert.strictEqual(sakFristCopyText({ status: 'fristarkiv', dueDate: '2027-01-06' }), '06.01.2027');
+  assert.strictEqual(sakFristCopyText({ status: 'avsluttet', dueDate: '2027-01-06' }), '06.01.2027');
+  assert.strictEqual(sakFristCopyText({ type: 'oppdrag', status: 'ny', dueDate: '2027-01-06' }), '06.01.2027');
+  assert.strictEqual(sakFristCopyText({ type: 'op', status: 'op_avgjorelse', dueDate: '2027-01-06', caseBuffer: 4, op: {} }), '06.01.2027');
+});
+test('sakFristCopyText: ingen frist eller sak gir tom tekst', () => {
+  assert.strictEqual(sakFristCopyText({ status: 'ny', dueDate: '' }), '');
+  assert.strictEqual(sakFristCopyText(null), '');
 });
 
 // ── sakEditFieldId: hvilket felt i «Rediger sak» blyanten velger ──

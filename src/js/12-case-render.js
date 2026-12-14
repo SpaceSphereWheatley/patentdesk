@@ -403,7 +403,8 @@ document.getElementById('btn-sak-edit-fields').addEventListener('click', functio
 (function() {
   var view = document.getElementById('view-sak');
   function copyFrom(el) {
-    if (el && el.textContent) mhCopyValue(el);
+    var text = el && (el.dataset.copyText || el.textContent);
+    if (text) mhCopyValue(el, text);
   }
   view.addEventListener('click', function(e) {
     var edit = e.target.closest('[data-sak-edit]');
@@ -450,7 +451,11 @@ function renderSakFrist(cas) {
 
   box.className = 'sak-frist' + (isApplicant ? ' sak-frist-applicant' : '');
   document.getElementById('sak-frist-owner').textContent = fristOwnerLabel(cas);
-  document.getElementById('sak-frist-date').textContent  = toDisplay(effDue);
+  var dueEl = document.getElementById('sak-frist-date');
+  dueEl.textContent = toDisplay(effDue);
+  // Kopiering gir den faktiske fristen, selv om en planlagt dato vises
+  dueEl.dataset.copyText = sakFristCopyText(cas);
+  dueEl.title = 'Klikk for å kopiere den faktiske fristen (' + dueEl.dataset.copyText + ')';
 
   var left = document.getElementById('sak-frist-left');
   left.textContent = fristCountdownLabel(cas, days, workDaysUntil(effDue));
@@ -625,6 +630,13 @@ function sakMetaParts(o) {
   add('buffer', 'Buffer', o.bufferLabel);
   add('medl', 'Medlesing', String(o.medl == null ? '' : o.medl).trim());
   return parts;
+}
+
+// Fristen som kopieres fra fristblokken: alltid den faktiske fristen
+// (dueDate), også når blokken viser en planlagt dato (buffer).
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakFristCopyText(c) {
+  return c && c.dueDate ? toDisplay(c.dueDate) : '';
 }
 
 // Sakshodet: verdiene som kopieres med ett klikk.

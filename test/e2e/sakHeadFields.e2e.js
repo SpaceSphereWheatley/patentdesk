@@ -61,6 +61,18 @@ e2e('AC2/AC3/AC4: title, filing date (without its label) and deadline copy as sh
   await s.close();
 });
 
+e2e('AC4: with a buffer the deadline copies the real deadline, not the planned date', async () => {
+  const s = await open(); const p = s.page;
+  await p.evaluate((id) => { dispatch('CASE_FIELD_UPDATE', { id: id, patch: { caseBuffer: 3 } }); renderSak(id); }, CASE_ID);
+  const shown = (await p.locator('#sak-frist-date').textContent()).trim();
+  const real = await p.evaluate(() => toDisplay('2026-12-15'));
+  assert.notEqual(shown, real, 'shown date is the planned one');
+  await p.click('#sak-frist-date');
+  assert.deepEqual(await copied(p), [real]);
+  assert.match(await toast(p), new RegExp('Kopiert: ' + real.replace(/\./g, '\\.')));
+  await s.close();
+});
+
 e2e('AC5: priority, buffer and missing values have no copy target', async () => {
   const s = await open(); const p = s.page;
   const keys = await p.$$eval('#sak-meta-line [data-sak-copy]', (els) => els.map((e) => e.dataset.sakCopy));
