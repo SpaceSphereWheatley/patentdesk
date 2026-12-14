@@ -142,10 +142,10 @@ function cpcClassRole(cls) {
   return cls.role === 'A' ? 'A' : 'I';
 }
 
-// Notatet på en klasse: én linje, trimmet, maks 500 tegn. Tomt = ingen notat.
-var CPC_NOTE_MAX = 500;
+// Notatet på en klasse: én linje, trimmet, maks 500 tegn (= maxlength på
+// notatfeltet i cpcRowHtml; test/cpcRoleNote.test.js holder dem like). Tomt = ingen notat.
 function cpcCleanNote(note) {
-  return String(note == null ? '' : note).replace(/\s+/g, ' ').trim().slice(0, 500); // = CPC_NOTE_MAX
+  return String(note == null ? '' : note).replace(/\s+/g, ' ').trim().slice(0, 500);
 }
 
 // Ny liste: valgte I-klasser, så valgte A-klasser, så uvalgte; hver gruppe i
@@ -247,7 +247,7 @@ function renderSakClasses(data) {
   el.classList.toggle('sak-classes-tree', depths.some(function(d) { return d > 0; }));
   el.innerHTML = arr.map(function(cls, i) {
     var desc = (_cpcDb && _cpcDb[cls.code]) ? _cpcDb[cls.code].t : '';
-    return cpcRowHtml(cls, i, desc, cpcTooltipHtml(cls.code, 2), { movable: movable, depth: depths[i] });
+    return cpcRowHtml(cls, i, desc, cpcTooltipHtml(cls.code, 2), { movable: movable, depth: depths[i], readOnly: isReadOnlyTab() });
   }).join('');
   var sortBtn = document.getElementById('btn-sort-classes');
   if (sortBtn) sortBtn.hidden = !movable;
@@ -282,7 +282,8 @@ function cpcTooltipHtml(code, minRows) {
 // plass. Kolonnen skrives derfor alltid — og når CPC-databasen ikke er lastet
 // sier den det, i stedet for å stå tom og se ut som en mangel ved klassen.
 // Ren funksjon — se test/sakRender.test.js.
-// opts.movable: gi raden et grep (dra, eller Alt + ↑/↓); opts.depth: innrykk.
+// opts.movable: gi raden et grep (dra, eller Alt + ↑/↓); opts.depth: innrykk;
+// opts.readOnly: notatfeltet låses (fane som bare kan lese).
 function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
   opts = opts || {};
   var depth = Math.min(4, Math.max(0, opts.depth || 0));
@@ -310,11 +311,10 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     roleHtml +
     '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cpcDisplayCode(cls.code)) + '</span>' +
     descHtml +
-    '<button type="button" class="btn-icon btn-sak-class-note' + (note ? ' has-note' : '') + '" data-idx="' + i + '" data-feature="cpc-note"' +
-      ' title="' + (note ? 'Rediger notat' : 'Legg til notat') + '" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
-      '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button>' +
+    '<input type="text" class="sak-class-note-input" data-idx="' + i + '" maxlength="500"' +
+      ' placeholder="Notat" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '"' +
+      ' value="' + esc(note) + '" title="' + esc(note) + '"' + (opts.readOnly ? ' readonly' : '') + '/>' +
     '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
-    (note ? '<div class="sak-class-note-text" title="' + esc(note) + '">' + esc(note) + '</div>' : '') +
   '</div>';
 }
 

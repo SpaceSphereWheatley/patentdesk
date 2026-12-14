@@ -404,8 +404,11 @@ function hideCpcTooltip(row) {
 
 (function() {
   var list = document.getElementById('sak-classes-list');
+  // Notatfeltet viser ikke hierarkiet: tooltipen ville dekket raden over mens du skriver.
+  function inNote(e) { return !!(e.target.closest && e.target.closest('.sak-class-note-input')); }
   list.addEventListener('mouseover', function(e) {
     var row = e.target.closest('.sak-class-row');
+    if (row && inNote(e)) { hideCpcTooltip(row); return; }
     if (row) showCpcTooltip(row, 600);
   });
   list.addEventListener('mouseout', function(e) {
@@ -414,6 +417,7 @@ function hideCpcTooltip(row) {
   });
   list.addEventListener('focusin', function(e) {
     var row = e.target.closest('.sak-class-row');
+    if (row && inNote(e)) { hideCpcTooltip(row); return; }
     if (row) showCpcTooltip(row, 0);
   });
   list.addEventListener('focusout', function(e) {
@@ -457,56 +461,37 @@ document.getElementById('sak-classes-list').addEventListener('click', function(e
   if (again) again.focus();
 });
 
-// Notatlinja og notatknappen på én rad, uten å tegne lista på nytt.
-function cpcNoteRowUpdate(row, note) {
-  var text = row.querySelector('.sak-class-note-text');
-  if (note) {
-    if (!text) { text = document.createElement('div'); text.className = 'sak-class-note-text'; row.appendChild(text); }
-    text.textContent = note;
-    text.title = note;
-    text.hidden = false;
-  } else if (text) {
-    text.remove();
-  }
-  var btn = row.querySelector('.btn-sak-class-note');
-  if (btn) { btn.classList.toggle('has-note', !!note); btn.title = note ? 'Rediger notat' : 'Legg til notat'; }
+// CPC-klasser: notatfeltet i hver rad. Enter eller å gå ut lagrer, Esc setter
+// tilbake det lagrede. Lista tegnes ikke på nytt når notatet lagres, så et klikk
+// et annet sted i lista treffer det du klikket på.
+function cpcNoteCommit(inp) {
+  if (!inp || inp.readOnly || !activeSakId) return;
+  var note = cpcCleanNote(inp.value);
+  if (note === cpcCleanNote(inp.defaultValue)) return;
+  dispatch('CPC_NOTE_SET', { id: activeSakId, idx: parseInt(inp.dataset.idx, 10), note: note, render: false });
+  var saved = (((loadSakData(activeSakId) || {}).classes || [])[parseInt(inp.dataset.idx, 10)] || {}).note;
+  saved = typeof saved === 'string' ? saved : '';
+  inp.defaultValue = saved;
+  if (document.activeElement !== inp) inp.value = saved;
+  inp.title = saved;
 }
-
-// CPC-klasser: notat. Feltet åpnes under raden; Enter eller å gå ut lagrer, Esc avbryter.
-document.getElementById('sak-classes-list').addEventListener('click', function(e) {
-  var btn = e.target.closest('.btn-sak-class-note'); if (!btn || !activeSakId) return;
-  var row = btn.closest('.sak-class-row'); if (!row || row.querySelector('.sak-class-note-input')) return;
-  var id = activeSakId, idx = parseInt(btn.dataset.idx, 10);
-  var data = loadSakData(id) || defaultSakData(0);
-  var cls = (data.classes || [])[idx]; if (!cls) return;
-  var inp = document.createElement('input');
-  inp.type = 'text';
-  inp.className = 'field-input sak-class-note-input';
-  inp.maxLength = CPC_NOTE_MAX;
-  inp.placeholder = 'Notat til ' + cpcDisplayCode(cls.code);
-  inp.setAttribute('aria-label', 'Notat til klasse ' + cpcDisplayCode(cls.code));
-  inp.value = typeof cls.note === 'string' ? cls.note : '';
-  inp.readOnly = isReadOnlyTab();
-  var shown = row.querySelector('.sak-class-note-text');
-  if (shown) shown.hidden = true;
-  row.appendChild(inp);
-  inp.focus();
-  var done = false;
-  // Raden oppdateres der den står, ikke hele lista: lagres notatet fordi du
-  // klikker et annet sted i lista, skal klikket treffe det du klikket på.
-  function finish(save) {
-    if (done) return;
-    done = true;
-    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value, render: false });
-    var now = ((loadSakData(id) || defaultSakData(0)).classes || [])[idx];
-    cpcNoteRowUpdate(row, now && typeof now.note === 'string' ? cpcCleanNote(now.note) : '');
-    if (inp.isConnected) inp.remove();
+document.getElementById('sak-classes-list').addEventListener('focusout', function(e) {
+  if (e.target.classList && e.target.classList.contains('sak-class-note-input')) cpcNoteCommit(e.target);
+});
+document.getElementById('sak-classes-list').addEventListener('keydown', function(e) {
+  var inp = e.target.closest && e.target.closest('.sak-class-note-input'); if (!inp) return;
+  if (e.key === 'Enter') { e.preventDefault(); cpcNoteCommit(inp); inp.value = inp.defaultValue; }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = inp.defaultValue; }
+  else if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    // Tab går nedover notatkolonnen (Shift+Tab oppover); fra første/siste felt som vanlig
+    var all = Array.prototype.slice.call(this.querySelectorAll('.sak-class-note-input'));
+    var next = all[all.indexOf(inp) + (e.shiftKey ? -1 : 1)];
+    if (next) { e.preventDefault(); next.focus(); }
   }
-  inp.addEventListener('keydown', function(ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
-    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(false); }
-  });
-  inp.addEventListener('blur', function() { finish(true); });
+});
+// Ble fanen kun-lesing etter at lista ble tegnet, låses feltet når det får fokus.
+document.getElementById('sak-classes-list').addEventListener('focusin', function(e) {
+  if (e.target.classList && e.target.classList.contains('sak-class-note-input') && isReadOnlyTab()) e.target.readOnly = true;
 });
 
 // CPC-klasser: slett og toggle inUse (delegert)
@@ -554,10 +539,13 @@ document.getElementById('sak-classes-list').addEventListener('keydown', function
   var to = from + (e.key === 'ArrowUp' ? -1 : 1);
   var n = this.querySelectorAll('.sak-class-row').length;
   if (to < 0 || to >= n) return;
+  // Fra notatfeltet: lagre det som er skrevet før raden flyttes, og bli i feltet
+  var inNote = e.target.classList.contains('sak-class-note-input');
+  if (inNote) cpcNoteCommit(e.target);
   dispatch('CPC_MOVE', { id: activeSakId, from: from, to: to });
   var at = isReadOnlyTab() ? from : to;
-  var grip = this.querySelector('.sak-class-grip[data-idx="' + at + '"]');
-  if (grip) grip.focus();
+  var next = this.querySelector((inNote ? '.sak-class-note-input' : '.sak-class-grip') + '[data-idx="' + at + '"]');
+  if (next) next.focus();
 });
 
 // CPC-klasser: dra i grepet for å flytte
