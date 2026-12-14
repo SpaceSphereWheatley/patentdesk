@@ -87,18 +87,151 @@ function _cpcResetState() {
   _cpcHideNotice();
 }
 
+// ── CPC-klasser: velg, sorter, flytt ───────────────
+// Rekkefølgen er rekkefølgen i data.classes; ingenting nytt lagres.
+// Rene funksjoner — se test/cpcOrder.test.js.
+
+// Slik koden vises: mellomrom etter underklassen («B63B35/00» → «B63B 35/00»).
+// Lagres og kopieres uten mellomrom. En kode med en annen form vises som lagret.
+function cpcDisplayCode(code) {
+  var raw = String(code == null ? '' : code);
+  var m = /^([A-HY]\d{2}[A-Z])(\d{1,4}\/\d+)$/.exec(raw.replace(/\s+/g, '').toUpperCase());
+  return m ? m[1] + ' ' + m[2] : raw;
+}
+
+// «H04L 9/0819» → deler som kan sammenlignes. null når koden ikke kan leses.
+function cpcParse(code) {
+  var s = String(code == null ? '' : code).replace(/\s+/g, '').toUpperCase();
+  var m = /^([A-HY])(\d{2})?([A-Z])?(?:(\d{1,4})(?:\/(\d+))?)?$/.exec(s);
+  if (!m) return null;
+  return { sec: m[1], cls: m[2] ? +m[2] : -1, sub: m[3] || '',
+           main: m[4] ? +m[4] : -1, subg: m[5] == null ? null : m[5] };
+}
+
+// Undergruppen er en desimalbrøk: 02 < 021 < 03 < 1. Ingen undergruppe først.
+function _cpcSubgCompare(a, b) {
+  if (a === b) return 0;
+  if (a == null) return -1;
+  if (b == null) return 1;
+  var n = Math.max(a.length, b.length);
+  while (a.length < n) a += '0';
+  while (b.length < n) b += '0';
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function cpcCompare(a, b) {
+  var pa = cpcParse(a), pb = cpcParse(b);
+  if (!pa || !pb) {
+    if (pa) return -1;
+    if (pb) return 1;
+    var sa = String(a || '').toUpperCase(), sb = String(b || '').toUpperCase();
+    return sa < sb ? -1 : sa > sb ? 1 : 0;
+  }
+  if (pa.sec !== pb.sec) return pa.sec < pb.sec ? -1 : 1;
+  if (pa.cls !== pb.cls) return pa.cls - pb.cls;
+  if (pa.sub !== pb.sub) return pa.sub < pb.sub ? -1 : 1;
+  if (pa.main !== pb.main) return pa.main - pb.main;
+  return _cpcSubgCompare(pa.subg, pb.subg);
+}
+
+// Ny liste i CPC-rekkefølge; like koder beholder rekkefølgen.
+function cpcSortClasses(arr) {
+  return (arr || []).map(function(c, i) { return { c: c, i: i }; })
+    .sort(function(x, y) { return cpcCompare(x.c.code, y.c.code) || (x.i - y.i); })
+    .map(function(x) { return x.c; });
+}
+
+// Er anc en overordnet klasse til code? hierFn(code) gir databasens kjede
+// (_cpcHierarchy) når den er lastet. Uten den: underklassen er forelder til
+// alle gruppene sine, og x/00 til undergruppene i hovedgruppen.
+function cpcIsAncestor(anc, code, hierFn) {
+  var a = cpcParse(anc), c = cpcParse(code);
+  if (!a || !c) return false;
+  var flatA = String(anc).replace(/\s+/g, '').toUpperCase();
+  var flatC = String(code).replace(/\s+/g, '').toUpperCase();
+  if (flatA === flatC) return false;
+  // Ulik seksjon, klasse eller underklasse: aldri forelder (og spar oppslaget).
+  if (a.sec !== c.sec || a.cls !== c.cls || a.sub !== c.sub) return false;
+  if (hierFn) {
+    var chain = hierFn(flatC) || [];
+    for (var i = 0; i < chain.length - 1; i++) if (chain[i].code === flatA) return true;
+  }
+  if (a.sec !== c.sec || a.cls !== c.cls || a.sub !== c.sub) return false;
+  if (a.cls < 0 || !a.sub) return false;
+  if (a.main < 0) return c.main >= 0;
+  return a.main === c.main && (a.subg == null || /^0+$/.test(a.subg)) &&
+    c.subg != null && !/^0+$/.test(c.subg);
+}
+
+// Innrykk per rad: antall overordnede klasser i blokken over raden.
+function cpcIndentLevels(list, hierFn) {
+  var stack = [];
+  // Databasens kjede slås opp én gang per kode (oppslaget går gjennom 253K nøkler).
+  if (hierFn) {
+    var inner = hierFn, memo = Object.create(null);
+    hierFn = function(code) { return code in memo ? memo[code] : (memo[code] = inner(code)); };
+  }
+  return (list || []).map(function(code) {
+    while (stack.length && !cpcIsAncestor(stack[stack.length - 1], code, hierFn)) stack.pop();
+    var depth = stack.length;
+    stack.push(code);
+    return depth;
+  });
+}
+
+// Det kopiknappene tar med: de valgte («I bruk»), eller alle når ingen er valgt.
+function cpcCopyList(arr) {
+  arr = arr || [];
+  var sel = arr.filter(function(c) { return c && c.inUse; });
+  return { list: sel.length ? sel : arr.slice(), selected: sel.length > 0 };
+}
+
+// kind 'rough': fire tegn (H04L); 'low': hovedgruppe + /low. Deduplisert.
+function cpcCopyText(list, kind) {
+  var seen = {};
+  return (list || []).reduce(function(acc, cls) {
+    var code = String((cls && cls.code) || '').replace(/\s+/g, '').toUpperCase();
+    var part = kind === 'rough' ? code.slice(0, 4) : (code.split('/')[0] ? code.split('/')[0] + '/low' : '');
+    if (part && !seen[part]) { seen[part] = true; acc.push(part); }
+    return acc;
+  }, []).join(', ');
+}
+
+// Ny liste med klassen flyttet fra from til to, eller null når ingenting skjer.
+function cpcMoveClass(arr, from, to) {
+  arr = arr || [];
+  if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return null;
+  var out = arr.slice();
+  var item = out.splice(from, 1)[0];
+  out.splice(to, 0, item);
+  return out;
+}
+
+// Dra og slipp: innsettingsplass pos (0..n, før rad pos) → endelig indeks.
+function cpcInsertToIndex(from, pos) {
+  return pos > from ? pos - 1 : pos;
+}
+
 function renderSakClasses(data) {
   var el = document.getElementById('sak-classes-list');
   var arr = data.classes || [];
   if (!arr.length) {
     el.innerHTML = '<button type="button" class="sak-empty-action" id="btn-cpc-empty-add">' +
       '<svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg> Ingen klasser lagt til — legg til den første</button>';
+    el.classList.remove('sak-classes-tree');
+    var emptySortBtn = document.getElementById('btn-sort-classes');
+    if (emptySortBtn) emptySortBtn.hidden = true;
     return;
   }
+  var movable = arr.length > 1;
+  var depths = cpcIndentLevels(arr.map(function(c) { return c.code; }), _cpcDb ? _cpcHierarchy : null);
+  el.classList.toggle('sak-classes-tree', depths.some(function(d) { return d > 0; }));
   el.innerHTML = arr.map(function(cls, i) {
     var desc = (_cpcDb && _cpcDb[cls.code]) ? _cpcDb[cls.code].t : '';
-    return cpcRowHtml(cls, i, desc, cpcTooltipHtml(cls.code, 2));
+    return cpcRowHtml(cls, i, desc, cpcTooltipHtml(cls.code, 2), { movable: movable, depth: depths[i] });
   }).join('');
+  var sortBtn = document.getElementById('btn-sort-classes');
+  if (sortBtn) sortBtn.hidden = !movable;
 }
 
 // Hierarki-tooltipen for en CPC-klasse, eller '' når databasen ikke er lastet
@@ -115,7 +248,7 @@ function cpcTooltipHtml(code, minRows) {
     var sep = isCurrent && hier.length > 1 ? '<div class="sak-class-tooltip-sep"></div>' : '';
     return sep + '<div class="sak-class-tooltip-row">' +
       '<span class="sak-class-tooltip-dots">' + dots + '</span>' +
-      '<span class="sak-class-tooltip-code">' + esc(item.code) + '</span>' +
+      '<span class="sak-class-tooltip-code">' + esc(cpcDisplayCode(item.code)) + '</span>' +
       '<span class="sak-class-tooltip-desc' + (isCurrent ? ' is-current' : '') + '">' + esc(item.entry.t) + '</span>' +
     '</div>';
   }).join('');
@@ -130,16 +263,25 @@ function cpcTooltipHtml(code, minRows) {
 // plass. Kolonnen skrives derfor alltid — og når CPC-databasen ikke er lastet
 // sier den det, i stedet for å stå tom og se ut som en mangel ved klassen.
 // Ren funksjon — se test/sakRender.test.js.
-function cpcRowHtml(cls, i, desc, tooltipHtml) {
+// opts.movable: gi raden et grep (dra, eller Alt + ↑/↓); opts.depth: innrykk.
+function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
+  opts = opts || {};
+  var depth = Math.min(4, Math.max(0, opts.depth || 0));
   var descHtml = desc
     ? '<span class="sak-class-desc">' + esc(desc) + '</span>'
     : '<span class="sak-class-desc sak-class-desc-missing">beskrivelse ikke tilgjengelig</span>';
-  return '<div class="sak-class-row">' +
-    (tooltipHtml || '') +
+  var grip = opts.movable
+    ? '<button type="button" class="sak-class-grip" draggable="true" data-feature="cpc-move" data-idx="' + i + '"' +
+      ' title="Dra, eller Alt + ↑/↓ for å flytte" aria-label="Flytt klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
+      '<svg class="ti" aria-hidden="true"><use href="#ti-grip-vertical"/></svg></button>'
+    : '';
+  return '<div class="sak-class-row' + (opts.movable ? ' sak-class-row-movable' : '') +
+    (depth ? ' sak-class-depth-' + depth : '') + '" data-idx="' + i + '">' +
+    (tooltipHtml || '') + grip +
     '<label class="sak-class-inuse-label" title="I bruk">' +
       '<input type="checkbox" class="sak-class-inuse-cb" data-idx="' + i + '"' + (cls.inUse ? ' checked' : '') + '  data-feature="cpc-in-use"/>' +
     '</label>' +
-    '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cls.code) + '</span>' +
+    '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cpcDisplayCode(cls.code)) + '</span>' +
     descHtml +
     '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
   '</div>';

@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.117.0] - 2026-12-14
+### Added
+- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.
+- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.
+
+### Changed
+- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).
+- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.
+
 ## [4.116.1] - 2026-12-14
 ### Fixed
 - **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.

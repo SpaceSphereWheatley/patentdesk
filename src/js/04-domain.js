@@ -468,6 +468,11 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
     if (actionType === 'SAK_NOTES_CHANGE' || actionType === 'CASE_EDIT') return true;
     if (actionType === 'CASE_FIELD_UPDATE' && payload.patch && 'notes' in payload.patch) return true;
   }
+  // «Sorter etter hierarki»: en senere endring i klassene på saken står.
+  if (snapshot && snapshot.mode === 'classes') {
+    return !!payload && payload.id === snapshot.caseId &&
+      ['CPC_ADD', 'CPC_REMOVE', 'CPC_INUSE_TOGGLE', 'CPC_MOVE', 'CPC_SORT'].indexOf(actionType) !== -1;
+  }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
   return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_FORMAL_TYPE_TOGGLE', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',

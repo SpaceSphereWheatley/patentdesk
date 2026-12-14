@@ -460,52 +460,99 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
   dispatch('CPC_INUSE_TOGGLE', { id: id, idx: parseInt(cb.dataset.idx, 10), checked: cb.checked });
 });
 
-// CPC-klasser: kopier grovklasser (4 tegn)
-document.getElementById('btn-copy-classes-rough').addEventListener('click', function() {
-  var btn = this;
+// CPC-klasser: kopier — de valgte («I bruk»), eller alle når ingen er valgt
+function copyCpcClasses(btn, kind) {
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
   if (!arr.length) { showToast('Ingen klasser å kopiere.'); return; }
-  var seen = {};
-  var parts = arr.reduce(function(acc, cls) {
-    var code = (cls.code || '').replace(/\s+/g, '');
-    var rough = code.slice(0, 4);
-    if (rough && !seen[rough]) { seen[rough] = true; acc.push(rough); }
-    return acc;
-  }, []);
-  if (!parts.length) { showToast('Ingen gyldige klasser.'); return; }
-  var str = parts.join(', ');
+  var pick = cpcCopyList(arr);
+  var str = cpcCopyText(pick.list, kind);
+  if (!str) { showToast('Ingen gyldige klasser.'); return; }
+  var what = (kind === 'rough' ? 'Grovklasser' : 'Klasser') + (pick.selected ? ' (valgte)' : '');
   navigator.clipboard.writeText(str).then(function() {
-    showToast('Grovklasser kopiert: ' + str);
+    showToast(what + ' kopiert: ' + str);
     pulseConfirm(btn);
   }).catch(function() { showToast('Kunne ikke kopiere til utklippstavle.'); });
+}
+document.getElementById('btn-copy-classes-rough').addEventListener('click', function() { copyCpcClasses(this, 'rough'); });
+document.getElementById('btn-copy-classes').addEventListener('click', function() { copyCpcClasses(this, 'low'); });
+
+// CPC-klasser: sorter etter hierarki (ett angresteg)
+document.getElementById('btn-sort-classes').addEventListener('click', function() {
+  if (activeSakId) dispatch('CPC_SORT', { id: activeSakId });
 });
 
-// CPC-klasser: kopier til utklippstavle
-document.getElementById('btn-copy-classes').addEventListener('click', function() {
-  var btn = this;
-  var id = activeSakId; if (!id) return;
-  var data = loadSakData(id) || defaultSakData(0);
-  var arr = data.classes || [];
-  if (!arr.length) { showToast('Ingen klasser å kopiere.'); return; }
-  // Fjern mellomrom, ta del foran '/', dedupliser, legg til '/low'
-  var seen = {};
-  var parts = arr.reduce(function(acc, cls) {
-    var code = (cls.code || '').replace(/\s+/g, '');
-    var base = code.split('/')[0];
-    if (base && !seen[base]) { seen[base] = true; acc.push(base + '/low'); }
-    return acc;
-  }, []);
-  if (!parts.length) { showToast('Ingen gyldige klasser.'); return; }
-  var str = parts.join(', ');
-  navigator.clipboard.writeText(str).then(function() {
-    showToast('Klasser kopiert: ' + str);
-    pulseConfirm(btn);
-  }).catch(function() {
-    showToast('Kunne ikke kopiere til utklippstavle.');
-  });
+// CPC-klasser: flytt med Alt + ↑/↓ fra en rad; fokus følger klassen
+document.getElementById('sak-classes-list').addEventListener('keydown', function(e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  var row = e.target.closest('.sak-class-row-movable'); if (!row || !activeSakId) return;
+  e.preventDefault();
+  var from = parseInt(row.dataset.idx, 10);
+  var to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  var n = this.querySelectorAll('.sak-class-row').length;
+  if (to < 0 || to >= n) return;
+  dispatch('CPC_MOVE', { id: activeSakId, from: from, to: to });
+  var at = isReadOnlyTab() ? from : to;
+  var grip = this.querySelector('.sak-class-grip[data-idx="' + at + '"]');
+  if (grip) grip.focus();
 });
+
+// CPC-klasser: dra i grepet for å flytte
+(function() {
+  var list = document.getElementById('sak-classes-list');
+  var dragFrom = -1;
+  function clearMarks() {
+    list.querySelectorAll('.sak-class-drop-before, .sak-class-drop-after').forEach(function(r) {
+      r.classList.remove('sak-class-drop-before', 'sak-class-drop-after');
+    });
+  }
+  // Innsettingsplass (0..n) ut fra musens høyde over radene
+  function insertPos(e) {
+    var rows = list.querySelectorAll('.sak-class-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) return i;
+    }
+    return rows.length;
+  }
+  list.addEventListener('dragstart', function(e) {
+    var grip = e.target.closest && e.target.closest('.sak-class-grip');
+    if (!grip || isReadOnlyTab()) { e.preventDefault(); return; }
+    dragFrom = parseInt(grip.dataset.idx, 10);
+    var row = grip.closest('.sak-class-row');
+    row.classList.add('sak-class-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (err) { /* noen nettlesere krever data; ellers likegyldig */ }
+    if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(row, 12, row.offsetHeight / 2);
+  });
+  list.addEventListener('dragover', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearMarks();
+    var rows = list.querySelectorAll('.sak-class-row');
+    var pos = insertPos(e);
+    if (cpcInsertToIndex(dragFrom, pos) === dragFrom) return;
+    if (pos < rows.length) rows[pos].classList.add('sak-class-drop-before');
+    else if (rows.length) rows[rows.length - 1].classList.add('sak-class-drop-after');
+  });
+  list.addEventListener('drop', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    var to = cpcInsertToIndex(dragFrom, insertPos(e));
+    var from = dragFrom;
+    dragFrom = -1;
+    clearMarks();
+    if (activeSakId && to !== from) dispatch('CPC_MOVE', { id: activeSakId, from: from, to: to });
+  });
+  list.addEventListener('dragend', function() {
+    dragFrom = -1;
+    clearMarks();
+    list.querySelectorAll('.sak-class-dragging').forEach(function(r) { r.classList.remove('sak-class-dragging'); });
+  });
+})();
 
 // ── EPO OPS: nøkler og oppslag ─────────────────────
 var OPS_BASE = 'https://ops.epo.org/3.2';

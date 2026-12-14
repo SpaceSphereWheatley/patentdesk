@@ -120,6 +120,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'class:btn-vac-del': 'Ferie: Slett',
   'class:btn-vac-edit': 'Ferie: Rediger',
   'cpc-in-use': 'CPC: I bruk',
+  'cpc-move': 'CPC: Flytt klasse',
   'datepicker-next-month': 'Datovelger: Neste måned',
   'datepicker-open': 'Datovelger: Åpne',
   'datepicker-pick-day': 'Datovelger: Velg dag',
