@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.118.1] - 2026-12-14
+### Fixed
+- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.
+
 ## [4.118.0] - 2026-12-14
 ### Added
 - **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.
