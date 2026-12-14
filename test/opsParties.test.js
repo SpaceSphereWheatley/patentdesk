@@ -11,13 +11,13 @@ const {
   parseOpsBiblio, opsParties, opsFillPlan, opsFillMessage, capPartyText,
   ensureSakDocs, normalizeImportSakDetails, searchCaseList,
 } = loadFunctions([
-  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc', 'opsIpc',
+  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsPartyName', 'opsCpc', 'opsIpc',
   'parseOpsBiblio', 'opsFillPlan', 'opsFillMessage', 'toDisplay', 'capPartyText', 'capCpcText', 'sanitizeText',
   'ensureSakDocs', 'claimDocSelectable',
   'normalizeImportSakDetails', 'normalizeRounds', 'normalizeClaimMapping', 'normalizeObjections',
   'normalizeObjectionStates', 'isPositiveInt',
   'searchCaseList', '_detailsMatch',
-], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES'], globals: { parseDate: (s) => s } });
+], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'NON_LATIN_RE', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES'], globals: { parseDate: (s) => s } });
 
 const WO_FIXTURE = JSON.parse(fs.readFileSync(
   path.join(__dirname, 'fixtures', 'ops-biblio-WO2016169730.json'), 'utf8'));
@@ -44,6 +44,34 @@ test('parseOpsBiblio reads applicants and inventors in the original format from 
 test('opsParties falls back to epodoc names when there is no original format', () => {
   const bib = { parties: { applicants: { applicant: party('applicant', 'epodoc', 1, 'ACME SUBSEA AS [NO]') } } };
   assert.strictEqual(opsParties(bib, 'applicant'), 'ACME SUBSEA AS [NO]');
+});
+
+test('opsParties uses the epodoc (Latin) names when the original names are in another script', () => {
+  const cn = { parties: { applicants: { applicant: [
+    party('applicant', 'original', 1, '华为技术有限公司'),
+    party('applicant', 'epodoc', 1, 'HUAWEI TECH CO LTD [CN]'),
+  ] } } };
+  assert.strictEqual(opsParties(cn, 'applicant'), 'HUAWEI TECH CO LTD [CN]');
+  const kr = { parties: { inventors: { inventor: [
+    party('inventor', 'original', 1, 'KIM, Min-su'),
+    party('inventor', 'original', 2, '이영희'),
+    party('inventor', 'epodoc', 1, 'KIM MIN SU [KR]'),
+    party('inventor', 'epodoc', 2, 'LEE YOUNG HEE [KR]'),
+  ] } } };
+  assert.strictEqual(opsParties(kr, 'inventor'), 'KIM MIN SU [KR]; LEE YOUNG HEE [KR]');
+});
+
+test('opsParties keeps the original names when they are Latin, accents included', () => {
+  const bib = { parties: { inventors: { inventor: [
+    party('inventor', 'original', 1, 'BRÄNDLIN, Stefan'),
+    party('inventor', 'epodoc', 1, 'BRAENDLIN STEFAN [DE]'),
+  ] } } };
+  assert.strictEqual(opsParties(bib, 'inventor'), 'BRÄNDLIN, Stefan');
+});
+
+test('opsParties keeps non-Latin original names when OPS has no epodoc names', () => {
+  const bib = { parties: { applicants: { applicant: party('applicant', 'original', 1, '华为技术有限公司') } } };
+  assert.strictEqual(opsParties(bib, 'applicant'), '华为技术有限公司');
 });
 
 test('opsParties keeps OPS order by sequence, removes duplicates and stray commas', () => {

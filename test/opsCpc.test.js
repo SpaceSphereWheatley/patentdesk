@@ -9,13 +9,13 @@ const { loadFunctions } = require('./extractFunctions');
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
-  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsCpc', 'opsIpc',
+  'normalizePubNumber', 'opsDate', 'opsAsArray', 'opsDocIdDate', 'opsTitle', 'opsParties', 'opsPartyName', 'opsCpc', 'opsIpc',
   'parseOpsBiblio', 'opsFillPlan', 'opsReplacePlan', 'capPartyText', 'capCpcText', 'sanitizeText',
   'ensureSakDocs', 'claimDocSelectable', 'docHasDetails',
   'normalizeImportSakDetails', 'normalizeRounds', 'normalizeClaimMapping', 'normalizeObjections',
   'normalizeObjectionStates', 'isPositiveInt', 'searchCaseList', '_detailsMatch',
   'mhReadHtml', 'mhClassRowHtml', 'mhReadValueHtml', 'mhCpcHtml', 'esc', 'toDisplay',
-], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES', 'MH_DETAIL_FIELDS'],
+], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'NON_LATIN_RE', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES', 'MH_DETAIL_FIELDS'],
      globals: { _cpcDb: null, cpcTooltipHtml: () => '' } });
 
 const WO = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ops-biblio-WO2016169730.json'), 'utf8'));

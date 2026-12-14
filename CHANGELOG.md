@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.117.1] - 2026-12-14
+### Fixed
+- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.
+
 ## [4.117.0] - 2026-12-14
 ### Added
 - **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.
