@@ -337,6 +337,20 @@ function _cpcSetInputMsg(text) {
   var el = document.getElementById('cpc-input-msg');
   if (el) el.textContent = text;
 }
+// Feltet deles av alle saker. Åpnes en annen sak, tømmes tekst, forslag, melding
+// og ventende Enter, så en ukjent kode fra sak A ikke lagres i sak B med ett trykk.
+// Samme sak tegnet på nytt beholder det som er skrevet. Kalles fra renderSak.
+var _cpcInputCaseId = null;
+function cpcInputResetFor(id) {
+  if (id === _cpcInputCaseId) return;
+  _cpcInputCaseId = id;
+  _cpcUnknownPending = '';
+  _cpcSetInputMsg('');
+  var inp = document.getElementById('sak-class-assumed-input');
+  if (inp) inp.value = '';
+  var box = document.getElementById('cpc-suggestions');
+  if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+}
 document.getElementById('sak-class-assumed-input').addEventListener('input', function() {
   _cpcUnknownPending = '';
   _cpcSetInputMsg('');

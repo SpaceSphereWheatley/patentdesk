@@ -18,6 +18,7 @@ function renderSak(id) {
   _kmEditingOrigin    = null;
   _citedIndex         = null; // de andre sakene kan ha endret seg siden sist
   _mhEditing          = {};
+  cpcInputResetFor(id);
 
   var data = loadSakData(id) || defaultSakData(0);
   ensureClaims(data);
