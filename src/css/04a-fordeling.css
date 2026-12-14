@@ -1,0 +1,43 @@
+/* ── «Til fordeling» (20c-fordeling.js) ───────────── */
+.fd-open-btn[hidden] { display: none; }
+.fd-modal { position: relative; width: min(1240px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
+.fd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
+.fd-sub { margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
+.fd-sub:empty { display: none; }
+.fd-setup { border: 1px dashed var(--border2); border-radius: var(--radius-lg); background: var(--surface2);
+  padding: var(--space-4) var(--space-5); font-size: var(--text-sm); }
+.fd-setup summary { cursor: pointer; font-weight: var(--weight-semibold); color: var(--text); }
+.fd-setup p { margin: var(--space-3) 0 0; color: var(--muted-text); }
+.fd-setup-row { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.fd-bm { display: inline-block; padding: var(--space-2) var(--space-5); border-radius: var(--radius);
+  background: var(--primary); color: var(--on-primary); font-weight: var(--weight-semibold); text-decoration: none; cursor: grab; }
+.fd-bm:not([href]) { opacity: .5; cursor: not-allowed; }
+.fd-tools { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.fd-tools[hidden] { display: none; }
+.fd-search { width: 260px; }
+.fd-group { width: auto; }
+.fd-hide { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text); }
+.fd-empty { padding: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--muted-text);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.fd-empty.is-warn { color: var(--notice-warn-text); background: var(--notice-warn-bg); border-color: var(--color-warn); }
+.fd-wrap { overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.fd-table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+.fd-table th { position: sticky; top: 0; background: var(--surface2); text-align: left; font-weight: var(--weight-semibold);
+  font-size: var(--text-xs); color: var(--muted-text); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.fd-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+.fd-table tbody tr:last-child td { border-bottom: 0; }
+.fd-nw { white-space: nowrap; }
+.fd-num { font-weight: var(--weight-semibold); }
+.fd-desc { min-width: 220px; max-width: 360px; }
+.fd-cut { display: block; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-table tr.fd-exists td { color: var(--muted-text); }
+.fd-soon { padding: 1px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--badge-urgent-border);
+  background: var(--badge-urgent-bg); color: var(--badge-urgent-text); }
+.fd-exists-pill { padding: 1px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--badge-ok-border);
+  background: var(--badge-ok-bg); color: var(--badge-ok-text); font-size: var(--text-xs); }
+.fd-table .fd-act { position: sticky; right: 0; background: var(--surface); box-shadow: -1px 0 0 var(--border); }
+.fd-table th.fd-act { background: var(--surface2); z-index: 1; }
+.fd-create { padding: var(--space-1) var(--space-4); font-size: var(--text-xs); }
+.fd-foot-hint { margin-right: auto; align-self: center; font-size: var(--text-xs); color: var(--muted-text); }
+.fd-foot-link { text-decoration: none; }
+.fd-foot-link[hidden] { display: none; }
