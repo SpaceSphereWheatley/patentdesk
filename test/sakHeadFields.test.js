@@ -41,11 +41,11 @@ test('sakMetaParts: verdien er nøyaktig det som vises (tittelen trimmes ikke in
   assert.strictEqual(sakMetaParts({ title: '  To  ord ' })[0].value, 'To  ord');
 });
 // ── sakHeadCopyable: bare saksnummer, tittel, innlevert og frist ──
-test('sakHeadCopyable: saksnummer, tittel, innleveringsdato og frist kan kopieres', () => {
-  ['caseNumber', 'title', 'filing', 'due'].forEach((k) => assert.strictEqual(sakHeadCopyable(k), true, k));
+test('sakHeadCopyable: saksnummer, tittel, innleveringsdato, prioritetsdato og frist kan kopieres', () => {
+  ['caseNumber', 'title', 'filing', 'priority', 'due'].forEach((k) => assert.strictEqual(sakHeadCopyable(k), true, k));
 });
-test('sakHeadCopyable: prioritet, buffer, medlesing og varighet kan ikke kopieres', () => {
-  ['priority', 'buffer', 'medl', 'duration', '', undefined, 'x'].forEach((k) => assert.strictEqual(sakHeadCopyable(k), false, String(k)));
+test('sakHeadCopyable: buffer, medlesing og varighet kan ikke kopieres', () => {
+  ['buffer', 'medl', 'duration', '', undefined, 'x'].forEach((k) => assert.strictEqual(sakHeadCopyable(k), false, String(k)));
 });
 
 // ── sakFristCopyText: fristen kopieres alltid som den faktiske fristen ──
