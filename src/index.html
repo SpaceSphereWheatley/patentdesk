@@ -219,7 +219,6 @@
           <h1 class="page-title">Oversikt</h1>
           <div class="top-bar-actions">
             <button type="button" class="btn-secondary fd-open-btn" id="fd-open-home" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
-            <a class="btn-add-link" id="case-source-link-home" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
             <button class="btn-add" id="btn-home-add">+ Legg til saker</button>
           </div>
         </section>
@@ -362,7 +361,6 @@
           </div>
           <div class="top-bar-actions">
             <button type="button" class="btn-secondary fd-open-btn" id="fd-open-cases" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
-            <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
             <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
@@ -806,7 +804,7 @@
                   <div class="settings-row settings-row-col">
                     <div class="settings-label">
                       <span class="settings-label-title">Lenke til nye saker</span>
-                      <span class="settings-label-sub">Vises som en knapp ved «Legg til saker» og åpnes i ny fane. Tomt felt = ingen knapp.</span>
+                      <span class="settings-label-sub">Gir knappen «Til fordeling» ved «Legg til saker», som henter sakene fra siden. Etiketten brukes på lenken til siden i den popupen. Tomt felt = ingen knapp.</span>
                     </div>
                     <input class="field-input settings-path-input" id="input-case-source-url"
                            type="url" placeholder="https://…sharepoint.com/sites/…/Oppgavefordeling.aspx" />

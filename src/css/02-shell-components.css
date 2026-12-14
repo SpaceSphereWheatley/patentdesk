@@ -157,17 +157,7 @@ a:focus-visible,
 }
 .btn-add:hover { opacity: 0.88; transform: translateY(-1px); }
 
-/* Lenke til siden med nye saker, ved siden av «Legg til saker» */
 .top-bar-actions { display: inline-flex; align-items: center; gap: var(--space-3); }
-.btn-add-link {
-  display: inline-flex; align-items: center; justify-content: center;
-  align-self: stretch; padding: 0 var(--space-4);
-  border: 1px solid var(--border2); border-radius: var(--radius);
-  color: var(--muted-text); background: transparent;
-  transition: color var(--dur-instant), border-color var(--dur-instant);
-}
-.btn-add-link[hidden] { display: none; }
-.btn-add-link:hover { color: var(--primary); border-color: var(--primary-dim); }
 
 /* Split-knapp */
 .btn-add-split { display: inline-flex; position: relative; }
