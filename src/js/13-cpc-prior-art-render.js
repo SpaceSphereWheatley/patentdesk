@@ -76,7 +76,7 @@ function _cpcUpdateSettingsStatus() {
 function _cpcResetState() {
   _cpcDb = null;
   _cpcKeys = null;
-  _cpcKeysNorm = null;
+  _cpcIndex = null;
   try { indexedDB.deleteDatabase(_CPC_DB_NAME); } catch(e) { /* beste forsøk */ }
   _cpcSetBanner(
     '<span class="cpc-banner-text">Autofullfør ikke tilgjengelig</span>' +
