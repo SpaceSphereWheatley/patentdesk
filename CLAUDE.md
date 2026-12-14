@@ -90,6 +90,13 @@ phases and Avsluttet never count.
 including `prioNoLimit` («Prio uten 3-månedersgrense», default false) (a setting,
 exported as `planRules`; no `SCHEMA_VERSION` impact).
 
+`pt_last_seen_version` holds the newest `APP_VERSION` this machine has started
+(`src/js/17a-changelog.js`, `whatsNewOnStart`, `checkWhatsNewOnStart`). The first
+start in a newer version opens «Hva er nytt» with the embedded changelog's versions
+since then; with onboarding unfinished or another dialog open it waits (stores
+nothing). First start and a downgrade only store; a read-only tab does nothing.
+Device-local: not exported, no `SCHEMA_VERSION` impact.
+
 `pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
 Innstillinger › Utviklingsliste, under «Eierverktøy» next to «Bruk»). Exported as `devTodos`; «Importer» merges by id (local
 items win), loading the work file replaces it. No `SCHEMA_VERSION` impact; touches no case data.

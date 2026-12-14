@@ -23,8 +23,16 @@ test('AC3: ingen lagret versjon (første gang) → ingen dialog, lagre versjonen
 test('AC4: eldre versjon enn sist sett → ingen dialog, lagret versjon settes ned', () => {
   assert.deepStrictEqual(J(whatsNewOnStart('v4.115.0', 'v4.114.0', true)), { show: false, from: null, store: 'v4.114.0' });
 });
-test('AC7: oppstartsveiviseren er ikke fullført → ingen dialog, men versjonen lagres', () => {
-  assert.deepStrictEqual(J(whatsNewOnStart('v4.112.0', 'v4.115.0', false)), { show: false, from: null, store: 'v4.115.0' });
+test('AC7: oppstartsveiviseren er ikke fullført → utsett: ingen dialog og ingen lagring, så den vises senere', () => {
+  assert.deepStrictEqual(J(whatsNewOnStart('v4.112.0', 'v4.115.0', false)), { show: false, from: null, store: null });
+  // når veiviseren er fullført, vises den ved neste oppstart
+  assert.deepStrictEqual(J(whatsNewOnStart('v4.112.0', 'v4.115.0', true)), { show: true, from: 'v4.112.0', store: 'v4.115.0' });
+});
+test('en annen dialog er åpen ved oppstart → utsett til neste oppstart', () => {
+  assert.deepStrictEqual(J(whatsNewOnStart('v4.112.0', 'v4.115.0', true, true)), { show: false, from: null, store: null });
+});
+test('første oppstart lagrer versjonen også før veiviseren er fullført', () => {
+  assert.deepStrictEqual(J(whatsNewOnStart(null, 'v4.115.0', false)), { show: false, from: null, store: 'v4.115.0' });
 });
 
 test('AC1: versjonene mellom den forrige og den nye, nyeste først, også over flere hopp', () => {

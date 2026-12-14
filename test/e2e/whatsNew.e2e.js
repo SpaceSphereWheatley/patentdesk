@@ -90,10 +90,16 @@ e2e('AC4: an older version than last seen shows nothing and lowers the stored ve
   await s.close();
 });
 
-e2e('AC7: not shown while onboarding is not completed', async () => {
+e2e('AC7: waits for onboarding — nothing stored, shown on the first start after it is completed', async () => {
   const s = await start('v4.112.0', { onboarded: false }); const p = s.page;
-  await p.waitForFunction(() => localStorage.getItem('pt_last_seen_version') === APP_VERSION);
+  await p.waitForFunction(() => typeof _pdModeKnown !== 'undefined' && _pdModeKnown);
+  await p.waitForTimeout(300);
   assert.equal(await dialogOpen(p), false);
+  assert.equal(await stored(p), 'v4.112.0');
+  await p.evaluate(() => localStorage.setItem('pt_onboarding_completed', '1'));
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById('changelog-backdrop').classList.contains('open'));
+  assert.equal(await p.locator('#changelog-title').textContent(), 'Hva er nytt');
   await s.close();
 });
 
