@@ -574,7 +574,31 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .sak-meta-line        { display: flex; flex-wrap: wrap; align-items: baseline; color: var(--muted-text);
                         font-size: var(--text-sm); margin-top: var(--space-1); }
 .sak-meta-line .sak-meta-title { color: var(--text); font-size: var(--text-md); font-weight: var(--weight-medium); }
-.sak-meta-line span + span::before { content: "·"; margin: 0 var(--space-3); color: var(--muted-text); }
+.sak-meta-line > span + span::before { content: "·"; margin: 0 var(--space-3); color: var(--muted-text); }
+
+/* Felt i sakshodet: klikk på verdien kopierer den, blyanten åpner «Rediger
+   sak» med feltet valgt. Blyanten vises ved pekeren eller fokus. */
+/* Blyanten ligger oppå, rett til høyre for verdien, så den skjulte blyanten
+   ikke tar plass i linjen. I tittelraden og fristblokken får den egen plass. */
+.sak-hf               { position: relative; }
+/* Holder musa over et felt i metalinjen, skjules skilletegnet etter det, så
+   blyanten står fritt der. */
+.sak-meta-line > .sak-hf:hover + .sak-hf::before,
+.sak-meta-line > .sak-hf:focus-within + .sak-hf::before { visibility: hidden; }
+.sak-hf-copy          { cursor: copy; border-radius: var(--radius-sm); padding: 0 3px; margin: 0 -3px; }
+.sak-hf-copy:hover    { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.sak-hf-copy:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sak-hf-copy.mh-v-copied, .sak-hf-copy.mh-v-copied:hover { background: var(--tone-ok-strong); }
+.sak-hf-edit          { border: 0; background: none; padding: 0 2px; color: var(--muted-text); cursor: pointer;
+                        font-size: var(--text-sm); line-height: 1; border-radius: var(--radius-sm);
+                        opacity: 0; transition: opacity .12s; position: absolute; left: 100%; top: 50%;
+                        transform: translateY(-50%); margin-left: 2px; z-index: 1; }
+.page-title .sak-hf, .sak-frist .sak-hf { padding-right: 22px; }
+.page-title .sak-hf > .sak-hf-edit, .sak-frist .sak-hf > .sak-hf-edit { left: auto; right: 0; margin-left: 0; }
+.sak-hf:hover .sak-hf-edit, .sak-hf-edit:focus-visible { opacity: 1; }
+.sak-hf-edit:hover    { color: var(--primary); }
+.sak-hf-edit:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.pd-readonly .sak-hf-edit { display: none; }
 
 /* Sjekklister: en rad med navn, framdrift og pil; innholdet åpnes ved klikk. */
 .sak-fold             { padding: 0; }

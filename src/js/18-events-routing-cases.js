@@ -733,7 +733,8 @@ function defaultAddTab(page) {
 function addButtonLabel(page) {
   return defaultAddTab(page) === 'bulk' ? '+ Legg til saker' : '+ Legg til sak';
 }
-function openModal(c) {
+// focusId: feltet som skal få markøren (blyanten i sakshodet); ellers det første.
+function openModal(c, focusId) {
   fieldError.textContent = '';
   fieldWarn.textContent  = '';
   _dupWarnPending = false;
@@ -801,6 +802,12 @@ function openModal(c) {
   else          renderModalSingleDraft();
   openBackdrop('modal-backdrop');
   setTimeout(function() {
+    var want = !openBulk && focusId ? document.getElementById(focusId) : null;
+    if (want && want.offsetParent !== null) {
+      want.focus();
+      if (typeof want.select === 'function' && want.tagName === 'INPUT') want.select();
+      return;
+    }
     (openBulk ? document.getElementById('modal-bulk-paste')
       : isOppdrag ? document.getElementById('f-case-number-op')
       : isOp ? document.getElementById('f-op-number') : fCaseNum).focus();

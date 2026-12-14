@@ -189,11 +189,11 @@ e2e('meta line: only the title is styled as a title; empty fields are hidden', a
     const d = loadSakData(c.id); d.filingDate = '2026-01-02'; d.priorityDate = '2025-06-30'; saveSakData(c.id, d);
     c.title = '';
     renderSakMeta(c);
-    const spans = Array.from(document.querySelectorAll('#sak-meta-line span'));
+    const spans = Array.from(document.querySelectorAll('#sak-meta-line > span'));
     out.noTitle = spans.map((x) => ({ t: x.textContent, fs: getComputedStyle(x).fontSize }));
     c.title = 'En tittel';
     renderSakMeta(c);
-    const sp2 = Array.from(document.querySelectorAll('#sak-meta-line span'));
+    const sp2 = Array.from(document.querySelectorAll('#sak-meta-line > span'));
     out.withTitle = sp2.map((x) => ({ t: x.textContent, fs: getComputedStyle(x).fontSize }));
     return out;
   });

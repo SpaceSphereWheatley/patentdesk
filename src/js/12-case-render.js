@@ -191,7 +191,7 @@ function renderSakMeta(cas) {
   var isOppdrag = cas.type === 'oppdrag';
   var data = loadSakData(cas.id) || {};
   var medlEntry = !isApplication(cas) ? null : caseMedlFor(medlLog, cas.id);
-  var parts = sakMetaLine({
+  var parts = sakMetaParts({
     title: isOpCase(cas) ? opCaseTitle(cas) : (cas.title || ''), isOppdrag: isOppdrag,
     durationLabel: cas.duration ? cas.duration + ' arb.dager' : workWindowDays(cas) + ' arb.dager (standard)',
     filing: data.filingDate, priority: data.priorityDate,
@@ -200,11 +200,49 @@ function renderSakMeta(cas) {
   });
   el.textContent = '';
   var hasTitle = !!String(cas.title == null ? '' : cas.title).trim();
-  parts.forEach(function(t, i) {
-    var sp = document.createElement('span'); sp.textContent = t;
-    if (hasTitle && i === 0) sp.className = 'sak-meta-title';
+  parts.forEach(function(p) {
+    var sp = document.createElement('span');
+    sp.className = 'sak-hf' + (hasTitle && p.key === 'title' ? ' sak-meta-title' : '');
+    if (p.label) sp.appendChild(document.createTextNode(p.label + ' '));
+    if (sakHeadCopyable(p.key)) {
+      var v = document.createElement('span');
+      sakHeadMakeCopyable(v, p.key);
+      v.textContent = p.value;
+      sp.appendChild(v);
+    } else {
+      sp.appendChild(document.createTextNode(p.value));
+    }
+    var fid = sakEditFieldId(p.key, cas);
+    if (fid) sp.appendChild(sakHeadEditButton(p.key));
     el.appendChild(sp);
   });
+}
+
+// Navnet på hvert felt i sakshodet, til verktøytips og skjermleser.
+var SAK_HEAD_NAMES = { caseNumber: 'saksnummer', title: 'tittel', filing: 'innleveringsdato',
+  priority: 'prioritetsdato', buffer: 'buffer', medl: 'medlesing', duration: 'varighet', due: 'frist' };
+
+// En verdi i sakshodet som kopieres ved klikk (eller Enter/mellomrom).
+function sakHeadMakeCopyable(el, key) {
+  el.className = 'sak-hf-copy';
+  el.setAttribute('data-sak-copy', key);
+  el.dataset.feature = 'sak-head-copy';
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+  el.title = 'Klikk for å kopiere ' + SAK_HEAD_NAMES[key];
+}
+
+// Blyanten ved et felt i sakshodet: åpner «Rediger sak» med feltet valgt.
+function sakHeadEditButton(key) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sak-hf-edit';
+  b.setAttribute('data-sak-edit', key);
+  b.dataset.feature = 'sak-head-edit';
+  b.title = 'Rediger ' + SAK_HEAD_NAMES[key];
+  b.setAttribute('aria-label', b.title);
+  b.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg>';
+  return b;
 }
 
 // ── Faser: kollaps ────────────────────────────────
@@ -359,6 +397,34 @@ document.getElementById('btn-sak-edit-fields').addEventListener('click', functio
   var cas = activeSakId && cases.find(function(c) { return c.id === activeSakId; });
   if (cas) openModal(cas);
 });
+
+// Sakshodet: klikk på en verdi kopierer den; blyanten åpner «Rediger sak»
+// med feltet valgt. Kopiering virker også i en skrivebeskyttet fane.
+(function() {
+  var view = document.getElementById('view-sak');
+  function copyFrom(el) {
+    if (el && el.textContent) mhCopyValue(el);
+  }
+  view.addEventListener('click', function(e) {
+    var edit = e.target.closest('[data-sak-edit]');
+    if (edit) {
+      if (isReadOnlyTab()) return;
+      var cas = activeSakId && cases.find(function(c) { return c.id === activeSakId; });
+      if (cas) openModal(cas, sakEditFieldId(edit.getAttribute('data-sak-edit'), cas));
+      return;
+    }
+    var v = e.target.closest('[data-sak-copy]');
+    if (!v) return;
+    // Et dra for å markere tekst i verdien skal ikke kopiere hele verdien
+    var sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && v.contains(sel.anchorNode)) return;
+    copyFrom(v);
+  });
+  view.addEventListener('keydown', function(e) {
+    var v = e.target.closest && e.target.closest('[data-sak-copy]');
+    if (v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); copyFrom(v); }
+  });
+})();
 
 // «Fjern utsettelse» gir saken standardbufferen for typen tilbake.
 document.getElementById('sak-frist').addEventListener('click', function(e) {
@@ -542,23 +608,42 @@ function metaBufferLabel(c) {
   return caseBufferLabel(c);
 }
 
-function sakMetaLine(o) {
+// Feltene i metalinjen: { key, label, value }. Verdien er nøyaktig det som
+// vises (og det som kopieres); etiketten står foran den. Tittelen har ingen.
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakMetaParts(o) {
   var parts = [];
-  var title = String(o.title == null ? '' : o.title).trim();
-  if (title) parts.push(title);
+  function add(key, label, value) { if (value) parts.push({ key: key, label: label, value: value }); }
+  add('title', '', String(o.title == null ? '' : o.title).trim());
   if (o.isOppdrag) {
-    parts.push('Varighet ' + o.durationLabel);
+    add('duration', 'Varighet', o.durationLabel);
     return parts;
   }
   // Bare felt som har data: et tomt felt viser ingenting, ikke en «—».
-  var filing   = toDisplay(o.filing);
-  var priority = toDisplay(o.priority);
-  var medl     = String(o.medl == null ? '' : o.medl).trim();
-  if (filing)   parts.push('Innlevert ' + filing);
-  if (priority) parts.push('Prioritet ' + priority);
-  if (o.bufferLabel) parts.push('Buffer ' + o.bufferLabel);
-  if (medl)     parts.push('Medlesing ' + medl);
+  add('filing', 'Innlevert', toDisplay(o.filing));
+  add('priority', 'Prioritet', toDisplay(o.priority));
+  add('buffer', 'Buffer', o.bufferLabel);
+  add('medl', 'Medlesing', String(o.medl == null ? '' : o.medl).trim());
   return parts;
+}
+
+// Sakshodet: verdiene som kopieres med ett klikk.
+var SAK_HEAD_COPY_KEYS = ['caseNumber', 'title', 'filing', 'due'];
+function sakHeadCopyable(key) { return SAK_HEAD_COPY_KEYS.indexOf(key) !== -1; }
+
+// Feltet i «Rediger sak» som blyanten ved et felt i sakshodet velger, for
+// sakens type. null: dialogen har ikke det feltet for denne typen.
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakEditFieldId(key, c) {
+  if (!c) return null;
+  var kind = c.type === 'oppdrag' ? 'oppdrag' : isOpCase(c) ? 'op' : 'app';
+  var map = {
+    app:     { caseNumber: 'f-case-number', due: 'f-due-date', title: 'f-title', filing: 'f-filing-date',
+               priority: 'f-priority-date', buffer: 'f-case-buffer', medl: 'f-medl-reader' },
+    oppdrag: { caseNumber: 'f-case-number-op', due: 'f-due-date-op', title: 'f-title', duration: 'f-duration' },
+    op:      { caseNumber: 'f-op-number', due: 'f-op-due', title: 'f-title', duration: 'f-op-duration' }
+  };
+  return map[kind][key] || null;
 }
 
 function _checklistItemsHtml(data, group) {
