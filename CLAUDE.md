@@ -59,6 +59,18 @@ imports, modules, external dependencies or CDN links; the owner downloads
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
   from `_cpcDb` and never stored.
 
+`pt_medlesing` holds the readings you do for colleagues («Jeg medleser»,
+`{id, caseNumber, saksbehandler, type, date, due, checklist, notat, completed}`).
+`due` is the owner's own deadline (required for new readings; schema 11 gave old
+ones `due = date`, `fillMedlesingDue`/`normalizeMedlesingRec`). The Home card
+«Medlesing – frist snart» (`medlesingDueRows`) lists ongoing readings with
+`MEDL_DUE_WARN_WORKDAYS` (3) workdays or fewer left (`workDaysUntil`: weekends,
+holidays and vacation don't count) and overdue ones. Readings never count in belegg,
+the timeline or «⇄ Planlegg». Edits go through `MEDLESING_EDIT`
+(`checkMedlesingFields`: an ongoing duplicate case number is refused); every
+medlesing action except the note has one undo step (snapshot `mode: 'medlesing'`,
+`medlesingAfterUndo`, which keeps the current note).
+
 `pt_palette` holds the chosen colour palette (Innstillinger › Utseende, `PALETTES`
 in `src/js/01-config-templates.js`; exported as `palette`; no `SCHEMA_VERSION`
 impact). The colours live in `src/css/01a-palettes.css`: Standard is `:root`, the
@@ -124,7 +136,7 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
 
 ### Versioning
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
-- Schema version: `SCHEMA_VERSION` (integer, currently `10`)
+- Schema version: `SCHEMA_VERSION` (integer, currently `11`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
   meaningful features, major for breaking changes. Every PR that changes the
   app is its own release: it bumps the version itself (see *Release*), so a

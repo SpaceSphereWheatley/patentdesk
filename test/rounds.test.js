@@ -586,9 +586,10 @@ function fakeStorage(init) {
 
 // Rundene kom i v8; OP-sakene (test/opCases.test.js) løftet den til 9;
 // undertypene på formelle feil (test/formalTypes.test.js) til 10.
-test('AC8 SCHEMA_VERSION is 10', () => {
+// 11 since 4.111.0 (medlesingsfrist). Never lower.
+test('AC8 SCHEMA_VERSION is at least 10', () => {
   const S = load(['SCHEMA_VERSION']);
-  assert.strictEqual(S.SCHEMA_VERSION, 10);
+  assert.ok(S.SCHEMA_VERSION >= 10);
 });
 
 test('AC8 SCHEMA_MIGRATIONS[7] adds rounds: [] and changes nothing else; idempotent', () => {

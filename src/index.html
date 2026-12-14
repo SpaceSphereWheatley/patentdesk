@@ -222,6 +222,12 @@
           </div>
         </section>
 
+        <!-- Jeg medleser: frist om 3 arbeidsdager eller mindre -->
+        <section id="home-medl-due" class="home-medl-due" aria-labelledby="home-medl-due-title" hidden>
+          <h2 class="home-medl-due-title" id="home-medl-due-title">Medlesing – frist snart</h2>
+          <div id="home-medl-due-list"></div>
+        </section>
+
         <!-- Hos medleser -->
         <div id="home-medl-out" hidden></div>
 
@@ -1422,7 +1428,8 @@
               <option value="normal">Normal medvirkning</option>
               <option value="medium_stor">Medium eller stor medvirkning</option>
             </select>
-            <input class="field-input" id="medl-new-date" type="text" placeholder="åååå.mm.dd" maxlength="10" />
+            <input class="field-input" id="medl-new-date" type="text" placeholder="Dato åååå.mm.dd" maxlength="10" aria-label="Dato" autocomplete="off" />
+            <input class="field-input" id="medl-new-due" type="text" placeholder="Frist åååå.mm.dd" maxlength="10" aria-label="Frist" autocomplete="off" />
             <button class="s-btn s-btn-accent" id="btn-medl-new-save">Opprett</button>
             <button class="s-btn" id="btn-medl-new-cancel">Avbryt</button>
             <span class="field-error" id="medl-new-error"></span>
@@ -1438,6 +1445,7 @@
                     <th>Saksbehandler</th>
                     <th>Type</th>
                     <th>Dato</th>
+                    <th>Frist</th>
                     <th>Fremdrift</th>
                     <th>Status</th>
                   </tr>
@@ -1480,23 +1488,28 @@
           <div class="medl-detail-head">
             <div class="medl-detail-meta">
               <div class="medl-meta-field">
-                <label>Saksnummer</label>
-                <div class="medl-meta-val" id="medl-d-casenumber"></div>
+                <label for="medl-d-casenumber">Saksnummer</label>
+                <input class="field-input medl-meta-input" id="medl-d-casenumber" type="text" maxlength="60" autocomplete="off" />
               </div>
               <div class="medl-meta-field">
-                <label>Saksbehandler</label>
-                <div class="medl-meta-val" id="medl-d-saksbehandler"></div>
+                <label for="medl-d-saksbehandler">Saksbehandler</label>
+                <select class="s-sel" id="medl-d-saksbehandler"></select>
+                <input class="field-input medl-meta-input" id="medl-d-saksbehandler-name" type="text" placeholder="Navn på ny saksbehandler" maxlength="60" aria-label="Navn på ny saksbehandler" style="display:none;" />
               </div>
               <div class="medl-meta-field">
-                <label>Type medvirkning</label>
+                <label for="medl-d-date">Dato</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-due">Frist</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-due" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-type">Type medvirkning</label>
                 <select class="s-sel" id="medl-d-type">
                   <option value="normal">Normal medvirkning</option>
                   <option value="medium_stor">Medium eller stor medvirkning</option>
                 </select>
-              </div>
-              <div class="medl-meta-field">
-                <label>Dato</label>
-                <div class="medl-meta-val" id="medl-d-date"></div>
               </div>
             </div>
             <div class="medl-detail-progress">

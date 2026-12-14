@@ -390,9 +390,8 @@ function readImportSettings(d) {
     out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
-    out.medlesing = d.medlesing.filter(function(m) {
-      return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '';
-    });
+    // Eldre filer uten frist: opprettelsesdatoen blir fristen (som migreringen)
+    out.medlesing = normalizeMedlesingList(d.medlesing);
   }
   if (d.homeDeadlineFilter && typeof d.homeDeadlineFilter === 'object') {
     out.homeDeadlineFilter = normalizeHomeDeadlineFilter(d.homeDeadlineFilter);
@@ -916,6 +915,142 @@ function suggestMedleser(list, log, today) {
     return a.name.localeCompare(b.name, 'nb');
   });
   return active[0].name;
+}
+
+// ── Jeg medleser: frist, dubletter, sortering, angre ─
+// En lesing du gjør for en kollega ({ id, caseNumber, saksbehandler, type,
+// date, due, checklist, notat, completed }). due er fristen du har satt selv;
+// den er kollegaens sak som venter, så den varsles på Hjem i god tid.
+// Rene funksjoner — se test/medlesingDue.test.js.
+var MEDL_DUE_WARN_WORKDAYS = 3;
+
+// Lesinger fra før fristen fantes (schema 10) får opprettelsesdatoen som
+// frist. Samme objekt tilbake når ingenting mangler.
+function normalizeMedlesingRec(m) {
+  var iso = /^\d{4}-\d{2}-\d{2}$/;
+  var patch = {};
+  if (typeof m.due !== 'string' || !iso.test(m.due)) patch.due = typeof m.date === 'string' && iso.test(m.date) ? m.date : '';
+  if (!m.checklist || typeof m.checklist !== 'object' || Array.isArray(m.checklist)) patch.checklist = {};
+  if (typeof m.notat !== 'string') patch.notat = '';
+  if (patch.due === m.due) delete patch.due;
+  return Object.keys(patch).length ? Object.assign({}, m, patch) : m;
+}
+
+function normalizeMedlesingList(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(function(m) {
+    return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '';
+  }).map(normalizeMedlesingRec);
+}
+
+// Lagret liste (oppstart, migrering): bare frist m.m. fylles inn; en
+// oppføring uten id røres ikke, så ingenting går tapt.
+function fillMedlesingDue(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(function(m) {
+    return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '' ? normalizeMedlesingRec(m) : m;
+  });
+}
+
+// Saksnummer sammenlignes uten store/små bokstaver og ekstra mellomrom.
+function _medlCaseKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+// Annen lesing av samme saksnummer: en pågående foran en fullført.
+// → { open, rec } eller null. exceptId: lesingen som redigeres.
+function medlesingDuplicate(list, caseNumber, exceptId) {
+  var k = _medlCaseKey(caseNumber);
+  if (!k) return null;
+  var hits = (Array.isArray(list) ? list : []).filter(function(m) {
+    return m && m.id !== exceptId && _medlCaseKey(m.caseNumber) === k;
+  });
+  var open = hits.find(function(m) { return !m.completed; });
+  if (open) return { open: true, rec: open };
+  return hits.length ? { open: false, rec: hits[0] } : null;
+}
+
+// Sjekk ved «+ Ny medlesing» og ved redigering. fields: { caseNumber, date,
+// due } med datoer som ISO (tom/ugyldig = ''). → { error, warnings }; en
+// advarsel må bekreftes, en feil stopper.
+function checkMedlesingFields(fields, list, today, exceptId) {
+  var iso = /^\d{4}-\d{2}-\d{2}$/;
+  var out = { error: null, warnings: [] };
+  var cn = String(fields.caseNumber || '').trim();
+  if (!cn) { out.error = 'Saksnummer må fylles ut.'; return out; }
+  if (!iso.test(fields.date || '')) { out.error = 'Ugyldig dato.'; return out; }
+  if (!iso.test(fields.due || '')) { out.error = 'Frist må fylles ut med en gyldig dato.'; return out; }
+  if (fields.due < fields.date) { out.error = 'Frist kan ikke være før datoen.'; return out; }
+  var dup = medlesingDuplicate(list, cn, exceptId);
+  if (dup && dup.open) { out.error = 'Du har allerede en pågående medlesing av ' + dup.rec.caseNumber + '.'; return out; }
+  if (dup) out.warnings.push('Du har en fullført medlesing av ' + dup.rec.caseNumber + ' fra før.');
+  if (today && fields.date > today) out.warnings.push('Datoen er frem i tid.');
+  return out;
+}
+
+// Pågående først, etter frist (uten frist sist), så fullførte, nyeste først.
+function sortMedlesingList(list) {
+  return (Array.isArray(list) ? list : []).slice().sort(function(a, b) {
+    if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
+    if (!a.completed) {
+      if ((a.due || '') !== (b.due || '')) {
+        if (!a.due) return 1;
+        if (!b.due) return -1;
+        return a.due < b.due ? -1 : 1;
+      }
+    }
+    return (b.date || '').localeCompare(a.date || '');
+  });
+}
+
+// Kortet på Hjem: pågående lesinger med MEDL_DUE_WARN_WORKDAYS arbeidsdager
+// eller færre igjen, forfalte med. workDaysFn(due) teller arbeidsdager fra i
+// morgen til og med fristen (helg, helligdager og ferie teller ikke);
+// daysFn(due) er kalenderdager fra i dag (negativt = forfalt).
+function medlesingDueRows(list, workDaysFn, daysFn) {
+  return (Array.isArray(list) ? list : []).filter(function(m) {
+    return m && !m.completed && m.due;
+  }).map(function(m) {
+    return { rec: m, wd: workDaysFn(m.due), d: daysFn(m.due) };
+  }).filter(function(r) {
+    return r.d < 0 || r.wd <= MEDL_DUE_WARN_WORKDAYS;
+  }).sort(function(a, b) {
+    return a.rec.due < b.rec.due ? -1 : a.rec.due > b.rec.due ? 1 : String(a.rec.caseNumber).localeCompare(String(b.rec.caseNumber));
+  });
+}
+
+function medlesingDueBadge(d, wd) {
+  if (d < 0) return { cls: 'overdue', text: Math.abs(d) + 'd forfalt' };
+  if (d === 0) return { cls: 'urgent', text: 'I dag' };
+  return { cls: 'urgent', text: wd + (wd === 1 ? ' arb.dag' : ' arb.dager') };
+}
+
+// «Angre» for en lesing: snap { mode: 'medlesing', medlId, before, index }.
+// before null = lesingen ble opprettet (fjernes igjen). Notatet lagres mens
+// du skriver og angres ikke: det som står nå, beholdes.
+function medlesingAfterUndo(list, snap) {
+  if (!snap || snap.mode !== 'medlesing') return list;
+  var idx = list.findIndex(function(m) { return m.id === snap.medlId; });
+  if (!snap.before) return idx === -1 ? list : list.filter(function(m) { return m.id !== snap.medlId; });
+  if (idx === -1) {
+    var out = list.slice();
+    out.splice(Math.min(snap.index, out.length), 0, snap.before);
+    return out;
+  }
+  return list.map(function(m) {
+    return m.id === snap.medlId ? Object.assign({}, snap.before, { notat: m.notat }) : m;
+  });
+}
+
+// «Hos medleser»: loggen viser saksnummeret saken har nå. En slettet sak
+// beholder nummeret den hadde. Samme array tilbake når ingenting endres.
+function medlLogSyncCaseNumbers(log, cases) {
+  var changed = false;
+  var out = log.map(function(x) {
+    var c = cases.find(function(k) { return k.id === x.caseId; });
+    if (!c || typeof c.caseNumber !== 'string' || c.caseNumber === x.caseNumber) return x;
+    changed = true;
+    return Object.assign({}, x, { caseNumber: c.caseNumber });
+  });
+  return changed ? out : log;
 }
 
 // ── Fristlista på Oversikt ─────────────────────────

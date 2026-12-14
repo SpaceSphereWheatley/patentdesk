@@ -348,6 +348,12 @@ function _renderWorkWindowInputs() {
 })();
 
 // ── Medlesing ───────────────────────────────────────
+// Datofelt → ISO, eller '' når datoen er tom eller ugyldig.
+function medlIsoOrEmpty(text) {
+  var t = String(text || '').trim();
+  return t && isValidDate(t) ? parseDate(t) : '';
+}
+
 (function() {
   var btnNew       = document.getElementById('btn-medl-new');
   var btnNewSave   = document.getElementById('btn-medl-new-save');
@@ -358,10 +364,19 @@ function _renderWorkWindowInputs() {
   var inpSaksbNew  = document.getElementById('medl-new-saksbehandler-name');
   var inpType      = document.getElementById('medl-new-type');
   var inpDate      = document.getElementById('medl-new-date');
+  var inpDue       = document.getElementById('medl-new-due');
   var errEl        = document.getElementById('medl-new-error');
   if (!btnNew) return;
 
   _dp.init(inpDate);
+  _dp.init(inpDue);
+  // Advarsler (fullført lesing av samme sak, dato frem i tid) må bekreftes:
+  // andre klikk på «Opprett likevel» med de samme verdiene oppretter.
+  var pendingWarnKey = null;
+  function clearWarn() {
+    pendingWarnKey = null;
+    btnNewSave.textContent = 'Opprett';
+  }
 
   // Saksbehandler velges fra den felles kollegalista (Innstillinger → Medlesere).
   // Fylles på nytt ved fokus, så endringer i lista mens skjemaet står åpent
@@ -392,6 +407,8 @@ function _renderWorkWindowInputs() {
     fillSaksbOptions();
     inpType.value = 'normal';
     inpDate.value = toDisplay(todayStr());
+    inpDue.value = '';
+    clearWarn();
     if (errEl) errEl.textContent = '';
     newForm.style.display = 'none';
   }
@@ -407,11 +424,18 @@ function _renderWorkWindowInputs() {
     if (errEl) errEl.textContent = '';
     var caseNumber    = inpCaseNum.value.trim();
     var pick          = resolveMedlReaderPick(medleserList, inpSaksb.value, inpSaksbNew.value, MEDL_NEW_OPTION);
-    var date          = parseDate(inpDate.value.trim());
-    if (!caseNumber)                       { errEl.textContent = 'Saksnummer må fylles ut.'; return; }
-    if (pick.error)                        { errEl.textContent = pick.error; return; }
-    if (!date || !isValidDate(inpDate.value.trim())) { errEl.textContent = 'Ugyldig dato.'; return; }
-    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: date });
+    var fields = { caseNumber: caseNumber, date: medlIsoOrEmpty(inpDate.value), due: medlIsoOrEmpty(inpDue.value) };
+    var check = checkMedlesingFields(fields, medlesing, todayStr());
+    if (!check.error && pick.error) check.error = pick.error;
+    if (check.error) { clearWarn(); errEl.textContent = check.error; return; }
+    var key = JSON.stringify([fields, pick.name, inpType.value]);
+    if (check.warnings.length && pendingWarnKey !== key) {
+      pendingWarnKey = key;
+      errEl.textContent = '⚠ ' + check.warnings.join(' ') + ' Klikk «Opprett likevel» for å fortsette.';
+      btnNewSave.textContent = 'Opprett likevel';
+      return;
+    }
+    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: fields.date, due: fields.due });
     resetNewForm();
   });
 
@@ -436,9 +460,59 @@ function _renderWorkWindowInputs() {
     dispatch('MEDLESING_TYPE_CHANGE', { id: activeMedlesingId, type: e.target.value });
   });
 
-  document.getElementById('medl-d-notat').addEventListener('change', function(e) {
+  // Notatet lagres mens du skriver (kort pause), og straks når feltet
+  // forlates eller siden lukkes, så ingenting går tapt.
+  var notatEl = document.getElementById('medl-d-notat');
+  var notatTimer = null, notatFor = null;
+  function flushNotat() {
+    clearTimeout(notatTimer); notatTimer = null;
+    if (!notatFor) return;
+    var id = notatFor; notatFor = null;
+    dispatch('MEDLESING_NOTAT_CHANGE', { id: id, notat: notatEl.value });
+  }
+  notatEl.addEventListener('input', function() {
     if (!activeMedlesingId) return;
-    dispatch('MEDLESING_NOTAT_CHANGE', { id: activeMedlesingId, notat: e.target.value });
+    if (notatFor && notatFor !== activeMedlesingId) flushNotat();
+    notatFor = activeMedlesingId;
+    clearTimeout(notatTimer);
+    notatTimer = setTimeout(flushNotat, 400);
+  });
+  notatEl.addEventListener('change', flushNotat);
+  notatEl.addEventListener('blur', flushNotat);
+  window.addEventListener('pagehide', flushNotat);
+  window.addEventListener('beforeunload', flushNotat);
+
+  // Saksnummer, saksbehandler, dato og frist rettes i detaljvisningen
+  function editMedl(changes) {
+    if (!activeMedlesingId) return;
+    dispatch('MEDLESING_EDIT', { id: activeMedlesingId, changes: changes });
+  }
+  var dCase = document.getElementById('medl-d-casenumber');
+  var dSaksb = document.getElementById('medl-d-saksbehandler');
+  var dSaksbNew = document.getElementById('medl-d-saksbehandler-name');
+  var dDate = document.getElementById('medl-d-date');
+  var dDue = document.getElementById('medl-d-due');
+  _dp.init(dDate);
+  _dp.init(dDue);
+  dCase.addEventListener('change', function() { editMedl({ caseNumber: dCase.value }); });
+  dDate.addEventListener('change', function() { editMedl({ date: medlIsoOrEmpty(dDate.value) }); });
+  dDue.addEventListener('change', function() { editMedl({ due: medlIsoOrEmpty(dDue.value) }); });
+  dSaksb.addEventListener('change', function() {
+    if (dSaksb.value === MEDL_NEW_OPTION) { dSaksbNew.style.display = ''; dSaksbNew.focus(); return; }
+    dSaksbNew.style.display = 'none';
+    editMedl({ saksbehandler: dSaksb.value });
+  });
+  dSaksbNew.addEventListener('change', function() {
+    var pick = resolveMedlReaderPick(medleserList, MEDL_NEW_OPTION, dSaksbNew.value, MEDL_NEW_OPTION);
+    if (pick.error) { showToast('✗ ' + pick.error, true); return; }
+    editMedl({ saksbehandler: pick.name, addToList: pick.addToList });
+  });
+
+  // Hjem: «Medlesing – frist snart» åpner lesingen
+  var dueBox = document.getElementById('home-medl-due-list');
+  if (dueBox) dueBox.addEventListener('click', function(e) {
+    var row = e.target.closest('.home-medl-due-row');
+    if (row) navigateTo('medlesing/' + row.dataset.id);
   });
 
   document.getElementById('btn-medl-complete').addEventListener('click', function() {

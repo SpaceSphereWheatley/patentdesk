@@ -410,6 +410,28 @@
 .medl-meta-field label { display: block; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-label);
                       color: var(--muted-text); font-weight: var(--weight-semibold); margin-bottom: var(--space-1); }
 .medl-meta-val       { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.medl-detail-head .medl-detail-meta { flex: 1 1 0; min-width: 0; gap: var(--space-5) var(--space-7); }
+.medl-meta-input     { width: 170px; font-weight: var(--weight-semibold); }
+.medl-meta-field .dp-wrap { width: 150px; }
+.medl-meta-date      { width: 100%; font-variant-numeric: tabular-nums; }
+.medl-meta-field #medl-d-saksbehandler-name { display: block; margin-top: var(--space-2); }
+.medl-due-cell       { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.medl-due-cell .days-badge { margin-left: var(--space-2); }
+
+/* Hjem: «Medlesing – frist snart» */
+.home-medl-due       { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--badge-overdue-border);
+                      border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-5);
+                      box-shadow: var(--shadow-card); }
+.home-medl-due[hidden] { display: none; }
+.home-medl-due-title { font-size: var(--text-sm); font-weight: var(--weight-bold); margin: 0 0 var(--space-3); }
+.home-medl-due-row   { display: flex; align-items: center; gap: var(--space-4); width: 100%; padding: var(--space-2) var(--space-3);
+                      background: none; border: none; border-radius: var(--radius-sm); cursor: pointer; text-align: left;
+                      font: inherit; color: var(--text); }
+.home-medl-due-row:hover { background: var(--surface2); }
+.home-medl-due-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
+.home-medl-due-cn    { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.home-medl-due-who   { flex: 1; min-width: 0; color: var(--muted-text); }
+.home-medl-due-date  { color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .medl-detail-progress { text-align: right; flex-shrink: 0; }
 .medl-progress-num   { font-size: var(--text-2xl); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .medl-progress-lbl   { font-size: var(--text-xs); color: var(--muted-text); }

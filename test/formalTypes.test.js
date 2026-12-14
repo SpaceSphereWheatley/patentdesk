@@ -213,8 +213,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC2 SCHEMA_VERSION er 10, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 10);
+test('AC2 SCHEMA_VERSION er minst 10, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
+  assert.ok(F.SCHEMA_VERSION >= 10); // 11 fra 4.111.0 (medlesingsfrist)
   const a = { numClaims: 1, claims: [claim(1, { formal: true })], rounds: [round(1, [claim(1, { formal: true })])] };
   const b = { numClaims: 1, claims: [claim(1, { formal: false })], rounds: [] };
   const casesJson = JSON.stringify([{ id: 'a', caseNumber: '1', status: 'ny' }]);
@@ -245,7 +245,7 @@ test('AC3 migrateAll: feiler steg 9 blir versjonen stående på 9 og prøves igj
   assert.strictEqual(ls.getItem('pt_schema_version'), '9');
   fail = false;
   S.migrateAll();
-  assert.strictEqual(ls.getItem('pt_schema_version'), '10');
+  assert.strictEqual(ls.getItem('pt_schema_version'), '11'); // steg 10 (medlesingsfrist) kjører også
   eq(JSON.parse(ls.getItem('pt_sak_a')).claims[0].formalTypes, []);
 });
 

@@ -146,6 +146,7 @@ function renderHjem() {
   var countOppdrag = cases.filter(function(c) { return c.type === 'oppdrag' && c.status !== 'avsluttet'; }).length;
   var due = homeDeadlineSummary(cases, function(c) { return daysUntil(deadlineFor(c)); });
   renderHomeMedl();
+  renderHomeMedlDue();
 
   var elOpp    = document.getElementById('home-count-oppdrag');
   var elForf   = document.getElementById('home-count-forfalt');

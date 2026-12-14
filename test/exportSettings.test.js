@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const { readImportSettings, isValidChecklistTemplate } = loadFunctions(
-  ['readImportSettings', 'isValidChecklistTemplate', 'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter', 'normalizeWorkWindows', 'migrateWorkWindowsToWorkdays', 'normalizeTypeBuffers', 'normalizeDeadlines'],
+  ['readImportSettings', 'isValidChecklistTemplate', 'normalizeMedlesingList', 'normalizeMedlesingRec', 'normalizeHomeDeadlineFilter', 'defaultHomeDeadlineFilter', 'normalizeWorkWindows', 'migrateWorkWindowsToWorkdays', 'normalizeTypeBuffers', 'normalizeDeadlines'],
   { vars: ['DEADLINE_DEFAULTS', 'DEADLINE_MAX', 'HOME_DEADLINE_KINDS', 'HOME_DEADLINE_HORIZONS', 'WORK_WINDOW_DEFAULTS', 'WORK_WINDOW_MAX', 'TYPE_BUFFER_DEFAULTS', 'TYPE_BUFFER_MAX'] }
 );
 
@@ -36,7 +36,7 @@ test('readImportSettings: older export files without the fields change nothing',
 });
 
 test('readImportSettings: reads name, template, buffer and medlesing', () => {
-  const med = [{ id: 'm1', caseNumber: 'P-1', checklist: {} }];
+  const med = [{ id: 'm1', caseNumber: 'P-1', date: '2026-05-02', due: '2026-05-09', checklist: {}, notat: '' }];
   const r = readImportSettings({ userName: '  Kari ', checklistTemplate: TPL, fristBuffer: 3, medlesing: med });
   assert.strictEqual(r.userName, 'Kari');
   assert.deepStrictEqual(r.checklistTemplate, TPL);
@@ -82,9 +82,15 @@ test('readImportSettings: an old global fristBuffer seeds both type buffers', ()
   assert.ok(!('typeBuffers' in readImportSettings({})));
 });
 
+test('readImportSettings: an older file without due gets the reading date as due (4.111.0)', () => {
+  const r = readImportSettings({ medlesing: [{ id: 'm1', caseNumber: 'P-1', date: '2026-05-02', checklist: { a: true }, notat: 'x' }] });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.medlesing)),
+    [{ id: 'm1', caseNumber: 'P-1', date: '2026-05-02', checklist: { a: true }, notat: 'x', due: '2026-05-02' }]);
+});
+
 test('readImportSettings: medlesing keeps only records with an id', () => {
   const r = readImportSettings({ medlesing: [{ id: 'm1' }, null, { caseNumber: 'x' }, { id: '' }, 'x'] });
-  assert.deepStrictEqual(r.medlesing, [{ id: 'm1' }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.medlesing)), [{ id: 'm1', due: '', checklist: {}, notat: '' }]);
   assert.ok(!('medlesing' in readImportSettings({ medlesing: 'nei' })));
 });
 
