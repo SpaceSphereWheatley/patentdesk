@@ -108,23 +108,32 @@ e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
   await p.check('.sak-class-inuse-cb[data-idx="1"]');
   assert.equal(await p.textContent('.sak-class-role[data-idx="1"]'), 'A');
 
-  // Note: Enter saves, Esc cancels, blur saves; text is escaped.
-  await p.click('.btn-sak-class-note[data-idx="0"]');
+  // Note field (4.119.0): in every row, one column; Enter saves, Esc restores, blur saves.
+  const note = (i) => `.sak-class-note-input[data-idx="${i}"]`;
+  const xs = await p.$$eval('.sak-class-note-input', (els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  assert.equal(xs.length, 3);
+  assert.equal(new Set(xs).size, 1, 'note fields line up as one column: ' + xs);
+  const descRight = await p.$eval('.sak-class-row[data-idx="0"] .sak-class-desc', (e) => e.getBoundingClientRect().right);
+  assert.ok(xs[0] >= descRight, 'note field is to the right of the description');
+  await p.click(note(0));
   await p.keyboard.type('signatur <b>krav 1</b>');
   await p.keyboard.press('Enter');
   assert.equal((await cls())[0].note, 'signatur <b>krav 1</b>');
-  assert.equal(await p.textContent('.sak-class-row[data-idx="0"] .sak-class-note-text'), 'signatur <b>krav 1</b>');
-  assert.equal(await p.$$eval('.sak-class-note-text b', (e) => e.length), 0);
-  await p.click('.btn-sak-class-note[data-idx="0"]');
-  await p.keyboard.press('End');
+  assert.equal(await p.inputValue(note(0)), 'signatur <b>krav 1</b>');
+  assert.equal(await p.$$eval('.sak-classes-list-unified b', (e) => e.length), 0);
   await p.keyboard.type(' ekstra');
   await p.keyboard.press('Escape');
+  assert.equal(await p.inputValue(note(0)), 'signatur <b>krav 1</b>');
   assert.equal((await cls())[0].note, 'signatur <b>krav 1</b>');
-  assert.equal(await p.$$eval('.sak-class-note-input', (e) => e.length), 0);
-  await p.click('.btn-sak-class-note[data-idx="2"]');
+  await p.click(note(2));
   await p.keyboard.type('uvalgt notat');
   await p.click('h2.sak-section-title');
   assert.equal((await cls())[2].note, 'uvalgt notat');
+  // No hierarchy tooltip while the note field has focus.
+  await p.click(note(0));
+  await p.waitForTimeout(700); // longer than the tooltip's hover delay (600 ms)
+  assert.equal(await p.$eval('.sak-class-row[data-idx="0"] .sak-class-tooltip', (e) => getComputedStyle(e).display), 'none');
+  await p.keyboard.press('Escape');
   // Search finds the note.
   assert.ok(await p.evaluate(() => searchCases('signatur').length > 0));
 
@@ -133,44 +142,53 @@ e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
   const after = await cls();
   assert.deepEqual(after.map((c) => [c.code, c.role || '', c.note || '']),
     [['H04L9/32', 'I', 'signatur <b>krav 1</b>'], ['G06F21/60', 'A', ''], ['H04L9/00', '', 'uvalgt notat']]);
-  // A click elsewhere in the list while a note is open is not lost.
-  await p.click('.btn-sak-class-note[data-idx="2"]');
+  assert.equal(await p.inputValue(note(2)), 'uvalgt notat');
+
+  // A click elsewhere in the list while typing a note is not lost.
+  await p.click(note(2));
+  await p.keyboard.press('End');
   await p.keyboard.type(' 2');
   await p.click('.sak-class-role[data-idx="0"]');
   let c2 = await cls();
   assert.equal(c2[2].note, 'uvalgt notat 2');
   assert.equal(c2[0].role, 'A');
   await p.click('.sak-class-role[data-idx="0"]'); // back to I
-  await p.click('.btn-sak-class-note[data-idx="2"]');
-  await p.click('.btn-sak-class-note[data-idx="0"]');
-  assert.equal(await p.$$eval('.sak-class-note-input', (e) => e.length), 1);
-  assert.equal(await p.evaluate(() => document.activeElement.closest('.sak-class-row').dataset.idx), '0');
-  await p.keyboard.press('Escape');
+  await p.click(note(2));
+  await p.click(note(0));
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.idx), '0');
 
-  // Alt + ↓ and drag keep role and note with the class.
-  await p.focus('.sak-class-grip[data-idx="0"]');
+  // Alt + ↓ from the note field saves what is typed, moves the row, keeps focus in its note.
+  await p.keyboard.press('End');
+  await p.keyboard.type('!');
   await p.keyboard.press('Alt+ArrowDown');
   c2 = await cls();
-  assert.deepEqual([c2[1].code, c2[1].role, c2[1].note], ['H04L9/32', 'I', 'signatur <b>krav 1</b>']);
+  assert.deepEqual([c2[1].code, c2[1].role, c2[1].note], ['H04L9/32', 'I', 'signatur <b>krav 1</b>!']);
+  assert.equal(await p.evaluate(() => document.activeElement.className + ':' + document.activeElement.dataset.idx), 'sak-class-note-input:1');
   assert.equal(await p.textContent('.sak-class-row[data-idx="1"] .sak-class-role'), 'I');
   await p.dragAndDrop('.sak-class-grip[data-idx="1"]', '.sak-class-row[data-idx="0"]', { targetPosition: { x: 40, y: 2 } });
   c2 = await cls();
-  assert.deepEqual([c2[0].code, c2[0].role, c2[0].note], ['H04L9/32', 'I', 'signatur <b>krav 1</b>']);
+  assert.deepEqual([c2[0].code, c2[0].role, c2[0].note], ['H04L9/32', 'I', 'signatur <b>krav 1</b>!']);
+  assert.equal(await p.inputValue(note(0)), 'signatur <b>krav 1</b>!');
 
-  // Read-only tab: I/A and the note change nothing; the note field opens read-only.
-  await p.evaluate(() => { window._realRO = window.isReadOnlyTab; window.isReadOnlyTab = () => true; });
+  // Read-only tab: I/A changes nothing and the note field is locked.
+  await p.evaluate(() => { window._realRO = window.isReadOnlyTab; window.isReadOnlyTab = () => true; renderSakClasses(loadSakData(activeSakId)); });
   await p.click('.sak-class-role[data-idx="0"]');
-  await p.click('.btn-sak-class-note[data-idx="0"]');
-  assert.equal(await p.$eval('.sak-class-note-input', (e) => e.readOnly), true);
+  assert.equal(await p.$eval(note(0), (e) => e.readOnly), true);
+  await p.click(note(0));
+  await p.keyboard.type('x');
   await p.keyboard.press('Enter');
   c2 = await cls();
-  assert.deepEqual([c2[0].role, c2[0].note], ['I', 'signatur <b>krav 1</b>']);
-  await p.evaluate(() => { window.isReadOnlyTab = window._realRO; });
+  assert.deepEqual([c2[0].role, c2[0].note], ['I', 'signatur <b>krav 1</b>!']);
+  await p.evaluate(() => { window.isReadOnlyTab = window._realRO; renderSakClasses(loadSakData(activeSakId)); });
   assert.equal(await p.evaluate(() => isReadOnlyTab()), false);
+  assert.equal(await p.$eval(note(0), (e) => e.readOnly), false);
 
   // Deleting a class takes its note with it.
   await p.click('.btn-sak-class-del[data-idx="0"]');
-  assert.ok((await cls()).every((c) => c.note !== 'signatur <b>krav 1</b>'));
+  assert.ok((await cls()).every((c) => !/^signatur/.test(c.note || '')));
+  await p.click(note(0));
+  await p.keyboard.type('bakgrunn');
+  await p.keyboard.press('Enter');
   await p.screenshot({ path: process.env.CPC_SHOT2 || '/dev/null', clip: await (await p.$('[data-sak-section="cpc"]')).boundingBox() }).catch(() => {});
   await s.close();
 });

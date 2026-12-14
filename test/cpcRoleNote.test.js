@@ -62,22 +62,31 @@ test('cpcRowHtml: I/A-knapp bare på valgte klasser', () => {
   assert.doesNotMatch(off, /sak-class-role /);
 });
 
-test('cpcRowHtml: notatknapp på alle rader; notatet vises og escapes, også i title', () => {
-  const none = F.cpcRowHtml({ code: 'H04L9/32', inUse: false }, 0, '', '');
-  assert.match(none, /btn-sak-class-note/);
-  assert.match(none, /data-feature="cpc-note"/);
-  assert.doesNotMatch(none, /sak-class-note-text/);
-  const evil = '<img src=x onerror=alert(1)> "q"';
-  const html = F.cpcRowHtml({ code: 'H04L9/32', inUse: true, note: evil }, 0, '', '');
-  assert.match(html, /sak-class-note-text/);
-  assert.doesNotMatch(html, /<img/);
-  assert.doesNotMatch(html, /title="<img/);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt; &quot;q&quot;/);
+// 4.119.0: notatet er et felt i en egen kolonne til høyre for beskrivelsen
+test('cpcRowHtml: notatfelt på alle rader, mellom beskrivelsen og krysset', () => {
+  const none = F.cpcRowHtml({ code: 'H04L9/32', inUse: false }, 4, 'Desc', '');
+  assert.match(none, /<input type="text" class="sak-class-note-input"[^>]*data-idx="4"/);
+  assert.match(none, /maxlength="500"/);
+  assert.match(none, /placeholder="Notat"/);
+  assert.match(none, /value=""/);
+  assert.doesNotMatch(none, /btn-sak-class-note|sak-class-note-text/);
+  const iDesc = none.indexOf('sak-class-desc'), iNote = none.indexOf('sak-class-note-input'), iDel = none.indexOf('btn-sak-class-del');
+  assert.ok(iDesc < iNote && iNote < iDel, 'beskrivelse → notat → kryss');
 });
 
-test('cpcRowHtml: slettekrysset er fortsatt siste knapp i raden', () => {
-  const html = F.cpcRowHtml({ code: 'H04L9/32', inUse: true, note: 'n' }, 0, 'Desc', '', { movable: true });
-  assert.ok(html.lastIndexOf('btn-sak-class-del') > html.lastIndexOf('btn-sak-class-note'));
+test('cpcRowHtml: notatet står i feltet, escapet i value og title', () => {
+  const evil = '<img src=x onerror=alert(1)> "q"';
+  const html = F.cpcRowHtml({ code: 'H04L9/32', inUse: true, note: evil }, 0, '', '');
+  assert.doesNotMatch(html, /<img/);
+  const enc = '&lt;img src=x onerror=alert\\(1\\)&gt; &quot;q&quot;';
+  assert.match(html, new RegExp('value="' + enc + '"'));
+  assert.match(html, new RegExp('title="' + enc + '"'));
+  assert.match(F.cpcRowHtml({ code: 'X', note: 5 }, 0, '', ''), /value=""/); // ikke tekst fra import
+});
+
+test('cpcRowHtml: kun-lesing gir et låst notatfelt', () => {
+  assert.match(F.cpcRowHtml({ code: 'X', note: 'n' }, 0, '', '', { readOnly: true }), /sak-class-note-input[^>]* readonly/);
+  assert.doesNotMatch(F.cpcRowHtml({ code: 'X', note: 'n' }, 0, '', ''), /readonly/);
 });
 
 // ── Eksport beholder merke og notat (AC 9, 19) ─────
@@ -160,7 +169,7 @@ test('act_CPC_NOTE_SET: renset notat lagres; tomt fjerner feltet; uendret lagrer
 // ── Etter review (4.118.0) ─────────────────────────
 const G = loadFunctions(['cpcIndentLevels', 'cpcIsAncestor', 'cpcParse', 'cpcKeepClassFields', 'cpcCleanNote',
   'normalizeImportSakDetails', 'readOnlyAllowsAction'], {
-  vars: ['CPC_NOTE_MAX', 'READ_ONLY_VIEW_ACTIONS'],
+  vars: ['READ_ONLY_VIEW_ACTIONS'],
   globals: { normalizeRounds: (r) => r || [], normalizeClaimMapping: () => null, normalizeClaimFormal: () => {}, isPositiveInt: () => true,
     capDocText: (s) => s, capCpcText: (s) => s, normalizeDocFlags: (d) => d, normalizeObjections: (o) => o },
 });
@@ -172,8 +181,9 @@ test('cpcIndentLevels: innrykk bare innenfor samme gruppe (I, A, uvalgt)', () =>
   assert.deepStrictEqual(plain(G.cpcIndentLevels(list)), [0, 1, 1]); // uten grupper som før
 });
 
-test('CPC_NOTE_MAX er grensen cpcCleanNote bruker', () => {
-  assert.strictEqual(G.cpcCleanNote('x'.repeat(G.CPC_NOTE_MAX + 50)).length, G.CPC_NOTE_MAX);
+test('notatfeltets maxlength er grensen cpcCleanNote bruker', () => {
+  const max = Number(/maxlength="(\d+)"/.exec(F.cpcRowHtml({ code: 'X' }, 0, '', ''))[1]);
+  assert.strictEqual(G.cpcCleanNote('x'.repeat(max + 50)).length, max);
 });
 
 test('cpcKeepClassFields: renser notatet; tomt eller ikke-tekst fjernes; ukjent merke fjernes', () => {
