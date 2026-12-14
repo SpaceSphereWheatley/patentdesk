@@ -83,3 +83,34 @@ e2e('slashless search, Enter resolution and the unknown-code warning', async () 
   assert.equal((await saved(p, CASE_ID)).length, 3);
   await s.close();
 });
+
+e2e('opening another case clears the CPC field, its message and the pending second Enter', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate((db) => _cpcLoaded(db), DB);
+
+  await typeEnter(p, 'xyz12');
+  assert.match(await msg(p), /Fant ikke XYZ12/);
+
+  // Re-rendering the same case keeps what is typed.
+  await p.evaluate((id) => renderSak(id), CASE_ID);
+  assert.equal(await p.inputValue('#sak-class-assumed-input'), 'xyz12');
+  assert.match(await msg(p), /Fant ikke XYZ12/);
+
+  // A second case, then open it.
+  await p.evaluate((id) => {
+    const b = Object.assign({}, cases.find((c) => c.id === id), { id: 'e2ecpcb', caseNumber: '20261236' });
+    cases.push(b);
+    pdSetItem('pt_sak_e2ecpcb', JSON.stringify(Object.assign({}, loadSakData(id), { classes: [] })));
+    navigateTo('sak/e2ecpcb');
+  }, CASE_ID);
+  await p.waitForFunction(() => activeSakId === 'e2ecpcb');
+  assert.equal(await p.inputValue('#sak-class-assumed-input'), '');
+  assert.equal(await msg(p), '');
+
+  // The first Enter on case B warns again; nothing is saved.
+  await typeEnter(p, 'xyz12');
+  assert.match(await msg(p), /Fant ikke XYZ12/);
+  assert.deepEqual(await saved(p, 'e2ecpcb'), []);
+  await s.close();
+});
