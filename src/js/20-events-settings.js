@@ -66,6 +66,10 @@ function renderCaseSourceLinks() {
       a.removeAttribute('href');
     }
   });
+  ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
+    var b = document.getElementById(id);
+    if (b) b.hidden = !src.url;
+  });
 }
 function _caseSourceFillInputs() {
   var src = loadCaseSource();

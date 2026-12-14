@@ -26,6 +26,7 @@
 <!-- @include css/03-settings-toast-responsive.css -->
 <!-- @include css/03a-storage-banners.css -->
 <!-- @include css/04-home-lists.css -->
+<!-- @include css/04a-fordeling.css -->
 <!-- @include css/05-cards-track-medlesing.css -->
 <!-- @include css/06-case-detail.css -->
 <!-- @include css/07-timeline-rounds.css -->
@@ -217,6 +218,7 @@
         <section class="top-bar">
           <h1 class="page-title">Oversikt</h1>
           <div class="top-bar-actions">
+            <button type="button" class="btn-secondary fd-open-btn" id="fd-open-home" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
             <a class="btn-add-link" id="case-source-link-home" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
             <button class="btn-add" id="btn-home-add">+ Legg til saker</button>
           </div>
@@ -359,6 +361,7 @@
             <span class="case-count" id="case-count"></span>
           </div>
           <div class="top-bar-actions">
+            <button type="button" class="btn-secondary fd-open-btn" id="fd-open-cases" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
             <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
             <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
@@ -1765,6 +1768,39 @@
     </div>
   </div>
 
+  <!-- Til fordeling (20c-fordeling.js) -->
+  <div class="modal-backdrop" id="fd-backdrop" aria-hidden="true">
+    <div class="modal fd-modal" role="dialog" aria-modal="true" aria-labelledby="fd-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="fd-title">Til fordeling</h2>
+        <button class="modal-close" id="btn-fd-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body fd-body">
+        <p class="fd-sub" id="fd-sub"></p>
+        <details class="fd-setup" id="fd-setup">
+          <summary data-feature="fd-setup">Bokmerket «Send til PatentDesk»</summary>
+          <p>Én gang: dra knappen til favorittlinjen i Edge (Ctrl+Shift+B viser linjen). Etterpå: klikk «Hent fra SharePoint», og klikk på bokmerket når SharePoint-siden er lastet. Vinduet lukker seg, og sakene kommer hit.</p>
+          <div class="fd-setup-row">
+            <a class="fd-bm" id="fd-bm" draggable="true">Send til PatentDesk</a>
+            <button type="button" class="btn-secondary" id="btn-fd-copy">Kopier koden</button>
+          </div>
+          <p>Bokmerket leser listen på SharePoint-siden med din egen innlogging og sender den bare til dette vinduet. Det skriver aldri til SharePoint.</p>
+        </details>
+        <div class="fd-tools" id="fd-tools" hidden>
+          <input class="field-input fd-search" id="fd-search" type="search" placeholder="Søk i alle kolonner…" aria-label="Søk i alle kolonner" />
+          <select class="field-input fd-group" id="fd-group" aria-label="Faggruppe"></select>
+          <label class="fd-hide"><input type="checkbox" id="fd-hide-existing" /> Skjul de som finnes</label>
+        </div>
+        <div id="fd-result" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="fd-foot-hint">«Opprett sak» fyller ut «Legg til sak» som Ny og ikke tildelt. Ingenting lagres før du lagrer saken.</span>
+        <a class="btn-secondary fd-foot-link" id="fd-open-sp" target="_blank" rel="noopener noreferrer" hidden>Åpne i SharePoint ↗</a>
+        <button type="button" class="btn-primary" id="btn-fd-fetch">⟳ Hent fra SharePoint</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sjekk mot SANT (19b-sant-diff.js) -->
   <div class="modal-backdrop" id="sant-backdrop" aria-hidden="true">
     <div class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="sant-modal-title">
@@ -2270,6 +2306,7 @@
 <!-- @include js/04b-markdown.js -->
 <!-- @include js/04c-docx.js -->
 <!-- @include js/04d-claimchart.js -->
+<!-- @include js/04e-fordeling.js -->
 <!-- @include js/05-storage.js -->
 <!-- @include js/05a-autoplan.js -->
 <!-- @include js/06-appstate.js -->
@@ -2297,6 +2334,7 @@
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
 <!-- @include js/20b-claimchart-tab.js -->
+<!-- @include js/20c-fordeling.js -->
 <!-- @include js/21-bootstrap.js -->
   </script>
 
