@@ -52,6 +52,10 @@ e2e('slashless search, Enter resolution and the unknown-code warning', async () 
   assert.deepEqual(await saved(p, CASE_ID), ['B63B35/14', 'H04L9/32']);
   assert.equal(await msg(p), '');
 
+  // A code already on the case is not added twice, however it is typed.
+  await typeEnter(p, 'B63B 35/14');
+  assert.deepEqual(await saved(p, CASE_ID), ['B63B35/14', 'H04L9/32']);
+
   // Ambiguous: nothing saved, message names both, a second Enter still saves nothing.
   await typeEnter(p, 'a44b1126');
   assert.match(await msg(p), /A44B1\/126 eller A44B11\/26/);
