@@ -85,7 +85,7 @@ function runCreate(payload, startList) {
     addMedleser, sanitizeText: (x) => String(x || ''), uid: () => 'id1', todayStr: () => '2026-12-10',
     saveMedleserList: (l) => { saved.list = l; },
     saveMedlesing: () => { saved.recs = appState.medlesing; },
-    navigateTo: () => {}
+    navigateTo: () => {}, _medlUndo: () => {}
   } });
   act_MEDLESING_CREATE(payload);
   return saved;
@@ -98,7 +98,8 @@ test('act_MEDLESING_CREATE: addToList puts the new name on the shared list as ac
 });
 
 test('act_MEDLESING_CREATE: without addToList the list is not touched (AC 8)', () => {
-  const saved = runCreate({ caseNumber: 'NO1', saksbehandler: 'Kari', addToList: false, type: 'normal', date: '2026-12-10' }, list);
+  const saved = runCreate({ caseNumber: 'NO1', saksbehandler: 'Kari', addToList: false, type: 'normal', date: '2026-12-10', due: '2026-12-15' }, list);
   assert.strictEqual(saved.list, null);
+  assert.strictEqual(saved.recs[0].due, '2026-12-15');
   assert.strictEqual(saved.recs[0].saksbehandler, 'Kari');
 });

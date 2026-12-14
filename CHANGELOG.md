@@ -7,6 +7,24 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.111.0] - 2026-12-14
+### Added
+- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».
+- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.
+- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.
+
+### Changed
+- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.
+- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.
+- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.
+- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.
+- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.
+
+### Fixed
+- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.
+- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.
+- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.
+
 ## [4.110.0] - 2026-12-11
 ### Added
 - **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.

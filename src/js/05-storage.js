@@ -202,6 +202,18 @@ var SCHEMA_MIGRATIONS = {
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
       if (migrateFormalTypes(data)) pdSetItem(key, JSON.stringify(data));
     }
+  },
+  // v10 → v11: medlesinger du gjør for andre får en frist (due). Eldre
+  // lesinger får opprettelsesdatoen som frist (eierens valg); den kan endres
+  // i detaljvisningen. Idempotent; skrives bare når noe endres.
+  10: function() {
+    var raw = localStorage.getItem(MEDLESING_KEY);
+    if (!raw) return;
+    var list;
+    try { list = JSON.parse(raw); } catch(e) { return; } // ugyldig JSON røres ikke
+    if (!Array.isArray(list)) return;
+    var next = fillMedlesingDue(list);
+    if (JSON.stringify(next) !== JSON.stringify(list)) pdSetItem(MEDLESING_KEY, JSON.stringify(next));
   }
 };
 
@@ -2211,7 +2223,7 @@ function stripStoredClassDescs() {
 }
 
 var stats = loadStats();
-var medlesing = loadMedlesing();
+var medlesing = fillMedlesingDue(loadMedlesing());
 var activeMedlesingId = null;
 var vacations = loadVacations();
 var productionGoal = loadGoal();

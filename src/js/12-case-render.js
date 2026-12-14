@@ -993,7 +993,8 @@ function renderMedlesingList() {
   document.getElementById('medl-list-view').style.display = 'block';
   document.getElementById('medl-detail-view').style.display = 'none';
 
-  var sorted = medlesing.slice().sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
+  // Pågående først, etter frist; så fullførte, nyeste først
+  var sorted = sortMedlesingList(medlesing);
   var outCount = renderMedlOutList();
   document.getElementById('medl-count').textContent = sorted.length + ' medlesing' + (sorted.length !== 1 ? 'er' : '') +
     (outCount ? ' · ' + outCount + ' ute hos medleser' : '');
@@ -1002,14 +1003,15 @@ function renderMedlesingList() {
   document.getElementById('medl-tbody').innerHTML = sorted.map(function(rec) {
     var prog = medlesingProgress(medlesingTemplateFor(rec.type), rec.checklist);
     var pct = prog.total ? Math.round(prog.checked / prog.total * 100) : 0;
-    return '<tr class="medl-row" data-id="' + rec.id + '">' +
+    return '<tr class="medl-row" data-id="' + esc(rec.id) + '">' +
       // Lesingens eget notat (redigeres i detaljvisningen) står under saksnummeret;
       // caseNoteHtml tar {notes}.
       '<td class="case-no">' + esc(rec.caseNumber) +
         '<div class="medl-note-cell">' + caseNoteHtml({ notes: rec.notat }) + '</div></td>' +
       '<td>' + esc(rec.saksbehandler) + '</td>' +
-      '<td><span class="medl-type-pill medl-type-' + rec.type + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
+      '<td><span class="medl-type-pill medl-type-' + esc(rec.type) + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
       '<td class="medl-date-cell">' + esc(toDisplay(rec.date)) + '</td>' +
+      '<td class="medl-date-cell medl-due-cell">' + medlesingDueCellHtml(rec) + '</td>' +
       '<td>' +
         '<div class="medl-progress-cell">' +
           '<div class="medl-progress-track"><div class="medl-progress-fill" style="width:' + pct + '%"></div></div>' +
@@ -1021,6 +1023,25 @@ function renderMedlesingList() {
   }).join('');
 }
 
+// Fristen i lista; med merke når den er nær (som kortet på Hjem).
+function medlesingDueCellHtml(rec) {
+  if (!rec.due) return '—';
+  var html = esc(toDisplay(rec.due));
+  if (rec.completed) return html;
+  var d = daysUntil(rec.due), wd = workDaysUntil(rec.due);
+  if (d >= 0 && wd > MEDL_DUE_WARN_WORKDAYS) return html;
+  var b = medlesingDueBadge(d, wd);
+  return html + '<span class="days-badge ' + b.cls + '">' + esc(b.text) + '</span>';
+}
+
+// Saksbehandler-valget i detaljvisningen: kollegalista (aktive først) med
+// den som står på lesingen, selv om vedkommende er fjernet fra lista.
+function medlDetailSaksbOptionsHtml(current) {
+  return medlReaderChoices(medleserList, current).map(function(m) {
+    return '<option value="' + esc(m.name) + '">' + esc(m.name) + (m.active ? '' : ' (ikke på lista)') + '</option>';
+  }).join('') + '<option value="' + esc(MEDL_NEW_OPTION) + '">+ Ny saksbehandler…</option>';
+}
+
 function renderMedlesingDetail(id) {
   var rec = medlesing.find(function(m) { return m.id === id; });
   if (!rec) { navigateTo('medlesing'); return; }
@@ -1028,11 +1049,18 @@ function renderMedlesingDetail(id) {
   document.getElementById('medl-list-view').style.display = 'none';
   document.getElementById('medl-detail-view').style.display = 'block';
 
-  document.getElementById('medl-d-casenumber').textContent   = rec.caseNumber;
-  document.getElementById('medl-d-saksbehandler').textContent = rec.saksbehandler;
-  document.getElementById('medl-d-date').textContent          = toDisplay(rec.date);
-  document.getElementById('medl-d-type').value                = rec.type;
-  document.getElementById('medl-d-notat').value                = rec.notat || '';
+  document.getElementById('medl-d-casenumber').value = rec.caseNumber;
+  var saksb = document.getElementById('medl-d-saksbehandler');
+  saksb.innerHTML = medlDetailSaksbOptionsHtml(rec.saksbehandler);
+  saksb.value = rec.saksbehandler;
+  var saksbNew = document.getElementById('medl-d-saksbehandler-name');
+  saksbNew.value = ''; saksbNew.style.display = 'none';
+  document.getElementById('medl-d-date').value = toDisplay(rec.date);
+  document.getElementById('medl-d-due').value  = rec.due ? toDisplay(rec.due) : '';
+  document.getElementById('medl-d-type').value = rec.type;
+  // Notatet lagres mens du skriver: overskriv ikke feltet du står i
+  var notatEl = document.getElementById('medl-d-notat');
+  if (document.activeElement !== notatEl) notatEl.value = rec.notat || '';
 
   var template = medlesingTemplateFor(rec.type);
   var prog = medlesingProgress(template, rec.checklist);

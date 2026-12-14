@@ -345,6 +345,11 @@ function act_CASE_UNDO() {
   saveActiveCase(activeCase);
   medlLog = medlLogAfterUndo(undoSnapshot.medlLog, medlLog);
   saveMedlLog(medlLog);
+  // Medlesing du gjør for andre: posten slik den var (opprettet → fjernet)
+  if (undoSnapshot.mode === 'medlesing') {
+    medlesing = medlesingAfterUndo(medlesing, undoSnapshot);
+    saveMedlesing(medlesing);
+  }
   AppState.undoSnapshot = null;
   saveCases(); saveStats();
   render();
@@ -1135,6 +1140,28 @@ function act_CHECKLIST_TEMPLATE_SAVE(payload) {
   return;
 }
 
+// «Angre» for en lesing: hele posten slik den var (notatet angres ikke, se
+// medlesingAfterUndo). before null = opprettet. index: der posten sto før
+// handlingen (tas før lista erstattes).
+function _medlUndo(rec, isNew, msg, index) {
+  AppState.undoSnapshot = {
+    mode: 'medlesing', medlId: rec.id, logIds: [], label: rec.caseNumber,
+    before: isNew ? null : Object.assign({}, rec, { checklist: Object.assign({}, rec.checklist) }),
+    index: typeof index === 'number' ? index : medlesing.indexOf(rec)
+  };
+  showUndoToast(msg);
+}
+
+function _medlReplace(id, fn) {
+  var index = medlesing.findIndex(function(m) { return m.id === id; });
+  if (index === -1) return null;
+  var rec = medlesing[index];
+  var next = fn(rec);
+  AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
+  saveMedlesing(medlesing);
+  return { before: rec, after: next, index: index };
+}
+
 function act_MEDLESING_CREATE(payload) {
   // Et nytt navn fra «+ Ny saksbehandler…» legges på den felles kollegalista.
   if (payload.addToList) {
@@ -1147,6 +1174,7 @@ function act_MEDLESING_CREATE(payload) {
     saksbehandler: sanitizeText(payload.saksbehandler),
     type: payload.type === 'medium_stor' ? 'medium_stor' : 'normal',
     date: payload.date || todayStr(),
+    due: payload.due,
     checklist: {},
     notat: '',
     completed: false
@@ -1154,49 +1182,83 @@ function act_MEDLESING_CREATE(payload) {
   AppState.medlesing = medlesing.concat([rec]);
   saveMedlesing(medlesing);
   navigateTo('medlesing/' + rec.id);
+  _medlUndo(rec, true, 'Medlesing ' + rec.caseNumber + ' opprettet');
+  return;
+}
+
+// Saksnummer, saksbehandler, dato og frist rettet i detaljvisningen.
+// changes har bare feltene som er endret; datoene er ISO. En feil stopper og
+// feltene settes tilbake; en advarsel vises, men endringen lagres.
+function act_MEDLESING_EDIT(payload) {
+  var index = medlesing.findIndex(function(m) { return m.id === payload.id; });
+  if (index === -1) return;
+  var rec = medlesing[index];
+  var ch = payload.changes || {};
+  var next = applyMedlesingEdit(rec, ch);
+  // Advarsler bare for det som faktisk ble endret
+  var check = checkMedlesingFields(next, medlesing, todayStr(), rec.id, Object.keys(ch));
+  if (!check.error && !next.saksbehandler) check.error = 'Velg saksbehandler.';
+  if (check.error) { showToast('✗ ' + check.error, true); renderMedlesingDetail(rec.id); return; }
+  if (ch.addToList) {
+    medleserList = addMedleser(medleserList, next.saksbehandler);
+    saveMedleserList(medleserList);
+  }
+  AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
+  saveMedlesing(medlesing);
+  renderMedlesingDetail(rec.id);
+  _medlUndo(rec, false, 'Medlesing ' + next.caseNumber + ' endret' +
+    (next.due !== rec.due && !('due' in ch) ? ' · fristen fulgte med til ' + toDisplay(next.due) : '') +
+    (check.warnings.length ? ' · ⚠ ' + check.warnings.join(' ') : ''), index);
   return;
 }
 
 function act_MEDLESING_COMPLETE_TOGGLE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.completed = !rec.completed;
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) { return Object.assign({}, m, { completed: !m.completed }); });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, r.after.completed ? 'Merket fullført' : 'Gjenåpnet', r.index);
   return;
 }
 
 function act_MEDLESING_ITEM_TOGGLE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.checklist[payload.itemId] = payload.checked ? true : false;
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) {
+    var cl = Object.assign({}, m.checklist);
+    cl[payload.itemId] = payload.checked ? true : false;
+    return Object.assign({}, m, { checklist: cl });
+  });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, payload.checked ? 'Punkt krysset av' : 'Avkrysning fjernet', r.index);
   return;
 }
 
 function act_MEDLESING_TYPE_CHANGE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.type = payload.type === 'medium_stor' ? 'medium_stor' : 'normal';
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) {
+    return Object.assign({}, m, { type: payload.type === 'medium_stor' ? 'medium_stor' : 'normal' });
+  });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, 'Type endret', r.index);
   return;
 }
 
+// Lagres mens du skriver (se hendelsene); ingen angre og ingen ny tegning,
+// så markøren blir stående.
 function act_MEDLESING_NOTAT_CHANGE(payload) {
   var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.notat = sanitizeText(payload.notat || '');
-  saveMedlesing(medlesing);
+  var notat = sanitizeText(payload.notat || '');
+  if (!rec || rec.notat === notat) return;
+  _medlReplace(payload.id, function(m) { return Object.assign({}, m, { notat: notat }); });
   return;
 }
 
 function act_MEDLESING_DELETE(payload) {
+  var rec = medlesing.find(function(m) { return m.id === payload.id; });
+  if (!rec) return;
+  _medlUndo(rec, false, 'Medlesing ' + rec.caseNumber + ' slettet');
   AppState.medlesing = medlesing.filter(function(m) { return m.id !== payload.id; });
   saveMedlesing(medlesing);
   navigateTo('medlesing');
-  showToast('✓ Medlesing slettet');
   return;
 }
 
@@ -1443,6 +1505,7 @@ var ACTION_HANDLERS = {
   'SETTINGS_DOC_ROOT_CHANGE': act_SETTINGS_DOC_ROOT_CHANGE,
   'CHECKLIST_TEMPLATE_SAVE': act_CHECKLIST_TEMPLATE_SAVE,
   'MEDLESING_CREATE': act_MEDLESING_CREATE,
+  'MEDLESING_EDIT': act_MEDLESING_EDIT,
   'MEDLESING_COMPLETE_TOGGLE': act_MEDLESING_COMPLETE_TOGGLE,
   'MEDLESING_ITEM_TOGGLE': act_MEDLESING_ITEM_TOGGLE,
   'MEDLESING_TYPE_CHANGE': act_MEDLESING_TYPE_CHANGE,

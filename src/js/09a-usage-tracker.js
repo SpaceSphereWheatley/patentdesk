@@ -140,6 +140,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'history-save-date': 'Historikk: Lagre dato',
   'list-sort-column': 'Liste: Sorter kolonne',
   'medlesing-open-case': 'Medlesing: Åpne sak',
+  'home-medl-due-open': 'Hjem: Åpne medlesing med frist snart',
   'medlesing-reader-active': 'Medlesere: Aktiv',
   'medlesing-toggle-item': 'Medlesing: Kryss av punkt',
   'objection-add': 'Innvending: Legg til',

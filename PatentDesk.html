@@ -3151,6 +3151,28 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .medl-meta-field label { display: block; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-label);
                       color: var(--muted-text); font-weight: var(--weight-semibold); margin-bottom: var(--space-1); }
 .medl-meta-val       { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.medl-detail-head .medl-detail-meta { flex: 1 1 0; min-width: 0; gap: var(--space-5) var(--space-7); }
+.medl-meta-input     { width: 170px; font-weight: var(--weight-semibold); }
+.medl-meta-field .dp-wrap { width: 150px; }
+.medl-meta-date      { width: 100%; font-variant-numeric: tabular-nums; }
+.medl-meta-field #medl-d-saksbehandler-name { display: block; margin-top: var(--space-2); }
+.medl-due-cell       { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.medl-due-cell .days-badge { margin-left: var(--space-2); }
+
+/* Hjem: «Medlesing – frist snart» */
+.home-medl-due       { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--badge-overdue-border);
+                      border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-5);
+                      box-shadow: var(--shadow-card); }
+.home-medl-due[hidden] { display: none; }
+.home-medl-due-title { font-size: var(--text-sm); font-weight: var(--weight-bold); margin: 0 0 var(--space-3); }
+.home-medl-due-row   { display: flex; align-items: center; gap: var(--space-4); width: 100%; padding: var(--space-2) var(--space-3);
+                      background: none; border: none; border-radius: var(--radius-sm); cursor: pointer; text-align: left;
+                      font: inherit; color: var(--text); }
+.home-medl-due-row:hover { background: var(--surface2); }
+.home-medl-due-row .days-badge { width: 80px; flex-shrink: 0; text-align: center; }
+.home-medl-due-cn    { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.home-medl-due-who   { flex: 1; min-width: 0; color: var(--muted-text); }
+.home-medl-due-date  { color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .medl-detail-progress { text-align: right; flex-shrink: 0; }
 .medl-progress-num   { font-size: var(--text-2xl); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .medl-progress-lbl   { font-size: var(--text-xs); color: var(--muted-text); }
@@ -5126,6 +5148,12 @@ button.pulse-ok::before {
           </div>
         </section>
 
+        <!-- Jeg medleser: frist om 3 arbeidsdager eller mindre -->
+        <section id="home-medl-due" class="home-medl-due" aria-labelledby="home-medl-due-title" hidden>
+          <h2 class="home-medl-due-title" id="home-medl-due-title">Medlesing – frist snart</h2>
+          <div id="home-medl-due-list"></div>
+        </section>
+
         <!-- Hos medleser -->
         <div id="home-medl-out" hidden></div>
 
@@ -6326,7 +6354,8 @@ button.pulse-ok::before {
               <option value="normal">Normal medvirkning</option>
               <option value="medium_stor">Medium eller stor medvirkning</option>
             </select>
-            <input class="field-input" id="medl-new-date" type="text" placeholder="åååå.mm.dd" maxlength="10" />
+            <input class="field-input" id="medl-new-date" type="text" placeholder="Dato åååå.mm.dd" maxlength="10" aria-label="Dato" autocomplete="off" />
+            <input class="field-input" id="medl-new-due" type="text" placeholder="Frist åååå.mm.dd" maxlength="10" aria-label="Frist" autocomplete="off" />
             <button class="s-btn s-btn-accent" id="btn-medl-new-save">Opprett</button>
             <button class="s-btn" id="btn-medl-new-cancel">Avbryt</button>
             <span class="field-error" id="medl-new-error"></span>
@@ -6342,6 +6371,7 @@ button.pulse-ok::before {
                     <th>Saksbehandler</th>
                     <th>Type</th>
                     <th>Dato</th>
+                    <th>Frist</th>
                     <th>Fremdrift</th>
                     <th>Status</th>
                   </tr>
@@ -6384,23 +6414,28 @@ button.pulse-ok::before {
           <div class="medl-detail-head">
             <div class="medl-detail-meta">
               <div class="medl-meta-field">
-                <label>Saksnummer</label>
-                <div class="medl-meta-val" id="medl-d-casenumber"></div>
+                <label for="medl-d-casenumber">Saksnummer</label>
+                <input class="field-input medl-meta-input" id="medl-d-casenumber" type="text" maxlength="60" autocomplete="off" />
               </div>
               <div class="medl-meta-field">
-                <label>Saksbehandler</label>
-                <div class="medl-meta-val" id="medl-d-saksbehandler"></div>
+                <label for="medl-d-saksbehandler">Saksbehandler</label>
+                <select class="s-sel" id="medl-d-saksbehandler"></select>
+                <input class="field-input medl-meta-input" id="medl-d-saksbehandler-name" type="text" placeholder="Navn på ny saksbehandler" maxlength="60" aria-label="Navn på ny saksbehandler" style="display:none;" />
               </div>
               <div class="medl-meta-field">
-                <label>Type medvirkning</label>
+                <label for="medl-d-date">Dato</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-due">Frist</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-due" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-type">Type medvirkning</label>
                 <select class="s-sel" id="medl-d-type">
                   <option value="normal">Normal medvirkning</option>
                   <option value="medium_stor">Medium eller stor medvirkning</option>
                 </select>
-              </div>
-              <div class="medl-meta-field">
-                <label>Dato</label>
-                <div class="medl-meta-val" id="medl-d-date"></div>
               </div>
             </div>
             <div class="medl-detail-progress">
@@ -7167,8 +7202,8 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.110.0';
-var SCHEMA_VERSION = 10;
+var APP_VERSION    = 'v4.111.0';
+var SCHEMA_VERSION = 11;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -9346,9 +9381,8 @@ function readImportSettings(d) {
     out.planRules = normalizePlanRules(d.planRules);
   }
   if (Array.isArray(d.medlesing)) {
-    out.medlesing = d.medlesing.filter(function(m) {
-      return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '';
-    });
+    // Eldre filer uten frist: opprettelsesdatoen blir fristen (som migreringen)
+    out.medlesing = normalizeMedlesingList(d.medlesing);
   }
   if (d.homeDeadlineFilter && typeof d.homeDeadlineFilter === 'object') {
     out.homeDeadlineFilter = normalizeHomeDeadlineFilter(d.homeDeadlineFilter);
@@ -9872,6 +9906,178 @@ function suggestMedleser(list, log, today) {
     return a.name.localeCompare(b.name, 'nb');
   });
   return active[0].name;
+}
+
+// ── Jeg medleser: frist, dubletter, sortering, angre ─
+// En lesing du gjør for en kollega ({ id, caseNumber, saksbehandler, type,
+// date, due, checklist, notat, completed }). due er fristen du har satt selv;
+// den er kollegaens sak som venter, så den varsles på Hjem i god tid.
+// Rene funksjoner — se test/medlesingDue.test.js.
+var MEDL_DUE_WARN_WORKDAYS = 3;
+
+// Lesinger fra før fristen fantes (schema 10) får opprettelsesdatoen som
+// frist. Samme objekt tilbake når ingenting mangler.
+function normalizeMedlesingRec(m) {
+  var iso = /^\d{4}-\d{2}-\d{2}$/;
+  var patch = {};
+  if (typeof m.due !== 'string' || !iso.test(m.due)) patch.due = typeof m.date === 'string' && iso.test(m.date) ? m.date : '';
+  if (!m.checklist || typeof m.checklist !== 'object' || Array.isArray(m.checklist)) patch.checklist = {};
+  if (typeof m.notat !== 'string') patch.notat = '';
+  if (m.type !== 'normal' && m.type !== 'medium_stor') patch.type = 'normal';
+  if (patch.due === m.due) delete patch.due;
+  return Object.keys(patch).length ? Object.assign({}, m, patch) : m;
+}
+
+// Import: bare kjente felt tas med, i et nytt objekt. En «__proto__»-nøkkel
+// fra JSON.parse blir aldri kopiert (den ville byttet prototype).
+function pickMedlesingFields(m) {
+  var out = {};
+  ['id', 'caseNumber', 'saksbehandler', 'type', 'date', 'due', 'checklist', 'notat', 'completed'].forEach(function(k) {
+    if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+  });
+  if (out.checklist && typeof out.checklist === 'object' && !Array.isArray(out.checklist)) {
+    var cl = {};
+    Object.keys(out.checklist).forEach(function(k) {
+      if (k !== '__proto__' && out.checklist[k] === true) cl[k] = true;
+    });
+    out.checklist = cl;
+  }
+  if ('completed' in out) out.completed = out.completed === true;
+  ['caseNumber', 'saksbehandler'].forEach(function(k) { if (k in out && typeof out[k] !== 'string') out[k] = ''; });
+  return out;
+}
+
+function normalizeMedlesingList(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(function(m) {
+    return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '';
+  }).map(function(m) { return normalizeMedlesingRec(pickMedlesingFields(m)); });
+}
+
+// Lagret liste (oppstart, migrering): bare frist m.m. fylles inn; en
+// oppføring uten id røres ikke, så ingenting går tapt.
+function fillMedlesingDue(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(function(m) {
+    return m && typeof m === 'object' && typeof m.id === 'string' && m.id !== '' ? normalizeMedlesingRec(m) : m;
+  });
+}
+
+// Saksnummer sammenlignes uten store/små bokstaver og ekstra mellomrom.
+function _medlCaseKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+// Annen lesing av samme saksnummer: en pågående foran en fullført.
+// → { open, rec } eller null. exceptId: lesingen som redigeres.
+function medlesingDuplicate(list, caseNumber, exceptId) {
+  var k = _medlCaseKey(caseNumber);
+  if (!k) return null;
+  var hits = (Array.isArray(list) ? list : []).filter(function(m) {
+    return m && m.id !== exceptId && _medlCaseKey(m.caseNumber) === k;
+  });
+  var open = hits.find(function(m) { return !m.completed; });
+  if (open) return { open: true, rec: open };
+  return hits.length ? { open: false, rec: hits[0] } : null;
+}
+
+// Sjekk ved «+ Ny medlesing» og ved redigering. fields: { caseNumber, date,
+// due } med datoer som ISO (tom/ugyldig = ''). → { error, warnings }; en
+// advarsel må bekreftes, en feil stopper. only (redigering): feltene som er
+// endret; bare de gir advarsler. Uten only gjelder alle.
+function checkMedlesingFields(fields, list, today, exceptId, only) {
+  function warnFor(k) { return !Array.isArray(only) || only.indexOf(k) !== -1; }
+  var iso = /^\d{4}-\d{2}-\d{2}$/;
+  var out = { error: null, warnings: [] };
+  var cn = String(fields.caseNumber || '').trim();
+  if (!cn) { out.error = 'Saksnummer må fylles ut.'; return out; }
+  if (!iso.test(fields.date || '')) { out.error = 'Ugyldig dato.'; return out; }
+  if (!iso.test(fields.due || '')) { out.error = 'Frist må fylles ut med en gyldig dato.'; return out; }
+  if (fields.due < fields.date) { out.error = 'Frist kan ikke være før datoen.'; return out; }
+  var dup = medlesingDuplicate(list, cn, exceptId);
+  if (dup && dup.open) { out.error = 'Du har allerede en pågående medlesing av ' + dup.rec.caseNumber + '.'; return out; }
+  if (dup && warnFor('caseNumber')) out.warnings.push('Du har en fullført medlesing av ' + dup.rec.caseNumber + ' fra før.');
+  if (today && fields.date > today && warnFor('date')) out.warnings.push('Datoen er frem i tid.');
+  return out;
+}
+
+// Redigering i detaljvisningen: ny post med endringene. Flyttes datoen på en
+// lesing der fristen er lik datoen (migrerte lesinger), og fristen ville
+// havnet før datoen, flyttes fristen med; en frist i samme endring vinner.
+function applyMedlesingEdit(rec, ch) {
+  var next = Object.assign({}, rec);
+  if ('caseNumber' in ch)    next.caseNumber    = sanitizeText(String(ch.caseNumber || '')).trim();
+  if ('saksbehandler' in ch) next.saksbehandler = sanitizeText(String(ch.saksbehandler || '')).trim();
+  if ('date' in ch)          next.date          = ch.date || '';
+  if ('due' in ch)           next.due           = ch.due || '';
+  else if ('date' in ch && rec.due && rec.due === rec.date && next.date > rec.due) next.due = next.date;
+  return next;
+}
+
+// Pågående først, etter frist (uten frist sist), så fullførte, nyeste først.
+function sortMedlesingList(list) {
+  return (Array.isArray(list) ? list : []).slice().sort(function(a, b) {
+    if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
+    if (!a.completed) {
+      if ((a.due || '') !== (b.due || '')) {
+        if (!a.due) return 1;
+        if (!b.due) return -1;
+        return a.due < b.due ? -1 : 1;
+      }
+    }
+    return (b.date || '').localeCompare(a.date || '');
+  });
+}
+
+// Kortet på Hjem: pågående lesinger med MEDL_DUE_WARN_WORKDAYS arbeidsdager
+// eller færre igjen, forfalte med. workDaysFn(due) teller arbeidsdager fra i
+// morgen til og med fristen (helg, helligdager og ferie teller ikke);
+// daysFn(due) er kalenderdager fra i dag (negativt = forfalt).
+function medlesingDueRows(list, workDaysFn, daysFn) {
+  return (Array.isArray(list) ? list : []).filter(function(m) {
+    return m && !m.completed && m.due;
+  }).map(function(m) {
+    return { rec: m, wd: workDaysFn(m.due), d: daysFn(m.due) };
+  }).filter(function(r) {
+    return r.d < 0 || r.wd <= MEDL_DUE_WARN_WORKDAYS;
+  }).sort(function(a, b) {
+    return a.rec.due < b.rec.due ? -1 : a.rec.due > b.rec.due ? 1 : String(a.rec.caseNumber).localeCompare(String(b.rec.caseNumber));
+  });
+}
+
+function medlesingDueBadge(d, wd) {
+  if (d < 0) return { cls: 'overdue', text: Math.abs(d) + 'd forfalt' };
+  // Ingen arbeidsdag igjen før fristen (den er på en fridag): i dag er siste sjanse
+  if (d === 0 || wd === 0) return { cls: 'urgent', text: 'I dag' };
+  return { cls: 'urgent', text: wd + (wd === 1 ? ' arb.dag' : ' arb.dager') };
+}
+
+// «Angre» for en lesing: snap { mode: 'medlesing', medlId, before, index }.
+// before null = lesingen ble opprettet (fjernes igjen). Notatet lagres mens
+// du skriver og angres ikke: det som står nå, beholdes.
+function medlesingAfterUndo(list, snap) {
+  if (!snap || snap.mode !== 'medlesing') return list;
+  var idx = list.findIndex(function(m) { return m.id === snap.medlId; });
+  if (!snap.before) return idx === -1 ? list : list.filter(function(m) { return m.id !== snap.medlId; });
+  if (idx === -1) {
+    var out = list.slice();
+    out.splice(Math.min(snap.index, out.length), 0, snap.before);
+    return out;
+  }
+  return list.map(function(m) {
+    return m.id === snap.medlId ? Object.assign({}, snap.before, { notat: m.notat }) : m;
+  });
+}
+
+// «Hos medleser»: loggen viser saksnummeret saken har nå. En slettet sak
+// beholder nummeret den hadde. Samme array tilbake når ingenting endres.
+function medlLogSyncCaseNumbers(log, cases) {
+  var changed = false;
+  var out = log.map(function(x) {
+    var c = cases.find(function(k) { return k.id === x.caseId; });
+    if (!c || typeof c.caseNumber !== 'string' || c.caseNumber === x.caseNumber) return x;
+    changed = true;
+    return Object.assign({}, x, { caseNumber: c.caseNumber });
+  });
+  return changed ? out : log;
 }
 
 // ── Fristlista på Oversikt ─────────────────────────
@@ -12488,6 +12694,18 @@ var SCHEMA_MIGRATIONS = {
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
       if (migrateFormalTypes(data)) pdSetItem(key, JSON.stringify(data));
     }
+  },
+  // v10 → v11: medlesinger du gjør for andre får en frist (due). Eldre
+  // lesinger får opprettelsesdatoen som frist (eierens valg); den kan endres
+  // i detaljvisningen. Idempotent; skrives bare når noe endres.
+  10: function() {
+    var raw = localStorage.getItem(MEDLESING_KEY);
+    if (!raw) return;
+    var list;
+    try { list = JSON.parse(raw); } catch(e) { return; } // ugyldig JSON røres ikke
+    if (!Array.isArray(list)) return;
+    var next = fillMedlesingDue(list);
+    if (JSON.stringify(next) !== JSON.stringify(list)) pdSetItem(MEDLESING_KEY, JSON.stringify(next));
   }
 };
 
@@ -14497,7 +14715,7 @@ function stripStoredClassDescs() {
 }
 
 var stats = loadStats();
-var medlesing = loadMedlesing();
+var medlesing = fillMedlesingDue(loadMedlesing());
 var activeMedlesingId = null;
 var vacations = loadVacations();
 var productionGoal = loadGoal();
@@ -15207,6 +15425,11 @@ function act_CASE_UNDO() {
   saveActiveCase(activeCase);
   medlLog = medlLogAfterUndo(undoSnapshot.medlLog, medlLog);
   saveMedlLog(medlLog);
+  // Medlesing du gjør for andre: posten slik den var (opprettet → fjernet)
+  if (undoSnapshot.mode === 'medlesing') {
+    medlesing = medlesingAfterUndo(medlesing, undoSnapshot);
+    saveMedlesing(medlesing);
+  }
   AppState.undoSnapshot = null;
   saveCases(); saveStats();
   render();
@@ -15997,6 +16220,28 @@ function act_CHECKLIST_TEMPLATE_SAVE(payload) {
   return;
 }
 
+// «Angre» for en lesing: hele posten slik den var (notatet angres ikke, se
+// medlesingAfterUndo). before null = opprettet. index: der posten sto før
+// handlingen (tas før lista erstattes).
+function _medlUndo(rec, isNew, msg, index) {
+  AppState.undoSnapshot = {
+    mode: 'medlesing', medlId: rec.id, logIds: [], label: rec.caseNumber,
+    before: isNew ? null : Object.assign({}, rec, { checklist: Object.assign({}, rec.checklist) }),
+    index: typeof index === 'number' ? index : medlesing.indexOf(rec)
+  };
+  showUndoToast(msg);
+}
+
+function _medlReplace(id, fn) {
+  var index = medlesing.findIndex(function(m) { return m.id === id; });
+  if (index === -1) return null;
+  var rec = medlesing[index];
+  var next = fn(rec);
+  AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
+  saveMedlesing(medlesing);
+  return { before: rec, after: next, index: index };
+}
+
 function act_MEDLESING_CREATE(payload) {
   // Et nytt navn fra «+ Ny saksbehandler…» legges på den felles kollegalista.
   if (payload.addToList) {
@@ -16009,6 +16254,7 @@ function act_MEDLESING_CREATE(payload) {
     saksbehandler: sanitizeText(payload.saksbehandler),
     type: payload.type === 'medium_stor' ? 'medium_stor' : 'normal',
     date: payload.date || todayStr(),
+    due: payload.due,
     checklist: {},
     notat: '',
     completed: false
@@ -16016,49 +16262,83 @@ function act_MEDLESING_CREATE(payload) {
   AppState.medlesing = medlesing.concat([rec]);
   saveMedlesing(medlesing);
   navigateTo('medlesing/' + rec.id);
+  _medlUndo(rec, true, 'Medlesing ' + rec.caseNumber + ' opprettet');
+  return;
+}
+
+// Saksnummer, saksbehandler, dato og frist rettet i detaljvisningen.
+// changes har bare feltene som er endret; datoene er ISO. En feil stopper og
+// feltene settes tilbake; en advarsel vises, men endringen lagres.
+function act_MEDLESING_EDIT(payload) {
+  var index = medlesing.findIndex(function(m) { return m.id === payload.id; });
+  if (index === -1) return;
+  var rec = medlesing[index];
+  var ch = payload.changes || {};
+  var next = applyMedlesingEdit(rec, ch);
+  // Advarsler bare for det som faktisk ble endret
+  var check = checkMedlesingFields(next, medlesing, todayStr(), rec.id, Object.keys(ch));
+  if (!check.error && !next.saksbehandler) check.error = 'Velg saksbehandler.';
+  if (check.error) { showToast('✗ ' + check.error, true); renderMedlesingDetail(rec.id); return; }
+  if (ch.addToList) {
+    medleserList = addMedleser(medleserList, next.saksbehandler);
+    saveMedleserList(medleserList);
+  }
+  AppState.medlesing = medlesing.map(function(m) { return m === rec ? next : m; });
+  saveMedlesing(medlesing);
+  renderMedlesingDetail(rec.id);
+  _medlUndo(rec, false, 'Medlesing ' + next.caseNumber + ' endret' +
+    (next.due !== rec.due && !('due' in ch) ? ' · fristen fulgte med til ' + toDisplay(next.due) : '') +
+    (check.warnings.length ? ' · ⚠ ' + check.warnings.join(' ') : ''), index);
   return;
 }
 
 function act_MEDLESING_COMPLETE_TOGGLE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.completed = !rec.completed;
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) { return Object.assign({}, m, { completed: !m.completed }); });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, r.after.completed ? 'Merket fullført' : 'Gjenåpnet', r.index);
   return;
 }
 
 function act_MEDLESING_ITEM_TOGGLE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.checklist[payload.itemId] = payload.checked ? true : false;
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) {
+    var cl = Object.assign({}, m.checklist);
+    cl[payload.itemId] = payload.checked ? true : false;
+    return Object.assign({}, m, { checklist: cl });
+  });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, payload.checked ? 'Punkt krysset av' : 'Avkrysning fjernet', r.index);
   return;
 }
 
 function act_MEDLESING_TYPE_CHANGE(payload) {
-  var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.type = payload.type === 'medium_stor' ? 'medium_stor' : 'normal';
-  saveMedlesing(medlesing);
+  var r = _medlReplace(payload.id, function(m) {
+    return Object.assign({}, m, { type: payload.type === 'medium_stor' ? 'medium_stor' : 'normal' });
+  });
+  if (!r) return;
   renderMedlesingDetail(payload.id);
+  _medlUndo(r.before, false, 'Type endret', r.index);
   return;
 }
 
+// Lagres mens du skriver (se hendelsene); ingen angre og ingen ny tegning,
+// så markøren blir stående.
 function act_MEDLESING_NOTAT_CHANGE(payload) {
   var rec = medlesing.find(function(m) { return m.id === payload.id; });
-  if (!rec) return;
-  rec.notat = sanitizeText(payload.notat || '');
-  saveMedlesing(medlesing);
+  var notat = sanitizeText(payload.notat || '');
+  if (!rec || rec.notat === notat) return;
+  _medlReplace(payload.id, function(m) { return Object.assign({}, m, { notat: notat }); });
   return;
 }
 
 function act_MEDLESING_DELETE(payload) {
+  var rec = medlesing.find(function(m) { return m.id === payload.id; });
+  if (!rec) return;
+  _medlUndo(rec, false, 'Medlesing ' + rec.caseNumber + ' slettet');
   AppState.medlesing = medlesing.filter(function(m) { return m.id !== payload.id; });
   saveMedlesing(medlesing);
   navigateTo('medlesing');
-  showToast('✓ Medlesing slettet');
   return;
 }
 
@@ -16305,6 +16585,7 @@ var ACTION_HANDLERS = {
   'SETTINGS_DOC_ROOT_CHANGE': act_SETTINGS_DOC_ROOT_CHANGE,
   'CHECKLIST_TEMPLATE_SAVE': act_CHECKLIST_TEMPLATE_SAVE,
   'MEDLESING_CREATE': act_MEDLESING_CREATE,
+  'MEDLESING_EDIT': act_MEDLESING_EDIT,
   'MEDLESING_COMPLETE_TOGGLE': act_MEDLESING_COMPLETE_TOGGLE,
   'MEDLESING_ITEM_TOGGLE': act_MEDLESING_ITEM_TOGGLE,
   'MEDLESING_TYPE_CHANGE': act_MEDLESING_TYPE_CHANGE,
@@ -16828,9 +17109,10 @@ function renderSakActiveButton(cas) {
 // ════════════════════════════════════════════════════════════════════════════
 // ── Hos medleser: visning ──────────────────────────
 // Som pågående sak: utsendinger for saker som er slettet, sendt til
-// Fristarkiv eller avsluttet lukkes ved hver render.
+// Fristarkiv eller avsluttet lukkes ved hver render. Har saken fått nytt
+// saksnummer, følger loggen med.
 function pruneMedl() {
-  var next = pruneMedlLog(medlLog, cases, todayStr());
+  var next = medlLogSyncCaseNumbers(pruneMedlLog(medlLog, cases, todayStr()), cases);
   if (next !== medlLog) { medlLog = next; saveMedlLog(medlLog); }
 }
 
@@ -16931,6 +17213,26 @@ function renderMedlOutList() {
   if (table) table.style.display = rows.length ? '' : 'none';
   if (empty) empty.style.display = rows.length ? 'none' : 'block';
   return rows.filter(function(r) { return r.open; }).length;
+}
+
+// Hjem: medlesinger du gjør for andre med MEDL_DUE_WARN_WORKDAYS arbeidsdager
+// eller færre igjen (helg, helligdager og ferie teller ikke), og forfalte.
+// Det er kollegaens sak som venter. Skjult når det ikke er noen.
+function renderHomeMedlDue() {
+  var box = document.getElementById('home-medl-due');
+  var list = document.getElementById('home-medl-due-list');
+  if (!box || !list) return;
+  var rows = medlesingDueRows(medlesing, workDaysUntil, daysUntil);
+  list.innerHTML = rows.map(function(r) {
+    var b = medlesingDueBadge(r.d, r.wd);
+    return '<button type="button" class="home-medl-due-row" data-id="' + esc(r.rec.id) + '" data-feature="home-medl-due-open">' +
+      '<span class="days-badge ' + b.cls + '">' + esc(b.text) + '</span>' +
+      '<span class="home-medl-due-cn">' + esc(r.rec.caseNumber) + '</span>' +
+      '<span class="home-medl-due-who">' + esc(r.rec.saksbehandler) + '</span>' +
+      '<span class="home-medl-due-date">frist ' + esc(toDisplay(r.rec.due)) + '</span>' +
+    '</button>';
+  }).join('');
+  box.hidden = !rows.length;
 }
 
 function renderHomeMedl() {
@@ -18539,6 +18841,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'history-save-date': 'Historikk: Lagre dato',
   'list-sort-column': 'Liste: Sorter kolonne',
   'medlesing-open-case': 'Medlesing: Åpne sak',
+  'home-medl-due-open': 'Hjem: Åpne medlesing med frist snart',
   'medlesing-reader-active': 'Medlesere: Aktiv',
   'medlesing-toggle-item': 'Medlesing: Kryss av punkt',
   'objection-add': 'Innvending: Legg til',
@@ -22495,7 +22798,8 @@ function renderMedlesingList() {
   document.getElementById('medl-list-view').style.display = 'block';
   document.getElementById('medl-detail-view').style.display = 'none';
 
-  var sorted = medlesing.slice().sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
+  // Pågående først, etter frist; så fullførte, nyeste først
+  var sorted = sortMedlesingList(medlesing);
   var outCount = renderMedlOutList();
   document.getElementById('medl-count').textContent = sorted.length + ' medlesing' + (sorted.length !== 1 ? 'er' : '') +
     (outCount ? ' · ' + outCount + ' ute hos medleser' : '');
@@ -22504,14 +22808,15 @@ function renderMedlesingList() {
   document.getElementById('medl-tbody').innerHTML = sorted.map(function(rec) {
     var prog = medlesingProgress(medlesingTemplateFor(rec.type), rec.checklist);
     var pct = prog.total ? Math.round(prog.checked / prog.total * 100) : 0;
-    return '<tr class="medl-row" data-id="' + rec.id + '">' +
+    return '<tr class="medl-row" data-id="' + esc(rec.id) + '">' +
       // Lesingens eget notat (redigeres i detaljvisningen) står under saksnummeret;
       // caseNoteHtml tar {notes}.
       '<td class="case-no">' + esc(rec.caseNumber) +
         '<div class="medl-note-cell">' + caseNoteHtml({ notes: rec.notat }) + '</div></td>' +
       '<td>' + esc(rec.saksbehandler) + '</td>' +
-      '<td><span class="medl-type-pill medl-type-' + rec.type + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
+      '<td><span class="medl-type-pill medl-type-' + esc(rec.type) + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
       '<td class="medl-date-cell">' + esc(toDisplay(rec.date)) + '</td>' +
+      '<td class="medl-date-cell medl-due-cell">' + medlesingDueCellHtml(rec) + '</td>' +
       '<td>' +
         '<div class="medl-progress-cell">' +
           '<div class="medl-progress-track"><div class="medl-progress-fill" style="width:' + pct + '%"></div></div>' +
@@ -22523,6 +22828,25 @@ function renderMedlesingList() {
   }).join('');
 }
 
+// Fristen i lista; med merke når den er nær (som kortet på Hjem).
+function medlesingDueCellHtml(rec) {
+  if (!rec.due) return '—';
+  var html = esc(toDisplay(rec.due));
+  if (rec.completed) return html;
+  var d = daysUntil(rec.due), wd = workDaysUntil(rec.due);
+  if (d >= 0 && wd > MEDL_DUE_WARN_WORKDAYS) return html;
+  var b = medlesingDueBadge(d, wd);
+  return html + '<span class="days-badge ' + b.cls + '">' + esc(b.text) + '</span>';
+}
+
+// Saksbehandler-valget i detaljvisningen: kollegalista (aktive først) med
+// den som står på lesingen, selv om vedkommende er fjernet fra lista.
+function medlDetailSaksbOptionsHtml(current) {
+  return medlReaderChoices(medleserList, current).map(function(m) {
+    return '<option value="' + esc(m.name) + '">' + esc(m.name) + (m.active ? '' : ' (ikke på lista)') + '</option>';
+  }).join('') + '<option value="' + esc(MEDL_NEW_OPTION) + '">+ Ny saksbehandler…</option>';
+}
+
 function renderMedlesingDetail(id) {
   var rec = medlesing.find(function(m) { return m.id === id; });
   if (!rec) { navigateTo('medlesing'); return; }
@@ -22530,11 +22854,18 @@ function renderMedlesingDetail(id) {
   document.getElementById('medl-list-view').style.display = 'none';
   document.getElementById('medl-detail-view').style.display = 'block';
 
-  document.getElementById('medl-d-casenumber').textContent   = rec.caseNumber;
-  document.getElementById('medl-d-saksbehandler').textContent = rec.saksbehandler;
-  document.getElementById('medl-d-date').textContent          = toDisplay(rec.date);
-  document.getElementById('medl-d-type').value                = rec.type;
-  document.getElementById('medl-d-notat').value                = rec.notat || '';
+  document.getElementById('medl-d-casenumber').value = rec.caseNumber;
+  var saksb = document.getElementById('medl-d-saksbehandler');
+  saksb.innerHTML = medlDetailSaksbOptionsHtml(rec.saksbehandler);
+  saksb.value = rec.saksbehandler;
+  var saksbNew = document.getElementById('medl-d-saksbehandler-name');
+  saksbNew.value = ''; saksbNew.style.display = 'none';
+  document.getElementById('medl-d-date').value = toDisplay(rec.date);
+  document.getElementById('medl-d-due').value  = rec.due ? toDisplay(rec.due) : '';
+  document.getElementById('medl-d-type').value = rec.type;
+  // Notatet lagres mens du skriver: overskriv ikke feltet du står i
+  var notatEl = document.getElementById('medl-d-notat');
+  if (document.activeElement !== notatEl) notatEl.value = rec.notat || '';
 
   var template = medlesingTemplateFor(rec.type);
   var prog = medlesingProgress(template, rec.checklist);
@@ -25590,6 +25921,7 @@ function renderHjem() {
   var countOppdrag = cases.filter(function(c) { return c.type === 'oppdrag' && c.status !== 'avsluttet'; }).length;
   var due = homeDeadlineSummary(cases, function(c) { return daysUntil(deadlineFor(c)); });
   renderHomeMedl();
+  renderHomeMedlDue();
 
   var elOpp    = document.getElementById('home-count-oppdrag');
   var elForf   = document.getElementById('home-count-forfalt');
@@ -28423,7 +28755,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n\n## [4.109.0] - 2026-12-11\n### Changed\n- **Samme statusfarge i hele appen.** Statusmerkene (sidefelt, lister, sakssiden, runder), diagrammet i Statistikk, medleser-stolpene og hendelsesloggen bruker nå fargene fra forløpssporet, som tidslinjen og Saksflyt allerede gjør. Fristarkiv er sand i stedet for grå. Viderebehandling har sporets farge, for eksempel plomme i Skog i stedet for olivengrønn, så den ligner ikke lenger «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn i stedet for blå. Runde-knapper, «Utsatt»-merker og D2 i Kravkart følger Viderebehandling-fargen som før.\n- **«Faktisk frist» på tidslinjen er nøytral grå** i alle temaer. Den stiplede streken bak bufferen ligner ikke lenger en status eller «I dag».\n- **Avsluttet er fortsatt nøytral grå.** I Sand-temaet er den gjort kjøligere, så den ikke ligner det nye sandfargede Fristarkiv-merket. «Avsluttet» i loggen, «Ingen mål satt» og de stiplede kantene for «ikke fordelt» og forslagene fra «⇄ Planlegg» bruker nå den nøytrale fargen i stedet for Fristarkiv-fargen.\n\n## [4.108.2] - 2026-12-11\n### Fixed\n- **Tidslinjen har samme statusfarger som sakslistene og Saksflyt.** Stolpene på «Arbeidsplan» (og prikkene i filterknappene) henter nå fargene fra forløpssporet. Viderebehandling har samme farge som i listene, for eksempel plomme i Skog i stedet for olivengrønn. Fristarkiv er sand i stedet for grå. I Skog er Viderebehandling-stolpene derfor ikke lenger lette å forveksle med den olivengrønne «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn, som i sporet, i stedet for blå.\n\n## [4.108.1] - 2026-12-11\n### Fixed\n- **Saksflyt-kortene på Hjem står rett.** Etiketten og tallet står på samme linje i alle fire kortene, uansett vindusbredde. Før var innholdet midtstilt, så tallene hoppet opp og ned når et kort hadde mer tekst. Klokka foran «Fristarkiv» er fjernet, som i sakslistene. «Avgjort» har fått en nøytral grå tone og stripe, så kortet ikke ligner «Nye saker». Fargene for utfallene står fortsatt i søylen. Varselmerket for saker i 3.+ runde har fått ⚠, som «⚠ R3» i listene.\n\n## [4.108.0] - 2026-12-11\n### Added\n- **Bryterne for belegget står også i «Hva teller?».** Øverst i panelet på belegg-kortet kan du nå velge om Oppdrag, saker som ikke er fordelt, saker hos medleser og Viderebehandling skal telle. Tallet og listen oppdateres med en gang, og panelet blir stående åpent. Det er de samme bryterne som i Innstillinger › Belegg, så en endring det ene stedet vises det andre. Grupper under «Teller ikke» som kan slås på, sier nå «(kan slås på over)».\n\n## [4.107.1] - 2026-12-11\n### Fixed\n- **Statusblokken i sakslistene står rett.** Sporet er nå like bredt som blokken, så statusteksten («Viderebehandling R2») aldri går forbi chevronene, og høyre kant er lik i alle rader. Teksten starter likt i alle rader: klokka foran Fristarkiv og ⚠ foran Viderebehandling er fjernet, og ⚠ står i stedet i rundemerket («⚠ R3»). Avsluttede saker har samme radhøyde som aktive, og oppdrag viser «Oppdrag · 5 d» i stedet for bare «5 dager».\n\n## [4.107.0] - 2026-12-11\n### Added\n- **«Sjekk mot SANT» leser saksoversikten fra SANT.** Marker oppgavelista i SANT, kopier (Ctrl+C) og lim den inn i dialogen. Saksnummer, frist og oppgavetekst leses for hver sak, også når fristen står som «Utløpt frist 2026.06.27». Tittelen leses når raden har alle kolonnene. Status leses ikke fra SANT. Merket «Under arbeid» er borte.\n\n### Changed\n- **«Sjekk mot SANT» står på alle sakslistene.** Knappen står nå på Nye saker, Fristarkiv, Viderebehandling, Oppdrag og OP-saker i tillegg til Alle saker. Sammenligningen gjelder fortsatt hele sakslista.\n- **Avkortede titler fra SANT.** SANT korter ned lange titler med «(...)». Stemmer starten med tittelen i PatentDesk, regnes tittelen som lik. Ellers står saken under «Uklart», og tittelen brukes aldri.\n- **Mindre støy under «Bare i PatentDesk».** Saksoversikten i SANT viser bare oppgavene dine på patentsøknader. Saker i Fristarkiv, oppdrag og OP-saker som ikke står der, listes derfor ikke lenger som «Bare i PatentDesk». En linje sier hvor mange som ikke er sammenlignet. Står en Fristarkiv-sak i SANT-lista, sammenlignes den som før.\n\n## [4.106.0] - 2026-12-11\n### Added\n- **Velg selv hva som teller i belegget.** Under Innstillinger › Belegg finnes det nå fire brytere: «Oppdrag teller», «Saker som ikke er fordelt teller», «Saker sendt til medlesing teller» og «Viderebehandling teller». Som standard er det slik det har vært: bare Viderebehandling er på. Et oppdrag teller med varigheten sin fram til fristen, og hele varigheten fra i dag hvis det er forfalt. Slår du på «ikke fordelt», er de sakene med i tallet, og linjen «mulig tillegg» forsvinner. Bryterne gjelder bare belegg-kortet og «Hva teller?», ikke «⇄ Planlegg», tidslinjen eller ferievarselet. Fristarkiv, OP i ventefase og avsluttede saker teller aldri. «Hva teller?» viser hvorfor en sak er med («ikke fordelt», «hos medleser») eller holdt utenfor. Bryterne følger med eksport og import.\n\n## [4.105.0] - 2026-12-11\n### Changed\n- **Forløpssporet viser tydeligere hvor saken står.** Sporet har nå de samme tre stegene som Saksflyt på Hjem: Ny → Fristarkiv → Viderebehandling. Formalia (alltid fullført) og Avgjørelse (aldri startet på en aktiv sak) er fjernet, og Fristarkiv og Viderebehandling har hver sin plass i stedet for å dele én.\n- **Én farge per status, i hvert fargetema.** Bare steget saken står på er farget, og det er litt høyere enn de andre; fullførte steg er nøytrale grå. Fristarkiv er sand med striper (søkerens tur), og Viderebehandling har en egen farge som ikke ligner Ny. I Skog var Ny, fullført og Viderebehandling før alle grønne. Saksflyt-kortene på Hjem bruker de samme fargene.\n- **Runden står som et merke** («R2») fra 2. runde, i stedet for i teksten. Fra 3. runde er merket i varselfargen og får ⚠, og «Viderebehandling» skrives helt ut.\n- **Alle saker ser ut som de andre listene.** Statusblokken (teksten over minisporet) står først i raden, og de brede pilene til høyre er borte. En avsluttet søknad viser utfallet som en farget etikett (Meddelt, Avslått, Henlagt) i sporets sted, eller «Avsluttet» når utfallet ikke er registrert. «Ingen runde» (en sak som ble avsluttet rett fra Ny) vises ikke lenger i lista, men står i saksloggen.\n\n## [4.104.4] - 2026-12-10\n### Fixed\n- **OP-kortet på Hjem står likt med fristlista.** Hver OP-rad starter nå med minisporet (fasen og de fem chevronene, samme bredde som for søknader), så dager-merket og saksnummeret står i samme kolonne som i radene over. Fasenavnet til høyre i raden er fjernet, siden det nå står over sporet.\n\n## [4.104.3] - 2026-12-10\n### Fixed\n- **OP-saker: en svarfrist du har lagt inn, vises som «bekreftet».** I fasen «Venter på svar» sto det «forslag · kontroller i SANT» ved fristen selv om datoen var «Svarfrist patenthaver» som du hadde lagt inn selv, eller bekreftet med «✓ Bekreft». Nå står det «bekreftet». Utregnede frister i andre faser er fortsatt merket som forslag.\n\n## [4.104.2] - 2026-12-10\n### Fixed\n- **3-månedersgrensen for Ny gjelder overalt.** En buffer som ville startet en ny sak mer enn 3 måneder før fristen, regnes nå som den største tillatte bufferen i tidslinjen, belegget, fristlista og «⇄ Planlegg». Det gjelder også standardbufferen fra Innstillinger og saker som allerede hadde en større buffer. Det lagrede tallet endres ikke, så ingenting går tapt.\n\n## [4.104.1] - 2026-12-10\n### Fixed\n- **En Ny-sak planlegges aldri påbegynt mer enn 3 måneder før fristen.** Grensen gjelder første arbeidsdag i arbeidsvinduet og er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Ferie og helligdager tas med, så grensen blir lavere når vinduet strekker seg over dem.\n  - «⇄ Planlegg»: grensen gjaldt før datoen saken skulle være ferdig (90 dager), så vinduet kunne starte rundt to uker for tidlig.\n  - Dra i tidslinjen og Alt + ←/→: bjelken stopper ved grensen.\n  - «Rediger sak»: en buffer som er for stor, gir en melding med største tillatte buffer, og saken lagres ikke.\n  - Viderebehandling, oppdrag og OP-saker er som før.\n\n## [4.104.0] - 2026-12-10\n### Added\n- **Oppgaver i OP-saker: hva du skal gjøre nå, og hva du venter på.** Sjekklisten under OP-panelet er nå kortet «Oppgaver». Det viser sjekklistepunktene og milepælene fra «Saksdatoer» i én liste, fase for fase: svar mottatt, oppstartsmøte holdt, varsel om tilstrekkelig opplyst, kontrollfristene (a) og (b) og avgjørelse sendt. Punktene krysser du av selv. Milepælene krysses av når datoen er lagt inn, eller når saken har gått videre fra fasen. Øverst står «Nå» med første punkt som ikke er gjort i fasen, og med fasens frist. I ventefasene står det «Venter på» (svar fra patenthaver, eller partene) og et ev. punkt du fortsatt kan gjøre. Fasene som er ferdige, er slått sammen. Datoer som er anslag, er merket.\n- **Linjen «Nå» på kortene i OP-saker-lista**, eller «Venter på … · frist» i ventefasene.\n- **Kortet «OP-saker» på Hjem**, under fristlista. Det viser én rad per aktiv OP-sak, også i ventefasene, delt i «Din tur» og «Venter». Peker du på en rad, markeres bjelkene til saken i tidslinjen (også den anslåtte Avgjørelse-blokken), og omvendt. Klikk eller Enter åpner saken. Kortet vises bare når du har minst én aktiv OP-sak. En frist i en ventefase er stiplet (den er partenes), men blir rød når den er passert, som i Fristarkiv.\n\n### Changed\n- Sjekklistepunktet «Varsel om tilstrekkelig opplyst sendt» vises nå som milepælen med samme navn i Skriftveksling, så det ikke står to ganger. Et kryss du har satt der, teller fortsatt. Kryssene og malen (Innstillinger → «Sjekkliste-mal (OP-sak)») er ellers uendret.\n\n## [4.103.0] - 2026-12-10\n### Changed\n- **Status står først i sakskortene.** På sidene Nye saker, Viderebehandling, Fristarkiv, Oppdrag og OP-saker, og i fristlista på Oversikt, står statusen nå helt til venstre, før dager til frist: statusteksten øverst og forløpspilene under, som én blokk. Kortet leses da fra venstre: status og frist, saksnummer og tittel, merker (prioritet, utsatt, notat osv.) og til slutt menyen. Tittelen får plassen som ble ledig til høyre, og på mellomstore skjermer blir den stående på første linje. Alle saker er uendret. På telefon vises bare statusteksten, slik Oversikt alt gjorde.\n\n## [4.102.0] - 2026-12-10\n### Added\n- **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.\n\n## [4.101.1] - 2026-12-10\n### Fixed\n- **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.\n\n## [4.101.0] - 2026-12-10\n### Added\n- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.\n  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.\n  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.\n  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.\n\n### Removed\n- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.\n- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».\n- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.\n\n## [4.100.0] - 2026-12-10\n### Changed\n- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.\n- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».\n- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.\n\n## [4.99.1] - 2026-12-10\n### Changed\n- **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.\n- **«Hva er nytt» viser bare det som er nytt.** Etter «Se etter oppdatering» henter lenken endringsloggen fra GitHub og viser bare versjonene som er nyere enn din. Uten nett får du en melding og lenken til GitHub. Ctrl-klikk på begge lenkene åpner GitHub som før.\n\n## [4.99.0] - 2026-12-10\n### Added\n- **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.\n\n### Fixed\n- **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».\n\n## [4.98.0] - 2026-12-10\n### Changed\n- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.\n\n## [4.97.0] - 2026-12-10\n### Changed\n- **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.\n- **«+ Ny medlesing» har nedtrekksliste for saksbehandler.** I stedet for et tekstfelt velger du blant de aktive kollegene på lista. «+ Ny saksbehandler…» gir et tekstfelt; navnet legges da på lista som aktiv. Står navnet der fra før (også som inaktiv), brukes listas skrivemåte og det legges ikke til to ganger. Medlesinger du alt har registrert, er uendret.\n\n## [4.96.0] - 2026-12-10\n### Added\n- **Formelle feil: bedre hjelp for tastatur og skjermleser.** Typemerkelappens tekst forklarer at 4–7 gjelder når markøren står i kravtabellen, ✗-knappen leses opp med typene, velgeren er en navngitt gruppe, og snarveisarket har 4–7 rett under 1–3.\n- **Nettleserlagring i Innstillinger › Data.** En ny rad viser hvor mye av nettleserens lagring (antatt ~5 MB) som er brukt, med en stolpe fordelt på saker, saksdetaljer, annet i PatentDesk og andre apper på samme adresse.\n- **Varsellinje når lagringen fylles opp.** Fra 70 % vises en gul linje under sidens tittel på alle sider; fra 90 % blir den rød og ber deg eksportere JSON. Lagringen måles ved oppstart og etter lagring, høyst hvert 30. sekund.\n- **Varsellinje når dataene bare ligger i nettleseren.** Uten valgt datamappe, eller uten gitt tilgang, vises en linje med «Velg mappe» eller «Gi tilgang» og «Ikke nå» (skjuler den til neste oppstart). I en nettleser uten mappestøtte ber linjen deg eksportere JSON jevnlig. Linjen erstatter den gamle meldingen «Datamappen er ikke tilkoblet».\n- **En fane til er kun for lesing.** Åpner du PatentDesk i en fane til, kan den bare leses («Åpen i en annen fane — kun lesing», og «Kun lesing ·» foran fanetittelen). Ingenting lagres fra den fanen: ikke saker, innstillinger, arbeidsfil, daglig kopi, øyeblikksbilder eller brukstellere. «Ta over» laster fanen inn på nytt med ferske data og gjør den andre fanen kun for lesing. Lukkes den andre fanen, sier linjen fra, og «Rediger her» gjør fanen redigerbar. Uten støtte for Web Locks virker appen som før, med varselet om endringer i en annen fane.\n- **«Hva teller?» på Belegg-kortet.** En knapp under belegget på Hjem åpner et panel som viser hva tallet består av: hver sak som teller, med arbeidsvindu eller fast forfalt-straff, OP-faser og den anslåtte Avgjørelse-blokken, og hvor mange arbeidsdager hver gir. Summen er den samme som på kortet. Under står sakene som ikke teller, gruppert etter grunn (Fristarkiv, sendt til medlesing, OP i ventefase, ikke fordelt, oppdrag, arbeid etter perioden, avsluttet). Panelet åpnes med klikk, Enter eller Mellomrom og lukkes med Esc; saksnumrene åpner saken.\n- **«Sjekk mot SANT» på «Alle saker».** En dialog der du limer inn saksoversikten fra SANT og ser forskjellene mot sakene dine: frist, status, tittel, saker som bare står i SANT og saker som bare står i PatentDesk. Uklare tilfeller (OP-frister, samme nummer to ganger, 20261406P mot 20261406, avsluttet her men åpen i SANT) vises for seg og endres aldri. Frist og tittel kan brukes per rad eller alle valgte på én gang, med én «Angre». Fristendringen føres i historikken, og planen (bufferen) røres ikke. Status endrer du på sakssiden. SANT er fasit, og ingenting sendes dit. Funksjonen er ikke ferdig og er merket «Under arbeid» på knappen og i dialogen: formatet på teksten fra SANT er ikke kjent ennå, så foreløpig svarer dialogen «Formatet fra SANT er ikke støttet ennå.»\n- **Formelle feil har typer.** I kravtabellen står en liten merkelapp ved ✗ i «Formelle feil» som viser hvilken feil det gjelder: Klarhet (K), Støtte i beskrivelsen (S), Enhetlighet (E) eller Annet (A). Klikk merkelappen for å velge, eller trykk 4, 5, 6 eller 7 når markøren står i kravtabellen. «velg» betyr at typen ikke er valgt ennå. Typene arves ikke til uselvstendige krav. Settes «Formelle feil» til nei ved et feilklikk, huskes typene og kommer tilbake når den settes til ✗ igjen. Trykker du en typetast på et krav uten formelle feil, får kravet bare den typen.\n- **Sammendraget viser formelle feil per type** med antall krav, f.eks. «· Klarhet (2): 1–2».\n\n### Changed\n- Intern omstrukturering av handlingsbehandlingen (`_dispatch` er nå en tabell over handlere), ingen endring i bruk.\n- **Tallsnarveiene følger menyen.** 1 Hjem, 2 Nye saker, 3 Viderebehandling, 4 Oppdrag, 5 OP-saker, 6 Fristarkiv, 7 Alle saker, 8 Medlesing. Oversikten over snarveier («?») er oppdatert.\n- **Utviklingslisten er flyttet til Innstillinger.** Den står ikke lenger i menyen til venstre, men som fanen «Utviklingsliste» under «Eierverktøy», sammen med «Bruk». Lista vises direkte i fanen, med antallet åpne punkter på fanen. Innholdet er uendret.\n- **Bekreftelsen sier hva som skjer.** Dialogen het «Bekreft handling». Nå heter den for eksempel «Send til Fristarkiv» eller «Fullfør «Formalia»», og knappen sier det samme.\n- **Innvendinger og avslagsmerknader nevner typen.** En innvending leses nå f.eks. «Formelle feil (klarhet)», og «Avgjør» varsler når kravet har en type som ikke ble reist i forrige brev, f.eks. «Krav 4: formelle feil (enhetlighet) er ikke reist i brev 1».\n- **Dataformat (schema 10).** Formelle feil som allerede er registrert, beholdes og vises som «velg» (type ikke valgt). Ingenting gjettes. Eldre eksportfiler kan importeres som før, og nye eksportfiler tar med typene.\n- **Stille feil meldes i konsollen.** Lese- og skrivefeil som før ble svelget uten spor (korrupte innstillinger, medlesingslisten, sletting av alle data, eksport av saksdata, arbeidsfilen i datamappen m.m.), gir nå en advarsel i nettleserkonsollen. Advarselen viser bare feiltypen, aldri innholdet som ikke kunne leses. Appen oppfører seg ellers som før, og ingen nye varsler vises. Bevisst stille feil er kommentert i koden, og en test krever det for nye.\n- **Full lagring sier tydelig fra.** Får ikke en endring plass, står en melding om at endringen IKKE ble lagret, med «Eksporter JSON», til du lukker den (før: en kort melding som forsvant).\n- **Full lagring meldes også for sikkerhetskopier og små innstillinger.** Kopien av korrupt saksdata (`pt_korrupt_*`), skjemaversjonen etter datamigrering, arbeidsvindu-oppgraderingen og synkroniseringsmerkene for arbeidsfilen bruker nå den vanlige meldingen «ikke lagret, lagringen er full». Migreringsfeil logges med bare feilnavnet, aldri lagret tekst, og «Slett alt» gir én advarsel i stedet for én per nøkkel. Vaktene i testene er strengere (alle former for å logge en feil, og flere stille `.catch`).\n\n### Fixed\n- **Utviklingslisten mister ikke tekst i en fane som bare leser.** Trykker du Enter der, blir teksten stående, og et kryss eller en redigering som ikke ble lagret, tegnes tilbake til lagret tilstand.\n- **«Hva teller?»-panelet hopper ikke.** Når tallene er uendret tegnes panelet ikke på nytt, så åpne grupper, rulling og fokus blir stående. Panelet er nå en vanlig utvidelse (ikke en dialog), tallet og delene regnes fra samme dag, og «Oppdrag» forklares som «tar tid i planen, men teller ikke i belegget».\n- **Omlasting av fanen som skriver (F5, eller etter «Installer») mens en fane til er åpen.** Før ble begge fanene kun for lesing, og den andre fanen sa feilaktig at den første var lukket. Nå tar fanen som lastes inn på nytt, skrivingen tilbake, og den andre fanen forblir «Åpen i en annen fane».\n- **«Ta over» venter til den andre fanen har lagret.** En arbeidsfil som ventet på å bli skrevet, skrives nå før fanen som tar over, laster inn data (før ble den forkastet).\n- **En frosset eller treg gammel fane kan ikke skrive etter «Ta over».** Fanen som skriver, merkes i nettleserlagringen; en fane som ikke lenger er merket, skriver ingenting og blir kun for lesing. Det gjelder også arbeidsfilen og andre filer i datamappen, og merket overlever «Slett alt». Er lagringen full når fanen tar skrivelåsen, blir den likevel stående som den som skriver.\n- **En fane til rydder ikke ved oppstart.** Oppryddingen av saksdetaljer uten sak og andre oppstartsjobber som skriver, venter til fanen vet at den er den som skriver. Før kunne en fane som åpnet idet den andre lagret, slette detaljene til en ny sak.\n- **Lagrede OPS-nøkler i en fane som er kun for lesing** sier nå fra at endringen ikke ble lagret (før skjedde ingenting).\n- **«Hopp over» i velkomstveiviseren står på én linje** ved alle vindusbredder.\n- **«Søk i IPRally»** var stavet «IPRrally» i sjekklisten. En lagret sjekklistemal med den gamle standardteksten vises rettet; en tekst du har endret selv, røres ikke, og avkrysningene beholdes.\n\n### Security\n- **«Sjekk mot SANT» tåler rotete tekst.** Usynlige tegn og retningstegn (nullbreddemellomrom, bløt bindestrek, BOM, RLO) fjernes fra saksnummer og titler fra SANT, så de ikke skaper doble saker eller snur teksten. En tittel over 200 tegn brukes ikke (vises som uklart). En innliming over 1 000 000 tegn avvises med en melding, og beregningen venter 150 ms etter siste tastetrykk. Ukjent status fra SANT regnes som manglende. I en skrivebeskyttet fane er «Bruk» av, med en forklaring. Tittelen som tilbys og lagres er SANTs egen tekst (CO₂ forblir CO₂); tegnformen jevnes bare ut ved sammenligning. «Bare i SANT» viser renset saksnummer og tittel. Venter en utsatt utregning når dialogen lukkes eller «Bruk» trykkes, avbrytes den.\n- **Innholdssikkerhet (CSP).** Siden har nå en Content-Security-Policy: den kan bare snakke med EPO OPS (ops.epo.org), oppdateringssjekken (raw.githubusercontent.com) og den lokale serveren, bare vise dokumenter fra den lokale serveren eller fra disk, og ingen skript utenfra eller `eval` er tillatt. Fungerer både når filen åpnes direkte og via `Start-Apper.ps1`.\n";
+var CHANGELOG_EMBEDDED = "## [4.111.0] - 2026-12-14\n### Added\n- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».\n- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.\n- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.\n\n### Changed\n- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.\n- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.\n- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.\n- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.\n- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.\n\n### Fixed\n- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.\n- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.\n- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.\n\n## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n\n## [4.109.0] - 2026-12-11\n### Changed\n- **Samme statusfarge i hele appen.** Statusmerkene (sidefelt, lister, sakssiden, runder), diagrammet i Statistikk, medleser-stolpene og hendelsesloggen bruker nå fargene fra forløpssporet, som tidslinjen og Saksflyt allerede gjør. Fristarkiv er sand i stedet for grå. Viderebehandling har sporets farge, for eksempel plomme i Skog i stedet for olivengrønn, så den ligner ikke lenger «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn i stedet for blå. Runde-knapper, «Utsatt»-merker og D2 i Kravkart følger Viderebehandling-fargen som før.\n- **«Faktisk frist» på tidslinjen er nøytral grå** i alle temaer. Den stiplede streken bak bufferen ligner ikke lenger en status eller «I dag».\n- **Avsluttet er fortsatt nøytral grå.** I Sand-temaet er den gjort kjøligere, så den ikke ligner det nye sandfargede Fristarkiv-merket. «Avsluttet» i loggen, «Ingen mål satt» og de stiplede kantene for «ikke fordelt» og forslagene fra «⇄ Planlegg» bruker nå den nøytrale fargen i stedet for Fristarkiv-fargen.\n\n## [4.108.2] - 2026-12-11\n### Fixed\n- **Tidslinjen har samme statusfarger som sakslistene og Saksflyt.** Stolpene på «Arbeidsplan» (og prikkene i filterknappene) henter nå fargene fra forløpssporet. Viderebehandling har samme farge som i listene, for eksempel plomme i Skog i stedet for olivengrønn. Fristarkiv er sand i stedet for grå. I Skog er Viderebehandling-stolpene derfor ikke lenger lette å forveksle med den olivengrønne «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn, som i sporet, i stedet for blå.\n\n## [4.108.1] - 2026-12-11\n### Fixed\n- **Saksflyt-kortene på Hjem står rett.** Etiketten og tallet står på samme linje i alle fire kortene, uansett vindusbredde. Før var innholdet midtstilt, så tallene hoppet opp og ned når et kort hadde mer tekst. Klokka foran «Fristarkiv» er fjernet, som i sakslistene. «Avgjort» har fått en nøytral grå tone og stripe, så kortet ikke ligner «Nye saker». Fargene for utfallene står fortsatt i søylen. Varselmerket for saker i 3.+ runde har fått ⚠, som «⚠ R3» i listene.\n\n## [4.108.0] - 2026-12-11\n### Added\n- **Bryterne for belegget står også i «Hva teller?».** Øverst i panelet på belegg-kortet kan du nå velge om Oppdrag, saker som ikke er fordelt, saker hos medleser og Viderebehandling skal telle. Tallet og listen oppdateres med en gang, og panelet blir stående åpent. Det er de samme bryterne som i Innstillinger › Belegg, så en endring det ene stedet vises det andre. Grupper under «Teller ikke» som kan slås på, sier nå «(kan slås på over)».\n\n## [4.107.1] - 2026-12-11\n### Fixed\n- **Statusblokken i sakslistene står rett.** Sporet er nå like bredt som blokken, så statusteksten («Viderebehandling R2») aldri går forbi chevronene, og høyre kant er lik i alle rader. Teksten starter likt i alle rader: klokka foran Fristarkiv og ⚠ foran Viderebehandling er fjernet, og ⚠ står i stedet i rundemerket («⚠ R3»). Avsluttede saker har samme radhøyde som aktive, og oppdrag viser «Oppdrag · 5 d» i stedet for bare «5 dager».\n\n## [4.107.0] - 2026-12-11\n### Added\n- **«Sjekk mot SANT» leser saksoversikten fra SANT.** Marker oppgavelista i SANT, kopier (Ctrl+C) og lim den inn i dialogen. Saksnummer, frist og oppgavetekst leses for hver sak, også når fristen står som «Utløpt frist 2026.06.27». Tittelen leses når raden har alle kolonnene. Status leses ikke fra SANT. Merket «Under arbeid» er borte.\n\n### Changed\n- **«Sjekk mot SANT» står på alle sakslistene.** Knappen står nå på Nye saker, Fristarkiv, Viderebehandling, Oppdrag og OP-saker i tillegg til Alle saker. Sammenligningen gjelder fortsatt hele sakslista.\n- **Avkortede titler fra SANT.** SANT korter ned lange titler med «(...)». Stemmer starten med tittelen i PatentDesk, regnes tittelen som lik. Ellers står saken under «Uklart», og tittelen brukes aldri.\n- **Mindre støy under «Bare i PatentDesk».** Saksoversikten i SANT viser bare oppgavene dine på patentsøknader. Saker i Fristarkiv, oppdrag og OP-saker som ikke står der, listes derfor ikke lenger som «Bare i PatentDesk». En linje sier hvor mange som ikke er sammenlignet. Står en Fristarkiv-sak i SANT-lista, sammenlignes den som før.\n\n## [4.106.0] - 2026-12-11\n### Added\n- **Velg selv hva som teller i belegget.** Under Innstillinger › Belegg finnes det nå fire brytere: «Oppdrag teller», «Saker som ikke er fordelt teller», «Saker sendt til medlesing teller» og «Viderebehandling teller». Som standard er det slik det har vært: bare Viderebehandling er på. Et oppdrag teller med varigheten sin fram til fristen, og hele varigheten fra i dag hvis det er forfalt. Slår du på «ikke fordelt», er de sakene med i tallet, og linjen «mulig tillegg» forsvinner. Bryterne gjelder bare belegg-kortet og «Hva teller?», ikke «⇄ Planlegg», tidslinjen eller ferievarselet. Fristarkiv, OP i ventefase og avsluttede saker teller aldri. «Hva teller?» viser hvorfor en sak er med («ikke fordelt», «hos medleser») eller holdt utenfor. Bryterne følger med eksport og import.\n\n## [4.105.0] - 2026-12-11\n### Changed\n- **Forløpssporet viser tydeligere hvor saken står.** Sporet har nå de samme tre stegene som Saksflyt på Hjem: Ny → Fristarkiv → Viderebehandling. Formalia (alltid fullført) og Avgjørelse (aldri startet på en aktiv sak) er fjernet, og Fristarkiv og Viderebehandling har hver sin plass i stedet for å dele én.\n- **Én farge per status, i hvert fargetema.** Bare steget saken står på er farget, og det er litt høyere enn de andre; fullførte steg er nøytrale grå. Fristarkiv er sand med striper (søkerens tur), og Viderebehandling har en egen farge som ikke ligner Ny. I Skog var Ny, fullført og Viderebehandling før alle grønne. Saksflyt-kortene på Hjem bruker de samme fargene.\n- **Runden står som et merke** («R2») fra 2. runde, i stedet for i teksten. Fra 3. runde er merket i varselfargen og får ⚠, og «Viderebehandling» skrives helt ut.\n- **Alle saker ser ut som de andre listene.** Statusblokken (teksten over minisporet) står først i raden, og de brede pilene til høyre er borte. En avsluttet søknad viser utfallet som en farget etikett (Meddelt, Avslått, Henlagt) i sporets sted, eller «Avsluttet» når utfallet ikke er registrert. «Ingen runde» (en sak som ble avsluttet rett fra Ny) vises ikke lenger i lista, men står i saksloggen.\n\n## [4.104.4] - 2026-12-10\n### Fixed\n- **OP-kortet på Hjem står likt med fristlista.** Hver OP-rad starter nå med minisporet (fasen og de fem chevronene, samme bredde som for søknader), så dager-merket og saksnummeret står i samme kolonne som i radene over. Fasenavnet til høyre i raden er fjernet, siden det nå står over sporet.\n\n## [4.104.3] - 2026-12-10\n### Fixed\n- **OP-saker: en svarfrist du har lagt inn, vises som «bekreftet».** I fasen «Venter på svar» sto det «forslag · kontroller i SANT» ved fristen selv om datoen var «Svarfrist patenthaver» som du hadde lagt inn selv, eller bekreftet med «✓ Bekreft». Nå står det «bekreftet». Utregnede frister i andre faser er fortsatt merket som forslag.\n\n## [4.104.2] - 2026-12-10\n### Fixed\n- **3-månedersgrensen for Ny gjelder overalt.** En buffer som ville startet en ny sak mer enn 3 måneder før fristen, regnes nå som den største tillatte bufferen i tidslinjen, belegget, fristlista og «⇄ Planlegg». Det gjelder også standardbufferen fra Innstillinger og saker som allerede hadde en større buffer. Det lagrede tallet endres ikke, så ingenting går tapt.\n\n## [4.104.1] - 2026-12-10\n### Fixed\n- **En Ny-sak planlegges aldri påbegynt mer enn 3 måneder før fristen.** Grensen gjelder første arbeidsdag i arbeidsvinduet og er nøyaktig 3 kalendermåneder (frist 31. mai → tidligst 28./29. februar). Ferie og helligdager tas med, så grensen blir lavere når vinduet strekker seg over dem.\n  - «⇄ Planlegg»: grensen gjaldt før datoen saken skulle være ferdig (90 dager), så vinduet kunne starte rundt to uker for tidlig.\n  - Dra i tidslinjen og Alt + ←/→: bjelken stopper ved grensen.\n  - «Rediger sak»: en buffer som er for stor, gir en melding med største tillatte buffer, og saken lagres ikke.\n  - Viderebehandling, oppdrag og OP-saker er som før.\n\n## [4.104.0] - 2026-12-10\n### Added\n- **Oppgaver i OP-saker: hva du skal gjøre nå, og hva du venter på.** Sjekklisten under OP-panelet er nå kortet «Oppgaver». Det viser sjekklistepunktene og milepælene fra «Saksdatoer» i én liste, fase for fase: svar mottatt, oppstartsmøte holdt, varsel om tilstrekkelig opplyst, kontrollfristene (a) og (b) og avgjørelse sendt. Punktene krysser du av selv. Milepælene krysses av når datoen er lagt inn, eller når saken har gått videre fra fasen. Øverst står «Nå» med første punkt som ikke er gjort i fasen, og med fasens frist. I ventefasene står det «Venter på» (svar fra patenthaver, eller partene) og et ev. punkt du fortsatt kan gjøre. Fasene som er ferdige, er slått sammen. Datoer som er anslag, er merket.\n- **Linjen «Nå» på kortene i OP-saker-lista**, eller «Venter på … · frist» i ventefasene.\n- **Kortet «OP-saker» på Hjem**, under fristlista. Det viser én rad per aktiv OP-sak, også i ventefasene, delt i «Din tur» og «Venter». Peker du på en rad, markeres bjelkene til saken i tidslinjen (også den anslåtte Avgjørelse-blokken), og omvendt. Klikk eller Enter åpner saken. Kortet vises bare når du har minst én aktiv OP-sak. En frist i en ventefase er stiplet (den er partenes), men blir rød når den er passert, som i Fristarkiv.\n\n### Changed\n- Sjekklistepunktet «Varsel om tilstrekkelig opplyst sendt» vises nå som milepælen med samme navn i Skriftveksling, så det ikke står to ganger. Et kryss du har satt der, teller fortsatt. Kryssene og malen (Innstillinger → «Sjekkliste-mal (OP-sak)») er ellers uendret.\n\n## [4.103.0] - 2026-12-10\n### Changed\n- **Status står først i sakskortene.** På sidene Nye saker, Viderebehandling, Fristarkiv, Oppdrag og OP-saker, og i fristlista på Oversikt, står statusen nå helt til venstre, før dager til frist: statusteksten øverst og forløpspilene under, som én blokk. Kortet leses da fra venstre: status og frist, saksnummer og tittel, merker (prioritet, utsatt, notat osv.) og til slutt menyen. Tittelen får plassen som ble ledig til høyre, og på mellomstore skjermer blir den stående på første linje. Alle saker er uendret. På telefon vises bare statusteksten, slik Oversikt alt gjorde.\n\n## [4.102.0] - 2026-12-10\n### Added\n- **«✓ Bekreft» på en anslått OP-frist.** Når fristen for fasen er et anslag regnet fra inndatoen, står det en «✓ Bekreft»-knapp ved siden av den i OP-panelet. Er fristen i SANT den samme, klikker du på knappen i stedet for å skrive inn datoen. «Anslag»-merket forsvinner da fra saken, listene og tidslinjen, og fristen står som «bekreftet». I «Venter på svar» blir datoen lagret som svarfristen til patenthaver, så Oppstart regnes fra en reell dato. Avgjørelse er fortsatt et anslag til en kontrollfrist gjelder. Datoen, belegget og tidslinjen er uendret, og «Angre» tar bekreftelsen tilbake.\n\n## [4.101.1] - 2026-12-10\n### Fixed\n- **Valgmenyen for «⇄ Planlegg» gikk under vinduskanten.** Når arbeidsplanen ligger nederst på skjermen, åpnes menyen nå oppover, så hele lista vises. Er det ikke plass noen vei, kan menyen rulles.\n\n## [4.101.0] - 2026-12-10\n### Added\n- **«Status [år]» i Statistikk.** Et kort øverst viser årets nybehandlinger mot årsmålet. Fremdriftsstolpen viser det som er gjort, anslaget og en strek for hvor du burde vært i dag. Under stolpen står gjort av mål, antall foran eller bak skjema, anslaget ved årsslutt, hvor mange som trengs per uke for å nå målet, og samme tid i fjor.\n  - Skjemaet regnes i arbeidsdager, så helg, helligdager og ferie teller ikke.\n  - «Samme tid i fjor» vises bare når hendelsesloggen går tilbake til januar i fjor.\n  - Tidligere år viser resultatet mot målet. Framtidige år viser bare det som er planlagt.\n\n### Removed\n- **Avgjørelser i Statistikk.** Kortet «Avgjort i [år]» og kolonnen «Avgjort» i månedstabellen er fjernet.\n- **«Alle år» i Statistikk.** Kortet er erstattet av «Status [år]».\n- **Statusmerket under grafen** («På sporet / Nær målet / Under mål» med anslag). Det står nå i statuskortet.\n\n## [4.100.0] - 2026-12-10\n### Changed\n- **En forfalt sak koster hele arbeidsvinduet i belegget.** Før kostet en forfalt sak fast 3 arbeidsdager, uansett type. Det undervurderte gamle restanser: en forfalt Ny-sak der arbeidet ikke er gjort, er fortsatt et helt vindu med arbeid, men talte mindre enn en sak med frist om to uker. Nå teller en forfalt sak hele arbeidsvinduet sitt (Ny 10, Viderebehandling 3, OP etter fase eller sakens egen varighet, eller det du har satt i Innstillinger), lagt på de første arbeidsdagene fra i dag. Helg, røde dager og ferie hoppes over. Er vinduet lengre enn perioden, går resten over i «neste periode». Kostnaden vokser ikke med hvor gammel saken er. Belegget hopper derfor opp dagen etter at en frist ryker, og et stort etterslep holder tallet høyt til sakene er sendt. Dette erstatter valget fra 4.19.0.\n- Forfalt-båndet i tidslinjen er like langt som sakens vindu, og popupen viser antall dager. «⇄ Planlegg» regner med de samme dagene når den måler topp og overlapp, så en forfalt Ny-sak tar mer plass i planen enn før. «Hva teller?» viser «Forfalt · vindu N d».\n- Uendret: sendt til medlesing, Fristarkiv, OP i ventefase, ikke fordelt, oppdrag og Ny med Prioritet der fristen er passert koster fortsatt ingenting.\n\n## [4.99.1] - 2026-12-10\n### Changed\n- **Endringsloggen åpnes i PatentDesk.** «Endringslogg» i menyfoten viser nå de 25 siste versjonene i en dialog i stedet for å åpne GitHub, også uten nett. Nyeste versjon er åpen, de eldre er sammenfoldet, og gruppene står på norsk (Lagt til, Endret, Rettet …). Eldre versjoner finner du via «Åpne på GitHub» nederst.\n- **«Hva er nytt» viser bare det som er nytt.** Etter «Se etter oppdatering» henter lenken endringsloggen fra GitHub og viser bare versjonene som er nyere enn din. Uten nett får du en melding og lenken til GitHub. Ctrl-klikk på begge lenkene åpner GitHub som før.\n\n## [4.99.0] - 2026-12-10\n### Added\n- **«Prioritet fra annen søknad».** En ny avkrysning i «Legg til sak» og «Rediger sak» for søknader. En Ny søknad som krever prioritet fra en annen søknad, får myk frist: den kan utsettes uten grense, og «⇄ Planlegg» skyver den først når det er trangt. Når den faktiske fristen (ikke den planlagte datoen) er passert, gir den ingen straff i belegget og intet forfalt-bånd, og den er ikke med i planen; «Hva teller?» viser den for seg. Er bare den planlagte datoen passert (positiv buffer), teller den som vanlig Ny-arbeid. Dra-brikken advarer ikke om utsettelse for den. Boksen krysses av når du endrer en dato i dialogen og prioritetsdatoen er før innleveringsdatoen; den krysses ikke av når dialogen åpnes, og fjernes aldri av seg selv. Saken får et «prio»-merke i listene og tidslinjen. Flagget virker bare i Ny.\n\n### Fixed\n- **Bufferfeltet i «Rediger sak» følger innstillingen for myk frist.** Et negativt tall (utsettelse) tillates nå for typene som er satt til myk frist i Innstillinger, ikke bare Viderebehandling — det samme som dra i tidslinjen og «⇄ Planlegg».\n\n## [4.98.0] - 2026-12-10\n### Changed\n- **Medlesere i Statistikk viser begge veier.** Tabellen har én rad per kollega med «Leste for meg» (dine saker de har lest) og «Jeg leste for» (registreringer i «Jeg medleser», pågående og fullførte), hver med siste 12 måneder og totalt. «Sist» er den nyeste datoen i begge retninger. Navn matches uten hensyn til store og små bokstaver; gamle fritekstnavn som ikke står på lista, får egen rad. Stolpen er delt i to farger, én per retning. Sortert etter flest medlesinger siste 12 måneder i sum.\n\n## [4.97.0] - 2026-12-10\n### Changed\n- **Én kollegaliste for medlesing begge veier.** Lista under Innstillinger › Medlesere («Kolleger du medleser med») brukes nå både når du sender en sak til medlesing og når du registrerer en medlesing du gjør selv.\n- **«+ Ny medlesing» har nedtrekksliste for saksbehandler.** I stedet for et tekstfelt velger du blant de aktive kollegene på lista. «+ Ny saksbehandler…» gir et tekstfelt; navnet legges da på lista som aktiv. Står navnet der fra før (også som inaktiv), brukes listas skrivemåte og det legges ikke til to ganger. Medlesinger du alt har registrert, er uendret.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -31576,6 +31908,12 @@ function _renderWorkWindowInputs() {
 })();
 
 // ── Medlesing ───────────────────────────────────────
+// Datofelt → ISO, eller '' når datoen er tom eller ugyldig.
+function medlIsoOrEmpty(text) {
+  var t = String(text || '').trim();
+  return t && isValidDate(t) ? parseDate(t) : '';
+}
+
 (function() {
   var btnNew       = document.getElementById('btn-medl-new');
   var btnNewSave   = document.getElementById('btn-medl-new-save');
@@ -31586,10 +31924,19 @@ function _renderWorkWindowInputs() {
   var inpSaksbNew  = document.getElementById('medl-new-saksbehandler-name');
   var inpType      = document.getElementById('medl-new-type');
   var inpDate      = document.getElementById('medl-new-date');
+  var inpDue       = document.getElementById('medl-new-due');
   var errEl        = document.getElementById('medl-new-error');
   if (!btnNew) return;
 
   _dp.init(inpDate);
+  _dp.init(inpDue);
+  // Advarsler (fullført lesing av samme sak, dato frem i tid) må bekreftes:
+  // andre klikk på «Opprett likevel» med de samme verdiene oppretter.
+  var pendingWarnKey = null;
+  function clearWarn() {
+    pendingWarnKey = null;
+    btnNewSave.textContent = 'Opprett';
+  }
 
   // Saksbehandler velges fra den felles kollegalista (Innstillinger → Medlesere).
   // Fylles på nytt ved fokus, så endringer i lista mens skjemaet står åpent
@@ -31620,6 +31967,8 @@ function _renderWorkWindowInputs() {
     fillSaksbOptions();
     inpType.value = 'normal';
     inpDate.value = toDisplay(todayStr());
+    inpDue.value = '';
+    clearWarn();
     if (errEl) errEl.textContent = '';
     newForm.style.display = 'none';
   }
@@ -31635,11 +31984,18 @@ function _renderWorkWindowInputs() {
     if (errEl) errEl.textContent = '';
     var caseNumber    = inpCaseNum.value.trim();
     var pick          = resolveMedlReaderPick(medleserList, inpSaksb.value, inpSaksbNew.value, MEDL_NEW_OPTION);
-    var date          = parseDate(inpDate.value.trim());
-    if (!caseNumber)                       { errEl.textContent = 'Saksnummer må fylles ut.'; return; }
-    if (pick.error)                        { errEl.textContent = pick.error; return; }
-    if (!date || !isValidDate(inpDate.value.trim())) { errEl.textContent = 'Ugyldig dato.'; return; }
-    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: date });
+    var fields = { caseNumber: caseNumber, date: medlIsoOrEmpty(inpDate.value), due: medlIsoOrEmpty(inpDue.value) };
+    var check = checkMedlesingFields(fields, medlesing, todayStr());
+    if (!check.error && pick.error) check.error = pick.error;
+    if (check.error) { clearWarn(); errEl.textContent = check.error; return; }
+    var key = JSON.stringify([fields, pick.name, inpType.value]);
+    if (check.warnings.length && pendingWarnKey !== key) {
+      pendingWarnKey = key;
+      errEl.textContent = '⚠ ' + check.warnings.join(' ') + ' Klikk «Opprett likevel» for å fortsette.';
+      btnNewSave.textContent = 'Opprett likevel';
+      return;
+    }
+    dispatch('MEDLESING_CREATE', { caseNumber: caseNumber, saksbehandler: pick.name, addToList: pick.addToList, type: inpType.value, date: fields.date, due: fields.due });
     resetNewForm();
   });
 
@@ -31664,9 +32020,59 @@ function _renderWorkWindowInputs() {
     dispatch('MEDLESING_TYPE_CHANGE', { id: activeMedlesingId, type: e.target.value });
   });
 
-  document.getElementById('medl-d-notat').addEventListener('change', function(e) {
+  // Notatet lagres mens du skriver (kort pause), og straks når feltet
+  // forlates eller siden lukkes, så ingenting går tapt.
+  var notatEl = document.getElementById('medl-d-notat');
+  var notatTimer = null, notatFor = null;
+  function flushNotat() {
+    clearTimeout(notatTimer); notatTimer = null;
+    if (!notatFor) return;
+    var id = notatFor; notatFor = null;
+    dispatch('MEDLESING_NOTAT_CHANGE', { id: id, notat: notatEl.value });
+  }
+  notatEl.addEventListener('input', function() {
     if (!activeMedlesingId) return;
-    dispatch('MEDLESING_NOTAT_CHANGE', { id: activeMedlesingId, notat: e.target.value });
+    if (notatFor && notatFor !== activeMedlesingId) flushNotat();
+    notatFor = activeMedlesingId;
+    clearTimeout(notatTimer);
+    notatTimer = setTimeout(flushNotat, 400);
+  });
+  notatEl.addEventListener('change', flushNotat);
+  notatEl.addEventListener('blur', flushNotat);
+  window.addEventListener('pagehide', flushNotat);
+  window.addEventListener('beforeunload', flushNotat);
+
+  // Saksnummer, saksbehandler, dato og frist rettes i detaljvisningen
+  function editMedl(changes) {
+    if (!activeMedlesingId) return;
+    dispatch('MEDLESING_EDIT', { id: activeMedlesingId, changes: changes });
+  }
+  var dCase = document.getElementById('medl-d-casenumber');
+  var dSaksb = document.getElementById('medl-d-saksbehandler');
+  var dSaksbNew = document.getElementById('medl-d-saksbehandler-name');
+  var dDate = document.getElementById('medl-d-date');
+  var dDue = document.getElementById('medl-d-due');
+  _dp.init(dDate);
+  _dp.init(dDue);
+  dCase.addEventListener('change', function() { editMedl({ caseNumber: dCase.value }); });
+  dDate.addEventListener('change', function() { editMedl({ date: medlIsoOrEmpty(dDate.value) }); });
+  dDue.addEventListener('change', function() { editMedl({ due: medlIsoOrEmpty(dDue.value) }); });
+  dSaksb.addEventListener('change', function() {
+    if (dSaksb.value === MEDL_NEW_OPTION) { dSaksbNew.style.display = ''; dSaksbNew.focus(); return; }
+    dSaksbNew.style.display = 'none';
+    editMedl({ saksbehandler: dSaksb.value });
+  });
+  dSaksbNew.addEventListener('change', function() {
+    var pick = resolveMedlReaderPick(medleserList, MEDL_NEW_OPTION, dSaksbNew.value, MEDL_NEW_OPTION);
+    if (pick.error) { showToast('✗ ' + pick.error, true); return; }
+    editMedl({ saksbehandler: pick.name, addToList: pick.addToList });
+  });
+
+  // Hjem: «Medlesing – frist snart» åpner lesingen
+  var dueBox = document.getElementById('home-medl-due-list');
+  if (dueBox) dueBox.addEventListener('click', function(e) {
+    var row = e.target.closest('.home-medl-due-row');
+    if (row) navigateTo('medlesing/' + row.dataset.id);
   });
 
   document.getElementById('btn-medl-complete').addEventListener('click', function() {

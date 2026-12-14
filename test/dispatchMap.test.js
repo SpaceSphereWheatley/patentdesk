@@ -94,16 +94,18 @@ const OLD_ACTION_TYPES = [
   'HIST_DATE_EDIT',
   'DATA_DELETE_ALL',
   // Added after the refactor (4.106.0): «Hva teller i belegget»
-  'SETTINGS_BELEGG_COUNTS_CHANGE'
+  'SETTINGS_BELEGG_COUNTS_CHANGE',
+  // Added after the refactor (4.111.0): rette en medlesing du gjør for andre
+  'MEDLESING_EDIT'
 ];
 
 const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE' : t);
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the map has 84 old action types plus 1 added later', () => {
+test('the map has 84 old action types plus 2 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 85);
+  assert.equal(OLD_ACTION_TYPES.length, 86);
 });
 
 test('every old action type has a handler function in the map', () => {
