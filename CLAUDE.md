@@ -301,6 +301,9 @@ state it; the owner can override.
      — because that is what the owner mainly works on. Don't default to
      Viderebehandling / runde 2 (round line, claim mapping, earlier-round
      snapshots); show those only when the change is about them.
+     The owner uses the **Skog** palette day to day, so mockups use its
+     colours (the `:root[data-palette="skog"]` block in
+     `src/css/01a-palettes.css`), not Standard.
   3. Tests from the acceptance criteria first, then the code.
   4. `reviewer` agent (see below). ⏸ owner approves.
 - **Structural** — new stored data, `SCHEMA_VERSION` bump, import/export
