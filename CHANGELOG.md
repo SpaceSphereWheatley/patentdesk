@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.114.0] - 2026-12-14
+### Added
+- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.
+- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.
+- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».
+
+### Security
+- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.
+
 ## [4.113.0] - 2026-12-14
 ### Added
 - **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.
