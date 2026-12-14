@@ -10,6 +10,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ## [4.115.0] - 2026-12-14
 ### Added
 - **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».
+- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.
 
 ## [4.114.0] - 2026-12-14
 ### Added

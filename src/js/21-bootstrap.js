@@ -138,6 +138,8 @@ function init() {
   });
   render();
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
+  // Etter en oppdatering: «Hva er nytt» for versjonene siden sist (én gang)
+  checkWhatsNewOnStart();
 
   // ── Tidslinje-drag: per-sak-buffer via drag eller Alt + piltast ────────
   // Gjelder tidslinjen på Hjem og på sakslistene; forhåndsvisningen i

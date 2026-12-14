@@ -95,6 +95,43 @@ function openChangelogNew(fetchFn, remote) {
   });
 }
 
+// ── «Hva er nytt» etter en oppdatering ─────────────
+// Første oppstart i en nyere versjon viser versjonene siden den forrige, fra
+// den innebygde loggen (virker uten nett). pt_last_seen_version er bare for
+// denne maskinen: ikke i eksport, ingen SCHEMA_VERSION-betydning.
+var LAST_SEEN_VERSION_KEY = 'pt_last_seen_version';
+
+// Hva oppstarten gjør: { show, from, store }. store: versjonen som skal
+// lagres, eller null for ingen skriving. Ren funksjon — se test/whatsNew.test.js.
+function whatsNewOnStart(stored, current, onboarded) {
+  if (!/^v\d+\.\d+\.\d+$/.test(String(stored || ''))) return { show: false, from: null, store: current };
+  var cmp = compareVersions(current, stored);
+  if (cmp === 0) return { show: false, from: null, store: null };
+  if (cmp < 0 || !onboarded) return { show: false, from: null, store: current };
+  return { show: true, from: stored, store: current };
+}
+
+// Versjonene etter from, fram til den som kjører, fra den innebygde loggen.
+function openChangelogSince(from) {
+  _changelogSeq++;
+  var list = document.getElementById('changelog-list');
+  var all = parseChangelog(typeof CHANGELOG_EMBEDDED === 'string' ? CHANGELOG_EMBEDDED : '');
+  list.innerHTML = changelogHtml(changelogNewerThan(all, from));
+  _changelogFoot('Eldre versjoner: ');
+  _changelogShow('Hva er nytt', from + ' → ' + APP_VERSION);
+}
+
+// Ved oppstart: bare skriverfanen lagrer og viser (en fane som bare leser,
+// gjør ingenting).
+function checkWhatsNewOnStart() {
+  whenTabModeKnown(function() {
+    if (isReadOnlyTab()) return;
+    var d = whatsNewOnStart(localStorage.getItem(LAST_SEEN_VERSION_KEY), APP_VERSION, !!localStorage.getItem(ONBOARDING_KEY));
+    if (d.store) pdSetItem(LAST_SEEN_VERSION_KEY, d.store);
+    if (d.show) openChangelogSince(d.from);
+  });
+}
+
 function wireChangelog(doc) {
   var link = doc.getElementById('btn-changelog');
   if (link) link.addEventListener('click', function(e) {
