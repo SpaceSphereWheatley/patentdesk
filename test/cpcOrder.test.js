@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
-  'cpcParse', '_cpcSubgCompare', 'cpcCompare', 'cpcDisplayCode', 'cpcSortClasses', 'cpcIsAncestor', 'cpcIndentLevels',
+  'cpcParse', '_cpcSubgCompare', 'cpcCompare', 'cpcDisplayCode', 'cpcClassRole', 'cpcCleanNote', 'cpcSortClasses', 'cpcIsAncestor', 'cpcIndentLevels',
   'cpcCopyList', 'cpcMoveClass', 'cpcInsertToIndex', 'cpcCopyText', 'cpcRowHtml', 'esc'
 ]);
 
@@ -35,9 +35,11 @@ test('cpcSortClasses: tåler mellomrom og små bokstaver; ugyldige koder sist', 
 });
 
 test('cpcSortClasses: like nøkler beholder rekkefølgen; inUse følger med; originalen endres ikke', () => {
-  const inp = [{ code: 'H04L9/00', inUse: true }, { code: 'H04L 9/00', inUse: false }, { code: 'A01B1/00', inUse: false }];
+  // Alle valgte (samme I-gruppe, 4.118.0), så bare CPC-rekkefølgen skiller dem
+  const inp = [{ code: 'H04L9/00', inUse: true, note: 'a' }, { code: 'H04L 9/00', inUse: true, note: 'b' }, { code: 'A01B1/00', inUse: true }];
   const out = F.cpcSortClasses(inp);
-  assert.deepStrictEqual(out.map((c) => [c.code, c.inUse]), [['A01B1/00', false], ['H04L9/00', true], ['H04L 9/00', false]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(out.map((c) => [c.code, c.inUse, c.note || '']))),
+    [['A01B1/00', true, ''], ['H04L9/00', true, 'a'], ['H04L 9/00', true, 'b']]);
   assert.strictEqual(inp[0].code, 'H04L9/00');
 });
 
@@ -155,12 +157,12 @@ function actHarness(classes) {
     cases: [{ id: 'X', caseNumber: '2026 0001' }],
     activeCase: null, medlLog: [], AppState: {}
   };
-  const f = loadFunctions(['act_CPC_SORT', 'act_CPC_MOVE', 'cpcSortClasses', 'cpcCompare', 'cpcParse', '_cpcSubgCompare', 'cpcMoveClass'], { globals: g });
+  const f = loadFunctions(['act_CPC_SORT', 'act_CPC_MOVE', 'cpcClassRole', 'cpcSortClasses', 'cpcCompare', 'cpcParse', '_cpcSubgCompare', 'cpcMoveClass'], { globals: g });
   return { f, store, calls, g };
 }
 
 test('act_CPC_SORT: sorterer, lagrer og gir ett angresteg med listen som var', () => {
-  const h = actHarness(cls(['H04L9/08', 'A01B1/00'], ['H04L9/08']));
+  const h = actHarness(cls(['H04L9/08', 'A01B1/00'], ['H04L9/08', 'A01B1/00']));
   h.f.act_CPC_SORT({ id: 'X' });
   assert.deepStrictEqual(codes(h.store.X.classes), ['A01B1/00', 'H04L9/08']);
   assert.strictEqual(h.store.X.classes[1].inUse, true);

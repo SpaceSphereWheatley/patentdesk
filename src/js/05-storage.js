@@ -2285,7 +2285,7 @@ function stripStoredClassDescs() {
     try {
       var d = JSON.parse(localStorage.getItem(key));
       if (d && Array.isArray(d.classes) && d.classes.some(function(c) { return c.desc !== undefined; })) {
-        d.classes = d.classes.map(function(c) { return { code: c.code, inUse: c.inUse }; });
+        d.classes = d.classes.map(cpcKeepClassFields);
         pdSetItem(key, JSON.stringify(d));
       }
     } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }

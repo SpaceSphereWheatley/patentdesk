@@ -794,9 +794,41 @@ function act_CPC_REMOVE(payload) {
 
 function act_CPC_INUSE_TOGGLE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
-  if (data.classes[payload.idx]) data.classes[payload.idx].inUse = payload.checked;
+  var tgCls = data.classes[payload.idx];
+  if (tgCls) {
+    tgCls.inUse = payload.checked;
+    // Første avkryssing gir I; et merke fra før (også sovende) beholdes
+    if (payload.checked && tgCls.role !== 'I' && tgCls.role !== 'A') tgCls.role = 'I';
+  }
   saveSakData(payload.id, data);
   renderSakClasses(data);
+  return;
+}
+
+// I/A-merket på en valgt klasse. Uten angresteg (ett klikk bytter tilbake).
+function act_CPC_ROLE_SET(payload) {
+  var data = loadSakData(payload.id);
+  if (!data || !Array.isArray(data.classes)) return;
+  var cls = data.classes[payload.idx];
+  if (!cls || !cls.inUse || (payload.role !== 'I' && payload.role !== 'A') || cls.role === payload.role) return;
+  cls.role = payload.role;
+  saveSakData(payload.id, data);
+  renderSakClasses(data);
+  return;
+}
+
+// Notatet på en klasse. Tomt notat fjerner feltet. Uten angresteg.
+function act_CPC_NOTE_SET(payload) {
+  var data = loadSakData(payload.id);
+  if (!data || !Array.isArray(data.classes)) return;
+  var cls = data.classes[payload.idx];
+  if (!cls) return;
+  var note = cpcCleanNote(payload.note);
+  if ((cls.note || '') === note) return;
+  if (note) cls.note = note; else delete cls.note;
+  saveSakData(payload.id, data);
+  // render: false — notatfeltet oppdaterer raden selv (se cpcNoteRowUpdate)
+  if (payload.render !== false) renderSakClasses(data);
   return;
 }
 
@@ -1515,6 +1547,8 @@ var ACTION_HANDLERS = {
   'CPC_INUSE_TOGGLE': act_CPC_INUSE_TOGGLE,
   'CPC_SORT': act_CPC_SORT,
   'CPC_MOVE': act_CPC_MOVE,
+  'CPC_ROLE_SET': act_CPC_ROLE_SET,
+  'CPC_NOTE_SET': act_CPC_NOTE_SET,
   'VACATION_ADD': act_VACATION_ADD,
   'VACATION_EDIT': act_VACATION_EDIT,
   'VACATION_DELETE': act_VACATION_DELETE,

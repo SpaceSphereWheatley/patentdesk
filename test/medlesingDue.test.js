@@ -387,6 +387,6 @@ test('SCHEMA_MIGRATIONS[10]: invalid JSON and a missing key are left alone', () 
   assert.strictEqual(none.writes(), 0);
 });
 
-test('SCHEMA_VERSION is 11', () => {
-  assert.strictEqual(loadFunctions([], { vars: ['SCHEMA_VERSION'] }).SCHEMA_VERSION, 11);
+test('SCHEMA_VERSION is 12 (4.118.0: CPC I/A and notes)', () => {
+  assert.strictEqual(loadFunctions([], { vars: ['SCHEMA_VERSION'] }).SCHEMA_VERSION, 12);
 });

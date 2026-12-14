@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const { cpcRowHtml, claimsAffectedBy } = loadFunctions(
-  ['cpcRowHtml', 'cpcDisplayCode', 'claimsAffectedBy', 'esc']
+  ['cpcRowHtml', 'cpcDisplayCode', 'cpcClassRole', 'cpcCleanNote', 'claimsAffectedBy', 'esc']
 );
 
 // ── cpcRowHtml ─────────────────────────────────────
