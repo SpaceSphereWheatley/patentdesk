@@ -320,6 +320,10 @@ function act_CASE_UNDO() {
       saveSakData(undoSnapshot.caseId, dsData);
     }
   }
+  if (undoSnapshot.mode === 'classes') {
+    var clData = loadSakData(undoSnapshot.caseId);
+    if (clData) { clData.classes = undoSnapshot.before.classes; saveSakData(undoSnapshot.caseId, clData); }
+  }
   if (undoSnapshot.mode === 'claims') {
     var ccData = loadSakData(undoSnapshot.caseId);
     if (ccData) {
@@ -791,6 +795,40 @@ function act_CPC_REMOVE(payload) {
 function act_CPC_INUSE_TOGGLE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   if (data.classes[payload.idx]) data.classes[payload.idx].inUse = payload.checked;
+  saveSakData(payload.id, data);
+  renderSakClasses(data);
+  return;
+}
+
+// «Sorter etter hierarki»: ett angresteg. Allerede sortert: ingenting lagres.
+function act_CPC_SORT(payload) {
+  var data = loadSakData(payload.id);
+  if (!data || !Array.isArray(data.classes)) return;
+  var sorted = cpcSortClasses(data.classes);
+  if (sorted.every(function(c, i) { return c === data.classes[i]; })) {
+    showToast('Klassene står allerede i hierarkisk rekkefølge.');
+    return;
+  }
+  var srtCase = cases.find(function(c) { return c.id === payload.id; });
+  AppState.undoSnapshot = {
+    mode: 'classes', caseId: payload.id, logIds: [], label: srtCase ? srtCase.caseNumber : '',
+    before: { classes: JSON.parse(JSON.stringify(data.classes)) },
+    activeCase: activeCase, medlLog: medlLog
+  };
+  data.classes = sorted;
+  saveSakData(payload.id, data);
+  renderSakClasses(data);
+  showUndoToast('Klasser sortert');
+  return;
+}
+
+// Flytt én klasse (dra, eller Alt + ↑/↓). Uten angresteg.
+function act_CPC_MOVE(payload) {
+  var data = loadSakData(payload.id);
+  if (!data) return;
+  var moved = cpcMoveClass(data.classes, payload.from, payload.to);
+  if (!moved) return;
+  data.classes = moved;
   saveSakData(payload.id, data);
   renderSakClasses(data);
   return;
@@ -1475,6 +1513,8 @@ var ACTION_HANDLERS = {
   'CPC_ADD': act_CPC_ADD,
   'CPC_REMOVE': act_CPC_REMOVE,
   'CPC_INUSE_TOGGLE': act_CPC_INUSE_TOGGLE,
+  'CPC_SORT': act_CPC_SORT,
+  'CPC_MOVE': act_CPC_MOVE,
   'VACATION_ADD': act_VACATION_ADD,
   'VACATION_EDIT': act_VACATION_EDIT,
   'VACATION_DELETE': act_VACATION_DELETE,

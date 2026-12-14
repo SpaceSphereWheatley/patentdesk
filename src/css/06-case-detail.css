@@ -22,6 +22,21 @@
 .sak-class-tag-active   { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
 .sak-class-desc         { font-size: var(--text-sm); color: var(--muted-text); flex: 1; padding-left: var(--space-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sak-class-desc-missing { font-style: italic; opacity: 0.7; }
+#btn-sort-classes[hidden] { display: none; }
+.sak-class-row-movable  { grid-template-columns: auto auto 8rem 1fr auto; }
+.sak-classes-tree .sak-class-row-movable { grid-template-columns: auto auto 11rem 1fr auto; }
+.sak-class-grip         { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none; border-radius: var(--radius-sm);
+                          background: none; color: var(--muted-text); cursor: grab; }
+.sak-class-grip:hover   { color: var(--text); background: var(--border); }
+.sak-class-grip:active  { cursor: grabbing; }
+.sak-class-depth-1 .sak-class-tag { margin-left: 0.9rem; }
+.sak-class-depth-2 .sak-class-tag { margin-left: 1.8rem; }
+.sak-class-depth-3 .sak-class-tag { margin-left: 2.7rem; }
+.sak-class-depth-4 .sak-class-tag { margin-left: 3.6rem; }
+.sak-class-row[class*="sak-class-depth-"] .sak-class-tag::before { content: '· '; color: var(--muted-text); }
+.sak-class-dragging     { opacity: 0.5; }
+.sak-class-drop-before  { box-shadow: 0 -2px 0 0 var(--primary); }
+.sak-class-drop-after   { box-shadow: 0 2px 0 0 var(--primary); }
 .sak-class-tooltip      { display: none; position: absolute; bottom: calc(100% + 6px); left: 0;
                            min-width: 420px; max-width: 600px;
                            background: var(--surface); border: 1px solid var(--border2);

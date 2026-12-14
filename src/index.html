@@ -94,6 +94,13 @@
   <symbol id="ti-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="5 12 10 17 19 7"/>
   </symbol>
+  <symbol id="ti-grip-vertical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/>
+    <circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>
+  </symbol>
+  <symbol id="ti-arrows-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9l4 -4l4 4m-4 -4v14"/><path d="M21 15l-4 4l-4 -4m4 4v-14"/>
+  </symbol>
   <symbol id="ti-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <line x1="5" y1="12" x2="19" y2="12"/>
   </symbol>
@@ -1302,8 +1309,9 @@
                   </span>
                 </span>
                 <span class="sak-section-title-right">
-                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes-rough" title="Kopier grovklasser (4 tegn)"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Grovklasser</button>
-                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes" title="Kopier alle klasser med /low"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Alle klasser</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-sort-classes" title="Sorter klassene i CPC-rekkefølge (kan angres)" hidden><svg class="ti" aria-hidden="true"><use href="#ti-arrows-sort"/></svg> Sorter etter hierarki</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes-rough" title="Kopier valgte grovklasser (4 tegn) — alle hvis ingen er valgt"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Grovklasser</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes" title="Kopier valgte klasser med /low — alle hvis ingen er valgt"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Alle klasser</button>
                 </span>
               </h2>
               <input type="file" id="cpc-file-input" accept=".json" />

@@ -1,0 +1,80 @@
+'use strict';
+// Browser test: sort CPC classes by hierarchy, move with Alt + ↑/↓ and by
+// dragging, copy only the selected ones. NOT part of `npm test`; run:
+//   node --test --test-reporter=dot test/e2e/cpcOrder.e2e.js
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const h = require('./claimsNotesHarness');
+const { CASE_ID } = h;
+
+let chromium = null;
+let browser = null;
+let skipReason = null;
+try { ({ chromium } = require('playwright')); } catch (e) { skipReason = 'playwright not installed'; }
+before(async () => {
+  if (skipReason) return;
+  try { browser = await chromium.launch(); }
+  catch (e) { skipReason = 'Chromium could not be launched: ' + String(e.message || e).split('\n')[0]; }
+});
+after(async () => { if (browser) await browser.close(); });
+function e2e(name, fn) {
+  test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
+}
+
+const DB = {
+  'G06F21/60': { t: 'Protecting data', l: 0 },
+  'H04L9/00': { t: 'Arrangements for secret or secure communications', l: 0 },
+  'H04L9/08': { t: 'Key distribution or management', l: 1 },
+  'H04L9/32': { t: 'including means for verifying identity', l: 1 },
+};
+const rows = (p) => p.$$eval('#sak-classes-list .sak-class-row .sak-class-tag', (els) => els.map((e) => e.textContent));
+const saved = (p) => p.evaluate((i) => (loadSakData(i).classes || []).map((c) => c.code), CASE_ID);
+
+e2e('sort, indent, keyboard move, drag and copy only the selected', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate((db) => _cpcLoaded(db), DB);
+  await p.evaluate(() => { window._copied = []; navigator.clipboard.writeText = (t) => { window._copied.push(t); return Promise.resolve(); }; });
+
+  // One class: no grip, no sort button.
+  for (const code of ['H04L9/32']) { await p.fill('#sak-class-assumed-input', code); await p.press('#sak-class-assumed-input', 'Enter'); }
+  assert.equal(await p.$$eval('.sak-class-grip', (e) => e.length), 0);
+  assert.equal(await p.isVisible('#btn-sort-classes'), false);
+
+  for (const code of ['G06F21/60', 'H04L9/08', 'H04L9/00']) { await p.fill('#sak-class-assumed-input', code); await p.press('#sak-class-assumed-input', 'Enter'); }
+  assert.ok(await p.isVisible('#btn-sort-classes'));
+  assert.equal(await p.$$eval('.sak-class-grip', (e) => e.length), 4);
+
+  await p.click('#btn-sort-classes');
+  assert.deepEqual(await saved(p), ['G06F21/60', 'H04L9/00', 'H04L9/08', 'H04L9/32']);
+  const depth = await p.$$eval('#sak-classes-list .sak-class-row', (els) => els.map((e) => (/sak-class-depth-(\d)/.exec(e.className) || [0, '0'])[1]));
+  assert.deepEqual(depth, ['0', '0', '1', '1']);
+  await p.screenshot({ path: process.env.CPC_SHOT || '/dev/null', clip: await (await p.$('[data-sak-section="cpc"]')).boundingBox() }).catch(() => {});
+
+  // Undo restores the order as it was.
+  await p.evaluate(() => dispatch('CASE_UNDO'));
+  assert.deepEqual(await saved(p), ['H04L9/32', 'G06F21/60', 'H04L9/08', 'H04L9/00']);
+  await p.click('#btn-sort-classes');
+
+  // Alt + ↓ on the first grip moves it down, focus follows.
+  await p.focus('.sak-class-grip[data-idx="0"]');
+  await p.keyboard.press('Alt+ArrowDown');
+  assert.deepEqual(await saved(p), ['H04L9/00', 'G06F21/60', 'H04L9/08', 'H04L9/32']);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.idx), '1');
+  await p.keyboard.press('Alt+ArrowUp');
+  assert.deepEqual(await saved(p), ['G06F21/60', 'H04L9/00', 'H04L9/08', 'H04L9/32']);
+
+  // Drag the last row to the top.
+  await p.dragAndDrop('.sak-class-grip[data-idx="3"]', '.sak-class-row[data-idx="0"]', { targetPosition: { x: 40, y: 2 } });
+  assert.deepEqual(await saved(p), ['H04L9/32', 'G06F21/60', 'H04L9/00', 'H04L9/08']);
+  assert.deepEqual(await rows(p), ['H04L9/32', 'G06F21/60', 'H04L9/00', 'H04L9/08']);
+
+  // Copy: all when none ticked, only the ticked otherwise.
+  await p.click('#btn-copy-classes');
+  await p.check('.sak-class-inuse-cb[data-idx="2"]');
+  await p.click('#btn-copy-classes');
+  await p.click('#btn-copy-classes-rough');
+  assert.deepEqual(await p.evaluate(() => window._copied), ['H04L9/low, G06F21/low', 'H04L9/low', 'H04L']);
+  await s.close();
+});

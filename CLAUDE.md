@@ -57,7 +57,11 @@ imports, modules, external dependencies or CDN links; the owner downloads
   (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
 - IndexedDB — CPC classification database (`cpc_v2.json`, 253 K+ symbols).
   Only `{code, inUse}` is persisted per case; descriptions are looked up live
-  from `_cpcDb` and never stored.
+  from `_cpcDb` and never stored. The order of `classes[]` is the owner's
+  order («Sorter etter hierarki» `CPC_SORT`, one undo; dragging or Alt + ↑/↓
+  `CPC_MOVE`); the tree indent is computed (`cpcIndentLevels`). The copy
+  buttons take only the `inUse` classes, or all when none are ticked
+  (`cpcCopyList`).
 
 `pt_medlesing` holds the readings you do for colleagues («Jeg medleser»,
 `{id, caseNumber, saksbehandler, type, date, due, checklist, notat, completed}`).
