@@ -9,7 +9,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [4.119.0] - 2026-12-14
 ### Changed
-- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Blyantknappen og notatlinja under raden er fjernet.
+- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.
 
 ## [4.118.1] - 2026-12-14
 ### Fixed

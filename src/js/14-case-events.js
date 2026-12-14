@@ -482,6 +482,16 @@ document.getElementById('sak-classes-list').addEventListener('keydown', function
   var inp = e.target.closest && e.target.closest('.sak-class-note-input'); if (!inp) return;
   if (e.key === 'Enter') { e.preventDefault(); cpcNoteCommit(inp); inp.value = inp.defaultValue; }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = inp.defaultValue; }
+  else if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    // Tab går nedover notatkolonnen (Shift+Tab oppover); fra første/siste felt som vanlig
+    var all = Array.prototype.slice.call(this.querySelectorAll('.sak-class-note-input'));
+    var next = all[all.indexOf(inp) + (e.shiftKey ? -1 : 1)];
+    if (next) { e.preventDefault(); next.focus(); }
+  }
+});
+// Ble fanen kun-lesing etter at lista ble tegnet, låses feltet når det får fokus.
+document.getElementById('sak-classes-list').addEventListener('focusin', function(e) {
+  if (e.target.classList && e.target.classList.contains('sak-class-note-input') && isReadOnlyTab()) e.target.readOnly = true;
 });
 
 // CPC-klasser: slett og toggle inUse (delegert)

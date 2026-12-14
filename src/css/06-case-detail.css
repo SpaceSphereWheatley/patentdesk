@@ -36,9 +36,11 @@
 .sak-class-note-input   { min-width: 0; width: 100%; font-size: var(--text-sm); color: var(--text); padding: 2px var(--space-2);
                           background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); }
 .sak-class-note-input::placeholder { color: var(--muted-text); opacity: 0.6; }
-.sak-class-row:hover .sak-class-note-input { border-color: var(--border); }
-.sak-class-note-input:focus { background: var(--surface); border-color: var(--primary); outline: none; }
+.sak-class-row:hover .sak-class-note-input:not([readonly]) { border-color: var(--border); }
+.sak-class-note-input:not([readonly]):focus { background: var(--surface); border-color: var(--primary); outline: none; }
+/* Kun-lesing: ser ikke redigerbart ut, men fokus er fortsatt synlig */
 .sak-class-note-input[readonly] { cursor: default; }
+.sak-class-note-input[readonly]:focus { outline: 1px dotted var(--muted-text); outline-offset: 1px; }
 .sak-class-grip         { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none; border-radius: var(--radius-sm);
                           background: none; color: var(--muted-text); cursor: grab; }
 .sak-class-grip:hover   { color: var(--text); background: var(--border); }

@@ -183,6 +183,39 @@ e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
   assert.equal(await p.evaluate(() => isReadOnlyTab()), false);
   assert.equal(await p.$eval(note(0), (e) => e.readOnly), false);
 
+  // Tab goes from note to note down the column; Shift+Tab goes back up.
+  await p.click(note(0));
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.className + ':' + document.activeElement.dataset.idx), 'sak-class-note-input:1');
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.idx), '2');
+  await p.keyboard.press('Shift+Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.className + ':' + document.activeElement.dataset.idx), 'sak-class-note-input:1');
+  // From the last note, Tab leaves the column as normal (to that row's ✕).
+  await p.click(note(2));
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('btn-sak-class-del')), true);
+
+  // Description and note share the free space equally; in a narrow window the note keeps ≥ 8rem.
+  const widths = () => p.$eval('.sak-class-row[data-idx="0"]', (r) => ({
+    desc: r.querySelector('.sak-class-desc').getBoundingClientRect().width,
+    note: r.querySelector('.sak-class-note-input').getBoundingClientRect().width,
+    rem: parseFloat(getComputedStyle(document.documentElement).fontSize) }));
+  let w = await widths();
+  assert.ok(Math.abs(w.desc - w.note) <= 2, 'equal split: ' + JSON.stringify(w));
+  await p.setViewportSize({ width: 700, height: 900 });
+  w = await widths();
+  assert.ok(w.note >= 8 * w.rem - 1, 'note keeps at least 8rem: ' + JSON.stringify(w));
+  assert.ok(w.desc < w.note, 'the description shrinks first: ' + JSON.stringify(w));
+  assert.equal(await p.$eval('.sak-class-row[data-idx="0"] .sak-class-desc', (e) => getComputedStyle(e).textOverflow), 'ellipsis');
+  await p.setViewportSize({ width: 1440, height: 900 });
+
+  // A tab that becomes read-only while the list is drawn: focusing the note locks it.
+  await p.evaluate(() => { window._realRO = window.isReadOnlyTab; window.isReadOnlyTab = () => true; });
+  await p.click(note(1));
+  assert.equal(await p.$eval(note(1), (e) => e.readOnly), true);
+  await p.evaluate(() => { window.isReadOnlyTab = window._realRO; renderSakClasses(loadSakData(activeSakId)); });
+
   // Deleting a class takes its note with it.
   await p.click('.btn-sak-class-del[data-idx="0"]');
   assert.ok((await cls()).every((c) => !/^signatur/.test(c.note || '')));
