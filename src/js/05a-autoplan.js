@@ -13,7 +13,9 @@ var PLAN_RULES_DEFAULTS = {
   soft:        { ny: false, viderebehandling: true },
   maxPostpone: 14,
   mode:        'late',
-  movable:     { ny: true, viderebehandling: true, op_avgjorelse: false }
+  movable:     { ny: true, viderebehandling: true, op_avgjorelse: false },
+  // Ny med prioritet kan flyttes mer enn 3 måneder før fristen
+  prioNoLimit: false
 };
 var PLAN_POSTPONE_MAX = 90;
 // Hvor langt etter horisonten planen kan legge saker (etterslep, utsettelser)
@@ -32,7 +34,8 @@ function normalizePlanRules(raw) {
     soft:        flags(src.soft, PLAN_RULES_DEFAULTS.soft),
     maxPostpone: typeof mp === 'number' && isFinite(mp) && mp >= 0 && mp <= PLAN_POSTPONE_MAX ? Math.floor(mp) : PLAN_RULES_DEFAULTS.maxPostpone,
     mode:        src.mode === 'early' || src.mode === 'late' ? src.mode : PLAN_RULES_DEFAULTS.mode,
-    movable:     flags(src.movable, PLAN_RULES_DEFAULTS.movable)
+    movable:     flags(src.movable, PLAN_RULES_DEFAULTS.movable),
+    prioNoLimit: src.prioNoLimit === true
   };
 }
 
@@ -169,9 +172,11 @@ function planSchedule(opts) {
     var movable = tk && rules.movable[tk] && visible && !kept[it.key] &&
                   (backlog || it.planEnd <= horizonEnd);
     if (movable && !soft && c.dueDate < today) movable = false;   // forfalt fast sak: ligger fast
-    var eMin = Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
-    var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
     var prio = isPrioritySoft(c);
+    // «Prio uten 3-månedersgrense»: ingen grense før fristen
+    var prioFree = prio && rules.prioNoLimit;
+    var eMin = prioFree ? 0 : Math.max(0, idxOnOrAfter(plusDays(c.dueDate, -TYPE_BUFFER_MAX)));
+    var eDue = backlog ? -1 : idxOnOrBefore(c.dueDate);
     // Ny med prioritet: ingen grense for utsettelse
     var eMax = backlog || prio ? W.length - 1 : soft ? idxOnOrBefore(plusDays(c.dueDate, rules.maxPostpone)) : eDue;
     if (movable && (eMax < 0 || eMax < eMin)) movable = false;
@@ -180,7 +185,11 @@ function planSchedule(opts) {
     // dato — da er det tiden som er igjen. Ellers får saken hele vinduet.
     var eLo = Math.max(eMin, it.len - 1);
     // Ny: aldri påbegynt mer enn 3 måneder før fristen (vinduets første dag)
-    if (tk === 'ny') eLo = Math.max(eLo, idxOnOrAfter(planEarliestStart(c.dueDate)) + it.len - 1);
+    if (tk === 'ny' && !prioFree) {
+      eLo = Math.max(eLo, idxOnOrAfter(planEarliestStart(c.dueDate)) + it.len - 1);
+      // Prio-sak du selv har lagt tidligere enn grensen: den står i ro
+      if (prio && it.curIdx >= 0 && it.curIdx < eLo) { currentDays(it).forEach(function(k) { fixedLoad[k]++; }); return; }
+    }
     movers.push({ it: it, soft: soft, backlog: backlog, prio: prio, eDue: eDue, eMax: eMax, eLo: eLo });
   });
 
