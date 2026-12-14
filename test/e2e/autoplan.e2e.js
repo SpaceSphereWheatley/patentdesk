@@ -166,3 +166,16 @@ e2e('Esc with a bar popup open closes the popup first, then the proposal', async
   assert.equal(await strip(page).isVisible(), false);
   await close();
 });
+
+e2e('«Prio uten 3-månedersgrense» is greyed out at once when Ny is unticked in the open menu', async () => {
+  const { page, close } = await openApp(CASES);
+  await page.click('#home-tl-host .tl-plan-caret');
+  const prio = page.locator('#home-tl-host [data-plan-prio-free]');
+  assert.equal(await prio.isDisabled(), false);
+  await page.uncheck('#home-tl-host [data-plan-movable="ny"]');
+  assert.equal(await prio.isDisabled(), true);
+  assert.equal(await prio.evaluate((e) => e.closest('label').classList.contains('is-disabled')), true);
+  await page.check('#home-tl-host [data-plan-movable="ny"]');
+  assert.equal(await prio.isDisabled(), false);
+  await close();
+});

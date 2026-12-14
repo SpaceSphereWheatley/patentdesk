@@ -413,3 +413,155 @@ test('timelineRange: prioLate only once the real deadline has passed (positive b
   // Uten prioritet: aldri prioLate
   assert.strictEqual(timelineRange(Object.assign({}, base, { hasPriority: false, dueDate: '2026-12-01' }), now, 365, 180).prioLate, false);
 });
+
+// ── Prio uten 3-månedersgrense ──────────────────────────────────────────────
+// En Ny-sak med prioritet kan legges så tidlig du vil før fristen: verken
+// 3-månedersgrensen eller taket på 90 dager gjelder. «⇄ Planlegg» bruker det
+// bare når «Prio uten 3-månedersgrense» er valgt (planRules.prioNoLimit).
+
+const weekendOnly = (d) => d.getDay() === 0 || d.getDay() === 6;
+function loadMaxPrio() {
+  return loadFunctions(['maxBufferFor', 'bufferLimitError', 'planEarliestStart', 'workWindowDays', 'isOpCase',
+    'bufferDaysFor', 'bufferAppliesTo', 'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft'], {
+    vars: ['TYPE_BUFFER_MAX'],
+    globals: {
+      typeBuffers: { ny: 0, viderebehandling: 0 },
+      isNonWorkday: weekendOnly,
+      workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+      planRules: undefined,
+    },
+  });
+}
+
+test('maxBufferFor: a Ny case with priority has no upper limit', () => {
+  const f = loadMaxPrio();
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2028-12-14', hasPriority: true })), Infinity);
+  // Uten prioritet: 3-månedersgrensen som før
+  assert.strictEqual(f.maxBufferFor(ny({ dueDate: '2027-06-01' })), 81);
+  // Flagget virker bare i Ny
+  assert.strictEqual(f.maxBufferFor(ny({ status: 'viderebehandling', dueDate: '2027-06-01', hasPriority: true })), 90);
+});
+
+test('bufferLimitError: no limit for a Ny case with priority; the old message without it', () => {
+  const f = loadMaxPrio();
+  assert.strictEqual(f.bufferLimitError(ny({ dueDate: '2028-12-14', hasPriority: true }), 600), '');
+  assert.match(f.bufferLimitError(ny({ dueDate: '2027-06-01' }), 82), /høyst 81 dager/);
+});
+
+test('bufferDaysFor: a large buffer counts in full with priority, and is capped again without it', () => {
+  const f = loadMaxPrio();
+  assert.strictEqual(f.bufferDaysFor(ny({ dueDate: '2028-12-14', caseBuffer: 600, hasPriority: true })), 600);
+  // Prioritet fjernet: det lagrede tallet beholdes, men grensen gjelder igjen
+  const c = ny({ dueDate: '2027-06-01', caseBuffer: 300 });
+  assert.strictEqual(f.bufferDaysFor(c), 81);
+  assert.strictEqual(c.caseBuffer, 300);
+});
+
+test('normalizePlanRules: prioNoLimit is off by default and only true when stored as true', () => {
+  const f = loadPlan();
+  assert.strictEqual(f.normalizePlanRules(null).prioNoLimit, false);
+  assert.strictEqual(f.normalizePlanRules({}).prioNoLimit, false);
+  assert.strictEqual(f.normalizePlanRules({ prioNoLimit: 'yes' }).prioNoLimit, false);
+  assert.strictEqual(f.normalizePlanRules({ prioNoLimit: true }).prioNoLimit, true);
+});
+
+function loadPlanMax() {
+  return loadFunctions(['planSchedule', 'planEarliestStart', 'planCounts', 'planTypeKey', 'normalizePlanRules', 'isSoftDeadline',
+    'workWindowDays', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'bufferDaysFor', 'maxBufferFor', 'isOpCase',
+    'typeBufferFor', 'canPostpone', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'], {
+    vars: ['TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX', 'PLAN_EXTRA_DAYS'],
+    globals: {
+      typeBuffers: { ny: 0, viderebehandling: 0 },
+      workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+      WORK_WINDOW_DEFAULTS: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+      isNonWorkday: weekend,
+      isUnassigned: (c) => !!(c && c.unassigned),
+      planRules: undefined,
+    },
+  });
+}
+const calDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+// Frist om 1,5 år, lagt manuelt til 29. januar 2027 (innenfor horisonten)
+const farPrio = (extra) => Object.assign({ id: 'p', caseNumber: 'P1', type: 'sak', status: 'ny', dueDate: '2028-06-01',
+  hasPriority: true, caseBuffer: calDiff('2027-01-29', '2028-06-01') }, extra);
+function planWith(f, cases, over) {
+  return plain(f.planSchedule({
+    cases: cases, today: TODAY, horizonDays: 90, typeFilter: ['ny', 'fristarkiv', 'viderebehandling', 'oppdrag', 'op'],
+    rules: f.normalizePlanRules(Object.assign({ mode: 'early' }, over)), kept: {}, nonWorkday: weekend,
+  }));
+}
+
+test('planSchedule: without «Prio uten 3-månedersgrense», a prio case placed early stays where it is', () => {
+  const f = loadPlanMax();
+  assert.strictEqual(planWith(f, [farPrio()], {}).changes.length, 0);
+  assert.strictEqual(planWith(f, [farPrio()], { mode: 'late' }).changes.length, 0);
+});
+
+test('planSchedule: with «Prio uten 3-månedersgrense», a prio case in the horizon can move far before its deadline', () => {
+  const f = loadPlanMax();
+  const res = planWith(f, [farPrio()], { prioNoLimit: true });
+  const ch = res.changes.find((c) => c.id === 'p');
+  assert.ok(ch, 'moved');
+  // «Tidlig»: vinduet starter i dag (tirs. 1. des.), 10 arbeidsdager → 14. des.
+  assert.strictEqual(ch.to, '2026-12-14');
+  assert.strictEqual(ch.buffer, calDiff('2026-12-14', '2028-06-01'));
+  assert.ok(ch.to < f.planEarliestStart('2028-06-01'));
+});
+
+test('planSchedule: «Prio uten 3-månedersgrense» never pulls in a prio case outside the horizon or an unticked Ny', () => {
+  const f = loadPlanMax();
+  // Ligger på fristen (2028) — utenfor horisonten, så den hentes ikke inn
+  assert.strictEqual(planWith(f, [farPrio({ caseBuffer: null })], { prioNoLimit: true }).changes.length, 0);
+  // «Ny» ikke krysset av under «Kan flyttes»
+  assert.strictEqual(planWith(f, [farPrio()], { prioNoLimit: true,
+    movable: { ny: false, viderebehandling: true, op_avgjorelse: false } }).changes.length, 0);
+});
+
+test('planSchedule: «Prio uten 3-månedersgrense» does not touch Ny cases without priority', () => {
+  const f = loadPlanMax();
+  const n = { id: 'n', caseNumber: 'N', type: 'sak', status: 'ny', dueDate: '2027-06-01' };
+  const res = planWith(f, [n], { prioNoLimit: true });
+  const ch = res.changes.find((c) => c.id === 'n');
+  // Tidligst start 1. mars 2027 som før (se AC12 i autoplan.test.js) — utenfor horisonten, så ingen endring
+  assert.ok(!ch || ch.to >= '2027-03-12');
+});
+
+// ── «Planlagt ferdig» i «Rediger sak» ───────────────────────────────────────
+
+test('plannedDateFromBuffer / bufferFromPlannedDate: calendar days between the deadline and the date', () => {
+  const f = loadFunctions(['plannedDateFromBuffer', 'bufferFromPlannedDate', 'isoLocalDate', 'addDaysLocal']);
+  assert.strictEqual(f.bufferFromPlannedDate('2028-12-14', '2027-06-01'), 562);
+  assert.strictEqual(f.plannedDateFromBuffer('2028-12-14', 562), '2027-06-01');
+  assert.strictEqual(f.bufferFromPlannedDate('2026-11-04', '2026-11-10'), -6);
+  assert.strictEqual(f.plannedDateFromBuffer('2026-11-04', -6), '2026-11-10');
+  // Over sommertid/vintertid
+  assert.strictEqual(f.bufferFromPlannedDate('2027-04-01', '2027-03-01'), 31);
+  assert.strictEqual(f.plannedDateFromBuffer('2027-11-01', 7), '2027-10-25');
+  assert.strictEqual(f.plannedDateFromBuffer('', 5), '');
+  assert.strictEqual(f.plannedDateFromBuffer('2027-11-01', null), '');
+  assert.strictEqual(f.bufferFromPlannedDate('', '2027-01-01'), null);
+});
+
+test('modalPlannedBuffer: reads the «Planlagt ferdig» field', () => {
+  const f = loadFunctions(['modalPlannedBuffer', 'bufferFromPlannedDate', 'filingDateFromInput', 'isValidDate', 'parseDate']);
+  // Tomt felt: ingenting fra datofeltet, bufferfeltet gjelder
+  assert.deepStrictEqual(plain(f.modalPlannedBuffer('2028-12-14', '', false)), { buffer: null, error: '' });
+  assert.deepStrictEqual(plain(f.modalPlannedBuffer('2028-12-14', '2027.06.01', false)), { buffer: 562, error: '' });
+  assert.match(f.modalPlannedBuffer('2028-12-14', '2027.13.01', false).error, /åååå\.mm\.dd/);
+  // Etter fristen: bare der saken kan utsettes
+  assert.match(f.modalPlannedBuffer('2026-11-04', '2026.11.10', false).error, /etter fristen/);
+  assert.deepStrictEqual(plain(f.modalPlannedBuffer('2026-11-04', '2026.11.10', true)), { buffer: -6, error: '' });
+  // Uten frist kan ingen buffer regnes ut
+  assert.deepStrictEqual(plain(f.modalPlannedBuffer('', '2026.11.10', true)), { buffer: null, error: '' });
+});
+
+test('planSchedule: without the option, a prio case placed by hand before the 3-month limit stays (deadline within the plan)', () => {
+  const f = loadPlanMax();
+  // Frist 1. juni 2027 (innenfor planens arbeidsdager); lagt manuelt til 15. jan.
+  const p = farPrio({ dueDate: '2027-06-01', caseBuffer: calDiff('2027-01-15', '2027-06-01') });
+  assert.strictEqual(planWith(f, [p], {}).changes.length, 0, 'early');
+  assert.strictEqual(planWith(f, [p], { mode: 'late' }).changes.length, 0, 'late');
+  // Med valget på kan den flyttes (Tidlig: til i dag)
+  const ch = planWith(f, [p], { prioNoLimit: true }).changes.find((c) => c.id === 'p');
+  assert.ok(ch && ch.to === '2026-12-14');
+});
