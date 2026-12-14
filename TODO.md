@@ -12,8 +12,6 @@ How to use this file:
 
 ## Planned
 
-- **CPC: I/A per class** (owner, next PR). Mark a ticked («I bruk») class as I (inventive) or A (additional). Decided: only on ticked classes (unticking keeps the value dormant), a newly ticked class starts as I, «Sorter etter hierarki» puts I before A. New stored field on `classes[]`: `migrateSakData` (`src/js/05-storage.js`) and `src/js/04-domain.js` strip all but `{code, inUse}` today, so both must change. Needs a spec (Structural: stored data).
-
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
 - **Data safety follow-ups** (datasafety team, not started).

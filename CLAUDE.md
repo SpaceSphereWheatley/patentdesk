@@ -56,12 +56,14 @@ imports, modules, external dependencies or CDN links; the owner downloads
   never guessed. Sub-types never cascade to dependent claims
   (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
 - IndexedDB — CPC classification database (`cpc_v2.json`, 253 K+ symbols).
-  Only `{code, inUse}` is persisted per case; descriptions are looked up live
+  Only `{code, inUse, role?, note?}` is persisted per case (`cpcKeepClassFields`;
+  `role` `'I'|'A'` counts only when `inUse`, a ticked class without it is I
+  (`cpcClassRole`); `note` one line ≤ 500, `cpcCleanNote`; schema 12, no rewrite); descriptions are looked up live
   from `_cpcDb` and never stored. The order of `classes[]` is the owner's
   order («Sorter etter hierarki» `CPC_SORT`, one undo; dragging or Alt + ↑/↓
   `CPC_MOVE`); the tree indent is computed (`cpcIndentLevels`). The copy
   buttons take only the `inUse` classes, or all when none are ticked
-  (`cpcCopyList`).
+  (`cpcCopyList`); sorting puts I, then A, then unticked classes.
 
 `pt_medlesing` holds the readings you do for colleagues («Jeg medleser»,
 `{id, caseNumber, saksbehandler, type, date, due, checklist, notat, completed}`).
@@ -165,7 +167,7 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
 
 ### Versioning
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
-- Schema version: `SCHEMA_VERSION` (integer, currently `11`)
+- Schema version: `SCHEMA_VERSION` (integer, currently `12`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
   meaningful features, major for breaking changes. Every PR that changes the
   app is its own release: it bumps the version itself (see *Release*), so a

@@ -259,11 +259,20 @@ function decodeCase(c) {
   return Object.assign({}, c, { status: s });
 }
 
+// Feltene en CPC-klasse lagres og eksporteres med: kode, «I bruk», I/A-merket
+// og notatet (schema 12). desc (eldre data) og alt annet fjernes.
+function cpcKeepClassFields(cls) {
+  var out = { code: cls.code, inUse: cls.inUse };
+  if (cls.role === 'I' || cls.role === 'A') out.role = cls.role;
+  if (typeof cls.note === 'string' && cls.note) out.note = cls.note;
+  return out;
+}
+
 function _stripClassDesc(sakData) {
   if (!sakData || !Array.isArray(sakData.classes)) return sakData;
   var out = Object.assign({}, sakData);
   out.classes = sakData.classes.map(function(cls) {
-    return { code: cls.code, inUse: cls.inUse };
+    return cpcKeepClassFields(cls);
   });
   return out;
 }
@@ -471,7 +480,7 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
   // «Sorter etter hierarki»: en senere endring i klassene på saken står.
   if (snapshot && snapshot.mode === 'classes') {
     return !!payload && payload.id === snapshot.caseId &&
-      ['CPC_ADD', 'CPC_REMOVE', 'CPC_INUSE_TOGGLE', 'CPC_MOVE', 'CPC_SORT'].indexOf(actionType) !== -1;
+      ['CPC_ADD', 'CPC_REMOVE', 'CPC_INUSE_TOGGLE', 'CPC_MOVE', 'CPC_SORT', 'CPC_ROLE_SET', 'CPC_NOTE_SET'].indexOf(actionType) !== -1;
   }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;

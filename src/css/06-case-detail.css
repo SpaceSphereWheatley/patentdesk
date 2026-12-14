@@ -23,8 +23,22 @@
 .sak-class-desc         { font-size: var(--text-sm); color: var(--muted-text); flex: 1; padding-left: var(--space-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sak-class-desc-missing { font-style: italic; opacity: 0.7; }
 #btn-sort-classes[hidden] { display: none; }
-.sak-class-row-movable  { grid-template-columns: auto auto 8rem 1fr auto; }
-.sak-classes-tree .sak-class-row-movable { grid-template-columns: auto auto 11rem 1fr auto; }
+.sak-class-row          { grid-template-columns: auto 1.6rem 8rem 1fr auto auto; }
+.sak-classes-tree .sak-class-row { grid-template-columns: auto 1.6rem 11rem 1fr auto auto; }
+.sak-class-row-movable  { grid-template-columns: auto auto 1.6rem 8rem 1fr auto auto; }
+.sak-classes-tree .sak-class-row-movable { grid-template-columns: auto auto 1.6rem 11rem 1fr auto auto; }
+.sak-class-role         { width: 1.6rem; height: 1.35rem; padding: 0; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+                          background: var(--surface); font-size: var(--text-xs); font-weight: var(--weight-semibold); font-family: monospace;
+                          color: var(--text); cursor: pointer; }
+.sak-class-role-i       { background: var(--s-ny-bg); color: var(--s-ny-text); border-color: var(--s-ny-text); }
+.sak-class-role-a       { background: var(--surface2); color: var(--muted-text); }
+.sak-class-role:hover   { border-color: var(--primary); }
+.btn-sak-class-note     { color: var(--muted-text); }
+.btn-sak-class-note.has-note { color: var(--primary); }
+.sak-class-note-text    { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--muted-text); padding-left: 3.4rem;
+                          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sak-class-note-text::before { content: '↳ '; }
+.sak-class-note-input   { grid-column: 1 / -1; font-size: var(--text-sm); margin-left: 3.4rem; width: calc(100% - 3.4rem); }
 .sak-class-grip         { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none; border-radius: var(--radius-sm);
                           background: none; color: var(--muted-text); cursor: grab; }
 .sak-class-grip:hover   { color: var(--text); background: var(--border); }

@@ -99,16 +99,19 @@ const OLD_ACTION_TYPES = [
   'MEDLESING_EDIT',
   // Added after the refactor (4.117.0): sortere og flytte CPC-klasser
   'CPC_SORT',
-  'CPC_MOVE'
+  'CPC_MOVE',
+  // Added after the refactor (4.118.0): I/A-merke og notat per CPC-klasse
+  'CPC_ROLE_SET',
+  'CPC_NOTE_SET'
 ];
 
 const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE' : t);
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the map has 84 old action types plus 4 added later', () => {
+test('the map has 84 old action types plus 6 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 88);
+  assert.equal(OLD_ACTION_TYPES.length, 90);
 });
 
 test('every old action type has a handler function in the map', () => {

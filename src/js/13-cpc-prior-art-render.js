@@ -134,10 +134,26 @@ function cpcCompare(a, b) {
   return _cpcSubgCompare(pa.subg, pb.subg);
 }
 
-// Ny liste i CPC-rekkefølge; like koder beholder rekkefølgen.
+// I/A-merket som gjelder: bare valgte («I bruk») klasser har et merke. Uten
+// lagret merke (eldre data) er en valgt klasse I. Et merke på en uvalgt klasse
+// ligger sovende og kommer tilbake når den krysses av igjen.
+function cpcClassRole(cls) {
+  if (!cls || !cls.inUse) return null;
+  return cls.role === 'A' ? 'A' : 'I';
+}
+
+// Notatet på en klasse: én linje, trimmet, maks 500 tegn. Tomt = ingen notat.
+var CPC_NOTE_MAX = 500;
+function cpcCleanNote(note) {
+  return String(note == null ? '' : note).replace(/\s+/g, ' ').trim().slice(0, 500); // = CPC_NOTE_MAX
+}
+
+// Ny liste: valgte I-klasser, så valgte A-klasser, så uvalgte; hver gruppe i
+// CPC-rekkefølge. Like koder beholder rekkefølgen.
 function cpcSortClasses(arr) {
-  return (arr || []).map(function(c, i) { return { c: c, i: i }; })
-    .sort(function(x, y) { return cpcCompare(x.c.code, y.c.code) || (x.i - y.i); })
+  function group(c) { var r = cpcClassRole(c); return r === 'I' ? 0 : r === 'A' ? 1 : 2; }
+  return (arr || []).map(function(c, i) { return { c: c, i: i, g: group(c) }; })
+    .sort(function(x, y) { return (x.g - y.g) || cpcCompare(x.c.code, y.c.code) || (x.i - y.i); })
     .map(function(x) { return x.c; });
 }
 
@@ -270,6 +286,13 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
   var descHtml = desc
     ? '<span class="sak-class-desc">' + esc(desc) + '</span>'
     : '<span class="sak-class-desc sak-class-desc-missing">beskrivelse ikke tilgjengelig</span>';
+  var role = cpcClassRole(cls);
+  var roleHtml = role
+    ? '<button type="button" class="sak-class-role sak-class-role-' + role.toLowerCase() + '" data-idx="' + i + '" data-feature="cpc-role"' +
+      ' title="' + (role === 'I' ? 'I: oppfinnelsesinformasjon — klikk for A' : 'A: tilleggsinformasjon — klikk for I') + '"' +
+      ' aria-label="' + (role === 'I' ? 'Merket I, bytt til A' : 'Merket A, bytt til I') + '">' + role + '</button>'
+    : '<span class="sak-class-role-slot"></span>';
+  var note = typeof cls.note === 'string' ? cpcCleanNote(cls.note) : '';
   var grip = opts.movable
     ? '<button type="button" class="sak-class-grip" draggable="true" data-feature="cpc-move" data-idx="' + i + '"' +
       ' title="Dra, eller Alt + ↑/↓ for å flytte" aria-label="Flytt klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
@@ -281,9 +304,14 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     '<label class="sak-class-inuse-label" title="I bruk">' +
       '<input type="checkbox" class="sak-class-inuse-cb" data-idx="' + i + '"' + (cls.inUse ? ' checked' : '') + '  data-feature="cpc-in-use"/>' +
     '</label>' +
+    roleHtml +
     '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cpcDisplayCode(cls.code)) + '</span>' +
     descHtml +
+    '<button type="button" class="btn-icon btn-sak-class-note' + (note ? ' has-note' : '') + '" data-idx="' + i + '" data-feature="cpc-note"' +
+      ' title="' + (note ? 'Rediger notat' : 'Legg til notat') + '" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
+      '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button>' +
     '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
+    (note ? '<div class="sak-class-note-text" title="' + esc(note) + '">' + esc(note) + '</div>' : '') +
   '</div>';
 }
 

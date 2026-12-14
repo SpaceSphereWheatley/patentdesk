@@ -81,3 +81,58 @@ e2e('sort, indent, keyboard move, drag and copy only the selected', async () => 
   await p.waitForFunction(() => /Grovklasser \(valgte\) kopiert: H04L/.test(document.body.textContent));
   await s.close();
 });
+
+e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate((db) => _cpcLoaded(db), DB);
+  for (const code of ['H04L9/32', 'G06F21/60', 'H04L9/00']) { await p.fill('#sak-class-assumed-input', code); await p.press('#sak-class-assumed-input', 'Enter'); }
+  const cls = () => p.evaluate((i) => loadSakData(i).classes, CASE_ID);
+
+  // No I/A button until ticked; ticking gives I.
+  assert.equal(await p.$$eval('.sak-class-role', (e) => e.length), 0);
+  await p.check('.sak-class-inuse-cb[data-idx="0"]');
+  await p.check('.sak-class-inuse-cb[data-idx="1"]');
+  assert.equal(await p.textContent('.sak-class-role[data-idx="0"]'), 'I');
+  // Click switches to A; keyboard Enter switches back and keeps focus.
+  await p.click('.sak-class-role[data-idx="1"]');
+  assert.equal((await cls())[1].role, 'A');
+  await p.focus('.sak-class-role[data-idx="1"]');
+  await p.keyboard.press('Enter');
+  assert.equal((await cls())[1].role, 'I');
+  await p.keyboard.press('Space');
+  assert.equal((await cls())[1].role, 'A');
+  // Untick keeps A dormant, tick brings it back.
+  await p.uncheck('.sak-class-inuse-cb[data-idx="1"]');
+  assert.equal(await p.$$eval('.sak-class-role', (e) => e.length), 1);
+  await p.check('.sak-class-inuse-cb[data-idx="1"]');
+  assert.equal(await p.textContent('.sak-class-role[data-idx="1"]'), 'A');
+
+  // Note: Enter saves, Esc cancels, blur saves; text is escaped.
+  await p.click('.btn-sak-class-note[data-idx="0"]');
+  await p.keyboard.type('signatur <b>krav 1</b>');
+  await p.keyboard.press('Enter');
+  assert.equal((await cls())[0].note, 'signatur <b>krav 1</b>');
+  assert.equal(await p.textContent('.sak-class-row[data-idx="0"] .sak-class-note-text'), 'signatur <b>krav 1</b>');
+  assert.equal(await p.$$eval('.sak-class-note-text b', (e) => e.length), 0);
+  await p.click('.btn-sak-class-note[data-idx="0"]');
+  await p.keyboard.press('End');
+  await p.keyboard.type(' ekstra');
+  await p.keyboard.press('Escape');
+  assert.equal((await cls())[0].note, 'signatur <b>krav 1</b>');
+  assert.equal(await p.$$eval('.sak-class-note-input', (e) => e.length), 0);
+  await p.click('.btn-sak-class-note[data-idx="2"]');
+  await p.keyboard.type('uvalgt notat');
+  await p.click('h2.sak-section-title');
+  assert.equal((await cls())[2].note, 'uvalgt notat');
+  // Search finds the note.
+  assert.ok(await p.evaluate(() => searchCases('signatur').length > 0));
+
+  // Sort: I first, then A, then unticked; notes and marks move along.
+  await p.click('#btn-sort-classes');
+  const after = await cls();
+  assert.deepEqual(after.map((c) => [c.code, c.role || '', c.note || '']),
+    [['H04L9/32', 'I', 'signatur <b>krav 1</b>'], ['G06F21/60', 'A', ''], ['H04L9/00', '', 'uvalgt notat']]);
+  await p.screenshot({ path: process.env.CPC_SHOT2 || '/dev/null', clip: await (await p.$('[data-sak-section="cpc"]')).boundingBox() }).catch(() => {});
+  await s.close();
+});

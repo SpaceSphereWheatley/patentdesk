@@ -412,6 +412,8 @@ function _detailsMatch(q, d) {
   })) return true;
   var classes = Array.isArray(d.classes) ? d.classes : [];
   if (qn.length >= 3 && classes.some(function(x) { return normalizePubNumber((x && x.code) || '').indexOf(qn) > -1; })) return true;
+  // Notatet på en CPC-klasse
+  if (classes.some(function(x) { return typeof (x && x.note) === 'string' && x.note.toLowerCase().indexOf(q) > -1; })) return true;
   return String(d.sakNotes || '').toLowerCase().indexOf(q) > -1;
 }
 

@@ -448,6 +448,49 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
   if (activeSakId) dispatch('DOC_ADD', { id: activeSakId });
 });
 
+// CPC-klasser: bytt I/A på en valgt klasse
+document.getElementById('sak-classes-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('.sak-class-role'); if (!btn || !activeSakId) return;
+  var idx = parseInt(btn.dataset.idx, 10);
+  dispatch('CPC_ROLE_SET', { id: activeSakId, idx: idx, role: btn.textContent === 'I' ? 'A' : 'I' });
+  var again = this.querySelector('.sak-class-role[data-idx="' + idx + '"]');
+  if (again) again.focus();
+});
+
+// CPC-klasser: notat. Feltet åpnes under raden; Enter eller å gå ut lagrer, Esc avbryter.
+document.getElementById('sak-classes-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('.btn-sak-class-note'); if (!btn || !activeSakId) return;
+  var row = btn.closest('.sak-class-row'); if (!row || row.querySelector('.sak-class-note-input')) return;
+  var id = activeSakId, idx = parseInt(btn.dataset.idx, 10);
+  var data = loadSakData(id) || defaultSakData(0);
+  var cls = (data.classes || [])[idx]; if (!cls) return;
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'field-input sak-class-note-input';
+  inp.maxLength = CPC_NOTE_MAX;
+  inp.placeholder = 'Notat til ' + cpcDisplayCode(cls.code);
+  inp.setAttribute('aria-label', 'Notat til klasse ' + cpcDisplayCode(cls.code));
+  inp.value = typeof cls.note === 'string' ? cls.note : '';
+  inp.readOnly = isReadOnlyTab();
+  var shown = row.querySelector('.sak-class-note-text');
+  if (shown) shown.hidden = true;
+  row.appendChild(inp);
+  inp.focus();
+  var done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    if (save && !inp.readOnly) dispatch('CPC_NOTE_SET', { id: id, idx: idx, note: inp.value });
+    // Uendret eller avbrutt: tegn raden slik den var
+    if (inp.isConnected) renderSakClasses(loadSakData(id) || defaultSakData(0));
+  }
+  inp.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+  });
+  inp.addEventListener('blur', function() { finish(true); });
+});
+
 // CPC-klasser: slett og toggle inUse (delegert)
 document.getElementById('sak-classes-list').addEventListener('click', function(e) {
   var btn = e.target.closest('.btn-sak-class-del'); if (!btn) return;
