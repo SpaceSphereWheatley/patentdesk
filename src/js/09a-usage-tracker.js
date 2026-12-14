@@ -55,6 +55,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'plan-mode-late': 'Planlegg: Så sent som mulig',
   'plan-movable-ny': 'Planlegg: Ny kan flyttes',
   'plan-movable-op': 'Planlegg: OP Avgjørelse kan flyttes',
+  'plan-prio-free': 'Planlegg: prio uten 3-månedersgrense',
   'plan-movable-vb': 'Planlegg: Viderebehandling kan flyttes',
   'plan-settings': 'Planlegg: Til fast/myk i Innstillinger',
   'plan-start': 'Planlegg: Lag forslag',

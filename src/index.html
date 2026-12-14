@@ -1576,6 +1576,10 @@
             <span class="field-hint" id="f-case-buffer-hint" hidden>Et negativt tall utsetter saken etter fristen. Fristen flytter seg ikke, og saken er forfalt fra den.</span>
           </div>
           <div class="field-group">
+            <label class="field-label" for="f-planned-date">Planlagt ferdig <span class="field-label-sub">valgfritt</span></label>
+            <input class="field-input" id="f-planned-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" title="Fyller ut bufferen: antall dager mellom fristen og denne datoen. Datoen følger fristen hvis fristen endres." />
+          </div>
+          <div class="field-group">
             <label class="field-label" for="f-filing-date">Innleveringsdato <span class="field-label-sub">valgfritt</span></label>
             <input class="field-input" id="f-filing-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
           </div>
@@ -1590,7 +1594,7 @@
           <label class="modal-unassigned">
             <input type="checkbox" id="f-has-priority" />
             <span>Prioritet fra annen søknad
-              <small>Myk frist i Ny: kan utsettes uten grense, «⇄ Planlegg» skyver den først, og den får ingen straff i belegget når den er forfalt.</small>
+              <small>Myk frist i Ny: kan legges så tidlig du vil og utsettes uten grense, «⇄ Planlegg» skyver den først, og den får ingen straff i belegget når den er forfalt.</small>
             </span>
           </label>
         </div>

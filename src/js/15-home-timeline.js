@@ -1308,6 +1308,7 @@ function planBuildControls(wrap, header) {
       '<label><input type="checkbox" data-plan-movable="ny" data-feature="plan-movable-ny"> Ny <span class="tl-plan-rule" data-plan-rule="ny"></span></label>' +
       '<label><input type="checkbox" data-plan-movable="viderebehandling" data-feature="plan-movable-vb"> Viderebehandling <span class="tl-plan-rule" data-plan-rule="viderebehandling"></span></label>' +
       '<label><input type="checkbox" data-plan-movable="op_avgjorelse" data-feature="plan-movable-op"> OP Avgjørelse <span class="tl-plan-rule">fast</span></label>' +
+      '<label title="Planlegg kan legge Ny-saker med prioritet mer enn 3 måneder før fristen."><input type="checkbox" data-plan-prio-free data-feature="plan-prio-free"> Prio uten 3-månedersgrense</label>' +
       '<p class="tl-plan-menu-foot">Gjelder sakene i tidslinjen. Oppdrag flyttes aldri, men tar plass. ' +
         '<button type="button" class="tl-plan-link" data-feature="plan-settings">Fast/myk ›</button></p>' +
     '</div>';
@@ -1326,6 +1327,7 @@ function planBuildControls(wrap, header) {
     var next = Object.assign({}, planRules, { movable: Object.assign({}, planRules.movable) });
     if (t.name === 'tl-plan-mode') next.mode = t.value;
     else if (t.dataset.planMovable) next.movable[t.dataset.planMovable] = t.checked;
+    else if (t.hasAttribute('data-plan-prio-free')) next.prioNoLimit = t.checked;
     else return;
     dispatch('SETTINGS_PLAN_RULES_CHANGE', { rules: next, quiet: true });
     planRecalc();
@@ -1384,6 +1386,12 @@ function planSyncControls(scope) {
   }
   scope.querySelectorAll('input[name="tl-plan-mode"]').forEach(function(r) { r.checked = r.value === planRules.mode; });
   scope.querySelectorAll('[data-plan-movable]').forEach(function(c) { c.checked = !!planRules.movable[c.dataset.planMovable]; });
+  // Grået ut når Ny ikke kan flyttes
+  scope.querySelectorAll('[data-plan-prio-free]').forEach(function(c) {
+    c.checked = !!planRules.prioNoLimit;
+    c.disabled = !planRules.movable.ny;
+    c.closest('label').classList.toggle('is-disabled', c.disabled);
+  });
   scope.querySelectorAll('[data-plan-rule]').forEach(function(s) {
     var key = s.dataset.planRule;
     s.textContent = planRuleLabel(planRules, key);

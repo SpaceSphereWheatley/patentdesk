@@ -57,7 +57,7 @@ const rules = (fns, over) => fns.normalizePlanRules(Object.assign({}, plain(fns.
 test('normalizePlanRules: missing or invalid data gives today\'s behaviour', () => {
   const { normalizePlanRules } = load();
   const def = { soft: { ny: false, viderebehandling: true }, maxPostpone: 14, mode: 'late',
-    movable: { ny: true, viderebehandling: true, op_avgjorelse: false } };
+    movable: { ny: true, viderebehandling: true, op_avgjorelse: false }, prioNoLimit: false };
   assert.deepStrictEqual(plain(normalizePlanRules(null)), def);
   assert.deepStrictEqual(plain(normalizePlanRules('x')), def);
   assert.deepStrictEqual(plain(normalizePlanRules([])), def);
@@ -445,7 +445,7 @@ test('AC19: planRules survives an export and import; files without it change not
       'migrateWorkWindowsToWorkdays', 'normalizeTypeBuffers', 'normalizeDeadlines', 'normalizePlanRules'],
     { vars: ['DEADLINE_DEFAULTS', 'DEADLINE_MAX', 'HOME_DEADLINE_KINDS', 'HOME_DEADLINE_HORIZONS', 'WORK_WINDOW_DEFAULTS', 'WORK_WINDOW_MAX',
       'TYPE_BUFFER_DEFAULTS', 'TYPE_BUFFER_MAX', 'PLAN_RULES_DEFAULTS', 'PLAN_POSTPONE_MAX'] });
-  const pr = { soft: { ny: true, viderebehandling: false }, maxPostpone: 21, mode: 'early', movable: { ny: true, viderebehandling: false, op_avgjorelse: true } };
+  const pr = { soft: { ny: true, viderebehandling: false }, maxPostpone: 21, mode: 'early', movable: { ny: true, viderebehandling: false, op_avgjorelse: true }, prioNoLimit: true };
   const back = plain(readImportSettings(JSON.parse(JSON.stringify({ planRules: pr }))));
   assert.deepStrictEqual(back.planRules, pr);
   assert.ok(!('planRules' in readImportSettings({ cases: [] })));

@@ -111,3 +111,44 @@ e2e('opening «Rediger sak» does not tick the box from stored dates; changing a
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+e2e('«Planlagt ferdig»: the date fills in the buffer and back; a prio case can be planned far ahead', async () => {
+  const { page, errors, close } = await freshApp();
+  try {
+    await page.evaluate(() => navigateTo('ny'));
+    await page.evaluate(() => openModal(null));
+    await page.evaluate(() => _modalSwitchTab('sak'));
+    await page.waitForSelector('#f-planned-date', { state: 'visible' });
+    await page.fill('#f-case-number', 'NO20268888');
+    await page.fill('#f-due-date', '2028.12.14');
+    await page.fill('#f-title', 'Lang frist');
+    assert.match(await page.getAttribute('#f-planned-date', 'placeholder'), /2028\.12\.14/);
+    await page.fill('#f-planned-date', '2027.06.01');
+    assert.equal(await page.inputValue('#f-case-buffer'), '562');
+    await page.fill('#f-case-buffer', '30');
+    assert.equal(await page.inputValue('#f-planned-date'), '2028.11.14');
+
+    // Uten prioritet: 3-månedersgrensen stopper lagringen
+    await page.fill('#f-planned-date', '2027.06.01');
+    await page.click('#btn-save');
+    assert.match(await page.textContent('#field-error'), /høyst \d+ dager/);
+
+    // Med prioritet: lagres
+    await page.check('#f-has-priority');
+    await page.fill('#f-planned-date', '2027.06.01');
+    await page.click('#btn-save');
+    const [c] = await stored(page);
+    assert.equal(c.caseBuffer, 562);
+    assert.equal(c.hasPriority, true);
+
+    // Gjenåpnet: datoen vises igjen
+    await openEdit(page, c.id);
+    assert.equal(await page.inputValue('#f-planned-date'), '2027.06.01');
+    // En dato etter fristen der saken ikke kan utsettes: feilmelding
+    await page.uncheck('#f-has-priority');
+    await page.fill('#f-planned-date', '2029.01.01');
+    await page.click('#btn-save');
+    assert.match(await page.textContent('#field-error'), /etter fristen/);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});

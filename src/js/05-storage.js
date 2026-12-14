@@ -1115,8 +1115,10 @@ function minBufferFor(c) {
 // maxBufferFor: den største bufferen saken kan få. En Ny-sak kan ikke
 // påbegynnes mer enn 3 kalendermåneder før fristen (planEarliestStart), så
 // vinduets første arbeidsdag må ligge der eller senere. Andre typer: 90 dager.
-// Ren funksjon — se test/postpone.test.js.
+// Ny med prioritet (isPrioritySoft): ingen grense — saken kan legges så tidlig
+// du vil. Ren funksjon — se test/postpone.test.js og test/priorityCase.test.js.
 function maxBufferFor(c, nonWorkday) {
+  if (isPrioritySoft(c)) return Infinity;
   if (!c || !c.dueDate || c.type === 'oppdrag' || isOpCase(c) || c.status !== 'ny') return TYPE_BUFFER_MAX;
   nonWorkday = nonWorkday || isNonWorkday;
   var d = new Date(planEarliestStart(c.dueDate) + 'T00:00:00');
@@ -1135,6 +1137,28 @@ function bufferLimitError(c, buffer) {
   if (buffer == null || !c || c.status !== 'ny' || c.type === 'oppdrag' || isOpCase(c)) return '';
   var max = maxBufferFor(c);
   return buffer > max ? 'Bufferen kan være høyst ' + max + ' dager — en ny sak kan ikke påbegynnes mer enn 3 måneder før fristen.' : '';
+}
+
+// «Planlagt ferdig» i «Rediger sak»: datoen og bufferen er det samme tallet,
+// regnet i kalenderdager fra fristen. Rene funksjoner — se test/priorityCase.test.js.
+function plannedDateFromBuffer(due, buffer) {
+  if (!due || buffer == null || !isFinite(buffer)) return '';
+  return isoLocalDate(addDaysLocal(new Date(due + 'T00:00:00'), -buffer));
+}
+function bufferFromPlannedDate(due, planned) {
+  if (!due || !planned) return null;
+  return Math.round((new Date(due + 'T00:00:00') - new Date(planned + 'T00:00:00')) / 86400000);
+}
+// modalPlannedBuffer: leser datofeltet. Tomt felt eller ingen frist gir
+// buffer null (bufferfeltet gjelder); en dato etter fristen godtas bare der
+// saken kan utsettes (postponable).
+function modalPlannedBuffer(due, raw, postponable) {
+  var iso = filingDateFromInput(raw);
+  if (iso === null) return { buffer: null, error: 'Ugyldig planlagt dato — bruk formatet åååå.mm.dd.' };
+  if (!iso || !due) return { buffer: null, error: '' };
+  var b = bufferFromPlannedDate(due, iso);
+  if (b < 0 && !postponable) return { buffer: null, error: 'Planlagt dato kan ikke være etter fristen for denne saken.' };
+  return { buffer: b, error: '' };
 }
 
 // postponedDaysFor: hvor mange dager etter fristen saken er planlagt, ellers 0.

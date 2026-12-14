@@ -86,8 +86,9 @@ and `countsAsPotentialBelegg`, so they change the Belegg card and «Hva teller?�
 only — never «⇄ Planlegg», the timeline or vacation conflicts. Fristarkiv, OP wait
 phases and Avsluttet never count.
 
-`pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices
-(a setting, exported as `planRules`; no `SCHEMA_VERSION` impact).
+`pt_plan_rules` holds the firm/soft settings and the «Planlegg» menu choices,
+including `prioNoLimit` («Prio uten 3-månedersgrense», default false) (a setting,
+exported as `planRules`; no `SCHEMA_VERSION` impact).
 
 `pt_dev_todos` holds the owner's development to-do list (`src/js/09b-dev-todos.js`,
 Innstillinger › Utviklingsliste, under «Eierverktøy» next to «Bruk»). Exported as `devTodos`; «Importer» merges by id (local
@@ -207,7 +208,10 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
 - **Prioritet fra annen søknad** (`hasPriority` on the case in `cases[]`, stored
   only when true; no `SCHEMA_VERSION` impact; `isPrioritySoft`, `src/js/04a-op-cases.js`):
   a Ny application with the flag is always soft, with no postponement limit,
-  and «⇄ Planlegg» places it last (so it is the one pushed). Once its **real**
+  and «⇄ Planlegg» places it last (so it is the one pushed). It also has no
+  limit the other way: the 3-month start limit and the 90-day cap do not apply
+  (`maxBufferFor` gives `Infinity`); «⇄ Planlegg» uses that only with
+  `planRules.prioNoLimit`, and otherwise leaves an earlier-placed prio case alone. Once its **real**
   deadline (`dueDate`, not the planned date; `isPriorityPastDue`) has passed it
   costs nothing: no overdue penalty in belegg (`beleggCaseDays` kind
   `prio_overdue`), no overdue band, not in the plan. With a positive buffer
@@ -226,7 +230,9 @@ write paths (files, IndexedDB) must check `isReadOnlyTab()`. The banner row
   3 calendar months before `dueDate` (`planEarliestStart`); other types: window end
   at most 90 days before. The same limit holds everywhere: `bufferDaysFor` caps a Ny
   buffer at `maxBufferFor` (stored value, default buffer; the stored number is
-  kept), and dragging and «Rediger sak» stop at it. Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
+  kept), and dragging and «Rediger sak» stop at it (not for a Ny case with Prioritet). «Rediger sak» also has
+  «Planlagt ferdig», a date that is the same number as the buffer (`plannedDateFromBuffer`,
+  `bufferFromPlannedDate`, `modalPlannedBuffer`). Soft: past `dueDate` only when needed, at most `maxPostpone` (except a Ny case with Prioritet: no limit, placed last);
   already-late soft cases (backlog) queue from today, oldest first, no limit.
   Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
   unassigned cases are not part of the plan.

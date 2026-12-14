@@ -585,6 +585,40 @@ var fCaseBuffer = document.getElementById('f-case-buffer');
 var fFilingDate = document.getElementById('f-filing-date');
 var fPriorityDate = document.getElementById('f-priority-date');
 var fHasPriority  = document.getElementById('f-has-priority');
+var fPlannedDate  = document.getElementById('f-planned-date');
+
+// «Planlagt ferdig» og bufferfeltet er samme tall: frist − dato i
+// kalenderdager (plannedDateFromBuffer / bufferFromPlannedDate). Datoen følger
+// fristen, slik bufferen gjør. Tom buffer viser standarddatoen som plassholder.
+function _modalDueIso() {
+  var t = (fDueDate.value || '').trim();
+  return t && isValidDate(t) ? parseDate(t) : '';
+}
+// _modalPlannedTyped: datofeltet var det du skrev i sist. Bare da leses det
+// ved lagring (modalPlannedBuffer); ellers er det et speil av bufferen.
+var _modalPlannedTyped = false;
+function _syncModalPlannedFromBuffer() {
+  if (!fPlannedDate) return;
+  _modalPlannedTyped = false;
+  var due = _modalDueIso();
+  var t = (fCaseBuffer.value || '').trim();
+  var b = t === '' ? null : parseInt(t, 10);
+  fPlannedDate.value = b == null || isNaN(b) ? '' : toDisplay(plannedDateFromBuffer(due, b));
+  var def = due ? toDisplay(plannedDateFromBuffer(due, typeBufferFor({ status: getSelectedStatus() }))) : '';
+  fPlannedDate.placeholder = def ? 'Standard: ' + def : 'åååå.mm.dd';
+}
+function _syncModalBufferFromPlanned() {
+  _modalPlannedTyped = true;
+  var t = (fPlannedDate.value || '').trim();
+  if (t === '') { fCaseBuffer.value = ''; return; }
+  var due = _modalDueIso();
+  if (!due || !isValidDate(t)) return;
+  fCaseBuffer.value = String(bufferFromPlannedDate(due, parseDate(t)));
+}
+if (fPlannedDate) fPlannedDate.addEventListener('input', _syncModalBufferFromPlanned);
+fCaseBuffer.addEventListener('input', _syncModalPlannedFromBuffer);
+// Ny frist: bufferen står, og datoen følger fristen
+fDueDate.addEventListener('input', _syncModalPlannedFromBuffer);
 
 // «Prioritet fra annen søknad» krysses av når eieren endrer en dato i dialogen
 // og prioritetsdatoen er før innleveringsdatoen (priorityFromDates); den
@@ -695,6 +729,10 @@ function _syncModalBuffer() {
   var st = getSelectedStatus();
   var applies = st !== 'oppdrag' && st !== 'op' && st !== 'fristarkiv' && st !== 'avsluttet';
   fCaseBuffer.closest('.field-group').style.display = applies ? '' : 'none';
+  if (fPlannedDate) fPlannedDate.closest('.field-group').style.display = applies ? '' : 'none';
+  // Ny med prioritet: ingen øvre grense (maxBufferFor)
+  if (isPrioritySoft({ type: 'sak', status: st, hasPriority: !!(fHasPriority && fHasPriority.checked) })) fCaseBuffer.removeAttribute('max');
+  else fCaseBuffer.max = '365';
   fCaseBuffer.placeholder = 'Standard: ' + typeBufferFor({ status: st });
   // Myk frist kan utsettes etter fristen (canPostpone)
   var late = canPostpone({ type: 'sak', status: st, hasPriority: !!(fHasPriority && fHasPriority.checked) });
@@ -705,6 +743,7 @@ function _syncModalBuffer() {
   if (isApplication(orig)) {
     fCaseBuffer.value = (st === orig.status && orig.caseBuffer != null) ? String(orig.caseBuffer) : '';
   }
+  _syncModalPlannedFromBuffer();
 }
 
 function getSelectedStatus() {
@@ -784,7 +823,7 @@ function openModal(c) {
     document.getElementById('f-unassigned').checked = UNASSIGNED_NEW_DEFAULT;
     fHasPriority.checked = false;
     _fillModalMedl(null);
-    editIdEl.value = fCaseNum.value = fDueDate.value = fTitle.value = fNotes.value = fModalTags.value = fDuration.value = fCaseBuffer.value = fFilingDate.value = fPriorityDate.value = '';
+    editIdEl.value = fCaseNum.value = fDueDate.value = fTitle.value = fNotes.value = fModalTags.value = fDuration.value = fCaseBuffer.value = fPlannedDate.value = fFilingDate.value = fPriorityDate.value = '';
     document.getElementById('f-case-number-op').value = '';
     document.getElementById('f-due-date-op').value = '';
     _fillModalOp(null);
