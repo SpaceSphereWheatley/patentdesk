@@ -364,6 +364,18 @@ one pass).
   owner both positions.
 - Never weaken, skip or delete a test to get green.
 
+### Model choice
+The owner picks the model when starting a session (web/mobile); Claude can't change it.
+- **Questions, docs, CHANGELOG/TODO edits** — Sonnet.
+- **Fix** — Sonnet.
+- **Feature** — Opus when it touches belegg, «⇄ Planlegg», deadlines/work
+  windows or OP phases; otherwise Sonnet.
+- **Structural** — Opus.
+- **Reviewer agent** — as in *Reviewer agent* above.
+After picking the tier, Claude checks its model (`get_session`) and says in
+one line if it doesn't fit: "Fix on Opus: Sonnet is enough" or
+"Structural on Sonnet: start an Opus session". It never blocks the work.
+
 ### Release
 No separate release PR. Every PR that changes the app (`src/`,
 `PatentDesk.html`, `Start-Apper.ps1`) releases itself: choose the SemVer
