@@ -640,7 +640,7 @@ function sakFristCopyText(c) {
 }
 
 // Sakshodet: verdiene som kopieres med ett klikk.
-var SAK_HEAD_COPY_KEYS = ['caseNumber', 'title', 'filing', 'due'];
+var SAK_HEAD_COPY_KEYS = ['caseNumber', 'title', 'filing', 'priority', 'due'];
 function sakHeadCopyable(key) { return SAK_HEAD_COPY_KEYS.indexOf(key) !== -1; }
 
 // Feltet i «Rediger sak» som blyanten ved et felt i sakshodet velger, for

@@ -73,7 +73,17 @@ e2e('AC4: with a buffer the deadline copies the real deadline, not the planned d
   await s.close();
 });
 
-e2e('AC5: priority, buffer and missing values have no copy target', async () => {
+e2e('priority date copies only the date, not its label', async () => {
+  const s = await open(); const p = s.page;
+  await p.evaluate((id) => { const d = loadSakData(id); d.priorityDate = '2025-06-30'; saveSakData(id, d); renderSak(id); }, CASE_ID);
+  await p.click('#sak-meta-line [data-sak-copy="priority"]');
+  const got = await copied(p);
+  assert.deepEqual(got, [await p.evaluate(() => toDisplay('2025-06-30'))]);
+  assert.ok(!/Prioritet/.test(got[0]));
+  await s.close();
+});
+
+e2e('AC5: buffer and missing values have no copy target', async () => {
   const s = await open(); const p = s.page;
   const keys = await p.$$eval('#sak-meta-line [data-sak-copy]', (els) => els.map((e) => e.dataset.sakCopy));
   assert.deepEqual(keys, ['title', 'filing']);
