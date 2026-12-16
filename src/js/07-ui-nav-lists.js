@@ -744,8 +744,65 @@ function trackHtml(c) {
     '</span></span>';
 }
 
+// ── Saksrader som tastaturmål ──────────────────────
+// Lista er ett tabulatorstopp (roving tabindex): én rad har tabindex 0, de
+// andre -1. Funksjonene under er rene; lytteren ligger i 18-events-routing-cases.js.
+function caseRowDaysWords(days) {
+  if (days < 0) return 'forfalt for ' + Math.abs(days) + (days === -1 ? ' dag' : ' dager') + ' siden';
+  if (days === 0) return 'i dag';
+  if (days === 1) return 'i morgen';
+  return 'om ' + days + ' dager';
+}
+
+// Skjermleserteksten for en rad. Fristen følger hvem som eier den: i Fristarkiv
+// (og OP-ventefaser) er den søkerens/partenes, ikke din; Avsluttet har ingen.
+function caseRowLabel(c, days, title) {
+  var parts = [c.caseNumber, title];
+  if (isOpCase(c)) parts.push('OP-sak');
+  else if (!isApplication(c)) parts.push('Oppdrag');
+  if (c.status === 'avsluttet') parts.push('avsluttet');
+  else if (!c.dueDate) parts.push('ingen frist');
+  else {
+    var theirs = (isApplication(c) && c.status === 'fristarkiv') || isOpWaitPhase(c);
+    var who = !theirs ? 'frist' : isOpCase(c) ? 'partenes frist' : 'søkerens svarfrist';
+    parts.push(who + ' ' + caseRowDaysWords(days));
+  }
+  return parts.join(', ');
+}
+
+function clampRowIndex(i, count) {
+  if (count <= 0) return -1;
+  return Math.max(0, Math.min(count - 1, i));
+}
+
+function nextRowIndex(cur, count, key) {
+  if (count <= 0) return -1;
+  if (key === 'ArrowDown') return clampRowIndex(cur + 1, count);
+  if (key === 'ArrowUp') return clampRowIndex(cur - 1, count);
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return clampRowIndex(cur, count);
+}
+
+// Hvilken rad som får tabindex 0 etter en ny render: samme sak hvis den
+// fortsatt finnes, ellers raden på samme plass (klemt inn i lista).
+function rovingRowIndex(ids, prevId, prevIndex) {
+  var at = prevId == null ? -1 : ids.indexOf(prevId);
+  return at !== -1 ? at : clampRowIndex(prevIndex || 0, ids.length);
+}
+
+function setRovingRow(listEl, idx) {
+  var cards = listEl.querySelectorAll('.case-card');
+  for (var i = 0; i < cards.length; i++) cards[i].tabIndex = i === idx ? 0 : -1;
+}
+
 // ── Felles kortliste-renderer ──────────────────────
 function renderCaseList(sorted, opts, listEl, emptyEl) {
+  // Raden med fokus/tabindex 0 før render, så den kan gjenfinnes etterpå
+  var prevCard = listEl.querySelector('.case-card[tabindex="0"]') || listEl.querySelector('.case-card:focus');
+  var hadFocus = !!listEl.querySelector('.case-card:focus');
+  var prevId   = prevCard ? prevCard.dataset.id : null;
+  var prevIdx  = prevCard ? Array.prototype.indexOf.call(listEl.children, prevCard) : 0;
   var filter      = opts.filter || null;
 
   var rows = sorted;
@@ -800,7 +857,8 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var cardCls     = (isOppdrag ? ' case-card-oppdrag' : '') + (isOp ? ' case-card-op' : '') + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '');
     var cnCls       = isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '';
     // Status (tekst over minisporet) først, så fristen — likt i alle lister.
-    return '<div class="case-card' + cardCls + '" data-id="' + c.id + '">' +
+    return '<div class="case-card' + cardCls + '" data-id="' + c.id + '" role="listitem" tabindex="-1" aria-label="' +
+      esc(caseRowLabel(c, days, isOp ? opCaseTitle(c) : c.title)) + '">' +
       trackHtml(c) +
       daysBadge +
       '<span class="case-card-cn' + cnCls + '"' + tooltip + '>' + esc(c.caseNumber) + '</span>' +
@@ -814,10 +872,13 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       medlPillHtml(c) +
       caseNoteFlagHtml(c) +
       '<div class="case-card-menu">' +
-        '<button class="btn-card-hist" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
-        '<button class="btn-card-more" data-id="' + c.id + '" title="Mer" aria-label="Flere handlinger">⋯</button>' +
+        '<button class="btn-card-hist" tabindex="-1" data-id="' + c.id + '" title="Historikk" aria-label="Historikk">⏱</button>' +
+        '<button class="btn-card-more" tabindex="-1" data-id="' + c.id + '" title="Mer" aria-label="Flere handlinger">⋯</button>' +
       '</div>' +
     '</div>';
   }).join('');
+  var ri = rovingRowIndex(rows.map(function(c) { return c.id; }), prevId, prevIdx);
+  setRovingRow(listEl, ri);
+  if (hadFocus && ri !== -1) listEl.children[ri].focus();
 }
 

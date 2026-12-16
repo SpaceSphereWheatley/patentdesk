@@ -87,6 +87,7 @@ Read the doc before changing its area.
 | Write paths, read-only tabs, export/import, work file | `docs/storage.md` |
 | Belegg details, firm/soft, Prioritet, «⇄ Planlegg» | `docs/planning.md` |
 | OP-saker | `docs/op-cases.md` |
+| Saklista (rader som tastaturmål, `renderCaseList`) | `docs/case-list.md` |
 
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.
