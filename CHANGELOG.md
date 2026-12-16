@@ -7,9 +7,19 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.121.0] - 2026-12-16
+## [4.122.0] - 2026-12-16
 ### Changed
 - **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.
+
+## [4.121.0] - 2026-12-16
+### Added
+- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.
+- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.
+
+### Changed
+- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.
+- **«Angre»-varselet står i minst 10 sekunder** (før 6).
+- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.
 
 ## [4.120.1] - 2026-12-16
 ### Fixed

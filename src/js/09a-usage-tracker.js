@@ -16,6 +16,7 @@ var _USAGE_FLUSH_MS   = 5000;
 // test/usage.test.js: en ny tegnet knapp uten oppføring (eller en oppføring uten
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
+  'toast-close': 'Lukk feilvarsel',
   'kk-back-best': 'Kravkart: Tilbake til beste kombinasjoner',
   'kk-copy': 'Kravkart: Kopier som tekst',
   'kk-espacenet': 'Kravkart: Åpne dokument i Espacenet',
