@@ -10,7 +10,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ## [4.124.0] - 2026-12-16
 ### Added
 - **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.
-- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist.
+- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.
 - Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.
 
 ## [4.122.0] - 2026-12-16

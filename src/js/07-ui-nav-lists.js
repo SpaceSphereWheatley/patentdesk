@@ -801,17 +801,24 @@ function setRovingRow(listEl, idx) {
    Dataene og tegningen skjer straks som før. Bare et speilbilde (spøkelse) av
    raden som forlot lista animeres: fargeskifte 150 ms, så lukking 180 ms mens
    naboene glir opp. Spøkelset er inert og har ingen data-id. */
-var ROW_SNAPSHOT_MAX_AGE = 3000;
 var ROW_GHOST_COLOUR_MS  = 150;
 var ROW_GHOST_COLLAPSE_MS = 180;
 var _caseListSnap = null;
+// Engangsmerke: handlingen som endrer en sak (statusendring, ny frist) setter
+// id-en, og neste renderCaseList bruker den én gang. Bare den raden får
+// bevegelse; en skriving fra en annen fane eller en ren omtegning får ingen.
+// dispatch nullstiller merket etter handlingen.
+var _rowMark = null;
+var ROW_MARK_ACTIONS = ['CASE_STATUS_CHANGE', 'CASE_EDIT', 'OP_UPDATE', 'CASE_COMPLETE_OPPDRAG'];
+function markRow(id) { _rowMark = id == null ? null : id; }
+function takeRowMark() { var m = _rowMark; _rowMark = null; return m; }
 
 // Fristtrinnet på dagsmerket. Fristarkiv (søknad) er søkerens frist og OP i
 // ventefase er partenes: aldri arbeid, uansett hvor nær. Uten dato: ok.
 function daysBadgeClass(c, days) {
   if (!c.dueDate) return 'ok';
   var cls = days < 0 ? 'overdue' : days <= 3 ? 'urgent' : days <= 14 ? 'soon' : 'ok';
-  if (c.type !== 'oppdrag' && c.status === 'fristarkiv') cls = 'theirs';
+  if (isApplication(c) && c.status === 'fristarkiv') cls = 'theirs';
   if (isOpWaitPhase(c)) cls = 'theirs';
   return cls;
 }
@@ -825,25 +832,27 @@ function leaveBadgeClass(c, days) {
 
 function caseListKey(page, filter) { return page + '|' + (filter || ''); }
 
-// Id-ene som sto i lista sist, er borte nå, og saken finnes fortsatt (en slettet
-// sak er ikke en statusendring).
-function rowsToGhost(prevIds, nextIds, existingIds) {
-  if (!prevIds || !prevIds.length) return [];
-  return prevIds.filter(function(id) { return nextIds.indexOf(id) === -1 && existingIds.indexOf(id) !== -1; });
-}
-
-// Rader som fantes før og nå har en annen frist-dato.
-function dueChangedIds(prevRows, nextRows) {
-  if (!prevRows || !nextRows) return [];
-  return Object.keys(nextRows).filter(function(id) {
-    return Object.prototype.hasOwnProperty.call(prevRows, id) && prevRows[id].due !== nextRows[id].due;
+// Den merkede saken forlater lista: den sto der sist, er borte nå, og saken
+// finnes fortsatt (en slettet sak er ikke en statusendring). Uten merke: ingen.
+function rowsToGhost(prevIds, nextIds, existingIds, markedId) {
+  if (markedId == null || !prevIds || !prevIds.length) return [];
+  return prevIds.filter(function(id) {
+    return id === markedId && nextIds.indexOf(id) === -1 && existingIds.indexOf(id) !== -1;
   });
 }
 
-// Bildet gjelder bare samme liste, samme side/filter og et ferskt øyeblikk:
-// ellers er forskjellen en sidebytte eller en gammel endring, ikke en reaksjon.
-function rowSnapshotUsable(snap, listEl, key, now) {
-  return !!snap && snap.el === listEl && snap.key === key && (now - snap.at) <= ROW_SNAPSHOT_MAX_AGE;
+// Den merkede raden fantes før og har nå en annen frist-dato. Uten merke: ingen.
+function dueChangedIds(prevRows, nextRows, markedId) {
+  if (markedId == null || !prevRows || !nextRows) return [];
+  return Object.keys(nextRows).filter(function(id) {
+    return id === markedId && Object.prototype.hasOwnProperty.call(prevRows, id) && prevRows[id].due !== nextRows[id].due;
+  });
+}
+
+// Bildet gjelder bare samme liste og samme side/filter: ellers er forskjellen
+// et sidebytte, ikke en reaksjon.
+function rowSnapshotUsable(snap, listEl, key) {
+  return !!snap && snap.el === listEl && snap.key === key;
 }
 
 function _rowMotionOk() {
@@ -856,9 +865,9 @@ function removeCaseGhosts(listEl) {
 }
 
 // Tar kopi av radene som forlater lista, før lista tegnes på nytt.
-function captureLeavingRows(listEl, snap, nextIds) {
+function captureLeavingRows(listEl, snap, nextIds, markedId) {
   if (!snap || !_rowMotionOk() || !listEl.offsetParent) return [];
-  var gone = rowsToGhost(snap.ids, nextIds, cases.map(function(c) { return c.id; }));
+  var gone = rowsToGhost(snap.ids, nextIds, cases.map(function(c) { return c.id; }), markedId);
   if (!gone.length) return [];
   var kids = Array.prototype.slice.call(listEl.children);
   var out = [];
@@ -935,7 +944,8 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   var prevIdx  = prevCard ? Array.prototype.indexOf.call(listEl.children, prevCard) : 0;
   var filter      = opts.filter || null;
   var snapKey     = caseListKey(activePage, filter);
-  var snap        = rowSnapshotUsable(_caseListSnap, listEl, snapKey, Date.now()) ? _caseListSnap : null;
+  var snap        = rowSnapshotUsable(_caseListSnap, listEl, snapKey) ? _caseListSnap : null;
+  var mark        = takeRowMark();
 
   var rows = sorted;
   if (filter) {
@@ -947,8 +957,8 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   }
 
   var rowIds = rows.map(function(c) { return c.id; });
-  var leaving = captureLeavingRows(listEl, snap, rowIds);
-  _caseListSnap = { el: listEl, key: snapKey, at: Date.now(), ids: rowIds, rows: {} };
+  var leaving = captureLeavingRows(listEl, snap, rowIds, mark);
+  _caseListSnap = { el: listEl, key: snapKey, ids: rowIds, rows: {} };
   rows.forEach(function(c) {
     _caseListSnap.rows[c.id] = {
       due: c.status === 'avsluttet' ? '' : (c.dueDate || ''),
@@ -1023,7 +1033,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   if (hadFocus && ri !== -1) listEl.children[ri].focus();
   playLeavingRows(listEl, leaving);
   if (snap && _rowMotionOk()) {
-    dueChangedIds(snap.rows, _caseListSnap.rows).forEach(function(id) {
+    dueChangedIds(snap.rows, _caseListSnap.rows, mark).forEach(function(id) {
       var card = null;
       Array.prototype.forEach.call(listEl.children, function(k) { if (!card && k.dataset && k.dataset.id === id) card = k; });
       if (card) animateDueChange(card, snap.rows[id].cls, _caseListSnap.rows[id].cls);
