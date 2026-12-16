@@ -110,6 +110,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'class:btn-medleser-del': 'Medlesere: Fjern fra lista',
   'class:btn-row-action': 'Kortmeny: Statushandling (Brev sendt / Svar mottatt / Avgjør / Utført)',
   'class:btn-row-outcome': 'Kortmeny: Endre utfall',
+  'class:btn-hist-item': 'Kortmeny: Historikk',
   'class:btn-sak-class-del': 'Saken: Fjern CPC-klasse',
   'class:btn-sak-copy-path': 'Saken: Kopier sti',
   'class:btn-sak-del': 'Saken: Slett',
