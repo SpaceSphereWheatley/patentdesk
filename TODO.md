@@ -20,6 +20,8 @@ How to use this file:
   - Real localStorage size per browser is still not measured; the meter assumes 5 MiB at 2 bytes/char (conservative for Chrome).
   - Waiting on: owner, if wanted.
 
+- **Overdue timeline dock has no height limit** (found by test review, not started). `.tl-dock` (`src/css/04-home-lists.css`) is `position: fixed; bottom: 0` with no `max-height` or overflow. With very many overdue cases (after a long absence, or an import of old cases) it may grow taller than the viewport and cover the case list with no way to scroll to the cards. Not reproduced visually; the old `sakBack` e2e failure (30 overdue cases, nothing clickable) points to it. Cheap fix: `max-height` of about 40vh with `overflow: auto`, or collapse the dock automatically above N overdue cases (the `.is-collapsed` toggle exists but is manual). Needs a Fix spec and an e2e test with many overdue cases.
+
 ## Test health
 
 - **e2e tests are not in CI.** The key-order test was left stale by 4.109.1 and nobody noticed. Run `node --test test/e2e/*.e2e.js` before merging UI changes, or add a CI job.
