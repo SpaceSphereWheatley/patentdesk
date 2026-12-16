@@ -799,11 +799,16 @@ function toastIsTextField(el) {
   return ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'].indexOf(el.type) === -1;
 }
 
-// Ctrl/Cmd+Z angrer bare mens Angre-varselet vises og fokus ikke er i et felt.
-function toastUndoKeyApplies(e, undoVisible, activeEl) {
-  if (!undoVisible || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return false;
+// Ctrl/Cmd+Z angrer bare mens Angre-varselet vises, ingen dialog er åpen og fokus ikke er i et felt.
+function toastUndoKeyApplies(e, undoVisible, activeEl, dialogOpen) {
+  if (!undoVisible || dialogOpen || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return false;
   if (String(e.key).toLowerCase() !== 'z') return false;
   return !toastIsTextField(activeEl);
+}
+
+// Tekst på et feilvarsel som er utløst n ganger mens det står åpent.
+function toastErrorText(msg, count) {
+  return count > 1 ? msg + ' (\u00d7' + count + ')' : msg;
 }
 
 // Avstand fra bunnen for hvert av n synlige varsler, nederst først.
@@ -863,17 +868,41 @@ function toastPauseOnHover(el, timer) {
 }
 
 function showToast(msg, isError) {
+  if (isError) {
+    // Samme feil som allerede står åpen: tell opp i stedet for å stable og lese opp igjen
+    var open = document.querySelectorAll('.save-toast.toast-error:not(.toast-leaving)');
+    for (var k = 0; k < open.length; k++) {
+      if (open[k].dataset.msg === msg) {
+        var n = (parseInt(open[k].dataset.count, 10) || 1) + 1;
+        open[k].dataset.count = String(n);
+        open[k].firstChild.textContent = toastErrorText(msg, n);
+        return;
+      }
+    }
+  }
   var t = document.createElement('div');
   t.className = 'save-toast' + (isError ? ' toast-error' : '');
   var span = document.createElement('span');
   span.textContent = msg;
   t.appendChild(span);
   if (isError) {
+    t.dataset.msg = msg; t.dataset.count = '1';
     t.setAttribute('role', 'alert');
+    var prevFocus = document.activeElement;
     var close = document.createElement('button');
     close.type = 'button'; close.className = 'toast-close'; close.dataset.feature = 'toast-close';
     close.setAttribute('aria-label', 'Lukk'); close.textContent = '\u00d7';
-    close.addEventListener('click', function() { toastLeave(t); });
+    var dismiss = function() {
+      var hadFocus = t.contains(document.activeElement);
+      var next = null, others = document.querySelectorAll('.save-toast.toast-error:not(.toast-leaving) .toast-close');
+      for (var i = 0; i < others.length; i++) if (others[i] !== close) next = others[i];
+      toastLeave(t);
+      if (!hadFocus) return;
+      if (next) next.focus();
+      else if (prevFocus && prevFocus.isConnected && prevFocus !== document.body && prevFocus.focus) prevFocus.focus();
+    };
+    close.addEventListener('click', dismiss);
+    t.addEventListener('keydown', function(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
     t.appendChild(close);
   }
   document.body.appendChild(t);
@@ -912,7 +941,7 @@ function showUndoToast(msg) {
   document.body.appendChild(t);
   undoBtn.addEventListener('click', doUndo);
   undoToastTimerObj = toastTimer(ms, function() {
-    if (t.parentNode) { t.style.transition = 'opacity 0.4s'; t.style.opacity = '0'; setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }
+    toastLeave(t);
     undoSnapshot = null;
   });
   toastPauseOnHover(t, undoToastTimerObj);
@@ -924,12 +953,12 @@ function doUndo() {
   dispatch('CASE_UNDO');
   santRefreshIfOpen();
   if (undoToastTimerObj) undoToastTimerObj.stop();
-  if (t && t.parentNode) t.parentNode.removeChild(t);
+  if (t) toastLeave(t);
 }
 
 document.addEventListener('keydown', function(e) {
   var t = document.getElementById('undo-toast');
-  if (!toastUndoKeyApplies(e, !!(t && undoSnapshot), document.activeElement)) return;
+  if (!toastUndoKeyApplies(e, !!(t && undoSnapshot && !t.classList.contains('toast-leaving')), document.activeElement, !!document.querySelector('.modal-backdrop.open'))) return;
   e.preventDefault();
   doUndo();
 });
@@ -939,7 +968,7 @@ function dropUndo() {
   undoSnapshot = null;
   if (undoToastTimerObj) undoToastTimerObj.stop();
   var t = document.getElementById('undo-toast');
-  if (t && t.parentNode) t.parentNode.removeChild(t);
+  if (t) toastLeave(t);
 }
 
 

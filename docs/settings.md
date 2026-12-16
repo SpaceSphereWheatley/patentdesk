@@ -50,7 +50,10 @@ buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 `toastOffsets`). Normal toast: 2.8 s. Error toast (`toast-error`): stays until closed
 (× button, `role="alert"`). Angre toast: at least 10 s, paused while pointer or
 focus is on it (`toastTimer`, `toastPauseOnHover`), with a shrinking `.undo-bar`.
-Ctrl/Cmd+Z runs `doUndo` only while the Angre toast is visible and focus is not in a
+Ctrl/Cmd+Z runs `doUndo` only while the Angre toast is visible, no dialog is open and focus is not in a
 field. A leaving toast slides 16 px / 200 ms (`toast-leaving`) and the ones above
 glide down; all motion only under `prefers-reduced-motion: no-preference`.
 Offset 1.5rem + `--toast-lift` is kept. No stored data.
+An identical error toast already open is counted (`toastErrorText`, «(×3)») instead
+of stacked. Esc on a focused error toast closes it; focus then moves to another error
+toast or back to where it was.

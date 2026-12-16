@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets']);
+const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets', 'toastErrorText']);
 
 test('toastDuration: normal 2.8 s, error sticky, undo at least 10 s', () => {
   assert.strictEqual(F.toastDuration(false, false), 2800);
@@ -52,4 +52,81 @@ test('toastUndoKeyApplies: Ctrl/Cmd+Z only while the undo toast is visible and f
 test('toastOffsets: no toasts gives no offsets; several stack without sharing a position', () => {
   assert.deepStrictEqual(Array.from(F.toastOffsets(0)), []);
   assert.deepStrictEqual(Array.from(F.toastOffsets(3)), [24, 78, 132]);
+});
+
+test('toastUndoKeyApplies: ignored while a dialog is open', () => {
+  assert.strictEqual(F.toastUndoKeyApplies({ key: 'z', ctrlKey: true }, true, { tagName: 'BODY' }, true), false);
+  assert.strictEqual(F.toastUndoKeyApplies({ key: 'z', ctrlKey: true }, true, { tagName: 'BODY' }, false), true);
+});
+
+test('toastErrorText: repeated identical errors are counted, not stacked', () => {
+  assert.strictEqual(F.toastErrorText('Feil', 1), 'Feil');
+  assert.strictEqual(F.toastErrorText('Feil', 3), 'Feil (\u00d73)');
+});
+
+// ── toastTimer / toastPauseOnHover with a fake clock ──
+function fakeClock() {
+  const c = { now: 0, timers: [], nextId: 1 };
+  c.setTimeout = (fn, ms) => { const id = c.nextId++; c.timers.push({ id, at: c.now + ms, fn }); return id; };
+  c.clearTimeout = (id) => { c.timers = c.timers.filter((t) => t.id !== id); };
+  c.advance = (ms) => {
+    const end = c.now + ms;
+    for (;;) {
+      c.timers.sort((a, b) => a.at - b.at);
+      const t = c.timers[0];
+      if (!t || t.at > end) break;
+      c.timers.shift(); c.now = t.at; t.fn();
+    }
+    c.now = end;
+  };
+  return c;
+}
+function loadTimer(c) {
+  return loadFunctions(['toastTimer', 'toastRemaining', 'toastPauseOnHover'], {
+    globals: { setTimeout: c.setTimeout, clearTimeout: c.clearTimeout, Date: { now: () => c.now } },
+  });
+}
+
+test('toastTimer: fires after the duration', () => {
+  const c = fakeClock(); const T = loadTimer(c); let n = 0;
+  T.toastTimer(10000, () => n++);
+  c.advance(9999); assert.strictEqual(n, 0);
+  c.advance(1); assert.strictEqual(n, 1);
+});
+
+test('toastTimer: pause saves the remaining time and resume restarts with it', () => {
+  const c = fakeClock(); const T = loadTimer(c); let n = 0;
+  const t = T.toastTimer(10000, () => n++);
+  c.advance(4000); t.pause();
+  c.advance(60000); assert.strictEqual(n, 0);
+  t.resume();
+  c.advance(5999); assert.strictEqual(n, 0);
+  c.advance(1); assert.strictEqual(n, 1);
+});
+
+test('toastTimer: stop then resume does not fire', () => {
+  const c = fakeClock(); const T = loadTimer(c); let n = 0;
+  const t = T.toastTimer(1000, () => n++);
+  t.stop(); t.resume(); c.advance(5000);
+  assert.strictEqual(n, 0);
+});
+
+test('toastTimer: null duration never fires', () => {
+  const c = fakeClock(); const T = loadTimer(c); let n = 0;
+  T.toastTimer(null, () => n++); c.advance(1e9);
+  assert.strictEqual(n, 0);
+});
+
+test('toastPauseOnHover: hover and focus both pause; resumes only when both are gone', () => {
+  const c = fakeClock(); const T = loadTimer(c); let n = 0;
+  const timer = T.toastTimer(10000, () => n++);
+  const ls = {}; const classes = new Set();
+  const el = { addEventListener: (k, f) => { ls[k] = f; }, classList: { toggle: (k, on) => (on ? classes.add(k) : classes.delete(k)) } };
+  T.toastPauseOnHover(el, timer);
+  c.advance(2000); ls.mouseenter(); ls.focusin();
+  c.advance(30000); assert.strictEqual(n, 0); assert.ok(classes.has('toast-paused'));
+  ls.mouseleave(); c.advance(30000); assert.strictEqual(n, 0);
+  ls.focusout(); assert.ok(!classes.has('toast-paused'));
+  c.advance(7999); assert.strictEqual(n, 0);
+  c.advance(1); assert.strictEqual(n, 1);
 });

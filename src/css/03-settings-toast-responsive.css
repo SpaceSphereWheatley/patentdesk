@@ -198,7 +198,7 @@
   border-left: 3px solid var(--color-ok); border-radius: var(--radius);
   padding: var(--space-4) var(--space-6); font-size: var(--text-sm); color: var(--text);
   box-shadow: var(--shadow-toast);
-  z-index: 300; animation: toastIn var(--dur-slow) ease; pointer-events: none;
+  z-index: 300; pointer-events: none;
 }
 .save-toast.toast-error { border-left-color: var(--color-error); display: flex; align-items: center; gap: var(--space-5); pointer-events: auto; }
 .toast-close {
@@ -206,7 +206,7 @@
   font-size: var(--text-md, 1.1rem); line-height: 1; padding: 0 var(--space-2); border-radius: var(--radius-sm);
 }
 .toast-close:hover { color: var(--text); }
-.save-toast.toast-leaving { opacity: 0; pointer-events: none; }
+.save-toast.toast-leaving, .undo-toast.toast-leaving { opacity: 0; pointer-events: none; }
 
 .undo-toast {
   position: fixed; bottom: calc(1.5rem + var(--toast-lift, 0px)); left: 50%; transform: translateX(-50%);
@@ -215,7 +215,7 @@
   display: flex; align-items: center; gap: var(--space-5);
   font-size: var(--text-sm); color: var(--text);
   box-shadow: var(--shadow-dropdown);
-  z-index: 400; animation: toastIn var(--dur-slow) ease; white-space: nowrap;
+  z-index: 400; white-space: nowrap;
 }
 .undo-toast button {
   background: var(--primary); color: var(--on-primary); border: none;
@@ -232,8 +232,9 @@
 
 /* Bevegelse bare når brukeren ikke har bedt om mindre: utgang 16 px / 200 ms, og varslene over glir ned */
 @media (prefers-reduced-motion: no-preference) {
-  .save-toast { transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }
+  .save-toast, .undo-toast { animation: toastIn var(--dur-slow) ease; transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }
   .save-toast.toast-leaving { transform: translateX(16px); }
+  .undo-toast.toast-leaving { transform: translateX(calc(-50% + 16px)); }
   .undo-bar { animation: undoShrink linear forwards; }
 }
 @media (prefers-reduced-motion: reduce) { .undo-bar { display: none; } }
