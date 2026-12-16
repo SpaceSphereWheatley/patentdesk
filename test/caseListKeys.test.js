@@ -80,3 +80,8 @@ test('rovingRowIndex: samme sak beholdes, ellers nærmeste rad', () => {
   assert.strictEqual(rovingRowIndex(['a', 'b'], null, 0), 0);
   assert.strictEqual(rovingRowIndex([], 'a', 0), -1);
 });
+
+test('caseRowLabel: manglende saksnummer eller tittel gir ingen tomme ledd', () => {
+  assert.strictEqual(caseRowLabel({ status: 'ny', dueDate: '2026-12-20' }, 4, ''), 'frist om 4 dager');
+  assert.strictEqual(caseRowLabel({ caseNumber: '2026-9', status: 'ny', dueDate: '2026-12-20' }, 4, undefined), '2026-9, frist om 4 dager');
+});

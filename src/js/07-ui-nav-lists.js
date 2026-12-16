@@ -767,7 +767,7 @@ function caseRowLabel(c, days, title) {
     var who = !theirs ? 'frist' : isOpCase(c) ? 'partenes frist' : 'søkerens svarfrist';
     parts.push(who + ' ' + caseRowDaysWords(days));
   }
-  return parts.join(', ');
+  return parts.filter(Boolean).join(', ');
 }
 
 function clampRowIndex(i, count) {
@@ -938,8 +938,10 @@ function animateDueChange(card, oldCls, newCls) {
 function renderCaseList(sorted, opts, listEl, emptyEl) {
   removeCaseGhosts(listEl);
   // Raden med fokus/tabindex 0 før render, så den kan gjenfinnes etterpå
-  var prevCard = listEl.querySelector('.case-card[tabindex="0"]') || listEl.querySelector('.case-card:focus');
-  var hadFocus = !!listEl.querySelector('.case-card:focus');
+  var ae       = document.activeElement;
+  var focused  = ae && ae !== listEl && listEl.contains(ae) ? ae.closest('.case-card') : null;
+  var prevCard = focused || listEl.querySelector('.case-card[tabindex="0"]');
+  var hadFocus = !!focused;
   var prevId   = prevCard ? prevCard.dataset.id : null;
   var prevIdx  = prevCard ? Array.prototype.indexOf.call(listEl.children, prevCard) : 0;
   var filter      = opts.filter || null;
@@ -1008,7 +1010,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var cardCls     = (isOppdrag ? ' case-card-oppdrag' : '') + (isOp ? ' case-card-op' : '') + (isActiveCaseId(c.id) ? ' is-active-case' : '') + (isUnassigned(c) ? ' is-unassigned' : '');
     var cnCls       = isOppdrag ? ' case-card-cn-oppdrag' : isOp ? ' case-card-cn-op' : '';
     // Status (tekst over minisporet) først, så fristen — likt i alle lister.
-    return '<div class="case-card' + cardCls + '" data-id="' + c.id + '" role="listitem" tabindex="-1" aria-label="' +
+    return '<div class="case-card' + cardCls + '" data-id="' + c.id + '" role="listitem" tabindex="-1" aria-keyshortcuts="m" aria-label="' +
       esc(caseRowLabel(c, days, isOp ? opCaseTitle(c) : c.title)) + '">' +
       trackHtml(c) +
       daysBadge +
