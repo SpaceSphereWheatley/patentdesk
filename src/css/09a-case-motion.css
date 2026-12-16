@@ -46,7 +46,27 @@
 .sak-phase-collapsed .sak-phase-body.sec-closing { display: flex; }
 .sak-fold-body[hidden].sec-closing               { display: block; }
 
+/* Rad som forlater lista (v4.124.0): speilbildet skifter merkefarge på 150 ms,
+   lukkes så på 180 ms mens naboene glir opp. Fristendring: merket glir over i
+   ny farge på 300 ms og raden får et kort lys. Bare uten redusert bevegelse. */
+@media (prefers-reduced-motion: no-preference) {
+  .case-ghost { pointer-events: none; overflow: hidden; box-sizing: border-box; }
+  .case-ghost .days-badge-leaving { transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out; }
+  .case-ghost.case-ghost-collapse {
+    transition: max-height 180ms var(--ease-standard), opacity 180ms var(--ease-standard),
+                margin 180ms var(--ease-standard), padding 180ms var(--ease-standard), border-width 180ms var(--ease-standard);
+    opacity: 0; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0;
+  }
+  .days-badge.days-badge-ease { transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease; }
+  @keyframes caseDueChanged {
+    from { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+    to   { background: var(--surface); }
+  }
+  .case-card.case-due-changed { animation: caseDueChanged .7s ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .case-ghost { display: none !important; }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }

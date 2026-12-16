@@ -54,7 +54,10 @@ function dispatch(action, payload) {
   // Et forslag fra «Planlegg» gjelder dataene slik de var; endres noe annet,
   // forkastes det (valgene i menyen regner det bare ut på nytt)
   if (_planPreview && action !== 'SETTINGS_PLAN_RULES_CHANGE' && action !== 'CASES_PLAN_APPLY') planEnd();
-  _dispatch(action, payload);
+  // Handlinger som endrer én sak merker raden for bevegelse i lista (07-ui-nav-lists.js)
+  if (ROW_MARK_ACTIONS.indexOf(action) !== -1 && payload) markRow(payload.id);
+  // Merket gjelder bare denne handlingen, også om handleren kaster
+  try { _dispatch(action, payload); } finally { _rowMark = null; }
   if (isReadOnlyTab()) return;
   _wfStampSaved();
   scheduleAutoBackup();
