@@ -27,6 +27,7 @@
   border-radius: var(--radius);
 }
 .drawer.collapsed .nav-tab.active { background: var(--surface2); color: var(--text); }
+.drawer.collapsed .drawer-search { justify-content: center; padding: var(--space-3) 0; margin: var(--space-2) var(--space-1) 0; width: calc(100% - 2 * var(--space-1)); }
 .drawer.collapsed .nav-divider { margin: var(--space-3) var(--space-2); }
 .drawer.collapsed ~ .main-content { margin-left: 48px; }
 .drawer.collapsed .nav-tab { position: relative; }

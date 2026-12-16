@@ -426,6 +426,9 @@ function editStatusPlan(orig, selected) {
 document.getElementById('tag-filter-input').addEventListener('input', function() {
   dispatch('TAG_FILTER_SET', { tag: this.value.trim() });
 });
+document.getElementById('tag-filter-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && this.value) { e.preventDefault(); dispatch('TAG_FILTER_SET', { tag: '' }); }
+});
 document.getElementById('btn-filter-clear').addEventListener('click', function() {
   dispatch('TAG_FILTER_SET', { tag: '' });
 });

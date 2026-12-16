@@ -618,6 +618,21 @@ body.mr-dragging *        { cursor: inherit !important; }
   padding: var(--space-3) var(--space-5); font-family: var(--font-body); font-size: var(--text-sm);
   transition: border-color var(--dur-base);
 }
+.filter-count { font-size: var(--text-sm); color: var(--muted-text); white-space: nowrap; }
+.filter-count:empty { display: none; }
+.drawer-search {
+  display: flex; align-items: center; gap: var(--space-3); width: calc(100% - 2 * var(--space-2));
+  margin: var(--space-2) var(--space-2) 0; padding: var(--space-2) var(--space-4);
+  background: transparent; color: var(--muted-text); border: 1px solid var(--border2); border-radius: var(--radius);
+  font: inherit; font-size: var(--text-sm); cursor: pointer; text-align: left; white-space: nowrap;
+}
+.drawer-search:hover { background: var(--surface2); color: var(--text); }
+.drawer-search kbd { margin-left: auto; font-size: var(--text-2xs); }
+@media (prefers-reduced-motion: no-preference) {
+  .case-list.is-filter-fade .case-card { animation: filterRowIn 180ms var(--ease-standard, ease-out) both; }
+  .filter-count.is-updated { animation: filterRowIn 180ms var(--ease-standard, ease-out) both; }
+  @keyframes filterRowIn { from { opacity: 0; } to { opacity: 1; } }
+}
 .filter-input:focus { outline: none; border-color: var(--primary); }
 .btn-filter-clear {
   display: none; align-items: center; justify-content: center;

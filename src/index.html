@@ -40,6 +40,9 @@
   <symbol id="ti-list-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/>
   </symbol>
+  <symbol id="ti-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>
+  </symbol>
   <symbol id="ti-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>
   </symbol>
@@ -142,6 +145,12 @@
         </button>
         <button class="drawer-active-clear" id="drawer-active-clear" type="button" title="Fjern markeringen" aria-label="Fjern pågående-markering">&times;</button>
       </div>
+
+      <button type="button" class="drawer-search" id="btn-open-global-search" data-tooltip="Søk i alle saker" title="Søk i alle saker (Ctrl+K)">
+        <svg class="ti" aria-hidden="true"><use href="#ti-search"/></svg>
+        <span class="nav-label">Søk i alle saker</span>
+        <kbd class="nav-label">Ctrl K</kbd>
+      </button>
 
       <div class="drawer-nav">
         <a class="nav-tab" data-page="hjem" data-tooltip="Hjem" href="#">
@@ -365,6 +374,7 @@
           <div class="filter-bar">
             <input class="filter-input" id="tag-filter-input" type="text" placeholder="Søk på saksnummer, tittel, stikkord eller notater…" />
             <button class="btn-filter-clear" id="btn-filter-clear" title="Tøm filter" aria-label="Tøm filter">✕</button>
+            <span class="filter-count" id="filter-count" role="status" aria-live="polite"></span>
           </div>
         </div>
 
@@ -2206,6 +2216,7 @@
       <div class="modal-body">
         <table class="shortcuts-table">
           <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Søk i alle saker</td></tr>
+          <tr><td><kbd>/</kbd></td><td>Filtrer saklista</td></tr>
           <tr><td><kbd>N</kbd></td><td>Ny sak</td></tr>
           <tr><td><kbd>1</kbd></td><td>Hjem</td></tr>
           <tr><td><kbd>2</kbd></td><td>Nye saker</td></tr>

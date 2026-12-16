@@ -342,6 +342,12 @@ document.addEventListener('keydown', function(e) {
   var page = navShortcutPage(e.key);
   switch (e.key) {
     case '?': e.preventDefault(); openBackdrop('shortcuts-backdrop'); break;
+    case '/': {
+      // Fokuser saksliste-filteret når det er synlig
+      var fb = document.getElementById('avsluttet-filter-bar'), fi = document.getElementById('tag-filter-input');
+      if (fb && fb.style.display !== 'none' && fi && fi.offsetParent !== null) { e.preventDefault(); fi.focus(); fi.select(); }
+      break;
+    }
     case 'n': case 'N': e.preventDefault(); openModal(null); break;
     default:
       if (page) { e.preventDefault(); navigateTo(page); }
@@ -483,6 +489,7 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
+document.getElementById('btn-open-global-search').addEventListener('click', openGlobalSearch);
 document.getElementById('global-search-input').addEventListener('input', function() {
   _searchSel = 0;
   _renderSearchResults(this.value);
