@@ -76,7 +76,10 @@ e2e('Tilbake still goes back after a reload of the case page', async () => {
 
 // v4.92.1: a case opened from a scrolled list starts at the top, and back
 // returns to the list where you left it — with and without the grow animation.
-const MANY = Array.from({ length: 30 }, (_, i) => Object.assign({}, CASE, { id: 'm' + i, caseNumber: '2026' + (2000 + i), title: 'Sak ' + i }));
+// The due date is relative to today: overdue cases make the fixed timeline dock
+// tall enough to cover the list, and a hard-coded date goes overdue with time.
+const FUTURE_DUE = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
+const MANY = Array.from({ length: 30 }, (_, i) => Object.assign({}, CASE, { dueDate: FUTURE_DUE, id: 'm' + i, caseNumber: '2026' + (2000 + i), title: 'Sak ' + i }));
 async function manyPage(noVt) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await serveApp(ctx);
