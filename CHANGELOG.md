@@ -7,11 +7,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.124.0] - 2026-12-16
+### Added
+- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.
+- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.
+- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.
+
 ## [4.123.0] - 2026-12-16
 ### Changed
 - **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.
 - **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.
 - Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.
+
 ## [4.122.0] - 2026-12-16
 ### Changed
 - **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.
