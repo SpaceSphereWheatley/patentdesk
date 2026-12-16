@@ -225,6 +225,7 @@ document.getElementById('case-list').addEventListener('click', function(e) {
     var act = rowAction(c.status || 'ny', c.type === 'oppdrag', needsMedlesing(c, medlLog));
     var actIcon = act && act.type === 'medl-send' ? 'ti-users' : 'ti-check';
     dropdown.innerHTML =
+      '<button class="card-dropdown-item btn-hist-item" data-id="' + id + '"><svg class="ti" aria-hidden="true"><use href="#ti-clock"/></svg> Historikk</button>' +
       (act ? '<button class="card-dropdown-item btn-row-action" data-id="' + id + '"><svg class="ti" aria-hidden="true"><use href="#' + actIcon + '"/></svg> ' + esc(act.label) + '</button>' : '') +
       sendNoMedlItemHtml(c, medlLog) +
       activeCaseMenuItemHtml(c) +
@@ -243,7 +244,13 @@ document.getElementById('case-list').addEventListener('click', function(e) {
       if (!btn) return;
       ev.stopPropagation();
       closeAllDropdowns();
-      if (handleUnassignedMenuClick(btn)) {
+      // Fokus tilbake til raden før handlingen: en ny render finner den igjen på sak-id,
+      // og en dialog husker raden som den å gå tilbake til.
+      var rowEl = btn.closest('.case-card') || document.querySelector('#case-list .case-card[data-id="' + id + '"]');
+      if (rowEl) rowEl.focus();
+      if (btn.classList.contains('btn-hist-item')) {
+        openHistoryModal(btn.dataset.id);
+      } else if (handleUnassignedMenuClick(btn)) {
         // håndtert
       } else if (handleMedlMenuClick(btn)) {
         // håndtert
@@ -267,8 +274,56 @@ document.getElementById('case-list').addEventListener('click', function(e) {
 
   // Klikk på kortet (ikke knapper) → sakssiden
   if (card && !e.target.closest('button')) {
-    caseOpenFrom(card, card.dataset.id);
+    openCaseRow(card);
   }
+});
+
+// ── Saksrader som tastaturmål ──────────────────────
+// Kortet åpnes med et kort fargeskifte (CSS: .go-open, bare uten redusert bevegelse).
+function openCaseRow(card) {
+  card.classList.remove('go-open');
+  void card.offsetWidth;
+  card.classList.add('go-open');
+  caseOpenFrom(card, card.dataset.id);
+}
+
+// Piltaster, Home/End og Enter virker bare når selve raden har fokus: i ⏱/⋯
+// og i en åpen ⋯-meny beholder knappene sin egen oppførsel.
+document.getElementById('case-list').addEventListener('keydown', function(e) {
+  var card = e.target;
+  // Åpen ⋯-meny: Esc lukker og gir fokus til raden, Tab ut lukker menyen
+  var owner = card.closest ? card.closest('.case-card') : null;
+  if (owner && this.querySelector('.card-dropdown') && (e.key === 'Escape' || (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey))) {
+    closeAllDropdowns();
+    owner.focus();
+    if (e.key === 'Escape') e.preventDefault();
+    return;
+  }
+  if (!card.classList || !card.classList.contains('case-card')) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    openCaseRow(card);
+  } else if ((e.key === 'm' || e.key === 'M')) {
+    var more = card.querySelector('.btn-card-more');
+    if (!more) return;
+    e.preventDefault();
+    more.click();
+    var first = card.querySelector('.card-dropdown button');
+    if (first) first.focus();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+    var cards = Array.prototype.slice.call(this.querySelectorAll('.case-card'));
+    var to = nextRowIndex(cards.indexOf(card), cards.length, e.key);
+    if (to === -1) return;
+    e.preventDefault();
+    cards[to].focus();
+  }
+});
+// Raden som får fokus (tastatur eller klikk) er den ene som står i tabulatorrekkefølgen.
+document.getElementById('case-list').addEventListener('focusin', function(e) {
+  var card = e.target.closest ? e.target.closest('.case-card') : null;
+  if (!card) return;
+  setRovingRow(this, Array.prototype.indexOf.call(this.children, card));
 });
 
 // ── Pågående sak i drawer ──────────────────────────
