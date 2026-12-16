@@ -391,11 +391,12 @@ async function withClasses(p) {
 }
 const pulsing = (p, sel) => p.evaluate((sel) => document.querySelector(sel).classList.contains('pulse-ok'), sel);
 
+// withClasses ticks both classes «I bruk», so the toast says «(valgte)»
 e2e('AC12: both copy-classes buttons pulse, and the toast still shows', async () => {
   const s = await open();
   const p = s.page;
   await withClasses(p);
-  for (const [id, toast] of [['btn-copy-classes', 'Klasser kopiert'], ['btn-copy-classes-rough', 'Grovklasser kopiert']]) {
+  for (const [id, toast] of [['btn-copy-classes', 'Klasser \\(valgte\\) kopiert'], ['btn-copy-classes-rough', 'Grovklasser \\(valgte\\) kopiert']]) {
     await p.evaluate((id) => document.getElementById(id).click(), id);
     await p.waitForTimeout(80);
     assert.equal(await pulsing(p, '#' + id), true, id);
