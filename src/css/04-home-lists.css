@@ -351,6 +351,21 @@ kbd { display: inline-block; min-width: 1.1em; text-align: center; padding: 1px 
                     background: repeating-linear-gradient(135deg, var(--danger) 0 4px, var(--badge-overdue-text) 4px 8px); }
 .belegg-bar-mark  { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .45; }
 .belegg-over      { color: var(--danger); font-weight: var(--weight-medium); }
+/* Glid (bare visning, renderBeleggCard): etter første tegning glir søylen,
+   fargen og 100 %-merket over 300 ms, og tallet teller opp. Det endelige
+   tallet står i elementet (skjermlesere); tellingen tegnes over det med
+   ::after og har tom alternativ tekst. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-card-belegg.belegg-glide { transition: border-left-color var(--dur-slower) var(--ease-standard); }
+  .belegg-glide .belegg-bar-fill { transition: width var(--dur-slower) var(--ease-standard), background-color var(--dur-slower) var(--ease-standard); }
+  .belegg-glide .belegg-bar-over { transition: width var(--dur-slower) var(--ease-standard); }
+  .belegg-glide .belegg-bar-mark { transition: left var(--dur-slower) var(--ease-standard); }
+  #belegg-pct.is-counting { position: relative; color: transparent !important; }
+  #belegg-pct.is-counting::after {
+    content: attr(data-count) / ""; position: absolute; left: 0; top: 0;
+    color: var(--belegg-count-color, var(--text));
+  }
+}
 /* «Hva teller?»: hva belegget består av (beleggBreakdownHtml) */
 .belegg-why-btn   { align-self: flex-start; margin-top: var(--space-2); background: none; border: none; padding: 2px 0; min-height: 24px;
                     color: var(--muted-text); font-family: var(--font-body); font-size: var(--text-xs); text-decoration: underline; cursor: pointer; }

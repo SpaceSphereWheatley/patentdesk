@@ -506,6 +506,7 @@ function buildTimelineDiv(opts) {
         var ghost = document.createElement('div');
         ghost.className = 'tl-plan-ghost';
         ghost.dataset.row = String(r.row);
+        ghost.dataset.planKey = r.planKey;   // planApply: spøkelset som blekner
         ghost.style.left  = pct(oS);
         ghost.style.width = pctW(oE - oS);
         track.appendChild(ghost);
@@ -1263,18 +1264,24 @@ function planRefresh() {
 }
 function planStart() {
   planMenuClose();
-  _planPreview = { kept: {}, list: false, result: planRun({}) };
-  planRefresh();
+  planWithGlide(function() {
+    _planPreview = { kept: {}, list: false, result: planRun({}) };
+    planRefresh();
+  });
 }
 function planEnd() {
   if (!_planPreview) return;
-  _planPreview = null;
-  planRefresh();
+  planWithGlide(function() {
+    _planPreview = null;
+    planRefresh();
+  });
 }
 function planRecalc() {
   if (!_planPreview) return;
-  _planPreview.result = planRun(_planPreview.kept);
-  planRefresh();
+  planWithGlide(function() {
+    _planPreview.result = planRun(_planPreview.kept);
+    planRefresh();
+  });
 }
 function planToggleKeep(key) {
   if (!_planPreview || !key) return;
@@ -1286,9 +1293,107 @@ function planApply() {
   var p = _planPreview;
   if (!p) return;
   var patches = planApplyPatches(p.result.changes, cases);
-  _planPreview = null;
-  if (patches.length) dispatch('CASES_PLAN_APPLY', { patches: patches });
-  planRefresh();
+  planWithGlide(function() {
+    _planPreview = null;
+    if (patches.length) dispatch('CASES_PLAN_APPLY', { patches: patches });
+    planRefresh();
+  }, true);
+}
+
+// ── Glid i tidslinjen (bare visning) ──────────────────
+// Når «⇄ Planlegg» viser, endrer eller avslutter forslaget, glir bjelkene fra
+// der de stod til der de nå tegnes (250 ms). Ved «Bruk» blekner et stiplet
+// spøkelse der saken lå, og bjelken får en kort ring. Ingenting av dette
+// endrer tallene: sluttposisjonen er den tidslinjen tegner uansett. Aldri
+// under drag, aldri ved første tegning, og bare uten «redusert bevegelse».
+var TL_GLIDE_MS = 250;
+function timelineMotionOk() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+}
+
+// timelineGlideMoves: bjelkene som har flyttet seg mellom to tegninger
+// ({nøkkel: {left, width[, top]}}), med fra- og tilposisjon. Nye og fjernede
+// bjelker glir ikke. Ren funksjon — se test/glide.test.js.
+function timelineGlideMoves(before, after) {
+  var out = [];
+  if (!before || !after) return out;
+  Object.keys(after).forEach(function(k) {
+    var a = before[k], b = after[k];
+    if (!a || !b) return;
+    if (a.left === b.left && a.width === b.width && a.top === b.top) return;
+    out.push({ key: k, from: { left: a.left, width: a.width, top: a.top }, to: { left: b.left, width: b.width, top: b.top } });
+  });
+  return out;
+}
+
+// Posisjonen til hver saksbjelke (ikke utført arbeid), med nøkkel som i planen
+function _tlBarPositions(track) {
+  var pos = {}, el = {};
+  track.querySelectorAll('.tl-bar[data-id]').forEach(function(bar) {
+    if (bar.dataset.history) return;
+    var k = bar.dataset.id + (bar.dataset.provisional ? ':p' : '');
+    pos[k] = { left: bar.style.left, width: bar.style.width, top: bar.style.top };
+    el[k] = bar;
+  });
+  return { pos: pos, el: el };
+}
+
+function _planTrack() {
+  var w = document.getElementById(PLAN_TL);
+  return w && w.querySelector('.tl-track');
+}
+
+// planWithGlide: kjører fn (som tegner tidslinjen på nytt) og lar bjelkene
+// gli fra der de stod. fade: spøkelser og ring der forslaget flyttet saker.
+function planWithGlide(fn, fade) {
+  var old = timelineMotionOk() ? _planTrack() : null;
+  var before = old ? _tlBarPositions(old).pos : null;
+  var ghosts = {};
+  if (old && fade) {
+    old.querySelectorAll('.tl-plan-ghost[data-plan-key]').forEach(function(g) {
+      ghosts[g.dataset.planKey] = { left: g.style.left, width: g.style.width };
+    });
+  }
+  fn();
+  var track = _planTrack();
+  if (!before || !track || track === old) return;
+  var after = _tlBarPositions(track);
+  var moves = timelineGlideMoves(before, after.pos);
+  // FLIP: sett gammel posisjon, én reflow, så den nye med overgang
+  moves.forEach(function(m) {
+    var bar = after.el[m.key];
+    if (bar.classList.contains('dragging')) return;
+    bar.style.left = m.from.left; bar.style.width = m.from.width;
+    if (m.from.top) bar.style.top = m.from.top;
+  });
+  if (moves.length) {
+    void track.offsetWidth;
+    track.classList.add('tl-gliding');
+    moves.forEach(function(m) {
+      var bar = after.el[m.key];
+      bar.style.left = m.to.left; bar.style.width = m.to.width;
+      if (m.to.top) bar.style.top = m.to.top;
+    });
+  }
+  var fx = [];
+  Object.keys(ghosts).forEach(function(k) {
+    var bar = after.el[k];
+    if (!bar) return;
+    var g = document.createElement('div');
+    g.className = 'tl-glide-ghost';
+    g.setAttribute('aria-hidden', 'true');
+    g.dataset.row = bar.dataset.row;
+    g.style.left = ghosts[k].left; g.style.width = ghosts[k].width;
+    g.style.top = bar.style.top; g.style.height = bar.style.height;
+    track.insertBefore(g, bar);
+    bar.classList.add('tl-glide-ring');
+    fx.push(g, bar);
+  });
+  if (!moves.length && !fx.length) return;
+  setTimeout(function() { track.classList.remove('tl-gliding'); }, TL_GLIDE_MS + 50);
+  if (fx.length) setTimeout(function() {
+    fx.forEach(function(el) { if (el.classList.contains('tl-glide-ghost')) el.remove(); else el.classList.remove('tl-glide-ring'); });
+  }, 1300);
 }
 
 // Knappen og valgmenyen i tidslinjens topplinje

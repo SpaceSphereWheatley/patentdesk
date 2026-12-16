@@ -634,6 +634,59 @@ function beleggBar(pct) {
   return { fill: fill, over: over, mark: Math.round(100 / scale * 100), overPct: Math.max(p - 100, 0) };
 }
 
+// Fargen på belegget: grønn under 60 %, gul under 80 %, ellers rød.
+// Ren funksjon — se test/glide.test.js.
+function beleggColor(pct) {
+  return pct < 60 ? 'var(--belegg-low)' : pct < 80 ? 'var(--belegg-mid)' : 'var(--danger)';
+}
+
+// beleggCountSteps: tallene prosenten teller gjennom fra forrige verdi til
+// den nye (frames + 1 trinn, avtagende fart). Det siste trinnet er alltid
+// `to`, tallet computeBelegg ga. Uten forrige verdi (første tegning), uten
+// endring eller uten bilder: bare `to`. Ren funksjon — se test/glide.test.js.
+function beleggCountSteps(from, to, frames) {
+  if (typeof from !== 'number' || !isFinite(from) || from === to || !(frames > 0)) return [to];
+  var out = [];
+  for (var i = 0; i <= frames; i++) {
+    var t = i / frames, e = 1 - Math.pow(1 - t, 3);
+    out.push(i === frames ? to : Math.round(from + (to - from) * e));
+  }
+  return out;
+}
+
+// Glid på Belegg-kortet (bare visning): søylen og fargen glir i CSS
+// (.belegg-glide), og tallet teller opp over 300 ms. Det endelige tallet står
+// i elementet med en gang (skjermlesere); tellingen tegnes over det med
+// ::after (data-count) og er skjult for skjermlesere. Første tegning og
+// «redusert bevegelse» viser tallet med en gang.
+var BELEGG_GLIDE_MS = 300;
+var _beleggShownPct = null, _beleggCountRaf = 0, _beleggCountNow = null;
+function beleggMotionOk() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) &&
+    !!(window.CSS && CSS.supports && CSS.supports('content', '"x" / ""'));
+}
+function beleggCountUp(pctEl, from, to) {
+  // Endres tallet midt i en telling, fortsetter den fra det som vises nå
+  if (_beleggCountRaf) { cancelAnimationFrame(_beleggCountRaf); if (_beleggCountNow !== null) from = _beleggCountNow; }
+  _beleggCountRaf = 0;
+  var steps = beleggMotionOk() ? beleggCountSteps(from, to, 18) : [to];
+  if (steps.length < 2) { pctEl.classList.remove('is-counting'); return; }
+  var t0 = performance.now();
+  function frame(now) {
+    var k = Math.min(1, (now - t0) / BELEGG_GLIDE_MS);
+    var v = steps[Math.round(k * (steps.length - 1))];
+    _beleggCountNow = v;
+    pctEl.dataset.count = v + '%';
+    pctEl.style.setProperty('--belegg-count-color', beleggColor(v));
+    if (k < 1) { _beleggCountRaf = requestAnimationFrame(frame); return; }
+    _beleggCountRaf = 0;
+    _beleggCountNow = null;
+    pctEl.classList.remove('is-counting');
+  }
+  pctEl.classList.add('is-counting');
+  frame(t0);
+}
+
 function renderBeleggCard() {
   var res   = computeBelegg(beleggHorizon);
   var pct   = res.pct1;
@@ -643,10 +696,15 @@ function renderBeleggCard() {
   var subEl = document.getElementById('belegg-sub');
   if (!pctEl || !subEl) return;
 
-  var color = pct < 60 ? 'var(--belegg-low)' : pct < 80 ? 'var(--belegg-mid)' : 'var(--danger)';
+  var color = beleggColor(pct);
+  // Glid bare etter første tegning (CSS-overgangene står i .belegg-glide)
+  var prev = _beleggShownPct;
+  _beleggShownPct = pct;
+  if (card && prev !== null) card.classList.add('belegg-glide');
   if (card) card.style.borderLeftColor = color;
   pctEl.textContent = pct + '%';
   pctEl.style.color = color;
+  beleggCountUp(pctEl, prev, pct);
   var hzEl = document.getElementById('belegg-horizon');
   if (hzEl) hzEl.textContent = 'neste ' + beleggHorizon + ' dager';
 

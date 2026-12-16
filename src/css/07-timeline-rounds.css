@@ -125,6 +125,29 @@
 @media (prefers-reduced-motion: reduce) {
   .tl-track, .tl-bar, .tl-actual-line, .tl-actual-mark, .tl-bar-draft { transition: none; }
 }
+/* «⇄ Planlegg» (planWithGlide): bjelkene glir 250 ms fra der de stod. Klassen
+   står bare på sporet like etter at forslaget vises, endres, brukes eller
+   avbrytes, så drag og vanlig tegning aldri glir. Ved «Bruk» blekner et
+   stiplet spøkelse der saken lå, og bjelken får en kort ring. */
+@media (prefers-reduced-motion: no-preference) {
+  .tl-gliding .tl-bar:not(.dragging) {
+    transition: opacity var(--dur-fast), top .25s var(--ease-standard), height var(--dur-fast),
+      left .25s var(--ease-standard), width .25s var(--ease-standard);
+  }
+  .tl-gliding .tl-plan-arrow, .tl-gliding .tl-postpone-tag { animation: tlGlideIn .25s var(--ease-standard) both; }
+  .tl-glide-ghost {
+    position: absolute; box-sizing: border-box; border-radius: 5px; pointer-events: none;
+    border: 1.5px dashed var(--primary); opacity: .55;
+    animation: tlGlideGhost .9s .25s ease forwards;
+  }
+  .tl-bar.tl-glide-ring { animation: tlGlideRing 1s var(--ease-standard) both; }
+  @keyframes tlGlideIn    { from { opacity: 0; } }
+  @keyframes tlGlideGhost { to { opacity: 0; } }
+  @keyframes tlGlideRing {
+    0%, 30% { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 3.5px var(--primary); }
+    100%    { box-shadow: 0 0 0 2px transparent, 0 0 0 3.5px transparent; }
+  }
+}
 /* Arbeidsvinduet er arbeidsdager: ferie og røde dager inni bjelken skraveres
    lysere, så du ser at saken strekker seg forbi dem. Vanlige helger ikke. */
 .tl-bar { overflow: hidden; }
