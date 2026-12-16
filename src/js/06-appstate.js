@@ -1334,6 +1334,7 @@ function act_MEDLESING_DELETE(payload) {
 
 function act_TAG_FILTER_SET(payload) {
   AppState.ui.tagFilter = payload.tag;
+  _filterFadePending = true;
   var inp = document.getElementById('tag-filter-input');
   if (inp) inp.value = payload.tag;
   var clearBtn = document.getElementById('btn-filter-clear');

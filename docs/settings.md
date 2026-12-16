@@ -57,3 +57,9 @@ Offset 1.5rem + `--toast-lift` is kept. No stored data.
 An identical error toast already open is counted (`toastErrorText`, «(×3)») instead
 of stacked. Esc on a focused error toast closes it; focus then moves to another error
 toast or back to where the user came from (`toastFocusTarget`). The counter is an `aria-hidden` span outside the message text, so screen readers do not re-read the error.
+
+## Search and filter feedback (no stored data)
+- Sidebar button `#btn-open-global-search` opens the same global search as Ctrl+K (`openGlobalSearch`).
+- Case-list filter `#tag-filter-input`: `/` focuses it when the filter bar is visible and the target is not a field or contenteditable; Esc clears it (`TAG_FILTER_SET`).
+- `#filter-count` (aria-live) shows `filterCountLabel(matched, total, filter)`: «N av M saker matcher»; empty with no filter or an empty case list. M is the list the page shows before the text filter; the filter logic itself is unchanged (`renderCaseList`).
+- Fade-in (180 ms, `.is-filter-fade`) and the count's update animation run only under `prefers-reduced-motion: no-preference`.
