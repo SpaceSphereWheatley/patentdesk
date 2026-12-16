@@ -103,3 +103,53 @@ test('the export status map lists only statuses that exist', () => {
   assert.ok(m, 'statusMap not found');
   assert.ok(!/'4'/.test(m[1]), 'status 4 (oppdrag) is not a status any more');
 });
+
+// ── Ctrl+K: forløpssporet i treffradene ───────────────────────
+// Statusen står i sporet (trackHtml); metafeltet har bare fristteksten.
+const { _searchHitDue, _searchHitHtml } = loadFunctions(['_searchHitDue', '_searchHitHtml', 'esc'], {
+  globals: {
+    deadlineFor: (c) => c.dueDate,
+    daysUntil: (d) => Number(d),            // stub: dueDate er antall dager fra i dag
+    trackHtml: (c) => '<span class="trk-mini" data-st="' + c.status + '"></span>',
+  },
+});
+
+test('_searchHitDue: days left, today and overdue', () => {
+  assert.strictEqual(_searchHitDue({ status: 'ny', dueDate: '4' }), '4 d igjen');
+  assert.strictEqual(_searchHitDue({ status: 'fristarkiv', dueDate: '0' }), 'frist i dag');
+  assert.strictEqual(_searchHitDue({ status: 'viderebehandling', dueDate: '-2' }), '2 d forfalt');
+});
+
+test('_searchHitDue: empty for avsluttet and for missing dueDate', () => {
+  assert.strictEqual(_searchHitDue({ status: 'avsluttet', dueDate: '4' }), '');
+  assert.strictEqual(_searchHitDue({ status: 'ny', dueDate: '' }), '');
+  assert.strictEqual(_searchHitDue({ status: 'ny' }), '');
+});
+
+test('_searchHitDue: oppdrag and OP cases follow the same rule', () => {
+  assert.strictEqual(_searchHitDue({ type: 'oppdrag', status: 'ny', dueDate: '3' }), '3 d igjen');
+  assert.strictEqual(_searchHitDue({ type: 'oppdrag', status: 'avsluttet', dueDate: '3' }), '');
+  assert.strictEqual(_searchHitDue({ type: 'op', status: 'op_svar', dueDate: '-1' }), '1 d forfalt');
+});
+
+test('_searchHitHtml: track first, then number, title and due text', () => {
+  const html = _searchHitHtml({ id: 'a1', caseNumber: '20261001', title: 'Sensor', status: 'ny', dueDate: '4' }, true);
+  assert.ok(html.indexOf('trk-mini') < html.indexOf('search-hit-cn'));
+  assert.ok(html.indexOf('search-hit-cn') < html.indexOf('search-hit-t'));
+  assert.ok(html.indexOf('search-hit-t') < html.indexOf('search-hit-meta'));
+  assert.ok(html.includes('search-hit-sel') && html.includes('aria-selected="true"'));
+  assert.ok(html.includes('4 d igjen'));
+});
+
+test('_searchHitHtml: avsluttet has the track but no due text; unselected has no sel class', () => {
+  const html = _searchHitHtml({ id: 'a2', caseNumber: '1', title: 'T', status: 'avsluttet', dueDate: '4' }, false);
+  assert.ok(html.includes('trk-mini'));
+  assert.ok(!html.includes('search-hit-meta'));
+  assert.ok(!html.includes('search-hit-sel'));
+});
+
+test('_searchHitHtml: escapes case number, title and id', () => {
+  const html = _searchHitHtml({ id: '"><b>', caseNumber: '<i>1</i>', title: '<script>x</script>', status: 'ny', dueDate: '1' }, false);
+  assert.ok(!html.includes('<script>') && !html.includes('<i>1') && !html.includes('"><b>'));
+  assert.ok(html.includes('&lt;script&gt;'));
+});

@@ -46,6 +46,7 @@ buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 
 ## Search and filter feedback (no stored data)
 - Sidebar button `#btn-open-global-search` opens the same global search as Ctrl+K (`openGlobalSearch`).
+- Each hit row (`_searchHitHtml`) starts with the status track (`trackHtml`), then case number, title and the due text (`_searchHitDue`; empty for avsluttet or no `dueDate`).
 - Case-list filter `#tag-filter-input`: `/` focuses it when the filter bar is visible and the target is not a field or contenteditable; Esc clears it (`TAG_FILTER_SET`).
 - `#filter-count` (aria-live) shows `filterCountLabel(matched, total, filter)`: «N av M saker matcher»; empty with no filter or an empty case list. M is the list the page shows before the text filter; the filter logic itself is unchanged (`renderCaseList`).
 - Fade-in (180 ms, `.is-filter-fade`) and the count's update animation run only under `prefers-reduced-motion: no-preference`.
