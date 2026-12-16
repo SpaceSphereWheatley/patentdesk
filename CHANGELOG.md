@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.120.0] - 2026-12-16
+### Added
+- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.
+- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.
+- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.
+- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.
+
 ## [4.119.0] - 2026-12-14
 ### Changed
 - **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.

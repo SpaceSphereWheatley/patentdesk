@@ -690,6 +690,26 @@ function emptyStateMessage(filter, page) {
   return { text: 'Ingen saker her. Bruk «' + addButtonLabel(page) + '» for å opprette en ny.', clearable: false };
 }
 
+// Tellelinjen under filterfeltet: «N av M saker matcher». Tom uten filter og
+// når listen er tom (da står tomtilstanden for seg selv). Ren funksjon — se
+// test/filterFeedback.test.js.
+function filterCountLabel(matched, total, filter) {
+  var m = Number(matched) || 0, t = Number(total);
+  if (!((filter || '').trim()) || !(t > 0)) return '';
+  return m + ' av ' + t + ' saker matcher';
+}
+
+// Filterendringen markerer at neste listetegning skal tone inn radene.
+var _filterFadePending = false;
+function updateFilterCount(matched, total, filter) {
+  var el = document.getElementById('filter-count');
+  if (!el) return;
+  var txt = filterCountLabel(matched, total, filter);
+  if (el.textContent === txt) return;
+  el.textContent = txt;
+  el.classList.remove('is-updated'); void el.offsetWidth; el.classList.add('is-updated');
+}
+
 // ── Forløpsspor: HTML ──────────────────────────────
 // Ikoner bare på utfallsetikettene og i varselmerket for runde 3+: statusteksten
 // står uten ikon foran, så den starter likt i alle rader.
@@ -756,6 +776,10 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
       return terms.every(function(term) { return hay.indexOf(term) !== -1; });
     });
   }
+
+  updateFilterCount(rows.length, sorted.length, filter);
+  listEl.classList.toggle('is-filter-fade', _filterFadePending && !!filter && rows.length > 0);
+  _filterFadePending = false;
 
   if (!rows.length) {
     listEl.innerHTML = '';
