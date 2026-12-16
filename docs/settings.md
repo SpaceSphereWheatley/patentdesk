@@ -20,6 +20,13 @@ and `countsAsPotentialBelegg`, so they change the Belegg card and «Hva teller?�
 only — never «⇄ Planlegg», the timeline or vacation conflicts. Fristarkiv, OP wait
 phases and Avsluttet never count.
 
+The card glides when the number changes (4.123.0, presentation only):
+`renderBeleggCard` writes the final `pct` to `#belegg-pct` at once (screen
+readers), then counts up over 300 ms with `beleggCountSteps` (last step is
+always `pct`) drawn by `::after` (`data-count`, empty alt text); bar, colour
+(`beleggColor`) and the 100 % mark transition via `.belegg-glide`. Not on first
+render, and not under `prefers-reduced-motion: reduce`.
+
 ## `pt_plan_rules` — firm/soft and «Planlegg» choices
 Holds the firm/soft settings and the «Planlegg» menu choices,
 including `prioNoLimit` («Prio uten 3-månedersgrense», default false) (a setting,

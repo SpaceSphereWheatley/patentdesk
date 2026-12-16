@@ -48,3 +48,15 @@ kept), and dragging and «Rediger sak» stop at it (not for a Ny case with Prior
 already-late soft cases (backlog) queue from today, oldest first, no limit.
 Oppdrag never move but take time. Fristarkiv, OP wait phases, Avsluttet and
 unassigned cases are not part of the plan.
+
+### Glide (presentation only, 4.123.0)
+`planStart`, `planRecalc`, `planEnd` and `planApply` run through
+`planWithGlide` (`src/js/15-home-timeline.js`): bars that moved
+(`timelineGlideMoves`, keyed `id` + `:p` for an OP provisional block) are put
+back at the old `left`/`width`/`top`, then set to the new values while the track
+has `.tl-gliding` (250 ms, `src/css/07-timeline-rounds.css`). On «Bruk» a
+`.tl-glide-ghost` fades where the case was (from the preview's
+`.tl-plan-ghost[data-plan-key]`) and the bar gets a short `.tl-glide-ring`.
+The end position is what the timeline draws anyway; nothing here touches
+`caseBuffer` or the plan. Never on first render, never on a `.dragging` bar,
+and only under `prefers-reduced-motion: no-preference`.
