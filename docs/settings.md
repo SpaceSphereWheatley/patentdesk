@@ -20,6 +20,13 @@ and `countsAsPotentialBelegg`, so they change the Belegg card and «Hva teller?�
 only — never «⇄ Planlegg», the timeline or vacation conflicts. Fristarkiv, OP wait
 phases and Avsluttet never count.
 
+The card glides when the number changes (4.123.0, presentation only):
+`renderBeleggCard` writes the final `pct` to `#belegg-pct` at once (screen
+readers), then counts up over 300 ms with `beleggCountSteps` (last step is
+always `pct`) drawn by `::after` (`data-count`, empty alt text); bar, colour
+(`beleggColor`) and the 100 % mark transition via `.belegg-glide`. Not on first
+render, and not under `prefers-reduced-motion: reduce`.
+
 ## `pt_plan_rules` — firm/soft and «Planlegg» choices
 Holds the firm/soft settings and the «Planlegg» menu choices,
 including `prioNoLimit` («Prio uten 3-månedersgrense», default false) (a setting,
@@ -43,3 +50,23 @@ The optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
 buffering unwritten counts in `pt_usage_buf`. It never stores case content.
+
+## Toasts (`showToast`, `showUndoToast`)
+`src/js/10-ui-import-export-belegg.js`. Timing and key logic are pure functions
+(`toastDuration`, `toastRemaining`, `toastIsTextField`, `toastUndoKeyApplies`,
+`toastOffsets`). Normal toast: 2.8 s. Error toast (`toast-error`): stays until closed
+(× button, `role="alert"`). Angre toast: at least 10 s, paused while pointer or
+focus is on it (`toastTimer`, `toastPauseOnHover`), with a shrinking `.undo-bar`.
+Ctrl/Cmd+Z runs `doUndo` only while the Angre toast is visible, no dialog is open and focus is not in a
+field. A leaving toast slides 16 px / 200 ms (`toast-leaving`) and the ones above
+glide down; all motion only under `prefers-reduced-motion: no-preference`.
+Offset 1.5rem + `--toast-lift` is kept. No stored data.
+An identical error toast already open is counted (`toastErrorText`, «(×3)») instead
+of stacked. Esc on a focused error toast closes it; focus then moves to another error
+toast or back to where the user came from (`toastFocusTarget`). The counter is an `aria-hidden` span outside the message text, so screen readers do not re-read the error.
+
+## Search and filter feedback (no stored data)
+- Sidebar button `#btn-open-global-search` opens the same global search as Ctrl+K (`openGlobalSearch`).
+- Case-list filter `#tag-filter-input`: `/` focuses it when the filter bar is visible and the target is not a field or contenteditable; Esc clears it (`TAG_FILTER_SET`).
+- `#filter-count` (aria-live) shows `filterCountLabel(matched, total, filter)`: «N av M saker matcher»; empty with no filter or an empty case list. M is the list the page shows before the text filter; the filter logic itself is unchanged (`renderCaseList`).
+- Fade-in (180 ms, `.is-filter-fade`) and the count's update animation run only under `prefers-reduced-motion: no-preference`.

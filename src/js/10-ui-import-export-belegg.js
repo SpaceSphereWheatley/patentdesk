@@ -634,6 +634,59 @@ function beleggBar(pct) {
   return { fill: fill, over: over, mark: Math.round(100 / scale * 100), overPct: Math.max(p - 100, 0) };
 }
 
+// Fargen på belegget: grønn under 60 %, gul under 80 %, ellers rød.
+// Ren funksjon — se test/glide.test.js.
+function beleggColor(pct) {
+  return pct < 60 ? 'var(--belegg-low)' : pct < 80 ? 'var(--belegg-mid)' : 'var(--danger)';
+}
+
+// beleggCountSteps: tallene prosenten teller gjennom fra forrige verdi til
+// den nye (frames + 1 trinn, avtagende fart). Det siste trinnet er alltid
+// `to`, tallet computeBelegg ga. Uten forrige verdi (første tegning), uten
+// endring eller uten bilder: bare `to`. Ren funksjon — se test/glide.test.js.
+function beleggCountSteps(from, to, frames) {
+  if (typeof from !== 'number' || !isFinite(from) || from === to || !(frames > 0)) return [to];
+  var out = [];
+  for (var i = 0; i <= frames; i++) {
+    var t = i / frames, e = 1 - Math.pow(1 - t, 3);
+    out.push(i === frames ? to : Math.round(from + (to - from) * e));
+  }
+  return out;
+}
+
+// Glid på Belegg-kortet (bare visning): søylen og fargen glir i CSS
+// (.belegg-glide), og tallet teller opp over 300 ms. Det endelige tallet står
+// i elementet med en gang (skjermlesere); tellingen tegnes over det med
+// ::after (data-count) og er skjult for skjermlesere. Første tegning og
+// «redusert bevegelse» viser tallet med en gang.
+var BELEGG_GLIDE_MS = 300;
+var _beleggShownPct = null, _beleggCountRaf = 0, _beleggCountNow = null;
+function beleggMotionOk() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) &&
+    !!(window.CSS && CSS.supports && CSS.supports('content', '"x" / ""'));
+}
+function beleggCountUp(pctEl, from, to) {
+  // Endres tallet midt i en telling, fortsetter den fra det som vises nå
+  if (_beleggCountRaf) { cancelAnimationFrame(_beleggCountRaf); if (_beleggCountNow !== null) from = _beleggCountNow; }
+  _beleggCountRaf = 0;
+  var steps = beleggMotionOk() ? beleggCountSteps(from, to, 18) : [to];
+  if (steps.length < 2) { pctEl.classList.remove('is-counting'); return; }
+  var t0 = performance.now();
+  function frame(now) {
+    var k = Math.min(1, (now - t0) / BELEGG_GLIDE_MS);
+    var v = steps[Math.round(k * (steps.length - 1))];
+    _beleggCountNow = v;
+    pctEl.dataset.count = v + '%';
+    pctEl.style.setProperty('--belegg-count-color', beleggColor(v));
+    if (k < 1) { _beleggCountRaf = requestAnimationFrame(frame); return; }
+    _beleggCountRaf = 0;
+    _beleggCountNow = null;
+    pctEl.classList.remove('is-counting');
+  }
+  pctEl.classList.add('is-counting');
+  frame(t0);
+}
+
 function renderBeleggCard() {
   var res   = computeBelegg(beleggHorizon);
   var pct   = res.pct1;
@@ -643,10 +696,15 @@ function renderBeleggCard() {
   var subEl = document.getElementById('belegg-sub');
   if (!pctEl || !subEl) return;
 
-  var color = pct < 60 ? 'var(--belegg-low)' : pct < 80 ? 'var(--belegg-mid)' : 'var(--danger)';
+  var color = beleggColor(pct);
+  // Glid bare etter første tegning (CSS-overgangene står i .belegg-glide)
+  var prev = _beleggShownPct;
+  _beleggShownPct = pct;
+  if (card && prev !== null) card.classList.add('belegg-glide');
   if (card) card.style.borderLeftColor = color;
   pctEl.textContent = pct + '%';
   pctEl.style.color = color;
+  beleggCountUp(pctEl, prev, pct);
   var hzEl = document.getElementById('belegg-horizon');
   if (hzEl) hzEl.textContent = 'neste ' + beleggHorizon + ' dager';
 
@@ -777,29 +835,184 @@ function toastStackOffset(existingCount) {
   return 24 + existingCount * 54;
 }
 
+// Hvor lenge et varsel står: vanlig 2,8 s, feil til det lukkes (null),
+// Angre minst 10 s.
+function toastDuration(isError, isUndo) {
+  if (isError) return null;
+  return isUndo ? 10000 : 2800;
+}
+
+// Tid igjen etter en periode der timeren gikk fra startedAt til now. Null (feil) forblir null.
+function toastRemaining(remaining, startedAt, now) {
+  if (remaining == null) return null;
+  return Math.max(0, remaining - Math.max(0, now - startedAt));
+}
+
+// Er fokus i et felt der Ctrl+Z hører til tekstredigering?
+function toastIsTextField(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName !== 'INPUT') return false;
+  return ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'].indexOf(el.type) === -1;
+}
+
+// Ctrl/Cmd+Z angrer bare mens Angre-varselet vises, ingen dialog er åpen og fokus ikke er i et felt.
+function toastUndoKeyApplies(e, undoVisible, activeEl, dialogOpen) {
+  if (!undoVisible || dialogOpen || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return false;
+  if (String(e.key).toLowerCase() !== 'z') return false;
+  return !toastIsTextField(activeEl);
+}
+
+// Tekst på et feilvarsel som er utløst n ganger mens det står åpent.
+function toastErrorText(msg, count) {
+  return count > 1 ? (msg ? msg + ' ' : '') + '(\u00d7' + count + ')' : msg;
+}
+
+// Et åpent feilvarsel med samme melding (ikke på vei ut), eller null.
+// Andre feil, og andre typer varsler, får sitt eget varsel.
+function toastFindDuplicate(openToasts, msg) {
+  for (var i = 0; i < openToasts.length; i++) {
+    var t = openToasts[i];
+    if (t.isError && !t.leaving && t.msg === msg) return t.el || t;
+  }
+  return null;
+}
+
+// Hvor fokus går når et feilvarsel lukkes: stedet brukeren kom fra (sist
+// registrert ved fokus inn i varselet), ellers stedet fokus var da varselet
+// åpnet, ellers et annet feilvarsels lukkeknapp, ellers ingenting (null).
+// Et mål teller bare om det finnes i siden, ikke er body og ikke ligger i varselet.
+function toastFocusTarget(returnTo, prevFocus, nextClose, isInsideToast) {
+  var cand = [returnTo, prevFocus];
+  for (var i = 0; i < cand.length; i++) {
+    var c = cand[i];
+    if (c && c.isConnected && c.tagName !== 'BODY' && !isInsideToast(c)) return c;
+  }
+  return nextClose || null;
+}
+
+// Avstand fra bunnen for hvert av n synlige varsler, nederst først.
+function toastOffsets(n) {
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(toastStackOffset(i));
+  return out;
+}
+
+// Legg varslene (som ikke er på vei ut) på plass igjen; CSS glir dem ned.
+function toastRestack() {
+  var list = document.querySelectorAll('.save-toast:not(.toast-leaving)');
+  var offs = toastOffsets(list.length);
+  for (var i = 0; i < list.length; i++) {
+    list[i].style.bottom = 'calc(' + offs[i] + 'px + var(--toast-lift, 0px))';
+  }
+}
+
+// Fjern et varsel med glidende utgang (200 ms), så glir de over det ned.
+function toastLeave(t) {
+  if (!t.parentNode || t.classList.contains('toast-leaving')) return;
+  t.classList.add('toast-leaving');
+  toastRestack();
+  setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 200);
+}
+
+// Timer som kan pauses: kaller onDone etter ms, eller aldri når ms er null.
+// Returnerer { pause, resume, stop }.
+function toastTimer(ms, onDone) {
+  var left = ms, startedAt = 0, id = null, done = false;
+  function run() {
+    if (left == null || done || id !== null) return;
+    startedAt = Date.now();
+    id = setTimeout(function() { id = null; done = true; onDone(); }, left);
+  }
+  function pause() {
+    if (id === null) return;
+    clearTimeout(id); id = null;
+    left = toastRemaining(left, startedAt, Date.now());
+  }
+  run();
+  return { pause: pause, resume: run, stop: function() { pause(); done = true; } };
+}
+
+// Pauser en timer mens peker eller fokus er på elementet.
+function toastPauseOnHover(el, timer) {
+  var hover = false, focus = false;
+  function sync() {
+    var paused = hover || focus;
+    el.classList.toggle('toast-paused', paused);
+    if (paused) timer.pause(); else timer.resume();
+  }
+  el.addEventListener('mouseenter', function() { hover = true; sync(); });
+  el.addEventListener('mouseleave', function() { hover = false; sync(); });
+  el.addEventListener('focusin', function() { focus = true; sync(); });
+  el.addEventListener('focusout', function() { focus = false; sync(); });
+}
+
 function showToast(msg, isError) {
-  var existingCount = document.querySelectorAll('.save-toast').length;
+  if (isError) {
+    // Samme feil som allerede står åpen: tell opp i stedet for å stable og lese opp igjen
+    var open = Array.prototype.map.call(document.querySelectorAll('.save-toast'), function(el) {
+      return { el: el, isError: el.classList.contains('toast-error'), leaving: el.classList.contains('toast-leaving'), msg: el.dataset.msg };
+    });
+    var dup = toastFindDuplicate(open, msg);
+    if (dup) {
+      var n = (parseInt(dup.dataset.count, 10) || 1) + 1;
+      dup.dataset.count = String(n);
+      // Telleren ligger utenfor meldingsteksten og er aria-hidden, så skjermleseren leser ikke feilen på nytt
+      var cnt = dup.querySelector('.toast-count');
+      cnt.textContent = toastErrorText('', n);
+      return;
+    }
+  }
   var t = document.createElement('div');
   t.className = 'save-toast' + (isError ? ' toast-error' : '');
-  t.textContent = msg;
-  t.style.bottom = 'calc(' + toastStackOffset(existingCount) + 'px + var(--toast-lift, 0px))';
+  var span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  if (isError) {
+    var cntSpan = document.createElement('span');
+    cntSpan.className = 'toast-count'; cntSpan.setAttribute('aria-hidden', 'true');
+    t.appendChild(cntSpan);
+    t.dataset.msg = msg; t.dataset.count = '1';
+    t.setAttribute('role', 'alert');
+    var prevFocus = document.activeElement, returnTo = null;
+    t.addEventListener('focusin', function(e) {
+      if (e.relatedTarget && !t.contains(e.relatedTarget)) returnTo = e.relatedTarget;
+    });
+    var close = document.createElement('button');
+    close.type = 'button'; close.className = 'toast-close'; close.dataset.feature = 'toast-close';
+    close.setAttribute('aria-label', 'Lukk'); close.textContent = '\u00d7';
+    var dismiss = function() {
+      var hadFocus = t.contains(document.activeElement);
+      var next = null, others = document.querySelectorAll('.save-toast.toast-error:not(.toast-leaving) .toast-close');
+      for (var i = 0; i < others.length; i++) if (others[i] !== close) next = others[i];
+      toastLeave(t);
+      if (!hadFocus) return;
+      var target = toastFocusTarget(returnTo, prevFocus, next, function(x) { return t.contains(x); });
+      if (target) target.focus();
+    };
+    close.addEventListener('click', dismiss);
+    t.addEventListener('keydown', function(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
+    t.appendChild(close);
+  }
   document.body.appendChild(t);
-  setTimeout(function() {
-    t.style.transition = 'opacity 0.3s'; t.style.opacity = '0';
-    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 300);
-  }, 2800);
-  // Announce to screen readers via aria-live region
+  toastRestack();
+  var ms = toastDuration(!!isError, false);
+  if (ms !== null) setTimeout(function() { toastLeave(t); }, ms);
+  // Feil kunngjøres av role="alert"; andre via aria-live-området
   var announcer = document.getElementById('toast-announcer');
-  if (announcer) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
+  if (announcer && !isError) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
 }
 
 // ── Angre ──────────────────────────────────────────
-var undoSnapshot = null, undoToastTimer = null;
+var undoSnapshot = null;
+
+var undoToastTimerObj = null;
 
 function showUndoToast(msg) {
   var old = document.getElementById('undo-toast');
   if (old) old.parentNode.removeChild(old);
-  clearTimeout(undoToastTimer);
+  if (undoToastTimerObj) undoToastTimerObj.stop();
   var t = document.createElement('div');
   t.id = 'undo-toast'; t.className = 'undo-toast';
   // Bygg trygt: msg inneholder brukerangitt saksnummer, så det settes via textContent
@@ -808,28 +1021,44 @@ function showUndoToast(msg) {
   var undoBtn = document.createElement('button');
   undoBtn.id = 'btn-undo-action';
   undoBtn.textContent = 'Angre';
+  var ms = toastDuration(false, true);
+  var bar = document.createElement('div');
+  bar.className = 'undo-bar';
+  bar.style.animationDuration = ms + 'ms';
   t.appendChild(span);
   t.appendChild(undoBtn);
+  t.appendChild(bar);
   document.body.appendChild(t);
-  undoBtn.addEventListener('click', function() {
-    if (!undoSnapshot) return;
-    dispatch('CASE_UNDO');
-    santRefreshIfOpen();
-    clearTimeout(undoToastTimer);
-    if (t.parentNode) t.parentNode.removeChild(t);
-  });
-  undoToastTimer = setTimeout(function() {
-    if (t.parentNode) { t.style.transition = 'opacity 0.4s'; t.style.opacity = '0'; setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }
+  undoBtn.addEventListener('click', doUndo);
+  undoToastTimerObj = toastTimer(ms, function() {
+    toastLeave(t);
     undoSnapshot = null;
-  }, 6000);
+  });
+  toastPauseOnHover(t, undoToastTimerObj);
 }
+
+function doUndo() {
+  var t = document.getElementById('undo-toast');
+  if (!undoSnapshot) return;
+  dispatch('CASE_UNDO');
+  santRefreshIfOpen();
+  if (undoToastTimerObj) undoToastTimerObj.stop();
+  if (t) toastLeave(t);
+}
+
+document.addEventListener('keydown', function(e) {
+  var t = document.getElementById('undo-toast');
+  if (!toastUndoKeyApplies(e, !!(t && undoSnapshot && !t.classList.contains('toast-leaving')), document.activeElement, !!document.querySelector('.modal-backdrop.open'))) return;
+  e.preventDefault();
+  doUndo();
+});
 
 // Forkast «Angre»: øyeblikksbildet tømmes og toasten fjernes.
 function dropUndo() {
   undoSnapshot = null;
-  clearTimeout(undoToastTimer);
+  if (undoToastTimerObj) undoToastTimerObj.stop();
   var t = document.getElementById('undo-toast');
-  if (t && t.parentNode) t.parentNode.removeChild(t);
+  if (t) toastLeave(t);
 }
 
 

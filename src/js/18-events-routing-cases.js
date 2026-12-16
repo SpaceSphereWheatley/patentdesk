@@ -304,7 +304,7 @@ document.getElementById('case-list').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') {
     e.preventDefault();
     openCaseRow(card);
-  } else if (e.key === 'm' && !e.shiftKey) {
+  } else if ((e.key === 'm' || e.key === 'M')) {
     var more = card.querySelector('.btn-card-more');
     if (!more) return;
     e.preventDefault();

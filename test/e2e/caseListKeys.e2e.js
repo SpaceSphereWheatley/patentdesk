@@ -94,6 +94,11 @@ e2e('Tab out of an open menu closes it', async () => {
   await s.page.keyboard.press('m');
   await s.page.keyboard.press('Tab');
   assert.equal(await s.page.locator('.card-dropdown').count(), 0);
+  const landed = await s.page.evaluate(() => {
+    const a = document.activeElement;
+    return { inList: !!a.closest('#case-list'), cls: a.className || a.tagName };
+  });
+  assert.equal(landed.inList, false, 'focus left the list, landed on ' + landed.cls);
   await s.close();
 });
 
@@ -121,5 +126,29 @@ e2e('Historikk is in the ⋯ menu and returns focus to the row', async () => {
   await s.page.focus('#case-list .case-card[data-id="a"]');
   await s.page.keyboard.press('m');
   assert.match(await s.page.locator('.card-dropdown .btn-hist-item').innerText(), /Historikk/);
+  await s.page.keyboard.press('Enter');
+  await s.page.waitForSelector('#history-backdrop.open, #history-backdrop[aria-hidden="false"]', { timeout: 3000 }).catch(() => {});
+  await s.page.keyboard.press('Escape');
+  await s.page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('case-card'));
+  assert.equal(await active(s.page), 'card:a');
+  await s.close();
+});
+
+e2e('choosing a menu item that re-renders the list leaves focus on the same row', async () => {
+  const s = await open();
+  await s.page.focus('#case-list .case-card[data-id="b"]');
+  await s.page.keyboard.press('m');
+  await s.page.focus('.card-dropdown .btn-active-toggle');
+  await s.page.keyboard.press('Enter');
+  await s.page.waitForFunction(() => document.querySelector('#case-list .case-card[data-id="b"].is-active-case'));
+  assert.equal(await active(s.page), 'card:b');
+  await s.close();
+});
+
+e2e('capital M (Caps Lock / Shift) also opens the menu', async () => {
+  const s = await open();
+  await s.page.focus('#case-list .case-card[data-id="a"]');
+  await s.page.keyboard.press('Shift+M');
+  assert.equal(await s.page.locator('.card-dropdown').count(), 1);
   await s.close();
 });
