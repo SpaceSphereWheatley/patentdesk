@@ -105,6 +105,7 @@ function renderTagPills(val) {
 }
 
 document.getElementById('sak-tags').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.querySelector('#sak-tags-wrap .tag-suggestion-item.active')) return; // forslag valgt: autofullfør under tar det
   if (e.key === 'Enter' || e.key === ',') {
     e.preventDefault();
     var val = this.value.trim().replace(/,+$/, '');

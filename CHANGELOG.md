@@ -17,6 +17,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **«Angre»-varselet står i minst 10 sekunder** (før 6).
 - **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.
 
+## [4.120.1] - 2026-12-16
+### Fixed
+- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».
+
 ## [4.120.0] - 2026-12-16
 ### Added
 - **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.
