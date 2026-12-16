@@ -12,6 +12,33 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 - **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.
 - **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.
 - Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.
+## [4.122.0] - 2026-12-16
+### Changed
+- **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.
+
+### Added
+- **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).
+
+## [4.121.0] - 2026-12-16
+### Added
+- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.
+- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.
+
+### Changed
+- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.
+- **«Angre»-varselet står i minst 10 sekunder** (før 6).
+- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.
+
+## [4.120.1] - 2026-12-16
+### Fixed
+- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».
+
+## [4.120.0] - 2026-12-16
+### Added
+- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.
+- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.
+- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.
+- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.
 
 ## [4.119.0] - 2026-12-14
 ### Changed

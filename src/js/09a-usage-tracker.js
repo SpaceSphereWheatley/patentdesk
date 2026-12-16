@@ -16,6 +16,7 @@ var _USAGE_FLUSH_MS   = 5000;
 // test/usage.test.js: en ny tegnet knapp uten oppføring (eller en oppføring uten
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
+  'toast-close': 'Lukk feilvarsel',
   'kk-back-best': 'Kravkart: Tilbake til beste kombinasjoner',
   'kk-copy': 'Kravkart: Kopier som tekst',
   'kk-espacenet': 'Kravkart: Åpne dokument i Espacenet',
@@ -109,6 +110,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'class:btn-medleser-del': 'Medlesere: Fjern fra lista',
   'class:btn-row-action': 'Kortmeny: Statushandling (Brev sendt / Svar mottatt / Avgjør / Utført)',
   'class:btn-row-outcome': 'Kortmeny: Endre utfall',
+  'class:btn-hist-item': 'Kortmeny: Historikk',
   'class:btn-sak-class-del': 'Saken: Fjern CPC-klasse',
   'class:btn-sak-copy-path': 'Saken: Kopier sti',
   'class:btn-sak-del': 'Saken: Slett',
