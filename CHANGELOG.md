@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.125.0] - 2026-12-16
+### Changed
+- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.
+
 ## [4.124.0] - 2026-12-16
 ### Added
 - **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.

@@ -448,14 +448,23 @@ function searchCaseList(q, list, detailsFn) {
   return hits.slice(0, 10).map(function(h) { return h.c; });
 }
 
-function _searchHitMeta(c) {
-  var label;
-  if (c.type === 'oppdrag') label = c.status === 'avsluttet' ? 'Avsluttet oppdrag' : 'Oppdrag';
-  else if (isOpCase(c))     label = 'OP-sak · ' + opPhaseLabel(c.status);
-  else                      label = (STATUS_CONFIG[c.status] || {}).label || c.status || '';
-  if (c.status === 'avsluttet' || !c.dueDate) return label;
+// Fristteksten i en treffrad. Statusen står i forløpssporet (trackHtml), så
+// her står bare fristen; tom for avsluttede saker og saker uten frist.
+function _searchHitDue(c) {
+  if (c.status === 'avsluttet' || !c.dueDate) return '';
   var d = daysUntil(deadlineFor(c));
-  return label + ' · ' + (d < 0 ? Math.abs(d) + ' d forfalt' : d === 0 ? 'frist i dag' : d + ' d igjen');
+  return d < 0 ? Math.abs(d) + ' d forfalt' : d === 0 ? 'frist i dag' : d + ' d igjen';
+}
+
+// Én treffrad: forløpsspor, saksnummer, tittel og frist. Ren funksjon.
+function _searchHitHtml(c, selected) {
+  var due = _searchHitDue(c);
+  return '<div class="search-hit' + (selected ? ' search-hit-sel' : '') + '" data-id="' + esc(c.id) + '" role="option"' + (selected ? ' aria-selected="true"' : '') + '>' +
+    trackHtml(c) +
+    '<span class="search-hit-cn">' + esc(c.caseNumber) + '</span>' +
+    '<span class="search-hit-t">' + esc(c.title || '') + '</span>' +
+    (due ? '<span class="search-hit-meta">' + esc(due) + '</span>' : '') +
+  '</div>';
 }
 
 function _renderSearchResults(q) {
@@ -467,13 +476,7 @@ function _renderSearchResults(q) {
     box.innerHTML = '<div class="search-empty">Ingen treff</div>';
     return;
   }
-  box.innerHTML = _searchHits.map(function(c, i) {
-    return '<div class="search-hit' + (i === _searchSel ? ' search-hit-sel' : '') + '" data-id="' + esc(c.id) + '" role="option"' + (i === _searchSel ? ' aria-selected="true"' : '') + '>' +
-      '<span class="search-hit-cn">' + esc(c.caseNumber) + '</span>' +
-      '<span class="search-hit-t">' + esc(c.title || '') + '</span>' +
-      '<span class="search-hit-meta">' + esc(_searchHitMeta(c)) + '</span>' +
-    '</div>';
-  }).join('');
+  box.innerHTML = _searchHits.map(function(c, i) { return _searchHitHtml(c, i === _searchSel); }).join('');
   box.querySelectorAll('.search-hit').forEach(function(row) {
     row.addEventListener('click', function() { _openSearchHit(row.dataset.id); });
   });

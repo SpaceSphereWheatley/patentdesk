@@ -256,7 +256,7 @@
 .search-modal { width: 560px; max-width: 92vw; align-self: flex-start; margin-top: 11vh; padding: 0; }
 .search-input-wrap { padding: var(--space-5) var(--space-5); border-bottom: 1px solid var(--border); }
 .search-results { max-height: 50vh; overflow-y: auto; padding: var(--space-1); }
-.search-hit { display: flex; gap: var(--space-5); align-items: baseline; padding: var(--space-3) var(--space-4);
+.search-hit { display: flex; gap: var(--space-5); align-items: center; padding: var(--space-3) var(--space-4);
   border-radius: var(--radius); cursor: pointer; font-size: var(--text-sm); }
 .search-hit:hover { background: var(--bg2); }
 .search-hit-sel { background: var(--bg2); box-shadow: inset 2px 0 0 var(--primary); }
