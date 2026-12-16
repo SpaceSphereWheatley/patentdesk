@@ -56,4 +56,4 @@ glide down; all motion only under `prefers-reduced-motion: no-preference`.
 Offset 1.5rem + `--toast-lift` is kept. No stored data.
 An identical error toast already open is counted (`toastErrorText`, «(×3)») instead
 of stacked. Esc on a focused error toast closes it; focus then moves to another error
-toast or back to where it was.
+toast or back to where the user came from (`toastFocusTarget`). The counter is an `aria-hidden` span outside the message text, so screen readers do not re-read the error.

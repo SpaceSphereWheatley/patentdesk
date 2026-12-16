@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets', 'toastErrorText']);
+const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets', 'toastErrorText', 'toastFindDuplicate', 'toastFocusTarget']);
 
 test('toastDuration: normal 2.8 s, error sticky, undo at least 10 s', () => {
   assert.strictEqual(F.toastDuration(false, false), 2800);
@@ -62,6 +62,7 @@ test('toastUndoKeyApplies: ignored while a dialog is open', () => {
 test('toastErrorText: repeated identical errors are counted, not stacked', () => {
   assert.strictEqual(F.toastErrorText('Feil', 1), 'Feil');
   assert.strictEqual(F.toastErrorText('Feil', 3), 'Feil (\u00d73)');
+  assert.strictEqual(F.toastErrorText('', 2), '(\u00d72)');
 });
 
 // ── toastTimer / toastPauseOnHover with a fake clock ──
@@ -129,4 +130,33 @@ test('toastPauseOnHover: hover and focus both pause; resumes only when both are 
   ls.focusout(); assert.ok(!classes.has('toast-paused'));
   c.advance(7999); assert.strictEqual(n, 0);
   c.advance(1); assert.strictEqual(n, 1);
+});
+
+test('toastFindDuplicate: same open error matches; other message, non-error and leaving do not', () => {
+  const a = { isError: true, leaving: false, msg: 'Feil A' };
+  const b = { isError: true, leaving: false, msg: 'Feil B' };
+  const ok = { isError: false, leaving: false, msg: 'Feil A' };
+  const gone = { isError: true, leaving: true, msg: 'Feil C' };
+  assert.strictEqual(F.toastFindDuplicate([ok, a, b, gone], 'Feil A'), a);
+  assert.strictEqual(F.toastFindDuplicate([a, b], 'Feil B'), b);
+  assert.strictEqual(F.toastFindDuplicate([a], 'Feil D'), null);
+  assert.strictEqual(F.toastFindDuplicate([ok], 'Feil A'), null);
+  assert.strictEqual(F.toastFindDuplicate([gone], 'Feil C'), null);
+  assert.strictEqual(F.toastFindDuplicate([], 'Feil A'), null);
+});
+
+test('toastFocusTarget: origin first, then focus at open, then another toast, else null', () => {
+  const el = (tag) => ({ tagName: tag || 'BUTTON', isConnected: true });
+  const inside = new Set();
+  const isIn = (x) => inside.has(x);
+  const from = el(), prev = el(), next = el('BUTTON');
+  assert.strictEqual(F.toastFocusTarget(from, prev, next, isIn), from);
+  assert.strictEqual(F.toastFocusTarget(null, prev, next, isIn), prev);
+  assert.strictEqual(F.toastFocusTarget(null, null, next, isIn), next);
+  assert.strictEqual(F.toastFocusTarget(null, null, null, isIn), null);
+  const gone = { tagName: 'BUTTON', isConnected: false };
+  assert.strictEqual(F.toastFocusTarget(gone, prev, null, isIn), prev);
+  assert.strictEqual(F.toastFocusTarget(el('BODY'), null, next, isIn), next);
+  inside.add(from);
+  assert.strictEqual(F.toastFocusTarget(from, prev, null, isIn), prev);
 });

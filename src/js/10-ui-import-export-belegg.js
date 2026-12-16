@@ -808,7 +808,30 @@ function toastUndoKeyApplies(e, undoVisible, activeEl, dialogOpen) {
 
 // Tekst på et feilvarsel som er utløst n ganger mens det står åpent.
 function toastErrorText(msg, count) {
-  return count > 1 ? msg + ' (\u00d7' + count + ')' : msg;
+  return count > 1 ? (msg ? msg + ' ' : '') + '(\u00d7' + count + ')' : msg;
+}
+
+// Et åpent feilvarsel med samme melding (ikke på vei ut), eller null.
+// Andre feil, og andre typer varsler, får sitt eget varsel.
+function toastFindDuplicate(openToasts, msg) {
+  for (var i = 0; i < openToasts.length; i++) {
+    var t = openToasts[i];
+    if (t.isError && !t.leaving && t.msg === msg) return t.el || t;
+  }
+  return null;
+}
+
+// Hvor fokus går når et feilvarsel lukkes: stedet brukeren kom fra (sist
+// registrert ved fokus inn i varselet), ellers stedet fokus var da varselet
+// åpnet, ellers et annet feilvarsels lukkeknapp, ellers ingenting (null).
+// Et mål teller bare om det finnes i siden, ikke er body og ikke ligger i varselet.
+function toastFocusTarget(returnTo, prevFocus, nextClose, isInsideToast) {
+  var cand = [returnTo, prevFocus];
+  for (var i = 0; i < cand.length; i++) {
+    var c = cand[i];
+    if (c && c.isConnected && c.tagName !== 'BODY' && !isInsideToast(c)) return c;
+  }
+  return nextClose || null;
 }
 
 // Avstand fra bunnen for hvert av n synlige varsler, nederst først.
@@ -870,14 +893,17 @@ function toastPauseOnHover(el, timer) {
 function showToast(msg, isError) {
   if (isError) {
     // Samme feil som allerede står åpen: tell opp i stedet for å stable og lese opp igjen
-    var open = document.querySelectorAll('.save-toast.toast-error:not(.toast-leaving)');
-    for (var k = 0; k < open.length; k++) {
-      if (open[k].dataset.msg === msg) {
-        var n = (parseInt(open[k].dataset.count, 10) || 1) + 1;
-        open[k].dataset.count = String(n);
-        open[k].firstChild.textContent = toastErrorText(msg, n);
-        return;
-      }
+    var open = Array.prototype.map.call(document.querySelectorAll('.save-toast'), function(el) {
+      return { el: el, isError: el.classList.contains('toast-error'), leaving: el.classList.contains('toast-leaving'), msg: el.dataset.msg };
+    });
+    var dup = toastFindDuplicate(open, msg);
+    if (dup) {
+      var n = (parseInt(dup.dataset.count, 10) || 1) + 1;
+      dup.dataset.count = String(n);
+      // Telleren ligger utenfor meldingsteksten og er aria-hidden, så skjermleseren leser ikke feilen på nytt
+      var cnt = dup.querySelector('.toast-count');
+      cnt.textContent = toastErrorText('', n);
+      return;
     }
   }
   var t = document.createElement('div');
@@ -886,9 +912,15 @@ function showToast(msg, isError) {
   span.textContent = msg;
   t.appendChild(span);
   if (isError) {
+    var cntSpan = document.createElement('span');
+    cntSpan.className = 'toast-count'; cntSpan.setAttribute('aria-hidden', 'true');
+    t.appendChild(cntSpan);
     t.dataset.msg = msg; t.dataset.count = '1';
     t.setAttribute('role', 'alert');
-    var prevFocus = document.activeElement;
+    var prevFocus = document.activeElement, returnTo = null;
+    t.addEventListener('focusin', function(e) {
+      if (e.relatedTarget && !t.contains(e.relatedTarget)) returnTo = e.relatedTarget;
+    });
     var close = document.createElement('button');
     close.type = 'button'; close.className = 'toast-close'; close.dataset.feature = 'toast-close';
     close.setAttribute('aria-label', 'Lukk'); close.textContent = '\u00d7';
@@ -898,8 +930,8 @@ function showToast(msg, isError) {
       for (var i = 0; i < others.length; i++) if (others[i] !== close) next = others[i];
       toastLeave(t);
       if (!hadFocus) return;
-      if (next) next.focus();
-      else if (prevFocus && prevFocus.isConnected && prevFocus !== document.body && prevFocus.focus) prevFocus.focus();
+      var target = toastFocusTarget(returnTo, prevFocus, next, function(x) { return t.contains(x); });
+      if (target) target.focus();
     };
     close.addEventListener('click', dismiss);
     t.addEventListener('keydown', function(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });

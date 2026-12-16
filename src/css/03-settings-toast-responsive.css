@@ -205,6 +205,7 @@
   background: none; border: none; color: var(--muted-text); cursor: pointer;
   font-size: var(--text-md, 1.1rem); line-height: 1; padding: 0 var(--space-2); border-radius: var(--radius-sm);
 }
+.toast-count { margin-left: var(--space-2); }
 .toast-close:hover { color: var(--text); }
 .save-toast.toast-leaving, .undo-toast.toast-leaving { opacity: 0; pointer-events: none; }
 
