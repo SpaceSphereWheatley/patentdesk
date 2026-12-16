@@ -26,6 +26,7 @@
 <!-- @include css/03-settings-toast-responsive.css -->
 <!-- @include css/03a-storage-banners.css -->
 <!-- @include css/04-home-lists.css -->
+<!-- @include css/04a-fordeling.css -->
 <!-- @include css/05-cards-track-medlesing.css -->
 <!-- @include css/06-case-detail.css -->
 <!-- @include css/07-timeline-rounds.css -->
@@ -95,6 +96,13 @@
   </symbol>
   <symbol id="ti-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="5 12 10 17 19 7"/>
+  </symbol>
+  <symbol id="ti-grip-vertical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/>
+    <circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>
+  </symbol>
+  <symbol id="ti-arrows-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9l4 -4l4 4m-4 -4v14"/><path d="M21 15l-4 4l-4 -4m4 4v-14"/>
   </symbol>
   <symbol id="ti-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <line x1="5" y1="12" x2="19" y2="12"/>
@@ -226,9 +234,15 @@
         <section class="top-bar">
           <h1 class="page-title">Oversikt</h1>
           <div class="top-bar-actions">
-            <a class="btn-add-link" id="case-source-link-home" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
+            <button type="button" class="btn-secondary fd-open-btn" id="fd-open-home" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
             <button class="btn-add" id="btn-home-add">+ Legg til saker</button>
           </div>
+        </section>
+
+        <!-- Jeg medleser: frist om 3 arbeidsdager eller mindre -->
+        <section id="home-medl-due" class="home-medl-due" aria-labelledby="home-medl-due-title" hidden>
+          <h2 class="home-medl-due-title" id="home-medl-due-title">Medlesing – frist snart</h2>
+          <div id="home-medl-due-list"></div>
         </section>
 
         <!-- Hos medleser -->
@@ -362,7 +376,7 @@
             <span class="case-count" id="case-count"></span>
           </div>
           <div class="top-bar-actions">
-            <a class="btn-add-link" id="case-source-link-cases" target="_blank" rel="noopener noreferrer" hidden><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>
+            <button type="button" class="btn-secondary fd-open-btn" id="fd-open-cases" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
             <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
@@ -807,7 +821,7 @@
                   <div class="settings-row settings-row-col">
                     <div class="settings-label">
                       <span class="settings-label-title">Lenke til nye saker</span>
-                      <span class="settings-label-sub">Vises som en knapp ved «Legg til saker» og åpnes i ny fane. Tomt felt = ingen knapp.</span>
+                      <span class="settings-label-sub">Gir knappen «Til fordeling» ved «Legg til saker», som henter sakene fra siden. Etiketten brukes på lenken til siden i den popupen. Tomt felt = ingen knapp.</span>
                     </div>
                     <input class="field-input settings-path-input" id="input-case-source-url"
                            type="url" placeholder="https://…sharepoint.com/sites/…/Oppgavefordeling.aspx" />
@@ -1081,7 +1095,7 @@
             <button class="btn-back" id="btn-sak-back" title="Tilbake" aria-label="Tilbake"><svg class="ti" aria-hidden="true"><use href="#ti-arrow-left"/></svg><span class="btn-back-label"> Tilbake</span></button>
             <div>
               <div class="sak-title-row">
-                <h1 class="page-title" id="sak-page-title">Saksdetaljer</h1>
+                <h1 class="page-title"><span class="sak-hf"><span class="sak-hf-copy" id="sak-page-title" data-sak-copy="caseNumber" data-feature="sak-head-copy" role="button" tabindex="0" title="Klikk for å kopiere saksnummer">Saksdetaljer</span><button type="button" class="sak-hf-edit" data-feature="sak-head-edit" data-sak-edit="caseNumber" title="Rediger saksnummer" aria-label="Rediger saksnummer"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button></span></h1>
                 <div class="sak-status-wrap" id="sak-status-wrap">
                   <button type="button" class="sak-status-chip" id="sak-status-chip" aria-haspopup="true" aria-expanded="false" aria-controls="sak-status-menu" title="Endre status"></button>
                   <div class="sak-status-menu" id="sak-status-menu" hidden>
@@ -1176,7 +1190,7 @@
         <div class="sak-frist" id="sak-frist" style="display:none;">
           <span class="sak-frist-owner" id="sak-frist-owner"></span>
           <div class="sak-frist-main">
-            <span class="sak-frist-date" id="sak-frist-date"></span>
+            <span class="sak-hf"><span class="sak-frist-date sak-hf-copy" id="sak-frist-date" data-sak-copy="due" data-feature="sak-head-copy" role="button" tabindex="0" title="Klikk for å kopiere frist"></span><button type="button" class="sak-hf-edit" data-feature="sak-head-edit" data-sak-edit="due" title="Rediger frist" aria-label="Rediger frist"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button></span>
             <span class="sak-frist-left" id="sak-frist-left"></span>
           </div>
           <div class="sak-frist-meta" id="sak-frist-meta"></div>
@@ -1305,8 +1319,9 @@
                   </span>
                 </span>
                 <span class="sak-section-title-right">
-                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes-rough" title="Kopier grovklasser (4 tegn)"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Grovklasser</button>
-                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes" title="Kopier alle klasser med /low"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Alle klasser</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-sort-classes" title="Sorter klassene i CPC-rekkefølge (kan angres)" hidden><svg class="ti" aria-hidden="true"><use href="#ti-arrows-sort"/></svg> Sorter etter hierarki</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes-rough" title="Kopier valgte grovklasser (4 tegn) — alle hvis ingen er valgt"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Grovklasser</button>
+                  <button class="btn-icon btn-icon-sm" id="btn-copy-classes" title="Kopier valgte klasser med /low — alle hvis ingen er valgt"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Alle klasser</button>
                 </span>
               </h2>
               <input type="file" id="cpc-file-input" accept=".json" />
@@ -1315,6 +1330,7 @@
                 <div class="sak-class-input-wrap">
                   <input class="field-input sak-class-input" id="sak-class-assumed-input" type="text" placeholder="f.eks. H04L 9/00" maxlength="30" autocomplete="off" />
                   <div class="cpc-suggestions" id="cpc-suggestions" style="display:none;"></div>
+                  <div class="cpc-input-msg" id="cpc-input-msg" role="status" aria-live="polite"></div>
                 </div>
               </div>
             </section>
@@ -1432,7 +1448,8 @@
               <option value="normal">Normal medvirkning</option>
               <option value="medium_stor">Medium eller stor medvirkning</option>
             </select>
-            <input class="field-input" id="medl-new-date" type="text" placeholder="åååå.mm.dd" maxlength="10" />
+            <input class="field-input" id="medl-new-date" type="text" placeholder="Dato åååå.mm.dd" maxlength="10" aria-label="Dato" autocomplete="off" />
+            <input class="field-input" id="medl-new-due" type="text" placeholder="Frist åååå.mm.dd" maxlength="10" aria-label="Frist" autocomplete="off" />
             <button class="s-btn s-btn-accent" id="btn-medl-new-save">Opprett</button>
             <button class="s-btn" id="btn-medl-new-cancel">Avbryt</button>
             <span class="field-error" id="medl-new-error"></span>
@@ -1448,6 +1465,7 @@
                     <th>Saksbehandler</th>
                     <th>Type</th>
                     <th>Dato</th>
+                    <th>Frist</th>
                     <th>Fremdrift</th>
                     <th>Status</th>
                   </tr>
@@ -1490,23 +1508,28 @@
           <div class="medl-detail-head">
             <div class="medl-detail-meta">
               <div class="medl-meta-field">
-                <label>Saksnummer</label>
-                <div class="medl-meta-val" id="medl-d-casenumber"></div>
+                <label for="medl-d-casenumber">Saksnummer</label>
+                <input class="field-input medl-meta-input" id="medl-d-casenumber" type="text" maxlength="60" autocomplete="off" />
               </div>
               <div class="medl-meta-field">
-                <label>Saksbehandler</label>
-                <div class="medl-meta-val" id="medl-d-saksbehandler"></div>
+                <label for="medl-d-saksbehandler">Saksbehandler</label>
+                <select class="s-sel" id="medl-d-saksbehandler"></select>
+                <input class="field-input medl-meta-input" id="medl-d-saksbehandler-name" type="text" placeholder="Navn på ny saksbehandler" maxlength="60" aria-label="Navn på ny saksbehandler" style="display:none;" />
               </div>
               <div class="medl-meta-field">
-                <label>Type medvirkning</label>
+                <label for="medl-d-date">Dato</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-due">Frist</label>
+                <input class="field-input medl-meta-input medl-meta-date" id="medl-d-due" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
+              </div>
+              <div class="medl-meta-field">
+                <label for="medl-d-type">Type medvirkning</label>
                 <select class="s-sel" id="medl-d-type">
                   <option value="normal">Normal medvirkning</option>
                   <option value="medium_stor">Medium eller stor medvirkning</option>
                 </select>
-              </div>
-              <div class="medl-meta-field">
-                <label>Dato</label>
-                <div class="medl-meta-val" id="medl-d-date"></div>
               </div>
             </div>
             <div class="medl-detail-progress">
@@ -1573,6 +1596,10 @@
             <span class="field-hint" id="f-case-buffer-hint" hidden>Et negativt tall utsetter saken etter fristen. Fristen flytter seg ikke, og saken er forfalt fra den.</span>
           </div>
           <div class="field-group">
+            <label class="field-label" for="f-planned-date">Planlagt ferdig <span class="field-label-sub">valgfritt</span></label>
+            <input class="field-input" id="f-planned-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" title="Fyller ut bufferen: antall dager mellom fristen og denne datoen. Datoen følger fristen hvis fristen endres." />
+          </div>
+          <div class="field-group">
             <label class="field-label" for="f-filing-date">Innleveringsdato <span class="field-label-sub">valgfritt</span></label>
             <input class="field-input" id="f-filing-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
           </div>
@@ -1587,7 +1614,7 @@
           <label class="modal-unassigned">
             <input type="checkbox" id="f-has-priority" />
             <span>Prioritet fra annen søknad
-              <small>Myk frist i Ny: kan utsettes uten grense, «⇄ Planlegg» skyver den først, og den får ingen straff i belegget når den er forfalt.</small>
+              <small>Myk frist i Ny: kan legges så tidlig du vil og utsettes uten grense, «⇄ Planlegg» skyver den først, og den får ingen straff i belegget når den er forfalt.</small>
             </span>
           </label>
         </div>
@@ -1755,6 +1782,39 @@
         <button class="modal-close" id="big-tl-close" aria-label="Lukk">✕</button>
       </div>
       <div class="big-tl-body" id="big-tl-host"></div>
+    </div>
+  </div>
+
+  <!-- Til fordeling (20c-fordeling.js) -->
+  <div class="modal-backdrop" id="fd-backdrop" aria-hidden="true">
+    <div class="modal fd-modal" role="dialog" aria-modal="true" aria-labelledby="fd-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="fd-title">Til fordeling</h2>
+        <button class="modal-close" id="btn-fd-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-body fd-body">
+        <p class="fd-sub" id="fd-sub"></p>
+        <details class="fd-setup" id="fd-setup">
+          <summary data-feature="fd-setup">Bokmerket «Send til PatentDesk»</summary>
+          <p>Én gang: dra knappen til favorittlinjen i Edge (Ctrl+Shift+B viser linjen). Etterpå: klikk «Hent fra SharePoint», og klikk på bokmerket når SharePoint-siden er lastet. Vinduet lukker seg, og sakene kommer hit.</p>
+          <div class="fd-setup-row">
+            <a class="fd-bm" id="fd-bm" draggable="true">Send til PatentDesk</a>
+            <button type="button" class="btn-secondary" id="btn-fd-copy">Kopier koden</button>
+          </div>
+          <p>Bokmerket leser listen på SharePoint-siden med din egen innlogging og sender den bare til dette vinduet. Det skriver aldri til SharePoint.</p>
+        </details>
+        <div class="fd-tools" id="fd-tools" hidden>
+          <input class="field-input fd-search" id="fd-search" type="search" placeholder="Søk i alle kolonner…" aria-label="Søk i alle kolonner" />
+          <select class="field-input fd-group" id="fd-group" aria-label="Faggruppe"></select>
+          <label class="fd-hide"><input type="checkbox" id="fd-hide-existing" /> Skjul de som finnes</label>
+        </div>
+        <div id="fd-result" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="fd-foot-hint">«Opprett sak» fyller ut «Legg til sak» som Ny og ikke tildelt. Ingenting lagres før du lagrer saken.</span>
+        <a class="btn-secondary fd-foot-link" id="fd-open-sp" target="_blank" rel="noopener noreferrer" hidden>Åpne i SharePoint ↗</a>
+        <button type="button" class="btn-primary" id="btn-fd-fetch">⟳ Hent fra SharePoint</button>
+      </div>
     </div>
   </div>
 
@@ -2264,6 +2324,7 @@
 <!-- @include js/04b-markdown.js -->
 <!-- @include js/04c-docx.js -->
 <!-- @include js/04d-claimchart.js -->
+<!-- @include js/04e-fordeling.js -->
 <!-- @include js/05-storage.js -->
 <!-- @include js/05a-autoplan.js -->
 <!-- @include js/06-appstate.js -->
@@ -2291,6 +2352,7 @@
 <!-- @include js/20-events-settings.js -->
 <!-- @include js/20a-doc-panes.js -->
 <!-- @include js/20b-claimchart-tab.js -->
+<!-- @include js/20c-fordeling.js -->
 <!-- @include js/21-bootstrap.js -->
   </script>
 

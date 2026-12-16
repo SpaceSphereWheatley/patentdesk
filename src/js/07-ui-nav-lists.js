@@ -387,9 +387,10 @@ function renderSakActiveButton(cas) {
 // ════════════════════════════════════════════════════════════════════════════
 // ── Hos medleser: visning ──────────────────────────
 // Som pågående sak: utsendinger for saker som er slettet, sendt til
-// Fristarkiv eller avsluttet lukkes ved hver render.
+// Fristarkiv eller avsluttet lukkes ved hver render. Har saken fått nytt
+// saksnummer, følger loggen med.
 function pruneMedl() {
-  var next = pruneMedlLog(medlLog, cases, todayStr());
+  var next = medlLogSyncCaseNumbers(pruneMedlLog(medlLog, cases, todayStr()), cases);
   if (next !== medlLog) { medlLog = next; saveMedlLog(medlLog); }
 }
 
@@ -490,6 +491,26 @@ function renderMedlOutList() {
   if (table) table.style.display = rows.length ? '' : 'none';
   if (empty) empty.style.display = rows.length ? 'none' : 'block';
   return rows.filter(function(r) { return r.open; }).length;
+}
+
+// Hjem: medlesinger du gjør for andre med MEDL_DUE_WARN_WORKDAYS arbeidsdager
+// eller færre igjen (helg, helligdager og ferie teller ikke), og forfalte.
+// Det er kollegaens sak som venter. Skjult når det ikke er noen.
+function renderHomeMedlDue() {
+  var box = document.getElementById('home-medl-due');
+  var list = document.getElementById('home-medl-due-list');
+  if (!box || !list) return;
+  var rows = medlesingDueRows(medlesing, workDaysUntil, daysUntil);
+  list.innerHTML = rows.map(function(r) {
+    var b = medlesingDueBadge(r.d, r.wd);
+    return '<button type="button" class="home-medl-due-row" data-id="' + esc(r.rec.id) + '" data-feature="home-medl-due-open">' +
+      '<span class="days-badge ' + b.cls + '">' + esc(b.text) + '</span>' +
+      '<span class="home-medl-due-cn">' + esc(r.rec.caseNumber) + '</span>' +
+      '<span class="home-medl-due-who">' + esc(r.rec.saksbehandler) + '</span>' +
+      '<span class="home-medl-due-date">frist ' + esc(toDisplay(r.rec.due)) + '</span>' +
+    '</button>';
+  }).join('');
+  box.hidden = !rows.length;
 }
 
 function renderHomeMedl() {

@@ -4,12 +4,14 @@ const { loadFunctions } = require('./extractFunctions');
 
 const fs = require('fs');
 const path = require('path');
-const { checklistGroupCounts, isChecklistOpen, checklistOpenKey, sakMetaLine, claimsTableShown, metaBufferLabel } = loadFunctions(
-  ['checklistGroupCounts', 'isChecklistOpen', 'checklistOpenKey', 'sakMetaLine', 'claimsTableShown', 'metaBufferLabel'],
+const { checklistGroupCounts, isChecklistOpen, checklistOpenKey, sakMetaParts, claimsTableShown, metaBufferLabel } = loadFunctions(
+  ['checklistGroupCounts', 'isChecklistOpen', 'checklistOpenKey', 'sakMetaParts', 'claimsTableShown', 'metaBufferLabel'],
   { globals: { toDisplay: (d) => (d ? d.replace(/-/g, '.') : ''), caseBufferLabel: (c) => c.caseBuffer + ' dager · egen' } }
 );
 
 const J = (x) => JSON.parse(JSON.stringify(x));
+// Metalinjen slik den leses: etikett + verdi for hvert felt (renderSakMeta).
+const sakMetaLine = (o) => sakMetaParts(o).map((p) => (p.label ? p.label + ' ' + p.value : p.value));
 const group = { phase: 'Forberedelse', items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
 
 test('checklistGroupCounts: teller bare avkryssede punkter i gruppen', () => {

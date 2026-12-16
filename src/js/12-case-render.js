@@ -18,6 +18,7 @@ function renderSak(id) {
   _kmEditingOrigin    = null;
   _citedIndex         = null; // de andre sakene kan ha endret seg siden sist
   _mhEditing          = {};
+  cpcInputResetFor(id);
 
   var data = loadSakData(id) || defaultSakData(0);
   ensureClaims(data);
@@ -191,7 +192,7 @@ function renderSakMeta(cas) {
   var isOppdrag = cas.type === 'oppdrag';
   var data = loadSakData(cas.id) || {};
   var medlEntry = !isApplication(cas) ? null : caseMedlFor(medlLog, cas.id);
-  var parts = sakMetaLine({
+  var parts = sakMetaParts({
     title: isOpCase(cas) ? opCaseTitle(cas) : (cas.title || ''), isOppdrag: isOppdrag,
     durationLabel: cas.duration ? cas.duration + ' arb.dager' : workWindowDays(cas) + ' arb.dager (standard)',
     filing: data.filingDate, priority: data.priorityDate,
@@ -200,11 +201,49 @@ function renderSakMeta(cas) {
   });
   el.textContent = '';
   var hasTitle = !!String(cas.title == null ? '' : cas.title).trim();
-  parts.forEach(function(t, i) {
-    var sp = document.createElement('span'); sp.textContent = t;
-    if (hasTitle && i === 0) sp.className = 'sak-meta-title';
+  parts.forEach(function(p) {
+    var sp = document.createElement('span');
+    sp.className = 'sak-hf' + (hasTitle && p.key === 'title' ? ' sak-meta-title' : '');
+    if (p.label) sp.appendChild(document.createTextNode(p.label + ' '));
+    if (sakHeadCopyable(p.key)) {
+      var v = document.createElement('span');
+      sakHeadMakeCopyable(v, p.key);
+      v.textContent = p.value;
+      sp.appendChild(v);
+    } else {
+      sp.appendChild(document.createTextNode(p.value));
+    }
+    var fid = sakEditFieldId(p.key, cas);
+    if (fid) sp.appendChild(sakHeadEditButton(p.key));
     el.appendChild(sp);
   });
+}
+
+// Navnet på hvert felt i sakshodet, til verktøytips og skjermleser.
+var SAK_HEAD_NAMES = { caseNumber: 'saksnummer', title: 'tittel', filing: 'innleveringsdato',
+  priority: 'prioritetsdato', buffer: 'buffer', medl: 'medlesing', duration: 'varighet', due: 'frist' };
+
+// En verdi i sakshodet som kopieres ved klikk (eller Enter/mellomrom).
+function sakHeadMakeCopyable(el, key) {
+  el.className = 'sak-hf-copy';
+  el.setAttribute('data-sak-copy', key);
+  el.dataset.feature = 'sak-head-copy';
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+  el.title = 'Klikk for å kopiere ' + SAK_HEAD_NAMES[key];
+}
+
+// Blyanten ved et felt i sakshodet: åpner «Rediger sak» med feltet valgt.
+function sakHeadEditButton(key) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'sak-hf-edit';
+  b.setAttribute('data-sak-edit', key);
+  b.dataset.feature = 'sak-head-edit';
+  b.title = 'Rediger ' + SAK_HEAD_NAMES[key];
+  b.setAttribute('aria-label', b.title);
+  b.innerHTML = '<svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg>';
+  return b;
 }
 
 // ── Faser: kollaps ────────────────────────────────
@@ -360,6 +399,35 @@ document.getElementById('btn-sak-edit-fields').addEventListener('click', functio
   if (cas) openModal(cas);
 });
 
+// Sakshodet: klikk på en verdi kopierer den; blyanten åpner «Rediger sak»
+// med feltet valgt. Kopiering virker også i en skrivebeskyttet fane.
+(function() {
+  var view = document.getElementById('view-sak');
+  function copyFrom(el) {
+    var text = el && (el.dataset.copyText || el.textContent);
+    if (text) mhCopyValue(el, text);
+  }
+  view.addEventListener('click', function(e) {
+    var edit = e.target.closest('[data-sak-edit]');
+    if (edit) {
+      if (isReadOnlyTab()) return;
+      var cas = activeSakId && cases.find(function(c) { return c.id === activeSakId; });
+      if (cas) openModal(cas, sakEditFieldId(edit.getAttribute('data-sak-edit'), cas));
+      return;
+    }
+    var v = e.target.closest('[data-sak-copy]');
+    if (!v) return;
+    // Et dra for å markere tekst i verdien skal ikke kopiere hele verdien
+    var sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && v.contains(sel.anchorNode)) return;
+    copyFrom(v);
+  });
+  view.addEventListener('keydown', function(e) {
+    var v = e.target.closest && e.target.closest('[data-sak-copy]');
+    if (v && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); copyFrom(v); }
+  });
+})();
+
 // «Fjern utsettelse» gir saken standardbufferen for typen tilbake.
 document.getElementById('sak-frist').addEventListener('click', function(e) {
   if (!e.target.closest('#sak-frist-unpostpone')) return;
@@ -384,7 +452,11 @@ function renderSakFrist(cas) {
 
   box.className = 'sak-frist' + (isApplicant ? ' sak-frist-applicant' : '');
   document.getElementById('sak-frist-owner').textContent = fristOwnerLabel(cas);
-  document.getElementById('sak-frist-date').textContent  = toDisplay(effDue);
+  var dueEl = document.getElementById('sak-frist-date');
+  dueEl.textContent = toDisplay(effDue);
+  // Kopiering gir den faktiske fristen, selv om en planlagt dato vises
+  dueEl.dataset.copyText = sakFristCopyText(cas);
+  dueEl.title = 'Klikk for å kopiere den faktiske fristen (' + dueEl.dataset.copyText + ')';
 
   var left = document.getElementById('sak-frist-left');
   left.textContent = fristCountdownLabel(cas, days, workDaysUntil(effDue));
@@ -542,23 +614,49 @@ function metaBufferLabel(c) {
   return caseBufferLabel(c);
 }
 
-function sakMetaLine(o) {
+// Feltene i metalinjen: { key, label, value }. Verdien er nøyaktig det som
+// vises (og det som kopieres); etiketten står foran den. Tittelen har ingen.
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakMetaParts(o) {
   var parts = [];
-  var title = String(o.title == null ? '' : o.title).trim();
-  if (title) parts.push(title);
+  function add(key, label, value) { if (value) parts.push({ key: key, label: label, value: value }); }
+  add('title', '', String(o.title == null ? '' : o.title).trim());
   if (o.isOppdrag) {
-    parts.push('Varighet ' + o.durationLabel);
+    add('duration', 'Varighet', o.durationLabel);
     return parts;
   }
   // Bare felt som har data: et tomt felt viser ingenting, ikke en «—».
-  var filing   = toDisplay(o.filing);
-  var priority = toDisplay(o.priority);
-  var medl     = String(o.medl == null ? '' : o.medl).trim();
-  if (filing)   parts.push('Innlevert ' + filing);
-  if (priority) parts.push('Prioritet ' + priority);
-  if (o.bufferLabel) parts.push('Buffer ' + o.bufferLabel);
-  if (medl)     parts.push('Medlesing ' + medl);
+  add('filing', 'Innlevert', toDisplay(o.filing));
+  add('priority', 'Prioritet', toDisplay(o.priority));
+  add('buffer', 'Buffer', o.bufferLabel);
+  add('medl', 'Medlesing', String(o.medl == null ? '' : o.medl).trim());
   return parts;
+}
+
+// Fristen som kopieres fra fristblokken: alltid den faktiske fristen
+// (dueDate), også når blokken viser en planlagt dato (buffer).
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakFristCopyText(c) {
+  return c && c.dueDate ? toDisplay(c.dueDate) : '';
+}
+
+// Sakshodet: verdiene som kopieres med ett klikk.
+var SAK_HEAD_COPY_KEYS = ['caseNumber', 'title', 'filing', 'priority', 'due'];
+function sakHeadCopyable(key) { return SAK_HEAD_COPY_KEYS.indexOf(key) !== -1; }
+
+// Feltet i «Rediger sak» som blyanten ved et felt i sakshodet velger, for
+// sakens type. null: dialogen har ikke det feltet for denne typen.
+// Ren funksjon — se test/sakHeadFields.test.js.
+function sakEditFieldId(key, c) {
+  if (!c) return null;
+  var kind = c.type === 'oppdrag' ? 'oppdrag' : isOpCase(c) ? 'op' : 'app';
+  var map = {
+    app:     { caseNumber: 'f-case-number', due: 'f-due-date', title: 'f-title', filing: 'f-filing-date',
+               priority: 'f-priority-date', buffer: 'f-case-buffer', medl: 'f-medl-reader' },
+    oppdrag: { caseNumber: 'f-case-number-op', due: 'f-due-date-op', title: 'f-title', duration: 'f-duration' },
+    op:      { caseNumber: 'f-op-number', due: 'f-op-due', title: 'f-title', duration: 'f-op-duration' }
+  };
+  return map[kind][key] || null;
 }
 
 function _checklistItemsHtml(data, group) {
@@ -993,7 +1091,8 @@ function renderMedlesingList() {
   document.getElementById('medl-list-view').style.display = 'block';
   document.getElementById('medl-detail-view').style.display = 'none';
 
-  var sorted = medlesing.slice().sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
+  // Pågående først, etter frist; så fullførte, nyeste først
+  var sorted = sortMedlesingList(medlesing);
   var outCount = renderMedlOutList();
   document.getElementById('medl-count').textContent = sorted.length + ' medlesing' + (sorted.length !== 1 ? 'er' : '') +
     (outCount ? ' · ' + outCount + ' ute hos medleser' : '');
@@ -1002,14 +1101,15 @@ function renderMedlesingList() {
   document.getElementById('medl-tbody').innerHTML = sorted.map(function(rec) {
     var prog = medlesingProgress(medlesingTemplateFor(rec.type), rec.checklist);
     var pct = prog.total ? Math.round(prog.checked / prog.total * 100) : 0;
-    return '<tr class="medl-row" data-id="' + rec.id + '">' +
+    return '<tr class="medl-row" data-id="' + esc(rec.id) + '">' +
       // Lesingens eget notat (redigeres i detaljvisningen) står under saksnummeret;
       // caseNoteHtml tar {notes}.
       '<td class="case-no">' + esc(rec.caseNumber) +
         '<div class="medl-note-cell">' + caseNoteHtml({ notes: rec.notat }) + '</div></td>' +
       '<td>' + esc(rec.saksbehandler) + '</td>' +
-      '<td><span class="medl-type-pill medl-type-' + rec.type + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
+      '<td><span class="medl-type-pill medl-type-' + esc(rec.type) + '">' + _medlesingTypeLabel(rec.type) + '</span></td>' +
       '<td class="medl-date-cell">' + esc(toDisplay(rec.date)) + '</td>' +
+      '<td class="medl-date-cell medl-due-cell">' + medlesingDueCellHtml(rec) + '</td>' +
       '<td>' +
         '<div class="medl-progress-cell">' +
           '<div class="medl-progress-track"><div class="medl-progress-fill" style="width:' + pct + '%"></div></div>' +
@@ -1021,6 +1121,25 @@ function renderMedlesingList() {
   }).join('');
 }
 
+// Fristen i lista; med merke når den er nær (som kortet på Hjem).
+function medlesingDueCellHtml(rec) {
+  if (!rec.due) return '—';
+  var html = esc(toDisplay(rec.due));
+  if (rec.completed) return html;
+  var d = daysUntil(rec.due), wd = workDaysUntil(rec.due);
+  if (d >= 0 && wd > MEDL_DUE_WARN_WORKDAYS) return html;
+  var b = medlesingDueBadge(d, wd);
+  return html + '<span class="days-badge ' + b.cls + '">' + esc(b.text) + '</span>';
+}
+
+// Saksbehandler-valget i detaljvisningen: kollegalista (aktive først) med
+// den som står på lesingen, selv om vedkommende er fjernet fra lista.
+function medlDetailSaksbOptionsHtml(current) {
+  return medlReaderChoices(medleserList, current).map(function(m) {
+    return '<option value="' + esc(m.name) + '">' + esc(m.name) + (m.active ? '' : ' (ikke på lista)') + '</option>';
+  }).join('') + '<option value="' + esc(MEDL_NEW_OPTION) + '">+ Ny saksbehandler…</option>';
+}
+
 function renderMedlesingDetail(id) {
   var rec = medlesing.find(function(m) { return m.id === id; });
   if (!rec) { navigateTo('medlesing'); return; }
@@ -1028,11 +1147,18 @@ function renderMedlesingDetail(id) {
   document.getElementById('medl-list-view').style.display = 'none';
   document.getElementById('medl-detail-view').style.display = 'block';
 
-  document.getElementById('medl-d-casenumber').textContent   = rec.caseNumber;
-  document.getElementById('medl-d-saksbehandler').textContent = rec.saksbehandler;
-  document.getElementById('medl-d-date').textContent          = toDisplay(rec.date);
-  document.getElementById('medl-d-type').value                = rec.type;
-  document.getElementById('medl-d-notat').value                = rec.notat || '';
+  document.getElementById('medl-d-casenumber').value = rec.caseNumber;
+  var saksb = document.getElementById('medl-d-saksbehandler');
+  saksb.innerHTML = medlDetailSaksbOptionsHtml(rec.saksbehandler);
+  saksb.value = rec.saksbehandler;
+  var saksbNew = document.getElementById('medl-d-saksbehandler-name');
+  saksbNew.value = ''; saksbNew.style.display = 'none';
+  document.getElementById('medl-d-date').value = toDisplay(rec.date);
+  document.getElementById('medl-d-due').value  = rec.due ? toDisplay(rec.due) : '';
+  document.getElementById('medl-d-type').value = rec.type;
+  // Notatet lagres mens du skriver: overskriv ikke feltet du står i
+  var notatEl = document.getElementById('medl-d-notat');
+  if (document.activeElement !== notatEl) notatEl.value = rec.notat || '';
 
   var template = medlesingTemplateFor(rec.type);
   var prog = medlesingProgress(template, rec.checklist);

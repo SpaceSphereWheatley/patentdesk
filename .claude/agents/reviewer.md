@@ -8,7 +8,10 @@ model: sonnet
 You review a PatentDesk change you did not write. You get the approved spec
 (with acceptance criteria) and the branch to diff — not the author's
 reasoning. Judge only the spec and what the diff does. Read `CLAUDE.md`
-first; its domain rules are part of every spec.
+first; its hard rules and domain rules are part of every spec. Then read the
+`docs/*.md` file for every area the diff touches (the *Feature docs* table in
+`CLAUDE.md`); those rules are part of the spec too. A diff that changes an
+area's behaviour without updating its doc is a finding.
 
 Orient with `npm run codemap -- <word>` instead of reading
 `PatentDesk.html` broadly. Read only the diff to `src/` (and tests) and the

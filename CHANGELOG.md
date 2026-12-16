@@ -7,12 +7,99 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.111.0] - 2026-12-16
+## [4.120.0] - 2026-12-16
 ### Added
 - **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.
 - **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.
 - **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.
 - Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.
+
+## [4.119.0] - 2026-12-14
+### Changed
+- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.
+
+## [4.118.1] - 2026-12-14
+### Fixed
+- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.
+
+## [4.118.0] - 2026-12-14
+### Added
+- **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.
+- **Notat på hver CPC-klasse.** Blyanten på raden åpner et felt under klassen. Enter eller å klikke utenfor lagrer, og Esc avbryter. Notatet vises under koden, og søket finner tekst i det. Kopiknappene tar aldri med notatene.
+
+### Changed
+- **«Sorter etter hierarki» setter I-klassene først**, så A-klassene og til slutt de som ikke er i bruk. Hver gruppe står i CPC-rekkefølge.
+- Lagringsformatet er versjon 12. Eksisterende data trenger ingen omskriving. En eksportfil fra denne versjonen gir en advarsel om nyere versjon i eldre apper.
+
+## [4.117.0] - 2026-12-14
+### Added
+- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.
+- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.
+
+### Changed
+- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).
+- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.
+
+## [4.116.1] - 2026-12-14
+### Fixed
+- **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.
+
+## [4.116.0] - 2026-12-14
+### Changed
+- **CPC-søket finner koden uten skråstrek.** «b63b3514» gir nå treff på B63B35/14, på samme måte som «B63B35/14» og «b63b 35/14». En kode som passer nøyaktig står først i lista. Når teksten uten skråstrek passer to koder (som A44B1/126 og A44B11/26), vises begge.
+- **Enter lagrer den riktige koden.** Skriver du en kode uten å velge fra lista, lagres koden slik den står i CPC-databasen, uten mellomrom. Før ble «H04L 9/32» lagret med mellomrommet og viste «beskrivelse ikke tilgjengelig».
+
+### Added
+- **Varsel for koder som ikke finnes.** Finnes ikke koden i CPC-databasen, står det en melding under feltet, og koden lagres først når du trykker Enter en gang til. Passer teksten to koder, lagres ingenting før du velger en av dem i lista.
+
+## [4.115.0] - 2026-12-14
+### Added
+- **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».
+- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.
+
+## [4.114.1] - 2026-12-14
+### Changed
+- **Bare «Til fordeling» ved «+ Legg til saker».** Den lille lenkeknappen «↗» til SharePoint-siden er fjernet fra Oversikt og Nye saker, siden popupen har den samme lenken. Lenken i popupen bærer etiketten fra Innstillinger, for eksempel «Åpne Oppgavefordeling ↗».
+
+## [4.114.0] - 2026-12-14
+### Added
+- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.
+- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.
+- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».
+
+### Security
+- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.
+
+## [4.113.0] - 2026-12-14
+### Added
+- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.
+- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.
+
+## [4.112.0] - 2026-12-14
+### Added
+- **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.
+- **«Prio uten 3-månedersgrense» i «⇄ Planlegg ▾».** Av som standard. Er den på, kan Planlegg flytte en Ny-sak med prioritet mer enn 3 måneder før fristen. Er den av, blir en prio-sak du selv har lagt tidligere stående. Planlegg henter fortsatt ikke inn saker som ligger etter horisonten.
+
+### Changed
+- **Ny-saker med prioritet kan legges så tidlig du vil.** 3-månedersgrensen og taket på 90 dager gjelder ikke for dem, verken når du drar bjelken, i «Rediger sak», i belegget eller i fristlista. Tas prioriteten bort, gjelder grensen igjen; det lagrede tallet beholdes.
+
+## [4.111.0] - 2026-12-14
+### Added
+- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».
+- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.
+- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.
+
+### Changed
+- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.
+- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.
+- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.
+- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.
+- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.
+
+### Fixed
+- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.
+- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.
+- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.
 
 ## [4.110.0] - 2026-12-11
 ### Added

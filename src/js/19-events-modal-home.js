@@ -348,11 +348,15 @@ document.getElementById('btn-save').addEventListener('click', function() {
   var plan = editStatusPlan(origCase, st);
   // Venter et statusbytte, beholdes sakens egen buffer til overgangen fjerner
   // den — avbrytes overgangen, er saken som før.
+  // «Planlagt ferdig»: en utfylt dato gir bufferen (samme tall som bufferfeltet)
+  var planned = !_modalPlannedTyped || isOppdrag || plan.transitionTo || st === 'fristarkiv' || st === 'avsluttet' ? { buffer: null, error: '' }
+    : modalPlannedBuffer(internalDate, fPlannedDate.value, canPostpone({ type: 'sak', status: st, hasPriority: fHasPriority.checked }));
+  if (planned.error) { fieldError.textContent = planned.error; _dupWarnPending = false; return; }
   var caseBuffer = isOppdrag ? null
     : plan.transitionTo ? (origCase.caseBuffer != null ? origCase.caseBuffer : null)
-    : modalCaseBuffer(origCase, st, fCaseBuffer ? fCaseBuffer.value : '', fHasPriority.checked);
-  // Ny: aldri påbegynt mer enn 3 måneder før fristen
-  var limitError = isOppdrag || plan.transitionTo ? '' : bufferLimitError({ type: 'sak', status: plan.status, dueDate: internalDate }, caseBuffer);
+    : modalCaseBuffer(origCase, st, planned.buffer != null ? String(planned.buffer) : (fCaseBuffer ? fCaseBuffer.value : ''), fHasPriority.checked);
+  // Ny: aldri påbegynt mer enn 3 måneder før fristen (unntatt med prioritet)
+  var limitError = isOppdrag || plan.transitionTo ? '' : bufferLimitError({ type: 'sak', status: plan.status, dueDate: internalDate, hasPriority: fHasPriority.checked }, caseBuffer);
   if (limitError) { fieldError.textContent = limitError; _dupWarnPending = false; return; }
   // For oppdrag: bevar eksisterende status ved redigering, sett 'ny' for nye
   var existingOppdragStatus = id ? ((cases.find(function(c){return c.id===id;})||{}).status || null) : null;

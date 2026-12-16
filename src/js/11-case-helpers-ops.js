@@ -239,18 +239,25 @@ function capPartyText(s) {
 // Søkerne ('applicant') eller oppfinnerne ('inventor') fra bibliografien,
 // i OPS sin rekkefølge, adskilt med «; ». Navnene tas slik de ble innlevert
 // (original); finnes ikke det formatet, brukes epodoc («ACME AS [NO]»).
+// Er noen av originalnavnene skrevet med ikke-latinske tegn (kinesisk,
+// koreansk, japansk, kyrillisk …), brukes epodoc, som alltid er latinsk.
+var NON_LATIN_RE = /[Ͱ-᷿⺀-퟿豈-￯]/;
+function opsPartyName(x, kind) {
+  var n = x[kind + '-name'] && x[kind + '-name'].name;
+  return String((n && n.$) || '').replace(/\s+/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '');
+}
 function opsParties(bib, kind) {
   var group = bib && bib.parties && bib.parties[kind + 's'];
   var all = opsAsArray(group && group[kind]).filter(function(x) { return x && typeof x === 'object'; });
   var original = all.filter(function(x) { return x['@data-format'] === 'original'; });
   var epodoc   = all.filter(function(x) { return x['@data-format'] === 'epodoc'; });
-  var pick = original.length ? original : epodoc.length ? epodoc : all;
+  var nonLatin = original.some(function(x) { return NON_LATIN_RE.test(opsPartyName(x, kind)); });
+  var pick = original.length && !(nonLatin && epodoc.length) ? original : epodoc.length ? epodoc : all;
   var seen = {}, names = [];
   pick.slice().sort(function(a, b) {
     return (parseInt(a['@sequence'], 10) || 0) - (parseInt(b['@sequence'], 10) || 0);
   }).forEach(function(x) {
-    var n = x[kind + '-name'] && x[kind + '-name'].name;
-    var name = String((n && n.$) || '').replace(/\s+/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '');
+    var name = opsPartyName(x, kind);
     if (name && !seen[name]) { seen[name] = true; names.push(name); }
   });
   return capPartyText(names.join('; '));

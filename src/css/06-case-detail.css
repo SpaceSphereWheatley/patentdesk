@@ -22,6 +22,37 @@
 .sak-class-tag-active   { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
 .sak-class-desc         { font-size: var(--text-sm); color: var(--muted-text); flex: 1; padding-left: var(--space-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sak-class-desc-missing { font-style: italic; opacity: 0.7; }
+#btn-sort-classes[hidden] { display: none; }
+.sak-class-row          { grid-template-columns: auto 1.6rem 8rem minmax(0, 1fr) minmax(8rem, 1fr) auto; }
+.sak-classes-tree .sak-class-row { grid-template-columns: auto 1.6rem 11rem minmax(0, 1fr) minmax(8rem, 1fr) auto; }
+.sak-class-row-movable  { grid-template-columns: auto auto 1.6rem 8rem minmax(0, 1fr) minmax(8rem, 1fr) auto; }
+.sak-classes-tree .sak-class-row-movable { grid-template-columns: auto auto 1.6rem 11rem minmax(0, 1fr) minmax(8rem, 1fr) auto; }
+.sak-class-role         { width: 1.6rem; height: 1.35rem; padding: 0; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+                          background: var(--surface); font-size: var(--text-xs); font-weight: var(--weight-semibold); font-family: monospace;
+                          color: var(--text); cursor: pointer; }
+.sak-class-role-i       { background: var(--s-ny-bg); color: var(--s-ny-text); border-color: var(--s-ny-text); }
+.sak-class-role-a       { background: var(--surface2); color: var(--muted-text); }
+.sak-class-role:hover   { border-color: var(--primary); }
+.sak-class-note-input   { min-width: 0; width: 100%; font-size: var(--text-sm); color: var(--text); padding: 2px var(--space-2);
+                          background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); }
+.sak-class-note-input::placeholder { color: var(--muted-text); opacity: 0.6; }
+.sak-class-row:hover .sak-class-note-input:not([readonly]) { border-color: var(--border); }
+.sak-class-note-input:not([readonly]):focus { background: var(--surface); border-color: var(--primary); outline: none; }
+/* Kun-lesing: ser ikke redigerbart ut, men fokus er fortsatt synlig */
+.sak-class-note-input[readonly] { cursor: default; }
+.sak-class-note-input[readonly]:focus { outline: 1px dotted var(--muted-text); outline-offset: 1px; }
+.sak-class-grip         { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none; border-radius: var(--radius-sm);
+                          background: none; color: var(--muted-text); cursor: grab; }
+.sak-class-grip:hover   { color: var(--text); background: var(--border); }
+.sak-class-grip:active  { cursor: grabbing; }
+.sak-class-depth-1 .sak-class-tag { margin-left: 0.9rem; }
+.sak-class-depth-2 .sak-class-tag { margin-left: 1.8rem; }
+.sak-class-depth-3 .sak-class-tag { margin-left: 2.7rem; }
+.sak-class-depth-4 .sak-class-tag { margin-left: 3.6rem; }
+.sak-class-row[class*="sak-class-depth-"] .sak-class-tag::before { content: '· '; color: var(--muted-text); }
+.sak-class-dragging     { opacity: 0.5; }
+.sak-class-drop-before  { box-shadow: 0 -2px 0 0 var(--primary); }
+.sak-class-drop-after   { box-shadow: 0 2px 0 0 var(--primary); }
 .sak-class-tooltip      { display: none; position: absolute; bottom: calc(100% + 6px); left: 0;
                            min-width: 420px; max-width: 600px;
                            background: var(--surface); border: 1px solid var(--border2);
@@ -574,7 +605,31 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .sak-meta-line        { display: flex; flex-wrap: wrap; align-items: baseline; color: var(--muted-text);
                         font-size: var(--text-sm); margin-top: var(--space-1); }
 .sak-meta-line .sak-meta-title { color: var(--text); font-size: var(--text-md); font-weight: var(--weight-medium); }
-.sak-meta-line span + span::before { content: "·"; margin: 0 var(--space-3); color: var(--muted-text); }
+.sak-meta-line > span + span::before { content: "·"; margin: 0 var(--space-3); color: var(--muted-text); }
+
+/* Felt i sakshodet: klikk på verdien kopierer den, blyanten åpner «Rediger
+   sak» med feltet valgt. Blyanten vises ved pekeren eller fokus. */
+/* Blyanten ligger oppå, rett til høyre for verdien, så den skjulte blyanten
+   ikke tar plass i linjen. I tittelraden og fristblokken får den egen plass. */
+.sak-hf               { position: relative; }
+/* Holder musa over et felt i metalinjen, skjules skilletegnet etter det, så
+   blyanten står fritt der. */
+.sak-meta-line > .sak-hf:hover + .sak-hf::before,
+.sak-meta-line > .sak-hf:focus-within + .sak-hf::before { visibility: hidden; }
+.sak-hf-copy          { cursor: copy; border-radius: var(--radius-sm); padding: 0 3px; margin: 0 -3px; }
+.sak-hf-copy:hover    { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.sak-hf-copy:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sak-hf-copy.mh-v-copied, .sak-hf-copy.mh-v-copied:hover { background: var(--tone-ok-strong); }
+.sak-hf-edit          { border: 0; background: none; padding: 0 2px; color: var(--muted-text); cursor: pointer;
+                        font-size: var(--text-sm); line-height: 1; border-radius: var(--radius-sm);
+                        opacity: 0; transition: opacity .12s; position: absolute; left: 100%; top: 50%;
+                        transform: translateY(-50%); margin-left: 2px; z-index: 1; }
+.page-title .sak-hf, .sak-frist .sak-hf { padding-right: 22px; }
+.page-title .sak-hf > .sak-hf-edit, .sak-frist .sak-hf > .sak-hf-edit { left: auto; right: 0; margin-left: 0; }
+.sak-hf:hover .sak-hf-edit, .sak-hf-edit:focus-visible { opacity: 1; }
+.sak-hf-edit:hover    { color: var(--primary); }
+.sak-hf-edit:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.pd-readonly .sak-hf-edit { display: none; }
 
 /* Sjekklister: en rad med navn, framdrift og pil; innholdet åpnes ved klikk. */
 .sak-fold             { padding: 0; }

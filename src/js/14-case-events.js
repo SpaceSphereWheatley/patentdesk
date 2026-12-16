@@ -329,16 +329,49 @@ document.getElementById('view-sak').addEventListener('change', function(e) {
   }
 });
 
-// CPC-klasser: legg til (via Enter i inputfeltet)
+// CPC-klasser: legg til (via Enter i inputfeltet).
+// Teksten blir databasens kode når én kode passer (cpcResolveInput). En kode som
+// passer to, lagres ikke; en ukjent kode lagres først ved Enter nummer to.
+var _cpcUnknownPending = '';
+function _cpcSetInputMsg(text) {
+  var el = document.getElementById('cpc-input-msg');
+  if (el) el.textContent = text;
+}
+// Feltet deles av alle saker. Åpnes en annen sak, tømmes tekst, forslag, melding
+// og ventende Enter, så en ukjent kode fra sak A ikke lagres i sak B med ett trykk.
+// Samme sak tegnet på nytt beholder det som er skrevet. Kalles fra renderSak.
+var _cpcInputCaseId = null;
+function cpcInputResetFor(id) {
+  if (id === _cpcInputCaseId) return;
+  _cpcInputCaseId = id;
+  _cpcUnknownPending = '';
+  _cpcSetInputMsg('');
+  var inp = document.getElementById('sak-class-assumed-input');
+  if (inp) inp.value = '';
+  var box = document.getElementById('cpc-suggestions');
+  if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+}
+document.getElementById('sak-class-assumed-input').addEventListener('input', function() {
+  _cpcUnknownPending = '';
+  _cpcSetInputMsg('');
+});
 document.getElementById('sak-class-assumed-input').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') {
     var box = document.getElementById('cpc-suggestions');
     if (box.style.display !== 'none' && box.querySelector('.cpc-suggestion.active')) return;
     var codeInp = document.getElementById('sak-class-assumed-input');
-    var code = codeInp.value.trim().toUpperCase(); if (!code) return;
     var id = activeSakId; if (!id) return;
+    var res = cpcResolveInput(codeInp.value, _cpcDb, _cpcIndex);
+    if (res.status === 'empty') return;
+    if (res.status === 'ambiguous' || (res.status === 'unknown' && _cpcUnknownPending !== res.code)) {
+      _cpcUnknownPending = res.status === 'unknown' ? res.code : '';
+      _cpcSetInputMsg(cpcInputMessage(res));
+      return;
+    }
+    _cpcUnknownPending = '';
+    _cpcSetInputMsg('');
     codeInp.value = '';
-    dispatch('CPC_ADD', { id: id, code: code });
+    dispatch('CPC_ADD', { id: id, code: res.code });
   }
 });
 // CPC-klasser: hierarki-tooltip.
@@ -371,8 +404,11 @@ function hideCpcTooltip(row) {
 
 (function() {
   var list = document.getElementById('sak-classes-list');
+  // Notatfeltet viser ikke hierarkiet: tooltipen ville dekket raden over mens du skriver.
+  function inNote(e) { return !!(e.target.closest && e.target.closest('.sak-class-note-input')); }
   list.addEventListener('mouseover', function(e) {
     var row = e.target.closest('.sak-class-row');
+    if (row && inNote(e)) { hideCpcTooltip(row); return; }
     if (row) showCpcTooltip(row, 600);
   });
   list.addEventListener('mouseout', function(e) {
@@ -381,6 +417,7 @@ function hideCpcTooltip(row) {
   });
   list.addEventListener('focusin', function(e) {
     var row = e.target.closest('.sak-class-row');
+    if (row && inNote(e)) { hideCpcTooltip(row); return; }
     if (row) showCpcTooltip(row, 0);
   });
   list.addEventListener('focusout', function(e) {
@@ -415,6 +452,48 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
   if (activeSakId) dispatch('DOC_ADD', { id: activeSakId });
 });
 
+// CPC-klasser: bytt I/A på en valgt klasse
+document.getElementById('sak-classes-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('.sak-class-role'); if (!btn || !activeSakId) return;
+  var idx = parseInt(btn.dataset.idx, 10);
+  dispatch('CPC_ROLE_SET', { id: activeSakId, idx: idx, role: btn.textContent === 'I' ? 'A' : 'I' });
+  var again = this.querySelector('.sak-class-role[data-idx="' + idx + '"]');
+  if (again) again.focus();
+});
+
+// CPC-klasser: notatfeltet i hver rad. Enter eller å gå ut lagrer, Esc setter
+// tilbake det lagrede. Lista tegnes ikke på nytt når notatet lagres, så et klikk
+// et annet sted i lista treffer det du klikket på.
+function cpcNoteCommit(inp) {
+  if (!inp || inp.readOnly || !activeSakId) return;
+  var note = cpcCleanNote(inp.value);
+  if (note === cpcCleanNote(inp.defaultValue)) return;
+  dispatch('CPC_NOTE_SET', { id: activeSakId, idx: parseInt(inp.dataset.idx, 10), note: note, render: false });
+  var saved = (((loadSakData(activeSakId) || {}).classes || [])[parseInt(inp.dataset.idx, 10)] || {}).note;
+  saved = typeof saved === 'string' ? saved : '';
+  inp.defaultValue = saved;
+  if (document.activeElement !== inp) inp.value = saved;
+  inp.title = saved;
+}
+document.getElementById('sak-classes-list').addEventListener('focusout', function(e) {
+  if (e.target.classList && e.target.classList.contains('sak-class-note-input')) cpcNoteCommit(e.target);
+});
+document.getElementById('sak-classes-list').addEventListener('keydown', function(e) {
+  var inp = e.target.closest && e.target.closest('.sak-class-note-input'); if (!inp) return;
+  if (e.key === 'Enter') { e.preventDefault(); cpcNoteCommit(inp); inp.value = inp.defaultValue; }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inp.value = inp.defaultValue; }
+  else if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    // Tab går nedover notatkolonnen (Shift+Tab oppover); fra første/siste felt som vanlig
+    var all = Array.prototype.slice.call(this.querySelectorAll('.sak-class-note-input'));
+    var next = all[all.indexOf(inp) + (e.shiftKey ? -1 : 1)];
+    if (next) { e.preventDefault(); next.focus(); }
+  }
+});
+// Ble fanen kun-lesing etter at lista ble tegnet, låses feltet når det får fokus.
+document.getElementById('sak-classes-list').addEventListener('focusin', function(e) {
+  if (e.target.classList && e.target.classList.contains('sak-class-note-input') && isReadOnlyTab()) e.target.readOnly = true;
+});
+
 // CPC-klasser: slett og toggle inUse (delegert)
 document.getElementById('sak-classes-list').addEventListener('click', function(e) {
   var btn = e.target.closest('.btn-sak-class-del'); if (!btn) return;
@@ -427,52 +506,102 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
   dispatch('CPC_INUSE_TOGGLE', { id: id, idx: parseInt(cb.dataset.idx, 10), checked: cb.checked });
 });
 
-// CPC-klasser: kopier grovklasser (4 tegn)
-document.getElementById('btn-copy-classes-rough').addEventListener('click', function() {
-  var btn = this;
+// CPC-klasser: kopier — de valgte («I bruk»), eller alle når ingen er valgt
+function copyCpcClasses(btn, kind) {
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
   if (!arr.length) { showToast('Ingen klasser å kopiere.'); return; }
-  var seen = {};
-  var parts = arr.reduce(function(acc, cls) {
-    var code = (cls.code || '').replace(/\s+/g, '');
-    var rough = code.slice(0, 4);
-    if (rough && !seen[rough]) { seen[rough] = true; acc.push(rough); }
-    return acc;
-  }, []);
-  if (!parts.length) { showToast('Ingen gyldige klasser.'); return; }
-  var str = parts.join(', ');
+  var pick = cpcCopyList(arr);
+  var str = cpcCopyText(pick.list, kind);
+  if (!str) { showToast('Ingen gyldige klasser.'); return; }
+  var what = (kind === 'rough' ? 'Grovklasser' : 'Klasser') + (pick.selected ? ' (valgte)' : '');
   navigator.clipboard.writeText(str).then(function() {
-    showToast('Grovklasser kopiert: ' + str);
+    showToast(what + ' kopiert: ' + str);
     pulseConfirm(btn);
   }).catch(function() { showToast('Kunne ikke kopiere til utklippstavle.'); });
+}
+document.getElementById('btn-copy-classes-rough').addEventListener('click', function() { copyCpcClasses(this, 'rough'); });
+document.getElementById('btn-copy-classes').addEventListener('click', function() { copyCpcClasses(this, 'low'); });
+
+// CPC-klasser: sorter etter hierarki (ett angresteg)
+document.getElementById('btn-sort-classes').addEventListener('click', function() {
+  if (activeSakId) dispatch('CPC_SORT', { id: activeSakId });
 });
 
-// CPC-klasser: kopier til utklippstavle
-document.getElementById('btn-copy-classes').addEventListener('click', function() {
-  var btn = this;
-  var id = activeSakId; if (!id) return;
-  var data = loadSakData(id) || defaultSakData(0);
-  var arr = data.classes || [];
-  if (!arr.length) { showToast('Ingen klasser å kopiere.'); return; }
-  // Fjern mellomrom, ta del foran '/', dedupliser, legg til '/low'
-  var seen = {};
-  var parts = arr.reduce(function(acc, cls) {
-    var code = (cls.code || '').replace(/\s+/g, '');
-    var base = code.split('/')[0];
-    if (base && !seen[base]) { seen[base] = true; acc.push(base + '/low'); }
-    return acc;
-  }, []);
-  if (!parts.length) { showToast('Ingen gyldige klasser.'); return; }
-  var str = parts.join(', ');
-  navigator.clipboard.writeText(str).then(function() {
-    showToast('Klasser kopiert: ' + str);
-    pulseConfirm(btn);
-  }).catch(function() {
-    showToast('Kunne ikke kopiere til utklippstavle.');
-  });
+// CPC-klasser: flytt med Alt + ↑/↓ fra en rad; fokus følger klassen
+document.getElementById('sak-classes-list').addEventListener('keydown', function(e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  var row = e.target.closest('.sak-class-row-movable'); if (!row || !activeSakId) return;
+  e.preventDefault();
+  var from = parseInt(row.dataset.idx, 10);
+  var to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  var n = this.querySelectorAll('.sak-class-row').length;
+  if (to < 0 || to >= n) return;
+  // Fra notatfeltet: lagre det som er skrevet før raden flyttes, og bli i feltet
+  var inNote = e.target.classList.contains('sak-class-note-input');
+  if (inNote) cpcNoteCommit(e.target);
+  dispatch('CPC_MOVE', { id: activeSakId, from: from, to: to });
+  var at = isReadOnlyTab() ? from : to;
+  var next = this.querySelector((inNote ? '.sak-class-note-input' : '.sak-class-grip') + '[data-idx="' + at + '"]');
+  if (next) next.focus();
 });
+
+// CPC-klasser: dra i grepet for å flytte
+(function() {
+  var list = document.getElementById('sak-classes-list');
+  var dragFrom = -1;
+  function clearMarks() {
+    list.querySelectorAll('.sak-class-drop-before, .sak-class-drop-after').forEach(function(r) {
+      r.classList.remove('sak-class-drop-before', 'sak-class-drop-after');
+    });
+  }
+  // Innsettingsplass (0..n) ut fra musens høyde over radene
+  function insertPos(e) {
+    var rows = list.querySelectorAll('.sak-class-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) return i;
+    }
+    return rows.length;
+  }
+  list.addEventListener('dragstart', function(e) {
+    var grip = e.target.closest && e.target.closest('.sak-class-grip');
+    if (!grip || isReadOnlyTab()) { e.preventDefault(); return; }
+    dragFrom = parseInt(grip.dataset.idx, 10);
+    var row = grip.closest('.sak-class-row');
+    row.classList.add('sak-class-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (err) { /* noen nettlesere krever data; ellers likegyldig */ }
+    if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(row, 12, row.offsetHeight / 2);
+  });
+  list.addEventListener('dragover', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearMarks();
+    var rows = list.querySelectorAll('.sak-class-row');
+    var pos = insertPos(e);
+    if (cpcInsertToIndex(dragFrom, pos) === dragFrom) return;
+    if (pos < rows.length) rows[pos].classList.add('sak-class-drop-before');
+    else if (rows.length) rows[rows.length - 1].classList.add('sak-class-drop-after');
+  });
+  list.addEventListener('drop', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    var to = cpcInsertToIndex(dragFrom, insertPos(e));
+    var from = dragFrom;
+    dragFrom = -1;
+    clearMarks();
+    if (activeSakId && to !== from) dispatch('CPC_MOVE', { id: activeSakId, from: from, to: to });
+  });
+  list.addEventListener('dragend', function() {
+    dragFrom = -1;
+    clearMarks();
+    list.querySelectorAll('.sak-class-dragging').forEach(function(r) { r.classList.remove('sak-class-dragging'); });
+  });
+})();
 
 // ── EPO OPS: nøkler og oppslag ─────────────────────
 var OPS_BASE = 'https://ops.epo.org/3.2';
@@ -754,8 +883,9 @@ function mhToggleEdit(idx, forceDone) {
   }
 }
 
-function mhCopyValue(el) {
-  var text = el.textContent;
+// text: det som kopieres, når det ikke er det elementet viser.
+function mhCopyValue(el, text) {
+  if (text == null) text = el.textContent;
   var ok = function() {
     showToast(copyToastText(text));
     el.classList.add('mh-v-copied');
@@ -763,11 +893,21 @@ function mhCopyValue(el) {
   };
   var fallback = function() {
     // Eldre nettlesere / file:// uten utklippstavle-API: kopier via markering
-    var r = document.createRange(); r.selectNodeContents(el);
+    // Er teksten en annen enn den som vises, markeres et skjult element med den.
+    var src = el, tmp = null;
+    if (text !== el.textContent) {
+      tmp = document.createElement('span');
+      tmp.textContent = text;
+      tmp.style.position = 'fixed'; tmp.style.left = '-9999px';
+      document.body.appendChild(tmp);
+      src = tmp;
+    }
+    var r = document.createRange(); r.selectNodeContents(src);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     var res = false;
     try { res = document.execCommand('copy'); } catch (e) { /* res forblir false og meldes under */ }
     s.removeAllRanges();
+    if (tmp) tmp.remove();
     if (res) ok(); else showToast('Kunne ikke kopiere til utklippstavle.');
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);

@@ -202,6 +202,18 @@ var SCHEMA_MIGRATIONS = {
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
       if (migrateFormalTypes(data)) pdSetItem(key, JSON.stringify(data));
     }
+  },
+  // v10 → v11: medlesinger du gjør for andre får en frist (due). Eldre
+  // lesinger får opprettelsesdatoen som frist (eierens valg); den kan endres
+  // i detaljvisningen. Idempotent; skrives bare når noe endres.
+  10: function() {
+    var raw = localStorage.getItem(MEDLESING_KEY);
+    if (!raw) return;
+    var list;
+    try { list = JSON.parse(raw); } catch(e) { return; } // ugyldig JSON røres ikke
+    if (!Array.isArray(list)) return;
+    var next = fillMedlesingDue(list);
+    if (JSON.stringify(next) !== JSON.stringify(list)) pdSetItem(MEDLESING_KEY, JSON.stringify(next));
   }
 };
 
@@ -1103,8 +1115,10 @@ function minBufferFor(c) {
 // maxBufferFor: den største bufferen saken kan få. En Ny-sak kan ikke
 // påbegynnes mer enn 3 kalendermåneder før fristen (planEarliestStart), så
 // vinduets første arbeidsdag må ligge der eller senere. Andre typer: 90 dager.
-// Ren funksjon — se test/postpone.test.js.
+// Ny med prioritet (isPrioritySoft): ingen grense — saken kan legges så tidlig
+// du vil. Ren funksjon — se test/postpone.test.js og test/priorityCase.test.js.
 function maxBufferFor(c, nonWorkday) {
+  if (isPrioritySoft(c)) return Infinity;
   if (!c || !c.dueDate || c.type === 'oppdrag' || isOpCase(c) || c.status !== 'ny') return TYPE_BUFFER_MAX;
   nonWorkday = nonWorkday || isNonWorkday;
   var d = new Date(planEarliestStart(c.dueDate) + 'T00:00:00');
@@ -1123,6 +1137,28 @@ function bufferLimitError(c, buffer) {
   if (buffer == null || !c || c.status !== 'ny' || c.type === 'oppdrag' || isOpCase(c)) return '';
   var max = maxBufferFor(c);
   return buffer > max ? 'Bufferen kan være høyst ' + max + ' dager — en ny sak kan ikke påbegynnes mer enn 3 måneder før fristen.' : '';
+}
+
+// «Planlagt ferdig» i «Rediger sak»: datoen og bufferen er det samme tallet,
+// regnet i kalenderdager fra fristen. Rene funksjoner — se test/priorityCase.test.js.
+function plannedDateFromBuffer(due, buffer) {
+  if (!due || buffer == null || !isFinite(buffer)) return '';
+  return isoLocalDate(addDaysLocal(new Date(due + 'T00:00:00'), -buffer));
+}
+function bufferFromPlannedDate(due, planned) {
+  if (!due || !planned) return null;
+  return Math.round((new Date(due + 'T00:00:00') - new Date(planned + 'T00:00:00')) / 86400000);
+}
+// modalPlannedBuffer: leser datofeltet. Tomt felt eller ingen frist gir
+// buffer null (bufferfeltet gjelder); en dato etter fristen godtas bare der
+// saken kan utsettes (postponable).
+function modalPlannedBuffer(due, raw, postponable) {
+  var iso = filingDateFromInput(raw);
+  if (iso === null) return { buffer: null, error: 'Ugyldig planlagt dato — bruk formatet åååå.mm.dd.' };
+  if (!iso || !due) return { buffer: null, error: '' };
+  var b = bufferFromPlannedDate(due, iso);
+  if (b < 0 && !postponable) return { buffer: null, error: 'Planlagt dato kan ikke være etter fristen for denne saken.' };
+  return { buffer: b, error: '' };
 }
 
 // postponedDaysFor: hvor mange dager etter fristen saken er planlagt, ellers 0.
@@ -2101,23 +2137,70 @@ function cleanupOrphanSakKeys() {
 // ── CPC-database ───────────────────────────────────
 var _cpcDb = null;
 var _cpcKeys = null;
-var _cpcKeysNorm = null; // nøkler uten whitespace, store bokstaver — for raskt prefikssøk
+var _cpcIndex = null; // cpcBuildIndex(_cpcKeys): nøkler uten mellomrom og skråstrek, for søk
 var _CPC_DB_NAME = 'PatentDeskCPC';
 var _CPC_STORE   = 'classes';
 var _CPC_KEY     = 'all';
 var _CPC_VERSION = 1; // øk ved framtidige endringer i CPC-lagerets struktur
 
 // ── CPC-søk ────────────────────────────────────────
+// Søk og Enter ser bort fra mellomrom og skråstrek: «b63b3514» finner B63B35/14.
+// Uten skråstrek blir noen koder like (A44B1/126 og A44B11/26), så indeksen
+// holder en liste per nøkkel. Rene funksjoner — se test/cpcSearch.test.js.
+function cpcFlat(s) {
+  return String(s == null ? '' : s).replace(/[\s\/]+/g, '').toUpperCase();
+}
+
+function cpcBuildIndex(keys) {
+  var flat = new Array(keys.length);
+  var byFlat = Object.create(null);
+  for (var i = 0; i < keys.length; i++) {
+    var f = cpcFlat(keys[i]);
+    flat[i] = f;
+    (byFlat[f] || (byFlat[f] = [])).push(keys[i]);
+  }
+  return { flat: flat, byFlat: byFlat };
+}
+
+// Eksakt treff først, så koder som begynner med teksten, i CPC-rekkefølge.
+function cpcMatches(query, keys, index, limit) {
+  var q = cpcFlat(query);
+  if (!q || !keys || !index) return [];
+  var out = (index.byFlat[q] || []).slice(0, limit);
+  for (var i = 0; i < keys.length && out.length < limit; i++) {
+    if (index.flat[i].indexOf(q) === 0 && out.indexOf(keys[i]) === -1) out.push(keys[i]);
+  }
+  return out;
+}
+
+// Hva Enter i CPC-feltet skal lagre: exact (databasens kode), ambiguous,
+// unknown eller nodb (databasen ikke lastet). code er alltid uten mellomrom.
+function cpcResolveInput(text, db, index) {
+  var raw = String(text == null ? '' : text).replace(/\s+/g, '').toUpperCase();
+  if (!raw) return { status: 'empty', code: '' };
+  if (!db || !index) return { status: 'nodb', code: raw };
+  if (db[raw]) return { status: 'exact', code: raw };
+  var m = index.byFlat[cpcFlat(raw)] || [];
+  if (m.length === 1) return { status: 'exact', code: m[0] };
+  if (m.length > 1) return { status: 'ambiguous', code: raw, codes: m.slice() };
+  return { status: 'unknown', code: raw };
+}
+
+function cpcInputMessage(res) {
+  if (res.status === 'ambiguous') {
+    return res.code + ' kan være ' + res.codes.join(' eller ') + '. Velg en av dem i lista.';
+  }
+  if (res.status === 'unknown') {
+    return 'Fant ikke ' + res.code + ' i CPC-databasen. Trykk Enter igjen for å legge den til likevel.';
+  }
+  return '';
+}
+
 function cpcSearch(query) {
   if (!_cpcDb || !query) return [];
-  var q = query.replace(/\s+/g, '').toUpperCase();
-  var results = [];
-  for (var i = 0; i < _cpcKeys.length && results.length < 10; i++) {
-    if (_cpcKeysNorm[i].indexOf(q) === 0) {
-      results.push({ code: _cpcKeys[i], title: _cpcDb[_cpcKeys[i]].t });
-    }
-  }
-  return results;
+  return cpcMatches(query, _cpcKeys, _cpcIndex, 10).map(function(code) {
+    return { code: code, title: _cpcDb[code].t };
+  });
 }
 
 // ── CPC-UI-funksjoner er definert i SEKSJON 5 ──────
@@ -2134,7 +2217,7 @@ function _cpcLoaded(data) {
   _cpcDb   = data;
   _cpcKeys = keys;
   // Forhåndsnormaliser nøklene én gang, så søk slipper replace/toUpperCase per nøkkel per tastetrykk
-  _cpcKeysNorm = keys.map(function(k) { return k.replace(/\s+/g, '').toUpperCase(); });
+  _cpcIndex = cpcBuildIndex(keys);
   _cpcSetLoaded();
   _cpcHideNotice();
 }
@@ -2202,7 +2285,7 @@ function stripStoredClassDescs() {
     try {
       var d = JSON.parse(localStorage.getItem(key));
       if (d && Array.isArray(d.classes) && d.classes.some(function(c) { return c.desc !== undefined; })) {
-        d.classes = d.classes.map(function(c) { return { code: c.code, inUse: c.inUse }; });
+        d.classes = d.classes.map(cpcKeepClassFields);
         pdSetItem(key, JSON.stringify(d));
       }
     } catch(e) { /* gjenværende desc er ufarlig; korrupt JSON meldes av loadSakData */ }
@@ -2211,7 +2294,7 @@ function stripStoredClassDescs() {
 }
 
 var stats = loadStats();
-var medlesing = loadMedlesing();
+var medlesing = fillMedlesingDue(loadMedlesing());
 var activeMedlesingId = null;
 var vacations = loadVacations();
 var productionGoal = loadGoal();
