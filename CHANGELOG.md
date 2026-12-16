@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.121.0] - 2026-12-16
+### Added
+- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) flyttingen eller slettingen, så lenge fokus ikke står i et tekstfelt.
+- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.
+
+### Changed
+- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Vanlige varsler forsvinner som før etter 2,8 sekunder.
+- **«Angre»-varselet står i minst 10 sekunder** (før 6).
+- **Varsler glir ut.** Et varsel som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.
+
 ## [4.119.0] - 2026-12-14
 ### Changed
 - **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.

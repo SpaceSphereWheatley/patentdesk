@@ -43,3 +43,14 @@ The optional usage tracker (`src/js/09a-usage-tracker.js`, off by
 default via `pt_usage_enabled`) writes per-day click counters to `usage.json`
 in the data folder (not part of export/import, no `SCHEMA_VERSION` impact),
 buffering unwritten counts in `pt_usage_buf`. It never stores case content.
+
+## Toasts (`showToast`, `showUndoToast`)
+`src/js/10-ui-import-export-belegg.js`. Timing and key logic are pure functions
+(`toastDuration`, `toastRemaining`, `toastIsTextField`, `toastUndoKeyApplies`,
+`toastOffsets`). Normal toast: 2.8 s. Error toast (`toast-error`): stays until closed
+(× button, `role="alert"`). Angre toast: at least 10 s, paused while pointer or
+focus is on it (`toastTimer`, `toastPauseOnHover`), with a shrinking `.undo-bar`.
+Ctrl/Cmd+Z runs `doUndo` only while the Angre toast is visible and focus is not in a
+field. A leaving toast slides 16 px / 200 ms (`toast-leaving`) and the ones above
+glide down; all motion only under `prefers-reduced-motion: no-preference`.
+Offset 1.5rem + `--toast-lift` is kept. No stored data.

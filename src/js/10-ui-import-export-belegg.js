@@ -777,29 +777,123 @@ function toastStackOffset(existingCount) {
   return 24 + existingCount * 54;
 }
 
+// Hvor lenge et varsel står: vanlig 2,8 s, feil til det lukkes (null),
+// Angre minst 10 s.
+function toastDuration(isError, isUndo) {
+  if (isError) return null;
+  return isUndo ? 10000 : 2800;
+}
+
+// Tid igjen etter en periode der timeren gikk fra startedAt til now. Null (feil) forblir null.
+function toastRemaining(remaining, startedAt, now) {
+  if (remaining == null) return null;
+  return Math.max(0, remaining - Math.max(0, now - startedAt));
+}
+
+// Er fokus i et felt der Ctrl+Z hører til tekstredigering?
+function toastIsTextField(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName !== 'INPUT') return false;
+  return ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'].indexOf(el.type) === -1;
+}
+
+// Ctrl/Cmd+Z angrer bare mens Angre-varselet vises og fokus ikke er i et felt.
+function toastUndoKeyApplies(e, undoVisible, activeEl) {
+  if (!undoVisible || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return false;
+  if (String(e.key).toLowerCase() !== 'z') return false;
+  return !toastIsTextField(activeEl);
+}
+
+// Avstand fra bunnen for hvert av n synlige varsler, nederst først.
+function toastOffsets(n) {
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(toastStackOffset(i));
+  return out;
+}
+
+// Legg varslene (som ikke er på vei ut) på plass igjen; CSS glir dem ned.
+function toastRestack() {
+  var list = document.querySelectorAll('.save-toast:not(.toast-leaving)');
+  var offs = toastOffsets(list.length);
+  for (var i = 0; i < list.length; i++) {
+    list[i].style.bottom = 'calc(' + offs[i] + 'px + var(--toast-lift, 0px))';
+  }
+}
+
+// Fjern et varsel med glidende utgang (200 ms), så glir de over det ned.
+function toastLeave(t) {
+  if (!t.parentNode || t.classList.contains('toast-leaving')) return;
+  t.classList.add('toast-leaving');
+  toastRestack();
+  setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 200);
+}
+
+// Timer som kan pauses: kaller onDone etter ms, eller aldri når ms er null.
+// Returnerer { pause, resume, stop }.
+function toastTimer(ms, onDone) {
+  var left = ms, startedAt = 0, id = null, done = false;
+  function run() {
+    if (left == null || done || id !== null) return;
+    startedAt = Date.now();
+    id = setTimeout(function() { id = null; done = true; onDone(); }, left);
+  }
+  function pause() {
+    if (id === null) return;
+    clearTimeout(id); id = null;
+    left = toastRemaining(left, startedAt, Date.now());
+  }
+  run();
+  return { pause: pause, resume: run, stop: function() { pause(); done = true; } };
+}
+
+// Pauser en timer mens peker eller fokus er på elementet.
+function toastPauseOnHover(el, timer) {
+  var hover = false, focus = false;
+  function sync() {
+    var paused = hover || focus;
+    el.classList.toggle('toast-paused', paused);
+    if (paused) timer.pause(); else timer.resume();
+  }
+  el.addEventListener('mouseenter', function() { hover = true; sync(); });
+  el.addEventListener('mouseleave', function() { hover = false; sync(); });
+  el.addEventListener('focusin', function() { focus = true; sync(); });
+  el.addEventListener('focusout', function() { focus = false; sync(); });
+}
+
 function showToast(msg, isError) {
-  var existingCount = document.querySelectorAll('.save-toast').length;
   var t = document.createElement('div');
   t.className = 'save-toast' + (isError ? ' toast-error' : '');
-  t.textContent = msg;
-  t.style.bottom = 'calc(' + toastStackOffset(existingCount) + 'px + var(--toast-lift, 0px))';
+  var span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  if (isError) {
+    t.setAttribute('role', 'alert');
+    var close = document.createElement('button');
+    close.type = 'button'; close.className = 'toast-close'; close.dataset.feature = 'toast-close';
+    close.setAttribute('aria-label', 'Lukk'); close.textContent = '\u00d7';
+    close.addEventListener('click', function() { toastLeave(t); });
+    t.appendChild(close);
+  }
   document.body.appendChild(t);
-  setTimeout(function() {
-    t.style.transition = 'opacity 0.3s'; t.style.opacity = '0';
-    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 300);
-  }, 2800);
-  // Announce to screen readers via aria-live region
+  toastRestack();
+  var ms = toastDuration(!!isError, false);
+  if (ms !== null) setTimeout(function() { toastLeave(t); }, ms);
+  // Feil kunngjøres av role="alert"; andre via aria-live-området
   var announcer = document.getElementById('toast-announcer');
-  if (announcer) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
+  if (announcer && !isError) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
 }
 
 // ── Angre ──────────────────────────────────────────
-var undoSnapshot = null, undoToastTimer = null;
+var undoSnapshot = null;
+
+var undoToastTimerObj = null;
 
 function showUndoToast(msg) {
   var old = document.getElementById('undo-toast');
   if (old) old.parentNode.removeChild(old);
-  clearTimeout(undoToastTimer);
+  if (undoToastTimerObj) undoToastTimerObj.stop();
   var t = document.createElement('div');
   t.id = 'undo-toast'; t.className = 'undo-toast';
   // Bygg trygt: msg inneholder brukerangitt saksnummer, så det settes via textContent
@@ -808,26 +902,42 @@ function showUndoToast(msg) {
   var undoBtn = document.createElement('button');
   undoBtn.id = 'btn-undo-action';
   undoBtn.textContent = 'Angre';
+  var ms = toastDuration(false, true);
+  var bar = document.createElement('div');
+  bar.className = 'undo-bar';
+  bar.style.animationDuration = ms + 'ms';
   t.appendChild(span);
   t.appendChild(undoBtn);
+  t.appendChild(bar);
   document.body.appendChild(t);
-  undoBtn.addEventListener('click', function() {
-    if (!undoSnapshot) return;
-    dispatch('CASE_UNDO');
-    santRefreshIfOpen();
-    clearTimeout(undoToastTimer);
-    if (t.parentNode) t.parentNode.removeChild(t);
-  });
-  undoToastTimer = setTimeout(function() {
+  undoBtn.addEventListener('click', doUndo);
+  undoToastTimerObj = toastTimer(ms, function() {
     if (t.parentNode) { t.style.transition = 'opacity 0.4s'; t.style.opacity = '0'; setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }
     undoSnapshot = null;
-  }, 6000);
+  });
+  toastPauseOnHover(t, undoToastTimerObj);
 }
+
+function doUndo() {
+  var t = document.getElementById('undo-toast');
+  if (!undoSnapshot) return;
+  dispatch('CASE_UNDO');
+  santRefreshIfOpen();
+  if (undoToastTimerObj) undoToastTimerObj.stop();
+  if (t && t.parentNode) t.parentNode.removeChild(t);
+}
+
+document.addEventListener('keydown', function(e) {
+  var t = document.getElementById('undo-toast');
+  if (!toastUndoKeyApplies(e, !!(t && undoSnapshot), document.activeElement)) return;
+  e.preventDefault();
+  doUndo();
+});
 
 // Forkast «Angre»: øyeblikksbildet tømmes og toasten fjernes.
 function dropUndo() {
   undoSnapshot = null;
-  clearTimeout(undoToastTimer);
+  if (undoToastTimerObj) undoToastTimerObj.stop();
   var t = document.getElementById('undo-toast');
   if (t && t.parentNode) t.parentNode.removeChild(t);
 }

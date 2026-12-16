@@ -200,7 +200,13 @@
   box-shadow: var(--shadow-toast);
   z-index: 300; animation: toastIn var(--dur-slow) ease; pointer-events: none;
 }
-.save-toast.toast-error { border-left-color: var(--color-error); }
+.save-toast.toast-error { border-left-color: var(--color-error); display: flex; align-items: center; gap: var(--space-5); pointer-events: auto; }
+.toast-close {
+  background: none; border: none; color: var(--muted-text); cursor: pointer;
+  font-size: var(--text-md, 1.1rem); line-height: 1; padding: 0 var(--space-2); border-radius: var(--radius-sm);
+}
+.toast-close:hover { color: var(--text); }
+.save-toast.toast-leaving { opacity: 0; pointer-events: none; }
 
 .undo-toast {
   position: fixed; bottom: calc(1.5rem + var(--toast-lift, 0px)); left: 50%; transform: translateX(-50%);
@@ -218,6 +224,20 @@
   cursor: pointer; transition: opacity var(--dur-base);
 }
 .undo-toast button:hover { opacity: 0.82; }
+
+/* Angre: fremdriftslinje som krymper og står stille når varselet er pauset */
+.undo-toast { overflow: hidden; }
+.undo-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--primary); transform-origin: left; }
+.undo-toast.toast-paused .undo-bar { animation-play-state: paused; }
+
+/* Bevegelse bare når brukeren ikke har bedt om mindre: utgang 16 px / 200 ms, og varslene over glir ned */
+@media (prefers-reduced-motion: no-preference) {
+  .save-toast { transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }
+  .save-toast.toast-leaving { transform: translateX(16px); }
+  .undo-bar { animation: undoShrink linear forwards; }
+}
+@media (prefers-reduced-motion: reduce) { .undo-bar { display: none; } }
+@keyframes undoShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* ── 21. Animasjoner ──────────────────────────────── */
 @keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
