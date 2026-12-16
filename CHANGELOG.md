@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.124.0] - 2026-12-16
+### Added
+- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.
+- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist.
+- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.
+
 ## [4.122.0] - 2026-12-16
 ### Added
 - **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).

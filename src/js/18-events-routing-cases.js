@@ -297,7 +297,7 @@ document.getElementById('case-list').addEventListener('keydown', function(e) {
     var first = card.querySelector('.card-dropdown button');
     if (first) first.focus();
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
-    var cards = Array.prototype.slice.call(this.querySelectorAll('.case-card'));
+    var cards = Array.prototype.slice.call(this.querySelectorAll('.case-card:not(.case-ghost)'));
     var to = nextRowIndex(cards.indexOf(card), cards.length, e.key);
     if (to === -1) return;
     e.preventDefault();

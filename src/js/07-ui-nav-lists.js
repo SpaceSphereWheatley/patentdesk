@@ -792,18 +792,150 @@ function rovingRowIndex(ids, prevId, prevIndex) {
 }
 
 function setRovingRow(listEl, idx) {
-  var cards = listEl.querySelectorAll('.case-card');
+  var cards = listEl.querySelectorAll('.case-card:not(.case-ghost)');
   for (var i = 0; i < cards.length; i++) cards[i].tabIndex = i === idx ? 0 : -1;
+}
+
+
+/* ── Rader som forlater lista rolig + fristendring (v4.124.0) ──
+   Dataene og tegningen skjer straks som før. Bare et speilbilde (spøkelse) av
+   raden som forlot lista animeres: fargeskifte 150 ms, så lukking 180 ms mens
+   naboene glir opp. Spøkelset er inert og har ingen data-id. */
+var ROW_SNAPSHOT_MAX_AGE = 3000;
+var ROW_GHOST_COLOUR_MS  = 150;
+var ROW_GHOST_COLLAPSE_MS = 180;
+var _caseListSnap = null;
+
+// Fristtrinnet på dagsmerket. Fristarkiv (søknad) er søkerens frist og OP i
+// ventefase er partenes: aldri arbeid, uansett hvor nær. Uten dato: ok.
+function daysBadgeClass(c, days) {
+  if (!c.dueDate) return 'ok';
+  var cls = days < 0 ? 'overdue' : days <= 3 ? 'urgent' : days <= 14 ? 'soon' : 'ok';
+  if (c.type !== 'oppdrag' && c.status === 'fristarkiv') cls = 'theirs';
+  if (isOpWaitPhase(c)) cls = 'theirs';
+  return cls;
+}
+
+// Fargen merket på en rad som forlater lista går mot: saken slik den er nå.
+function leaveBadgeClass(c, days) {
+  if (!c) return '';
+  if (c.status === 'avsluttet') return 'days-badge-closed';
+  return daysBadgeClass(c, days);
+}
+
+function caseListKey(page, filter) { return page + '|' + (filter || ''); }
+
+// Id-ene som sto i lista sist, er borte nå, og saken finnes fortsatt (en slettet
+// sak er ikke en statusendring).
+function rowsToGhost(prevIds, nextIds, existingIds) {
+  if (!prevIds || !prevIds.length) return [];
+  return prevIds.filter(function(id) { return nextIds.indexOf(id) === -1 && existingIds.indexOf(id) !== -1; });
+}
+
+// Rader som fantes før og nå har en annen frist-dato.
+function dueChangedIds(prevRows, nextRows) {
+  if (!prevRows || !nextRows) return [];
+  return Object.keys(nextRows).filter(function(id) {
+    return Object.prototype.hasOwnProperty.call(prevRows, id) && prevRows[id].due !== nextRows[id].due;
+  });
+}
+
+// Bildet gjelder bare samme liste, samme side/filter og et ferskt øyeblikk:
+// ellers er forskjellen en sidebytte eller en gammel endring, ikke en reaksjon.
+function rowSnapshotUsable(snap, listEl, key, now) {
+  return !!snap && snap.el === listEl && snap.key === key && (now - snap.at) <= ROW_SNAPSHOT_MAX_AGE;
+}
+
+function _rowMotionOk() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+}
+
+function removeCaseGhosts(listEl) {
+  var g = listEl.querySelectorAll('.case-ghost');
+  for (var i = 0; i < g.length; i++) g[i].parentNode.removeChild(g[i]);
+}
+
+// Tar kopi av radene som forlater lista, før lista tegnes på nytt.
+function captureLeavingRows(listEl, snap, nextIds) {
+  if (!snap || !_rowMotionOk() || !listEl.offsetParent) return [];
+  var gone = rowsToGhost(snap.ids, nextIds, cases.map(function(c) { return c.id; }));
+  if (!gone.length) return [];
+  var kids = Array.prototype.slice.call(listEl.children);
+  var out = [];
+  kids.forEach(function(el, i) {
+    var id = el.dataset && el.dataset.id;
+    if (gone.indexOf(id) === -1) return;
+    var anchor = null;
+    for (var j = i + 1; j < kids.length; j++) {
+      if (kids[j].dataset && nextIds.indexOf(kids[j].dataset.id) !== -1) { anchor = kids[j].dataset.id; break; }
+    }
+    out.push({ id: id, node: el.cloneNode(true), height: el.offsetHeight, anchor: anchor });
+  });
+  return out;
+}
+
+function playLeavingRows(listEl, leaving) {
+  leaving.forEach(function(l) {
+    var g = l.node;
+    g.classList.add('case-ghost');
+    g.removeAttribute('data-id');
+    g.removeAttribute('role');
+    g.removeAttribute('aria-label');
+    g.tabIndex = -1;
+    g.setAttribute('aria-hidden', 'true');
+    g.setAttribute('inert', '');
+    Array.prototype.forEach.call(g.querySelectorAll('[data-id]'), function(n) { n.removeAttribute('data-id'); });
+    var ref = null;
+    if (l.anchor) {
+      Array.prototype.forEach.call(listEl.children, function(k) { if (!ref && k.dataset && k.dataset.id === l.anchor) ref = k; });
+    }
+    listEl.insertBefore(g, ref);
+    var badge = g.querySelector('.days-badge');
+    var c = cases.filter(function(x) { return x.id === l.id; })[0];
+    var to = c ? leaveBadgeClass(c, daysUntil(deadlineFor(c))) : '';
+    g.style.maxHeight = l.height + 'px';
+    void g.offsetWidth;
+    if (badge && to) {
+      badge.className = 'days-badge days-badge-leaving ' + to;
+    }
+    setTimeout(function() {
+      g.classList.add('case-ghost-collapse');
+      g.style.maxHeight = '0px';
+    }, ROW_GHOST_COLOUR_MS);
+    setTimeout(function() { if (g.parentNode) g.parentNode.removeChild(g); }, ROW_GHOST_COLOUR_MS + ROW_GHOST_COLLAPSE_MS + 40);
+  });
+}
+
+// Frist endret: merket glir over i ny farge og raden får et kort lys.
+function animateDueChange(card, oldCls, newCls) {
+  var b = card.querySelector('.days-badge');
+  if (!b || !newCls) return;
+  if (oldCls && oldCls !== newCls) {
+    b.classList.remove(newCls);
+    b.classList.add(oldCls);
+    void b.offsetWidth;
+    b.classList.add('days-badge-ease');
+    b.classList.remove(oldCls);
+    b.classList.add(newCls);
+    setTimeout(function() { b.classList.remove('days-badge-ease'); }, 360);
+  }
+  card.classList.remove('case-due-changed');
+  void card.offsetWidth;
+  card.classList.add('case-due-changed');
+  setTimeout(function() { card.classList.remove('case-due-changed'); }, 750);
 }
 
 // ── Felles kortliste-renderer ──────────────────────
 function renderCaseList(sorted, opts, listEl, emptyEl) {
+  removeCaseGhosts(listEl);
   // Raden med fokus/tabindex 0 før render, så den kan gjenfinnes etterpå
   var prevCard = listEl.querySelector('.case-card[tabindex="0"]') || listEl.querySelector('.case-card:focus');
   var hadFocus = !!listEl.querySelector('.case-card:focus');
   var prevId   = prevCard ? prevCard.dataset.id : null;
   var prevIdx  = prevCard ? Array.prototype.indexOf.call(listEl.children, prevCard) : 0;
   var filter      = opts.filter || null;
+  var snapKey     = caseListKey(activePage, filter);
+  var snap        = rowSnapshotUsable(_caseListSnap, listEl, snapKey, Date.now()) ? _caseListSnap : null;
 
   var rows = sorted;
   if (filter) {
@@ -814,8 +946,19 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     });
   }
 
+  var rowIds = rows.map(function(c) { return c.id; });
+  var leaving = captureLeavingRows(listEl, snap, rowIds);
+  _caseListSnap = { el: listEl, key: snapKey, at: Date.now(), ids: rowIds, rows: {} };
+  rows.forEach(function(c) {
+    _caseListSnap.rows[c.id] = {
+      due: c.status === 'avsluttet' ? '' : (c.dueDate || ''),
+      cls: c.status === 'avsluttet' ? '' : daysBadgeClass(c, daysUntil(deadlineFor(c)))
+    };
+  });
+
   if (!rows.length) {
     listEl.innerHTML = '';
+    playLeavingRows(listEl, leaving);
     if (emptyEl) {
       var empty = emptyStateMessage(filter, activePage);
       emptyEl.innerHTML = esc(empty.text) +
@@ -832,15 +975,13 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     var isOppdrag   = c.type === 'oppdrag';
     var isAvsluttet = c.status === 'avsluttet';
     var days        = daysUntil(deadlineFor(c));
-    var cls         = days < 0 ? 'overdue' : days <= 3 ? 'urgent' : days <= 14 ? 'soon' : 'ok';
-    // I Fristarkiv er fristen søkerens: nøytral og stiplet, uansett hvor nær.
-    if (!isOppdrag && c.status === 'fristarkiv') cls = 'theirs';
+    // I Fristarkiv er fristen søkerens, og i OP-ventefase partenes: nøytral og
+    // stiplet, uansett hvor nær (daysBadgeClass).
+    var cls         = daysBadgeClass(c, days);
     var isOp        = isOpCase(c);
-    // OP i en ventefase: fristen er patenthavers eller partenes
-    if (isOpWaitPhase(c)) cls = 'theirs';
     var daysTxt     = days < 0 ? Math.abs(days) + 'd forfalt' : days === 0 ? 'I dag' : days + 'd';
     // En OP-fase uten fast frist (Formalia, Skriftveksling) kan stå uten dato
-    if (!c.dueDate) { cls = 'ok'; daysTxt = 'Ingen frist'; }
+    if (!c.dueDate) daysTxt = 'Ingen frist';
     var tips        = [];
     if (cls === 'theirs') tips.push(isOp ? 'Partenes frist — ikke din arbeidsfrist' : 'Søkerens svarfrist — ikke din arbeidsfrist');
     if (isUnassigned(c)) tips.push('Ikke fordelt ennå — teller ikke i belegget');
@@ -880,5 +1021,13 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   var ri = rovingRowIndex(rows.map(function(c) { return c.id; }), prevId, prevIdx);
   setRovingRow(listEl, ri);
   if (hadFocus && ri !== -1) listEl.children[ri].focus();
+  playLeavingRows(listEl, leaving);
+  if (snap && _rowMotionOk()) {
+    dueChangedIds(snap.rows, _caseListSnap.rows).forEach(function(id) {
+      var card = null;
+      Array.prototype.forEach.call(listEl.children, function(k) { if (!card && k.dataset && k.dataset.id === id) card = k; });
+      if (card) animateDueChange(card, snap.rows[id].cls, _caseListSnap.rows[id].cls);
+    });
+  }
 }
 
