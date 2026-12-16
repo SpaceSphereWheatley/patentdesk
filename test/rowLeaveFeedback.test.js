@@ -32,10 +32,9 @@ test('daysBadgeClass: Oppdrag i Fristarkiv-status følger vanlig skala', () => {
 });
 
 test('daysBadgeClass: OP-ventefase er theirs, OP-arbeidsfase følger skalaen', () => {
-  const wait = { type: 'op', status: 'op-vent', dueDate: '2026-12-20' };
-  const work = { type: 'op', status: 'op-arbeid', dueDate: '2026-12-20' };
-  const g = { isOpWaitPhase: (c) => c.status === 'op-vent' };
-  const f = loadFunctions(['daysBadgeClass'], { globals: g }).daysBadgeClass;
+  const wait = { type: 'op', status: 'op_svar', dueDate: '2026-12-20' };
+  const work = { type: 'op', status: 'op_formalia', dueDate: '2026-12-20' };
+  const f = daysBadgeClass;
   assert.strictEqual(f(wait, 3), 'theirs');
   assert.strictEqual(f(work, 3), 'urgent');
 });
@@ -129,16 +128,30 @@ function oldCls(c, days, isOpWait) {
   return cls;
 }
 test('daysBadgeClass: lik den gamle innebygde logikken i alle kombinasjoner', () => {
-  const g = { isOpWaitPhase: (c) => c.type === 'op' && c.status === 'op-vent' };
-  const f = loadFunctions(['daysBadgeClass'], { globals: g }).daysBadgeClass;
+  const { daysBadgeClass: f, isOpWaitPhase } = loadFunctions(['daysBadgeClass', 'isOpWaitPhase']);
   const types = [undefined, 'oppdrag', 'op'];
-  const statuses = ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet', 'op-vent', 'op-arbeid'];
+  const statuses = ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet', 'op_svar', 'op_formalia', 'op_skrift', 'op_avgjorelse'];
   const dues = ['', '2026-12-20'];
   [-20, -1, 0, 1, 3, 4, 14, 15, 90].forEach((days) => types.forEach((type) => statuses.forEach((status) => dues.forEach((dueDate) => {
     // OP-saker har bare OP-faser; Fristarkiv/Ny på type op finnes ikke (og regel 6 skiller dem ut)
-    if ((type === 'op') !== /^op-/.test(status) && type === 'op') return;
-    if (type !== 'op' && /^op-/.test(status)) return;
+    if ((type === 'op') !== /^op_/.test(status) && type === 'op') return;
+    if (type !== 'op' && /^op_/.test(status)) return;
     const c = { type, status, dueDate };
-    assert.strictEqual(f(c, days), oldCls(c, days, g.isOpWaitPhase(c)), JSON.stringify([c, days]));
+    assert.strictEqual(f(c, days), oldCls(c, days, isOpWaitPhase(c)), JSON.stringify([c, days]));
   }))));
+});
+
+test('dispatch: en handler som kaster, etterlater ikke radmerke', () => {
+  const m = loadFunctions(['markRow', 'takeRowMark', 'dispatch'], {
+    vars: ['_rowMark', 'ROW_MARK_ACTIONS'],
+    globals: {
+      isReadOnlyTab: () => false, undoInvalidatedBy: () => false, _planPreview: null, planEnd() {},
+      undoSnapshot: null, dropUndo() {}, readOnlyAllowsAction: () => true, onReadOnlyWriteBlocked() {},
+      _dispatch() { throw new Error('handler feilet'); },
+      _wfStampSaved() {}, scheduleAutoBackup() {}, scheduleWorkFileWrite() {}, noteSaved() {}, pdStorageCheck() {}
+    }
+  });
+  assert.throws(() => m.dispatch('CASE_STATUS_CHANGE', { id: 'x1' }), /handler feilet/);
+  // en senere, urelatert omtegning bruker ikke et gammelt merke
+  assert.strictEqual(m.takeRowMark(), null);
 });
