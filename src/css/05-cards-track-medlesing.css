@@ -642,7 +642,9 @@
    Selve fokusringen kommer fra den globale :focus-visible-regelen. */
 @media (prefers-reduced-motion: no-preference) {
   .case-card { transition: background var(--dur-fast), border-color var(--dur-fast), box-shadow 150ms ease-out; }
-  .case-card:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent); }
+  .case-card:focus-visible { --case-halo: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: var(--case-halo); }
+  /* Aktiv-stripen (identitet) beholdes under glorien; regelen har ingen :focus i velgeren. */
+  .case-card.is-active-case { box-shadow: inset 3px 0 0 var(--accent), var(--case-halo, 0 0 0 0 transparent); }
   .case-card.go-open { animation: case-card-wash 0.6s ease-out; }
   @keyframes case-card-wash { from { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); } to { background: var(--surface); } }
 }

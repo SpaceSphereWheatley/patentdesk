@@ -1,19 +1,20 @@
-# Saklista (`renderCaseList`)
+# Case list (`renderCaseList`)
 
-Kortlista på Hjem-underlistene og Alle saker (`#case-list`, `.case-card`).
+The card list on the Hjem sub-lists and Alle saker (`#case-list`, `.case-card`).
 
-## Tastatur
+## Keyboard
 
-- Lista er `role="list"`, radene `role="listitem"`: **ett Tab-stopp** (roving tabindex). Raden med `tabindex="0"` er den som sist hadde fokus; resten har `-1`, og det har også ⏱/⋯-knappene.
-- ↑/↓ flytter, Home/End hopper, Enter åpner saken (`openCaseRow`), «m» åpner ⋯-menyen og flytter fokus til første menyvalg.
-- Lytteren (`src/js/18-events-routing-cases.js`) reagerer bare når `e.target` er selve `.case-card`. Taster i ⏱/⋯ eller en åpen meny (barn av kortet) ignoreres.
-- Etter en ny render beholdes fokus/tabindex på samme sak-id; er den borte, brukes raden på samme plass (`rovingRowIndex`, klemt). Tom liste: ingen rader, ingenting å gjenopprette.
-- Rene funksjoner (`src/js/07-ui-nav-lists.js`, testet i `test/caseListKeys.test.js`): `caseRowLabel`, `caseRowDaysWords`, `clampRowIndex`, `nextRowIndex`, `rovingRowIndex`.
+- The list is `role="list"`, the rows `role="listitem"` with `aria-keyshortcuts="m"`: **one Tab stop** (roving tabindex). The row with `tabindex="0"` is the one that last had focus; the others, and the ⏱/⋯ buttons, have `-1`.
+- ↑/↓ move, Home/End jump, Enter opens the case (`openCaseRow`), «m» opens the ⋯ menu and focuses its first item. In the menu, Esc closes it and returns focus to the row; Tab out closes it too. Choosing an item returns focus to the row first, then runs the action.
+- «Historikk» is also a ⋯ menu item, since ⏱ is no longer in the Tab order.
+- The listener (`src/js/18-events-routing-cases.js`) handles arrows/Home/End/Enter/m only when `e.target` is the `.case-card` itself. Keys in ⏱/⋯ or an open menu (children of the card) are ignored.
+- After a re-render, focus/tabindex stays on the same case id (focus is restored when it was anywhere inside the list); if the id is gone, the row at the same position is used (`rovingRowIndex`, clamped). Empty list: no rows, nothing to restore.
+- Pure functions (`src/js/07-ui-nav-lists.js`, tested in `test/caseListKeys.test.js`): `caseRowLabel`, `caseRowDaysWords`, `clampRowIndex`, `nextRowIndex`, `rovingRowIndex`. Browser tests: `test/e2e/caseListKeys.e2e.js`. The keys are listed in the «?» dialog.
 
 ## aria-label
 
-`saksnummer, tittel[, Oppdrag|OP-sak], frist …`. Fristen følger eieren: Ny/Viderebehandling/Oppdrag/OP-arbeidsfase = «frist …», Fristarkiv (søknad) = «søkerens svarfrist …», OP-ventefase = «partenes frist …», Avsluttet = «avsluttet» uten frist, uten dato = «ingen frist». Søknad avgjøres med `isApplication(c)`.
+`case number, title[, Oppdrag|OP-sak], deadline …` (empty parts are dropped). The deadline follows its owner: Ny/Viderebehandling/Oppdrag/OP work phase = «frist …», Fristarkiv (application) = «søkerens svarfrist …», OP wait phase = «partenes frist …», Avsluttet = «avsluttet» with no deadline, no date = «ingen frist». Applications are decided with `isApplication(c)`.
 
-## Bevegelse
+## Motion
 
-Fokusglorie (150 ms) og åpne-fargeskiftet (`.go-open`, 0,6 s) ligger i `@media (prefers-reduced-motion: no-preference)` i `05-cards-track-medlesing.css`. Fokusringen er den globale `:focus-visible`-regelen.
+The focus halo (150 ms) and the open wash (`.go-open`, 0.6 s) sit inside `@media (prefers-reduced-motion: no-preference)` in `05-cards-track-medlesing.css`. The focus ring is the global `:focus-visible` rule; on the active-case row the halo is combined with its accent stripe.
