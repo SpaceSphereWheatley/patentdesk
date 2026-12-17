@@ -379,3 +379,76 @@ test('AC8 SCHEMA_VERSION er 13, og SCHEMA_MIGRATIONS[12] gir alle mothold NPL-fe
   S.SCHEMA_MIGRATIONS[12]();
   assert.deepStrictEqual(ls.dump(), after, 'idempotent');
 });
+
+// ── Etter review: rapport, OPS, Sitert, knapp, runder, import ─
+
+const G = load(['mhReportHtml', 'opsResultApplies', 'mhCitedFor', 'mhDetailInputValue', 'mhEditBtnHtml',
+  'makeRoundSnapshot', 'buildSearchReport', 'docCategoryLabel', 'normalizeImportSakDetails', 'ensureSakDocs',
+  'buildCitationIndex'], { globals: STUBS });
+
+test('AC2 Rapport-visningen viser ikke søker for NPL (søkeren beholdes i dataene)', () => {
+  const d = npl({ applicants: 'ACME AS' });
+  const html = G.mhReportHtml([d], [{ X: [], Y: [], A: [] }], []);
+  assert.ok(!html.includes('ACME AS'), html);
+  assert.match(G.mhReportHtml([patent()], [{ X: [], Y: [], A: [] }], []), /ACME AS/, 'patent som før');
+  assert.strictEqual(d.applicants, 'ACME AS');
+});
+
+test('et OPS-svar brukes ikke når motholdet er blitt NPL eller nummeret er endret', () => {
+  assert.strictEqual(G.opsResultApplies(patent({ ref: 'EP1000023A1' }), 'EP1000023A1'), true);
+  assert.strictEqual(G.opsResultApplies(npl({ ref: 'EP1000023A1' }), 'EP1000023A1'), false);
+  assert.strictEqual(G.opsResultApplies(patent({ ref: 'EP1000031A1' }), 'EP1000023A1'), false);
+  assert.strictEqual(G.opsResultApplies(null, 'EP1000023A1'), false);
+});
+
+test('«Sitert i andre saker» er alltid tom for NPL, også etter en endring i kilden', () => {
+  const list = [{ id: 'b', caseNumber: '2' }];
+  const idx = G.buildCitationIndex(list, () => ({ docs: [patent({ ref: 'EP1000023A1' })], claims: [] }));
+  eq(G.mhCitedFor(idx, npl({ ref: 'EP1000023A1' }), 'a'), []);
+  assert.strictEqual(G.mhCitedFor(idx, patent({ ref: 'EP1000023A1' }), 'a').length, 1);
+});
+
+test('feltverdien etter et oppslag: Hentet vises som åååå.mm.dd', () => {
+  assert.strictEqual(G.mhDetailInputValue(npl(), 'retrieved'), '2026.12.17');
+  assert.strictEqual(G.mhDetailInputValue(npl(), 'pubDate'), '2019.07.10');
+  assert.strictEqual(G.mhDetailInputValue(npl(), 'url'), 'https://www.nature.com/articles/x1');
+  assert.strictEqual(G.mhDetailInputValue(npl({ title: undefined }), 'title'), '');
+});
+
+test('«✎ Rediger» nevner NPL-feltene for NPL', () => {
+  assert.match(G.mhEditBtnHtml(npl(), 0, false), /title="Rediger datoer, tittel og URL"/);
+  assert.match(G.mhEditBtnHtml(patent(), 0, false), /title="Rediger datoer, søker, oppfinner og tittel"/);
+});
+
+test('AC7 runden tar med NPL-motholdet, og X/Y/A virker for NPL', () => {
+  const claims = [{ num: 1, novelty: false, inventive: false, formal: null, independent: true, dep: null,
+    noveltyDoc: 'D1', inventiveDocs: [], notes: '', label: '', depManual: false }];
+  const docs = [npl({ id: 'D1', p: true })];
+  const snap = G.makeRoundSnapshot(1, { claims, docs }, '2026-12-17', '2027-04-17');
+  eq(snap.docIds, ['D1']);
+  const rows = G.buildSearchReport(claims, docs);
+  eq(rows[0].X, [1]);
+  assert.strictEqual(G.docCategoryLabel(docs[0], 'X'), 'X,P');
+});
+
+test('AC9 import: schema 12-fil blir patent, schema 13-fil beholder NPL-feltene, feil form ryddes', () => {
+  const old = G.normalizeImportSakDetails({ docs: [{ id: 'D1', ref: 'EP1000023A1' }], claims: [] });
+  const loaded = G.ensureSakDocs({ docs: old.docs, claims: [] });
+  assert.strictEqual(loaded.docs[0].npl, false);
+  const neu = G.normalizeImportSakDetails({ docs: [npl()], claims: [] });
+  assert.strictEqual(neu.docs[0].npl, true);
+  assert.strictEqual(neu.docs[0].url, 'https://www.nature.com/articles/x1');
+  assert.strictEqual(neu.docs[0].retrieved, '2026-12-17');
+  const bad = G.normalizeImportSakDetails({ docs: [npl({ npl: 'yes', url: 42, retrieved: '17.12.2026', e: true })], claims: [] });
+  assert.strictEqual(bad.docs[0].npl, false);
+  assert.strictEqual(bad.docs[0].url, '');
+  assert.strictEqual(bad.docs[0].retrieved, '');
+  const e = G.normalizeImportSakDetails({ docs: [npl({ e: true })], claims: [] });
+  assert.strictEqual(e.docs[0].e, false, 'NPL er aldri E');
+});
+
+test('AC11 et trukket NPL-mothold tegnes som andre trukne i Rapport', () => {
+  const html = G.mhReportHtml([npl({ withdrawn: true })], [{ X: [], Y: [], A: [] }], []);
+  assert.match(html, /mr-row-withdrawn/);
+  assert.match(html, /Ikke lenger relevant/);
+});

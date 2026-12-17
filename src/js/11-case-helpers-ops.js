@@ -186,6 +186,12 @@ function migrateDocNplFields(data) {
   return changed;
 }
 
+// Gjelder et OPS-svar for motholdet slik det er nå? Ikke når nummeret er
+// endret mens vi ventet, og aldri når motholdet er blitt NPL.
+function opsResultApplies(doc, ref) {
+  return !!doc && !docIsNpl(doc) && doc.ref === sanitizeText(ref);
+}
+
 // Lagret/importert hentet-dato: ISO-dato, ellers ''.
 function isoDateOrEmpty(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';

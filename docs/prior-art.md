@@ -28,10 +28,11 @@ field `npl`).
 | `ref` | publication number | «Kilde», free text |
 | Fields | Publisert, Prioritet/inng., Søker, Oppfinner, CPC/IPC, Tittel | Publisert, Hentet (`retrieved`), Tittel, URL (`url`) |
 | ↗ | Espacenet (`espacenetUrl`) | `url`, only if `http(s)://` (`safeDocUrl`) |
-| OPS ⤓ and auto lookup | yes | never (`opsAutoAction` → `'none'`) |
+| OPS ⤓ and auto lookup | yes | never (`opsAutoAction` → `'none'`; a reply that arrives after the switch is dropped, `opsResultApplies`) |
 | Flags | P, E, D | P, D. E is cleared on the switch and by `ensureSakDocs`, and never suggested |
 | AbS export (.xft) | yes | no (`absExportableDocs`) |
-| «Sitert i andre saker» | yes | no (`buildCitationIndex`) |
+| «Sitert i andre saker» | yes | no (`buildCitationIndex`, `mhCitedFor`) |
+| Rapport view, Søker column | Søker | empty (kept in data) |
 
 - Patent fields on an NPL citation are hidden, not deleted, so switching
   back restores them. `url` and `retrieved` likewise stay on a patent.
@@ -43,7 +44,8 @@ field `npl`).
 - `url` is rendered via `esc` and only becomes an `href` through
   `safeDocUrl`; stored `url` is capped at `URL_MAX_LEN` (`capUrlText`) and
   `retrieved` must be an ISO date (`isoDateOrEmpty`), so imported files
-  can't carry other shapes.
+  can't carry other shapes. Import (`normalizeImportSakDetails`) cleans
+  `npl`, `url` and `retrieved` the same way and clears `e` on NPL.
 - Migration 12 → 13 (`migrateDocNplFields`) adds `npl: false`, `url: ''`
   and `retrieved: ''` where missing.
 

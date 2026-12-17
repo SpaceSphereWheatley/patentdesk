@@ -815,7 +815,7 @@ function mhOpsFetch(id, idx, mode) {
     ensureSakDocs(data);
     var doc = data.docs[idx];
     // Motholdet kan ha blitt fjernet eller endret mens vi ventet
-    if (!doc || doc.ref !== sanitizeText(ref)) {
+    if (!opsResultApplies(doc, ref)) {
       if (!_mhOpsPending[key]) showToast('Motholdet er endret — oppslaget ble forkastet.');
       return;
     }

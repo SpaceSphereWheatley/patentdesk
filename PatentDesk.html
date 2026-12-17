@@ -8825,6 +8825,12 @@ function normalizeImportSakDetails(sd) {
       ['cpc', 'ipc'].forEach(function(f) {
         if (Object.prototype.hasOwnProperty.call(d, f)) copy[f] = capCpcText(d[f]);
       });
+      // NPL (schema 13): bare true gjør det til NPL, URL og hentet-dato i
+      // samme form som appen lagrer, og NPL er aldri E
+      if (Object.prototype.hasOwnProperty.call(d, 'npl')) copy.npl = d.npl === true;
+      if (Object.prototype.hasOwnProperty.call(d, 'url')) copy.url = capUrlText(d.url);
+      if (Object.prototype.hasOwnProperty.call(d, 'retrieved')) copy.retrieved = isoDateOrEmpty(d.retrieved);
+      if (copy.npl === true) copy.e = false;
       return copy;
     });
   }
@@ -22635,6 +22641,12 @@ function migrateDocNplFields(data) {
   return changed;
 }
 
+// Gjelder et OPS-svar for motholdet slik det er nå? Ikke når nummeret er
+// endret mens vi ventet, og aldri når motholdet er blitt NPL.
+function opsResultApplies(doc, ref) {
+  return !!doc && !docIsNpl(doc) && doc.ref === sanitizeText(ref);
+}
+
 // Lagret/importert hentet-dato: ISO-dato, ellers ''.
 function isoDateOrEmpty(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
@@ -25253,7 +25265,7 @@ function renderSakDocs(data) {
         mhExtLinkHtml(d) +
         (isNpl ? '' : mhOpsBtnHtml(d, i)) +
       '</span>' +
-      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + (isNpl ? '' : mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId))) + '</span>' +
+      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + mhCitedHtml(mhCitedFor(cited, d, activeSakId)) + '</span>' +
         mhRoundBadgeHtml(docRounds, d.id) + mhCatsHtml(d, row) + '</span>' +
       '<span class="mh-flags">' + mhFlagsHtml(d, i, app) + '</span>' +
       mhEditBtnHtml(d, i, editing) +
@@ -25323,7 +25335,7 @@ function mhReportHtml(docs, rows, rounds) {
     return '<div class="mr-row">' + idBtn +
       '<span class="mr-ref">' + mhReadValueHtml(d.ref, docIsNpl(d) ? 'Kilde' : 'Publikasjonsnummer') + '</span>' +
       '<span class="mr-date">' + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') + '</span>' +
-      '<span class="mr-app">' + mhReadValueHtml(d.applicants, 'Søker') + '</span>' +
+      '<span class="mr-app">' + mhReadValueHtml(docIsNpl(d) ? '' : d.applicants, 'Søker') + '</span>' +
       '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
     '</div>';
   }).join('');
@@ -25378,7 +25390,7 @@ function refreshMhDetails(data, idx) {
       if (inp === act) return;
       var f = inp.dataset.field || (inp.classList.contains('mh-title-inp') ? 'title' : '');
       if (!f) return;
-      var v = (f === 'pubDate' || f === 'effDate') ? toDisplay(d[f]) : (d[f] || '');
+      var v = mhDetailInputValue(d, f);
       inp.value = v; inp.title = v;
     });
   } else {
@@ -25400,6 +25412,12 @@ function refreshMhDetails(data, idx) {
   refreshMhFlags(data);
 }
 
+// Verdien et felt under nummeret skal vise: datoer som åååå.mm.dd.
+function mhDetailInputValue(d, f) {
+  var isDate = f === 'pubDate' || f === 'effDate' || f === 'retrieved';
+  return isDate ? toDisplay(d[f]) : (d[f] || '');
+}
+
 // Et mothold uten opplysninger står i redigering til du sier «Ferdig».
 function mhIsEditing(d, explicit) {
   if (explicit === 'pinned') return true;
@@ -25409,7 +25427,7 @@ function mhIsEditing(d, explicit) {
 
 function mhEditBtnHtml(d, i, editing) {
   return '<button type="button" class="mh-edit" data-mh-edit="' + i + '" aria-pressed="' + (editing ? 'true' : 'false') + '"' +
-    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : 'Rediger datoer, søker, oppfinner og tittel') + '"' +
+    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : docIsNpl(d) ? 'Rediger datoer, tittel og URL' : 'Rediger datoer, søker, oppfinner og tittel') + '"' +
     ' aria-label="' + esc((editing ? 'Ferdig med ' : 'Rediger ') + d.id) + '" data-feature="priorart-edit">' +
     (editing ? '✓ Ferdig' : '✎ Rediger') + '</button>';
 }
@@ -25581,8 +25599,13 @@ function refreshMhCited(data) {
   var cited = citationIndex();
   (data.docs || []).forEach(function(d, i) {
     var slot = document.querySelector('#sak-docs-mothold .mh-cited-slot[data-idx="' + i + '"]');
-    if (slot) slot.innerHTML = mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId));
+    if (slot) slot.innerHTML = mhCitedHtml(mhCitedFor(cited, d, activeSakId));
   });
+}
+
+// De andre sakene som har samme dokument; aldri for NPL.
+function mhCitedFor(cited, d, selfId) {
+  return docIsNpl(d) ? [] : citedElsewhere(cited, d && d.ref, selfId);
 }
 
 // «ny i runde N» på et mothold som ikke var med i første runde. Ingen merking
@@ -26904,7 +26927,7 @@ function mhOpsFetch(id, idx, mode) {
     ensureSakDocs(data);
     var doc = data.docs[idx];
     // Motholdet kan ha blitt fjernet eller endret mens vi ventet
-    if (!doc || doc.ref !== sanitizeText(ref)) {
+    if (!opsResultApplies(doc, ref)) {
       if (!_mhOpsPending[key]) showToast('Motholdet er endret — oppslaget ble forkastet.');
       return;
     }
