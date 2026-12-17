@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.127.0] - 2026-12-17
+### Added
+- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.
+- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.
+- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».
+
+### Changed
+- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.
+- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.
+
 ## [4.126.0] - 2026-12-17
 ### Added
 - **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).

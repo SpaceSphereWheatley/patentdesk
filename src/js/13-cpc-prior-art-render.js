@@ -697,14 +697,18 @@ function renderSakDocs(data) {
 
     _mhEditing[i] = mhEditStateOnRender(d, _mhEditing[i]);
     var editing = i === focusIdx || mhIsEditing(d, _mhEditing[i]);
-    return '<div class="mh-row" data-idx="' + i + '">' +
+    var isNpl = docIsNpl(d);
+    return '<div class="mh-row' + (isNpl ? ' mh-row-npl' : '') + '" data-idx="' + i + '"' + (isNpl ? ' data-npl="1"' : '') + '>' +
       '<span class="mh-id">' + esc(d.id) + '</span>' +
       '<span class="mh-ref">' +
-        '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="f.eks. WO 2020/123456 A1" aria-label="Publikasjonsnummer for ' + esc(d.id) + '" />' +
+        mhKindHtml(d, i) +
+        (isNpl
+          ? '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="Kilde, f.eks. example.com" aria-label="Kilde for ' + esc(d.id) + '" />'
+          : '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="f.eks. WO 2020/123456 A1" aria-label="Publikasjonsnummer for ' + esc(d.id) + '" />') +
         mhExtLinkHtml(d) +
-        mhOpsBtnHtml(d, i) +
+        (isNpl ? '' : mhOpsBtnHtml(d, i)) +
       '</span>' +
-      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId)) + '</span>' +
+      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + (isNpl ? '' : mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId))) + '</span>' +
         mhRoundBadgeHtml(docRounds, d.id) + mhCatsHtml(d, row) + '</span>' +
       '<span class="mh-flags">' + mhFlagsHtml(d, i, app) + '</span>' +
       mhEditBtnHtml(d, i, editing) +
@@ -772,7 +776,7 @@ function mhReportHtml(docs, rows, rounds) {
         '<span class="mr-cats"><span class="mh-withdrawn-label">Ikke lenger relevant</span></span></div>';
     }
     return '<div class="mr-row">' + idBtn +
-      '<span class="mr-ref">' + mhReadValueHtml(d.ref, 'Publikasjonsnummer') + '</span>' +
+      '<span class="mr-ref">' + mhReadValueHtml(d.ref, docIsNpl(d) ? 'Kilde' : 'Publikasjonsnummer') + '</span>' +
       '<span class="mr-date">' + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') + '</span>' +
       '<span class="mr-app">' + mhReadValueHtml(d.applicants, 'Søker') + '</span>' +
       '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
@@ -878,6 +882,7 @@ function mhReadValueHtml(value, label, cls) {
 // kuttes; en lang tittel brytes.
 function mhReadHtml(d, i) {
   var k = function(t) { return '<span class="mh-k">' + esc(t) + '</span>'; };
+  if (docIsNpl(d)) return mhReadNplHtml(d, i, k);
   return '<div class="mh-read" data-idx="' + i + '">' +
     k('Publisert') + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') +
     k('Prioritet/inng.') + mhReadValueHtml(toDisplay(d.effDate), 'Prioritet/inng.') +
@@ -885,6 +890,17 @@ function mhReadHtml(d, i) {
     k('Oppfinner') + mhReadValueHtml(d.inventors, 'Oppfinner') +
     mhClassRowHtml(d) +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
+  '</div>';
+}
+
+// NPL som tekst: datoene, så tittel, URL og hele motholdslinjen til brevet.
+function mhReadNplHtml(d, i, k) {
+  return '<div class="mh-read" data-idx="' + i + '">' +
+    k('Publisert') + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') +
+    k('Hentet') + mhReadValueHtml(toDisplay(d.retrieved), 'Hentet') +
+    k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
+    k('URL') + mhReadValueHtml(d.url, 'URL', 'mh-v-wide mh-v-url') +
+    k('Sitering') + mhReadValueHtml(nplCitationText(d), 'Sitering', 'mh-v-wide') +
   '</div>';
 }
 
@@ -901,6 +917,7 @@ function mhClassRowHtml(d) {
 
 // Feltene, i samme rekkefølge som teksten.
 function mhEditHtml(d, i) {
+  if (docIsNpl(d)) return mhEditNplHtml(d, i);
   return '<span class="mh-dates">' +
       mhDateHtml(d, i, 'pubDate', 'Publisert') +
       mhDateHtml(d, i, 'effDate', 'Prioritet/inng.') +
@@ -917,6 +934,25 @@ function mhEditHtml(d, i) {
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
       ' title="' + esc(d.title) + '" placeholder="hentes med ⤓, eller skriv selv" autocomplete="off"' +
       ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>';
+}
+
+// NPL-feltene: Publisert og Hentet (med advarsel når Hentet er tidligst),
+// Tittel og URL.
+function mhEditNplHtml(d, i) {
+  var warn = nplDateWarning(d);
+  return '<span class="mh-dates">' +
+      mhDateHtml(d, i, 'pubDate', 'Publisert') +
+      mhDateHtml(d, i, 'retrieved', 'Hentet') +
+      '<span class="mh-npl-warn" data-idx="' + i + '" role="status"' + (warn ? '' : ' hidden') + '>' + esc(warn) + '</span>' +
+    '</span>' +
+    '<label class="mh-title">Tittel ' +
+      '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
+      ' title="' + esc(d.title) + '" placeholder="tittel på artikkelen eller siden" autocomplete="off"' +
+      ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>' +
+    '<label class="mh-title">URL ' +
+      '<input class="mh-url-inp" type="url" data-idx="' + i + '" data-field="url" value="' + esc(d.url) + '"' +
+      ' title="' + esc(d.url) + '" placeholder="https://…" maxlength="' + URL_MAX_LEN + '" autocomplete="off"' +
+      ' aria-label="' + esc('URL for ' + d.id) + '" /></label>';
 }
 
 // Klassene i CPC-feltet, hver for seg: klikk kopierer én klasse, og hover
@@ -1019,7 +1055,7 @@ function mhRoundBadgeHtml(rounds, docId) {
 function mhFlagsHtml(d, i, app) {
   var sug = suggestDocFlags(d, app);
   return mhFlagHtml(i, 'p', d.p, sug.p, sug.pReason, 'P — mellomliggende dokument') +
-         mhFlagHtml(i, 'e', d.e, sug.e, sug.eReason, 'E — eldre søknad publisert på eller etter inngivelsesdagen') +
+         (docIsNpl(d) ? '' : mhFlagHtml(i, 'e', d.e, sug.e, sug.eReason, 'E — eldre søknad publisert på eller etter inngivelsesdagen')) +
          mhFlagHtml(i, 'd', d.d, false, '', 'D — dokument sitert av søker');
 }
 
@@ -1030,6 +1066,8 @@ function refreshMhFlags(data) {
   (data.docs || []).forEach(function(d, i) {
     var flags = document.querySelector('#sak-docs-mothold .mh-row[data-idx="' + i + '"] .mh-flags');
     if (flags) flags.innerHTML = mhFlagsHtml(d, i, app);
+    var warn = document.querySelector('#sak-docs-mothold .mh-npl-warn[data-idx="' + i + '"]');
+    if (warn) { var w = nplDateWarning(d); warn.textContent = w; warn.hidden = !w; }
   });
 }
 
@@ -1051,18 +1089,38 @@ function mhDateHtml(d, i, field, label) {
 // ↗-lenken etter referansefeltet. Den står der også når feltet er tomt, men
 // er da grå og uten mål; syncMhExtLink() holder den à jour mens du skriver.
 function mhExtLinkHtml(d) {
-  var url = espacenetUrl(d.ref);
+  var url = docExtUrl(d);
+  var npl = docIsNpl(d);
+  var title = npl ? (url ? 'Åpne lenken' : 'Ingen gyldig URL ennå (må begynne med http:// eller https://)') : 'Åpne i Espacenet';
   return '<a class="mh-ext" ' + (url ? 'href="' + esc(url) + '"' : 'aria-disabled="true"') +
-    ' target="_blank" rel="noopener noreferrer" title="Åpne i Espacenet" ' +
-    'aria-label="Åpne ' + esc(d.id) + ' i Espacenet"><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>';
+    ' target="_blank" rel="noopener noreferrer" title="' + esc(title) + '" ' +
+    'aria-label="' + esc('Åpne ' + d.id + (npl ? ' (lenke)' : ' i Espacenet')) + '"><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>';
+}
+
+// Patent | NPL foran referansefeltet.
+function mhKindHtml(d, i) {
+  var npl = docIsNpl(d);
+  var b = function(kind, label, on, title) {
+    return '<button type="button" class="mh-kind-btn" data-mh-kind="' + kind + '" data-idx="' + i + '"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(title) + '" data-feature="priorart-kind">' + label + '</button>';
+  };
+  return '<span class="mh-kind" role="group" aria-label="' + esc('Type for ' + d.id) + '">' +
+    b('patent', 'Patent', !npl, 'Patentdokument') +
+    b('npl', 'NPL', npl, 'Ikke-patentlitteratur: artikkel, nettside o.l.') +
+  '</span>';
 }
 
 function syncMhExtLink(inp) {
-  var a = inp.parentNode && inp.parentNode.querySelector('.mh-ext');
+  var row = inp.closest && inp.closest('.mh-row');
+  var npl = !!(row && row.dataset.npl === '1');
+  var a = row ? row.querySelector('.mh-ref .mh-ext') : (inp.parentNode && inp.parentNode.querySelector('.mh-ext'));
   if (!a) return;
-  var url = espacenetUrl(inp.value);
+  // NPL: lenken følger URL-feltet; endringer i kilden rører den ikke
+  if (npl && !inp.classList.contains('mh-url-inp')) return;
+  var url = npl ? safeDocUrl(inp.value) : espacenetUrl(inp.value);
   if (url) { a.href = url; a.removeAttribute('aria-disabled'); }
   else     { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+  if (npl) a.title = url ? 'Åpne lenken' : 'Ingen gyldig URL ennå (må begynne med http:// eller https://)';
   var btn = inp.parentNode.querySelector('.mh-ops');
   if (btn) btn.outerHTML = mhOpsBtnHtml({ id: btn.dataset.docId, ref: inp.value }, parseInt(btn.dataset.ops, 10));
 }

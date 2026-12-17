@@ -583,7 +583,8 @@ function act_CLAIM_FORMAL_TYPE_TOGGLE(payload) {
 function act_DOC_ADD(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   ensureSakDocs(data);
-  data.docs.push({ id: nextDocId(data.docs), ref: '', pubDate: '', effDate: '', p: false, e: false, d: false });
+  data.docs.push({ id: nextDocId(data.docs), ref: '', pubDate: '', effDate: '', p: false, e: false, d: false,
+                   npl: false, url: '', retrieved: '' });
   saveSakData(payload.id, data);
   saveMhView('full'); // et nytt mothold fylles ut i Detaljer
   renderSakDocs(data);
@@ -658,11 +659,23 @@ function act_DOC_FIELD_CHANGE(payload) {
   ensureSakDocs(data);
   var doc = data.docs[payload.idx];
   if (!doc) return;
-  var isDate = payload.field === 'pubDate' || payload.field === 'effDate';
+  // Patent | NPL: E fjernes ved bytte til NPL, og raden tegnes på nytt
+  if (payload.field === 'npl') {
+    data.docs[payload.idx] = setDocKind(doc, payload.value === true);
+    ensureSakDocs(data);
+    saveSakData(payload.id, data);
+    renderSakDocs(data);
+    renderSakClaimsTable(data);
+    syncMhAbsExport(data.docs);
+    return;
+  }
+  var isDate = payload.field === 'pubDate' || payload.field === 'effDate' || payload.field === 'retrieved';
+  var isUrl  = payload.field === 'url';
   var isParty = payload.field === 'applicants' || payload.field === 'inventors';
   var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
   var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc;
-  doc[payload.field] = isCpc                   ? capCpcText(payload.value)
+  doc[payload.field] = isUrl                   ? capUrlText(payload.value)
+                     : isCpc                   ? capCpcText(payload.value)
                      : isParty                 ? capPartyText(payload.value)
                      : isText                  ? sanitizeText(payload.value)
                      : isDate                  ? String(payload.value || '')
@@ -678,7 +691,7 @@ function act_DOC_FIELD_CHANGE(payload) {
   } else if (payload.field === 'ref') {
     refreshMhCited(data);
     syncMhAbsExport(data.docs);
-  } else if (!isText) {
+  } else if (!isText && !isUrl) {
     renderSakDocs(data);
     renderSakClaimsTable(data);
   }

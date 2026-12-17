@@ -3548,7 +3548,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
 
 /* ── Mothold ──────────────────────────────────────── */
 .mh-list            { display: flex; flex-direction: column; gap: var(--space-2); min-height: 1.5rem; }
-.mh-row             { display: grid; grid-template-columns: 2.5rem 13rem 1fr auto auto auto;
+.mh-row             { display: grid; grid-template-columns: 2.5rem 18rem 1fr auto auto auto;
                       align-items: center; gap: var(--space-4);
                       padding: var(--space-3) var(--space-4);
                       background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -3583,6 +3583,19 @@ div.bw-excl-row   { padding-left: 1.1em; }
 @keyframes mh-ops-pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .mh-ops[aria-busy="true"] { animation: none; opacity: 0.5; } }
 
+/* Patent | NPL foran referansefeltet */
+.mh-kind            { display: inline-flex; flex-shrink: 0; border: 1px solid var(--border2);
+                      border-radius: var(--radius-sm); overflow: hidden; }
+.mh-kind-btn        { font-size: var(--text-2xs); font-weight: var(--weight-semibold); font-family: var(--font-body);
+                      border: 0; background: var(--surface); color: var(--muted-text);
+                      padding: 2px var(--space-2); cursor: pointer;
+                      transition: color var(--dur-base), background var(--dur-base); }
+.mh-kind-btn + .mh-kind-btn { border-left: 1px solid var(--border2); }
+.mh-kind-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary-dim); cursor: default; }
+.mh-kind-btn:hover:not([aria-pressed="true"]) { color: var(--primary); }
+.mh-npl-warn        { font-size: var(--text-2xs); color: var(--danger); align-self: center; }
+.mh-v-url           { word-break: break-all; }
+
 /* Utledet kategori per mothold — overtar kolonnen tittelfeltet hadde */
 .mh-cats            { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; min-width: 0; }
 .mh-cat             { display: inline-flex; align-items: center; gap: var(--space-1);
@@ -3613,10 +3626,13 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .mh-title           { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--space-2);
                       font-size: var(--text-2xs); color: var(--muted-text); min-width: 0;
                       margin-top: calc(-1 * var(--space-2)); }
-.mh-title-inp       { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm);
+.mh-title-inp,
+.mh-url-inp         { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm);
                       color: var(--text); font-family: var(--font-body); font-size: var(--text-xs);
                       padding: 1px var(--space-2); text-overflow: ellipsis; }
+.mh-url-inp:focus,
 .mh-title-inp:focus { outline: none; border-color: var(--primary-dim); background: var(--surface); }
+.mh-url-inp::placeholder,
 .mh-title-inp::placeholder { color: var(--muted-text); opacity: 0.5; }
 /* Opplysningene under nummeret: tekst, eller felt etter «Rediger» */
 .mh-details         { grid-column: 2 / -1; display: flex; flex-direction: column; gap: var(--space-2);
@@ -7487,8 +7503,8 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.126.0';
-var SCHEMA_VERSION = 12;
+var APP_VERSION    = 'v4.127.0';
+var SCHEMA_VERSION = 13;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -13256,6 +13272,21 @@ var SCHEMA_MIGRATIONS = {
     if (!Array.isArray(list)) return;
     var next = fillMedlesingDue(list);
     if (JSON.stringify(next) !== JSON.stringify(list)) pdSetItem(MEDLESING_KEY, JSON.stringify(next));
+  },
+  // (v11 → v12 hadde ingen omskriving: CPC I/A og notat er valgfrie felt.)
+  // v12 → v13: mothold kan være NPL. Hvert mothold får npl: false, url: ''
+  // og retrieved: '' når de mangler. Bare pt_sak_* som endres skrives.
+  // Idempotent.
+  12: function() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(SAK_KEY_PREFIX) !== 0) continue;
+      var raw = localStorage.getItem(key);
+      if (!raw) continue;
+      var data;
+      try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
+      if (migrateDocNplFields(data)) pdSetItem(key, JSON.stringify(data));
+    }
   }
 };
 
@@ -16433,7 +16464,8 @@ function act_CLAIM_FORMAL_TYPE_TOGGLE(payload) {
 function act_DOC_ADD(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   ensureSakDocs(data);
-  data.docs.push({ id: nextDocId(data.docs), ref: '', pubDate: '', effDate: '', p: false, e: false, d: false });
+  data.docs.push({ id: nextDocId(data.docs), ref: '', pubDate: '', effDate: '', p: false, e: false, d: false,
+                   npl: false, url: '', retrieved: '' });
   saveSakData(payload.id, data);
   saveMhView('full'); // et nytt mothold fylles ut i Detaljer
   renderSakDocs(data);
@@ -16508,11 +16540,23 @@ function act_DOC_FIELD_CHANGE(payload) {
   ensureSakDocs(data);
   var doc = data.docs[payload.idx];
   if (!doc) return;
-  var isDate = payload.field === 'pubDate' || payload.field === 'effDate';
+  // Patent | NPL: E fjernes ved bytte til NPL, og raden tegnes på nytt
+  if (payload.field === 'npl') {
+    data.docs[payload.idx] = setDocKind(doc, payload.value === true);
+    ensureSakDocs(data);
+    saveSakData(payload.id, data);
+    renderSakDocs(data);
+    renderSakClaimsTable(data);
+    syncMhAbsExport(data.docs);
+    return;
+  }
+  var isDate = payload.field === 'pubDate' || payload.field === 'effDate' || payload.field === 'retrieved';
+  var isUrl  = payload.field === 'url';
   var isParty = payload.field === 'applicants' || payload.field === 'inventors';
   var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
   var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc;
-  doc[payload.field] = isCpc                   ? capCpcText(payload.value)
+  doc[payload.field] = isUrl                   ? capUrlText(payload.value)
+                     : isCpc                   ? capCpcText(payload.value)
                      : isParty                 ? capPartyText(payload.value)
                      : isText                  ? sanitizeText(payload.value)
                      : isDate                  ? String(payload.value || '')
@@ -16528,7 +16572,7 @@ function act_DOC_FIELD_CHANGE(payload) {
   } else if (payload.field === 'ref') {
     refreshMhCited(data);
     syncMhAbsExport(data.docs);
-  } else if (!isText) {
+  } else if (!isText && !isUrl) {
     renderSakDocs(data);
     renderSakClaimsTable(data);
   }
@@ -19956,6 +20000,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'priorart-edit': 'Mothold: Rediger',
   'priorart-flag': 'Mothold: P/E/D-markering',
   'priorart-goto-details': 'Mothold: Vis i Detaljer',
+  'priorart-kind': 'Mothold: Patent | NPL',
   'priorart-ops': 'Mothold: Hent fra EPO OPS',
   'priorart-restore': 'Mothold: Gjenopprett',
   'reply-toggle-item': 'Svar: Kryss av punkt',
@@ -22513,6 +22558,88 @@ function docRemoveToast(docsBefore, idx) {
 
 function nextDocId(docs) { return 'D' + ((docs || []).length + 1); }
 
+// ── NPL (ikke-patentlitteratur) ──────────────────────
+// Et mothold med npl: true er en artikkel, en nettside o.l. «ref» er da
+// kilden (fri tekst), og motholdet har egen URL og hentet-dato (retrieved,
+// ISO). Patentfeltene (prioritet, søker, oppfinner, CPC/IPC) skjules men
+// beholdes, så et bytte tilbake til patent ikke mister noe. NPL er aldri E,
+// slås aldri opp i OPS, eksporteres ikke til AbS og indekseres ikke i
+// «Sitert i andre saker». Rene funksjoner — se test/nplDocs.test.js.
+var URL_MAX_LEN = 2000;
+
+function docIsNpl(d) { return !!d && d.npl === true; }
+
+// URL-en slik den kan brukes i en href, eller null. Bare http(s), uten
+// mellomrom eller kontrolltegn — aldri javascript:, data: o.l.
+function safeDocUrl(url) {
+  if (typeof url !== 'string') return null;
+  var u = url.trim();
+  if (!u || u.length > URL_MAX_LEN) return null;
+  // eslint-disable-next-line no-control-regex
+  if (!/^https?:\/\/[^\s\u0000-\u001f\u007f]+$/i.test(u)) return null;
+  return u;
+}
+
+// Hvor ↗ peker: Espacenet for patenter, motholdets egen URL for NPL.
+function docExtUrl(d) {
+  if (!d) return null;
+  return docIsNpl(d) ? safeDocUrl(d.url) : espacenetUrl(d.ref);
+}
+
+// Bytter mellom patent og NPL. Til NPL fjernes E (bare eldre patentsøknader
+// kan være E); alt annet beholdes. Inn-objektet røres ikke.
+function setDocKind(d, npl) {
+  var out = Object.assign({}, d, { npl: !!npl });
+  if (npl) out.e = false;
+  return out;
+}
+
+// Advarsel når hentet-datoen er før publiseringsdatoen; '' ellers. Datoen
+// lagres uansett.
+function nplDateWarning(d) {
+  if (!docIsNpl(d) || !d.retrieved || !d.pubDate) return '';
+  return d.retrieved < d.pubDate ? 'Hentet er før publisert — sjekk datoen' : '';
+}
+
+// Motholdslinjen til brevet: «Kilde, «Tittel», URL (hentet dd.mm.åååå)».
+// Tomme deler utelates.
+function nplCitationText(d) {
+  if (!d) return '';
+  var parts = [];
+  if (d.ref) parts.push(String(d.ref).trim());
+  if (d.title) parts.push('«' + String(d.title).trim() + '»');
+  if (d.url) parts.push(String(d.url).trim());
+  var text = parts.join(', ');
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.retrieved || '');
+  if (m) text += (text ? ' ' : '') + '(hentet ' + m[3] + '.' + m[2] + '.' + m[1] + ')';
+  return text;
+}
+
+// Lagret/importert URL: tekst uten kontrolltegn, kappet. Alt annet blir ''.
+function capUrlText(s) {
+  if (typeof s !== 'string') return '';
+  return sanitizeText(s).trim().slice(0, URL_MAX_LEN);
+}
+
+// Schema 12 → 13: gir hvert mothold npl/url/retrieved når de mangler.
+// Returnerer true når noe ble endret. Ren — se test/nplDocs.test.js.
+function migrateDocNplFields(data) {
+  if (!data || !Array.isArray(data.docs)) return false;
+  var changed = false;
+  data.docs.forEach(function(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+    if (!('npl' in d)) { d.npl = false; changed = true; }
+    if (!('url' in d)) { d.url = ''; changed = true; }
+    if (!('retrieved' in d)) { d.retrieved = ''; changed = true; }
+  });
+  return changed;
+}
+
+// Lagret/importert hentet-dato: ISO-dato, ellers ''.
+function isoDateOrEmpty(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
 // Motholdsnummeret (D-nummer) til et publikasjonsnummer som allerede er i
 // listen, ellers null. «EP 1 000 023 A1» og «EP1000023B1» er samme dokument
 // (docMatchKey). Ren funksjon — se test/citedDocAdd.test.js.
@@ -22540,7 +22667,7 @@ function addCitedDoc(docs, pn) {
   }
   var id = nextDocId(list);
   var doc = { id: id, ref: String(pn).trim(), pubDate: '', effDate: '', title: '', applicants: '', inventors: '',
-              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false };
+              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '' };
   return { status: 'added', docs: list.concat([doc]), docId: id, withdrawn: false };
 }
 
@@ -22766,7 +22893,9 @@ function opsFillPlan(doc, dates) {
 var MH_DETAIL_FIELDS = ['pubDate', 'effDate', 'applicants', 'inventors', 'cpc', 'ipc', 'title'];
 
 function docHasDetails(d) {
-  return !!d && MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; });
+  // URL og hentet-dato (NPL) teller også; de er ikke OPS-felt og står
+  // derfor ikke i MH_DETAIL_FIELDS
+  return !!d && (MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; }) || !!d.url || !!d.retrieved);
 }
 
 // Erstatt alt: brukes når nummeret er endret til et annet dokument og du har
@@ -22782,7 +22911,7 @@ function opsReplacePlan(dates) {
 // opplysningene for det gamle nummeret byttes ut, 'none' gjør ingenting.
 // doc er motholdet slik det var før nummeret ble endret.
 function opsAutoAction(prevRef, newRef, doc, hasCreds) {
-  if (!hasCreds) return 'none';
+  if (!hasCreds || docIsNpl(doc)) return 'none';
   var np = opsPubNumber(newRef);
   if (!np) return 'none';
   if (normalizePubNumber(prevRef) === normalizePubNumber(newRef)) return 'none';
@@ -22837,7 +22966,8 @@ function suggestDocFlags(doc, app) {
   var pub = doc.pubDate || '', eff = doc.effDate || '';
   var refDate = priority || filing;
   var p = !!(pub && priority && filing && pub >= priority && pub < filing);
-  var e = !!(pub && eff && filing && eff < refDate && pub >= filing);
+  // NPL er aldri E (§ 2 tredje ledd gjelder eldre patentsøknader)
+  var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pub >= filing);
   return {
     p: p, e: e,
     pReason: p ? 'Publisert ' + toDisplay(pub) + ', mellom prioritet og inngivelse' : '',
@@ -22863,7 +22993,8 @@ function ensureSakDocs(data) {
              pubDate: d.pubDate || '', effDate: d.effDate || '', title: d.title || '',
              applicants: capPartyText(d.applicants), inventors: capPartyText(d.inventors),
              cpc: capCpcText(d.cpc), ipc: capCpcText(d.ipc),
-             p: !!d.p, e: !!d.e, d: !!d.d, withdrawn: !!d.withdrawn };
+             p: !!d.p, e: !!d.e && d.npl !== true, d: !!d.d, withdrawn: !!d.withdrawn,
+             npl: d.npl === true, url: capUrlText(d.url), retrieved: isoDateOrEmpty(d.retrieved) };
   });
   var forNovelty = {}, forInventive = {};
   claimDocSelectable(data.docs, 'novelty').forEach(function(d) { forNovelty[d.id] = true; });
@@ -23043,7 +23174,7 @@ function absStickerText(doc, row) {
 function absExportableDocs(docs) {
   var out = [];
   (docs || []).forEach(function(d, i) {
-    if (d && !d.withdrawn && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
+    if (d && !d.withdrawn && !docIsNpl(d) && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
   });
   return out;
 }
@@ -23095,7 +23226,7 @@ function buildCitationIndex(list, detailsFn) {
     var claims = Array.isArray(d.claims) ? d.claims.filter(function(x) { return x && typeof x === 'object'; }) : [];
     var rows = null;
     docs.forEach(function(doc, i) {
-      if (!doc || typeof doc !== 'object') return;
+      if (!doc || typeof doc !== 'object' || docIsNpl(doc)) return;
       var key = docMatchKey(doc.ref);
       if (!key) return;
       var list2 = index[key] || (index[key] = []);
@@ -25111,14 +25242,18 @@ function renderSakDocs(data) {
 
     _mhEditing[i] = mhEditStateOnRender(d, _mhEditing[i]);
     var editing = i === focusIdx || mhIsEditing(d, _mhEditing[i]);
-    return '<div class="mh-row" data-idx="' + i + '">' +
+    var isNpl = docIsNpl(d);
+    return '<div class="mh-row' + (isNpl ? ' mh-row-npl' : '') + '" data-idx="' + i + '"' + (isNpl ? ' data-npl="1"' : '') + '>' +
       '<span class="mh-id">' + esc(d.id) + '</span>' +
       '<span class="mh-ref">' +
-        '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="f.eks. WO 2020/123456 A1" aria-label="Publikasjonsnummer for ' + esc(d.id) + '" />' +
+        mhKindHtml(d, i) +
+        (isNpl
+          ? '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="Kilde, f.eks. example.com" aria-label="Kilde for ' + esc(d.id) + '" />'
+          : '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="f.eks. WO 2020/123456 A1" aria-label="Publikasjonsnummer for ' + esc(d.id) + '" />') +
         mhExtLinkHtml(d) +
-        mhOpsBtnHtml(d, i) +
+        (isNpl ? '' : mhOpsBtnHtml(d, i)) +
       '</span>' +
-      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId)) + '</span>' +
+      '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + (isNpl ? '' : mhCitedHtml(citedElsewhere(cited, d.ref, activeSakId))) + '</span>' +
         mhRoundBadgeHtml(docRounds, d.id) + mhCatsHtml(d, row) + '</span>' +
       '<span class="mh-flags">' + mhFlagsHtml(d, i, app) + '</span>' +
       mhEditBtnHtml(d, i, editing) +
@@ -25186,7 +25321,7 @@ function mhReportHtml(docs, rows, rounds) {
         '<span class="mr-cats"><span class="mh-withdrawn-label">Ikke lenger relevant</span></span></div>';
     }
     return '<div class="mr-row">' + idBtn +
-      '<span class="mr-ref">' + mhReadValueHtml(d.ref, 'Publikasjonsnummer') + '</span>' +
+      '<span class="mr-ref">' + mhReadValueHtml(d.ref, docIsNpl(d) ? 'Kilde' : 'Publikasjonsnummer') + '</span>' +
       '<span class="mr-date">' + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') + '</span>' +
       '<span class="mr-app">' + mhReadValueHtml(d.applicants, 'Søker') + '</span>' +
       '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
@@ -25292,6 +25427,7 @@ function mhReadValueHtml(value, label, cls) {
 // kuttes; en lang tittel brytes.
 function mhReadHtml(d, i) {
   var k = function(t) { return '<span class="mh-k">' + esc(t) + '</span>'; };
+  if (docIsNpl(d)) return mhReadNplHtml(d, i, k);
   return '<div class="mh-read" data-idx="' + i + '">' +
     k('Publisert') + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') +
     k('Prioritet/inng.') + mhReadValueHtml(toDisplay(d.effDate), 'Prioritet/inng.') +
@@ -25299,6 +25435,17 @@ function mhReadHtml(d, i) {
     k('Oppfinner') + mhReadValueHtml(d.inventors, 'Oppfinner') +
     mhClassRowHtml(d) +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
+  '</div>';
+}
+
+// NPL som tekst: datoene, så tittel, URL og hele motholdslinjen til brevet.
+function mhReadNplHtml(d, i, k) {
+  return '<div class="mh-read" data-idx="' + i + '">' +
+    k('Publisert') + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') +
+    k('Hentet') + mhReadValueHtml(toDisplay(d.retrieved), 'Hentet') +
+    k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
+    k('URL') + mhReadValueHtml(d.url, 'URL', 'mh-v-wide mh-v-url') +
+    k('Sitering') + mhReadValueHtml(nplCitationText(d), 'Sitering', 'mh-v-wide') +
   '</div>';
 }
 
@@ -25315,6 +25462,7 @@ function mhClassRowHtml(d) {
 
 // Feltene, i samme rekkefølge som teksten.
 function mhEditHtml(d, i) {
+  if (docIsNpl(d)) return mhEditNplHtml(d, i);
   return '<span class="mh-dates">' +
       mhDateHtml(d, i, 'pubDate', 'Publisert') +
       mhDateHtml(d, i, 'effDate', 'Prioritet/inng.') +
@@ -25331,6 +25479,25 @@ function mhEditHtml(d, i) {
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
       ' title="' + esc(d.title) + '" placeholder="hentes med ⤓, eller skriv selv" autocomplete="off"' +
       ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>';
+}
+
+// NPL-feltene: Publisert og Hentet (med advarsel når Hentet er tidligst),
+// Tittel og URL.
+function mhEditNplHtml(d, i) {
+  var warn = nplDateWarning(d);
+  return '<span class="mh-dates">' +
+      mhDateHtml(d, i, 'pubDate', 'Publisert') +
+      mhDateHtml(d, i, 'retrieved', 'Hentet') +
+      '<span class="mh-npl-warn" data-idx="' + i + '" role="status"' + (warn ? '' : ' hidden') + '>' + esc(warn) + '</span>' +
+    '</span>' +
+    '<label class="mh-title">Tittel ' +
+      '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
+      ' title="' + esc(d.title) + '" placeholder="tittel på artikkelen eller siden" autocomplete="off"' +
+      ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>' +
+    '<label class="mh-title">URL ' +
+      '<input class="mh-url-inp" type="url" data-idx="' + i + '" data-field="url" value="' + esc(d.url) + '"' +
+      ' title="' + esc(d.url) + '" placeholder="https://…" maxlength="' + URL_MAX_LEN + '" autocomplete="off"' +
+      ' aria-label="' + esc('URL for ' + d.id) + '" /></label>';
 }
 
 // Klassene i CPC-feltet, hver for seg: klikk kopierer én klasse, og hover
@@ -25433,7 +25600,7 @@ function mhRoundBadgeHtml(rounds, docId) {
 function mhFlagsHtml(d, i, app) {
   var sug = suggestDocFlags(d, app);
   return mhFlagHtml(i, 'p', d.p, sug.p, sug.pReason, 'P — mellomliggende dokument') +
-         mhFlagHtml(i, 'e', d.e, sug.e, sug.eReason, 'E — eldre søknad publisert på eller etter inngivelsesdagen') +
+         (docIsNpl(d) ? '' : mhFlagHtml(i, 'e', d.e, sug.e, sug.eReason, 'E — eldre søknad publisert på eller etter inngivelsesdagen')) +
          mhFlagHtml(i, 'd', d.d, false, '', 'D — dokument sitert av søker');
 }
 
@@ -25444,6 +25611,8 @@ function refreshMhFlags(data) {
   (data.docs || []).forEach(function(d, i) {
     var flags = document.querySelector('#sak-docs-mothold .mh-row[data-idx="' + i + '"] .mh-flags');
     if (flags) flags.innerHTML = mhFlagsHtml(d, i, app);
+    var warn = document.querySelector('#sak-docs-mothold .mh-npl-warn[data-idx="' + i + '"]');
+    if (warn) { var w = nplDateWarning(d); warn.textContent = w; warn.hidden = !w; }
   });
 }
 
@@ -25465,18 +25634,38 @@ function mhDateHtml(d, i, field, label) {
 // ↗-lenken etter referansefeltet. Den står der også når feltet er tomt, men
 // er da grå og uten mål; syncMhExtLink() holder den à jour mens du skriver.
 function mhExtLinkHtml(d) {
-  var url = espacenetUrl(d.ref);
+  var url = docExtUrl(d);
+  var npl = docIsNpl(d);
+  var title = npl ? (url ? 'Åpne lenken' : 'Ingen gyldig URL ennå (må begynne med http:// eller https://)') : 'Åpne i Espacenet';
   return '<a class="mh-ext" ' + (url ? 'href="' + esc(url) + '"' : 'aria-disabled="true"') +
-    ' target="_blank" rel="noopener noreferrer" title="Åpne i Espacenet" ' +
-    'aria-label="Åpne ' + esc(d.id) + ' i Espacenet"><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>';
+    ' target="_blank" rel="noopener noreferrer" title="' + esc(title) + '" ' +
+    'aria-label="' + esc('Åpne ' + d.id + (npl ? ' (lenke)' : ' i Espacenet')) + '"><svg class="ti" aria-hidden="true"><use href="#ti-external-link"/></svg></a>';
+}
+
+// Patent | NPL foran referansefeltet.
+function mhKindHtml(d, i) {
+  var npl = docIsNpl(d);
+  var b = function(kind, label, on, title) {
+    return '<button type="button" class="mh-kind-btn" data-mh-kind="' + kind + '" data-idx="' + i + '"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(title) + '" data-feature="priorart-kind">' + label + '</button>';
+  };
+  return '<span class="mh-kind" role="group" aria-label="' + esc('Type for ' + d.id) + '">' +
+    b('patent', 'Patent', !npl, 'Patentdokument') +
+    b('npl', 'NPL', npl, 'Ikke-patentlitteratur: artikkel, nettside o.l.') +
+  '</span>';
 }
 
 function syncMhExtLink(inp) {
-  var a = inp.parentNode && inp.parentNode.querySelector('.mh-ext');
+  var row = inp.closest && inp.closest('.mh-row');
+  var npl = !!(row && row.dataset.npl === '1');
+  var a = row ? row.querySelector('.mh-ref .mh-ext') : (inp.parentNode && inp.parentNode.querySelector('.mh-ext'));
   if (!a) return;
-  var url = espacenetUrl(inp.value);
+  // NPL: lenken følger URL-feltet; endringer i kilden rører den ikke
+  if (npl && !inp.classList.contains('mh-url-inp')) return;
+  var url = npl ? safeDocUrl(inp.value) : espacenetUrl(inp.value);
   if (url) { a.href = url; a.removeAttribute('aria-disabled'); }
   else     { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+  if (npl) a.title = url ? 'Åpne lenken' : 'Ingen gyldig URL ennå (må begynne med http:// eller https://)';
   var btn = inp.parentNode.querySelector('.mh-ops');
   if (btn) btn.outerHTML = mhOpsBtnHtml({ id: btn.dataset.docId, ref: inp.value }, parseInt(btn.dataset.ops, 10));
 }
@@ -26623,6 +26812,15 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
   if (citedOpen) { navigateTo('sak/' + citedOpen.dataset.citedOpen); return; }
   var ops = e.target.closest('.mh-ops');
   if (ops) { mhOpsFetch(id, parseInt(ops.dataset.ops, 10), 'fill'); return; }
+  var kind = e.target.closest('.mh-kind-btn');
+  if (kind) {
+    if (kind.getAttribute('aria-pressed') === 'true') return;
+    clearTimeout(_sakTypingTimer);
+    mhFlushTypingInRow(parseInt(kind.dataset.idx, 10));
+    dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(kind.dataset.idx, 10),
+      field: 'npl', value: kind.dataset.mhKind === 'npl' });
+    return;
+  }
   var flag = e.target.closest('.mh-flag');
   if (flag) {
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(flag.dataset.idx, 10),
@@ -26869,6 +27067,16 @@ document.getElementById('sak-docs-mothold').addEventListener('input', function(e
     });
     return;
   }
+  var urlInp = e.target.closest('.mh-url-inp');
+  if (urlInp) {
+    urlInp.title = urlInp.value;
+    syncMhExtLink(urlInp);
+    var uIdx = parseInt(urlInp.dataset.idx, 10), uVal = urlInp.value;
+    debounceSakEdit(function() {
+      dispatch('DOC_FIELD_CHANGE', { id: id, idx: uIdx, field: 'url', value: uVal.trim() });
+    });
+    return;
+  }
   var titleInp = e.target.closest('.mh-title-inp');
   if (titleInp) {
     titleInp.title = titleInp.value; // hele tittelen ved hover når den er kuttet
@@ -26902,6 +27110,13 @@ document.getElementById('sak-docs-mothold').addEventListener('change', function(
     clearTimeout(_sakTypingTimer);
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(partyInp.dataset.idx, 10),
       field: partyInp.dataset.field, value: partyInp.value });
+    return;
+  }
+  var urlInp = e.target.closest('.mh-url-inp');
+  if (urlInp) {
+    clearTimeout(_sakTypingTimer);
+    dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(urlInp.dataset.idx, 10),
+      field: 'url', value: urlInp.value.trim() });
     return;
   }
   var titleInp = e.target.closest('.mh-title-inp');
@@ -30732,7 +30947,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n\n## [4.124.0] - 2026-12-16\n### Added\n- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.\n- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.\n- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.\n\n## [4.123.0] - 2026-12-16\n### Changed\n- **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.\n- **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.\n- Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.\n\n## [4.122.0] - 2026-12-16\n### Changed\n- **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.\n\n### Added\n- **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).\n\n## [4.121.0] - 2026-12-16\n### Added\n- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.\n- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.\n\n### Changed\n- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.\n- **«Angre»-varselet står i minst 10 sekunder** (før 6).\n- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.\n\n## [4.120.1] - 2026-12-16\n### Fixed\n- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».\n\n## [4.120.0] - 2026-12-16\n### Added\n- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.\n- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.\n- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.\n- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.\n\n## [4.119.0] - 2026-12-14\n### Changed\n- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.\n\n## [4.118.1] - 2026-12-14\n### Fixed\n- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.\n\n## [4.118.0] - 2026-12-14\n### Added\n- **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.\n- **Notat på hver CPC-klasse.** Blyanten på raden åpner et felt under klassen. Enter eller å klikke utenfor lagrer, og Esc avbryter. Notatet vises under koden, og søket finner tekst i det. Kopiknappene tar aldri med notatene.\n\n### Changed\n- **«Sorter etter hierarki» setter I-klassene først**, så A-klassene og til slutt de som ikke er i bruk. Hver gruppe står i CPC-rekkefølge.\n- Lagringsformatet er versjon 12. Eksisterende data trenger ingen omskriving. En eksportfil fra denne versjonen gir en advarsel om nyere versjon i eldre apper.\n\n## [4.117.0] - 2026-12-14\n### Added\n- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.\n- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.\n\n### Changed\n- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).\n- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.\n\n## [4.116.1] - 2026-12-14\n### Fixed\n- **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.\n\n## [4.116.0] - 2026-12-14\n### Changed\n- **CPC-søket finner koden uten skråstrek.** «b63b3514» gir nå treff på B63B35/14, på samme måte som «B63B35/14» og «b63b 35/14». En kode som passer nøyaktig står først i lista. Når teksten uten skråstrek passer to koder (som A44B1/126 og A44B11/26), vises begge.\n- **Enter lagrer den riktige koden.** Skriver du en kode uten å velge fra lista, lagres koden slik den står i CPC-databasen, uten mellomrom. Før ble «H04L 9/32» lagret med mellomrommet og viste «beskrivelse ikke tilgjengelig».\n\n### Added\n- **Varsel for koder som ikke finnes.** Finnes ikke koden i CPC-databasen, står det en melding under feltet, og koden lagres først når du trykker Enter en gang til. Passer teksten to koder, lagres ingenting før du velger en av dem i lista.\n\n## [4.115.0] - 2026-12-14\n### Added\n- **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».\n- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.\n\n## [4.114.1] - 2026-12-14\n### Changed\n- **Bare «Til fordeling» ved «+ Legg til saker».** Den lille lenkeknappen «↗» til SharePoint-siden er fjernet fra Oversikt og Nye saker, siden popupen har den samme lenken. Lenken i popupen bærer etiketten fra Innstillinger, for eksempel «Åpne Oppgavefordeling ↗».\n\n## [4.114.0] - 2026-12-14\n### Added\n- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.\n- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.\n- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».\n\n### Security\n- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.\n\n## [4.113.0] - 2026-12-14\n### Added\n- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.\n- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.\n\n## [4.112.0] - 2026-12-14\n### Added\n- **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.\n- **«Prio uten 3-månedersgrense» i «⇄ Planlegg ▾».** Av som standard. Er den på, kan Planlegg flytte en Ny-sak med prioritet mer enn 3 måneder før fristen. Er den av, blir en prio-sak du selv har lagt tidligere stående. Planlegg henter fortsatt ikke inn saker som ligger etter horisonten.\n\n### Changed\n- **Ny-saker med prioritet kan legges så tidlig du vil.** 3-månedersgrensen og taket på 90 dager gjelder ikke for dem, verken når du drar bjelken, i «Rediger sak», i belegget eller i fristlista. Tas prioriteten bort, gjelder grensen igjen; det lagrede tallet beholdes.\n\n## [4.111.0] - 2026-12-14\n### Added\n- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».\n- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.\n- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.\n\n### Changed\n- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.\n- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.\n- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.\n- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.\n- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.\n\n### Fixed\n- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.\n- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.\n- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.\n\n## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n\n## [4.109.0] - 2026-12-11\n### Changed\n- **Samme statusfarge i hele appen.** Statusmerkene (sidefelt, lister, sakssiden, runder), diagrammet i Statistikk, medleser-stolpene og hendelsesloggen bruker nå fargene fra forløpssporet, som tidslinjen og Saksflyt allerede gjør. Fristarkiv er sand i stedet for grå. Viderebehandling har sporets farge, for eksempel plomme i Skog i stedet for olivengrønn, så den ligner ikke lenger «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn i stedet for blå. Runde-knapper, «Utsatt»-merker og D2 i Kravkart følger Viderebehandling-fargen som før.\n- **«Faktisk frist» på tidslinjen er nøytral grå** i alle temaer. Den stiplede streken bak bufferen ligner ikke lenger en status eller «I dag».\n- **Avsluttet er fortsatt nøytral grå.** I Sand-temaet er den gjort kjøligere, så den ikke ligner det nye sandfargede Fristarkiv-merket. «Avsluttet» i loggen, «Ingen mål satt» og de stiplede kantene for «ikke fordelt» og forslagene fra «⇄ Planlegg» bruker nå den nøytrale fargen i stedet for Fristarkiv-fargen.\n\n## [4.108.2] - 2026-12-11\n### Fixed\n- **Tidslinjen har samme statusfarger som sakslistene og Saksflyt.** Stolpene på «Arbeidsplan» (og prikkene i filterknappene) henter nå fargene fra forløpssporet. Viderebehandling har samme farge som i listene, for eksempel plomme i Skog i stedet for olivengrønn. Fristarkiv er sand i stedet for grå. I Skog er Viderebehandling-stolpene derfor ikke lenger lette å forveksle med den olivengrønne «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn, som i sporet, i stedet for blå.\n\n## [4.108.1] - 2026-12-11\n### Fixed\n- **Saksflyt-kortene på Hjem står rett.** Etiketten og tallet står på samme linje i alle fire kortene, uansett vindusbredde. Før var innholdet midtstilt, så tallene hoppet opp og ned når et kort hadde mer tekst. Klokka foran «Fristarkiv» er fjernet, som i sakslistene. «Avgjort» har fått en nøytral grå tone og stripe, så kortet ikke ligner «Nye saker». Fargene for utfallene står fortsatt i søylen. Varselmerket for saker i 3.+ runde har fått ⚠, som «⚠ R3» i listene.\n";
+var CHANGELOG_EMBEDDED = "## [4.127.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n\n## [4.124.0] - 2026-12-16\n### Added\n- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.\n- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.\n- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.\n\n## [4.123.0] - 2026-12-16\n### Changed\n- **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.\n- **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.\n- Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.\n\n## [4.122.0] - 2026-12-16\n### Changed\n- **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.\n\n### Added\n- **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).\n\n## [4.121.0] - 2026-12-16\n### Added\n- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.\n- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.\n\n### Changed\n- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.\n- **«Angre»-varselet står i minst 10 sekunder** (før 6).\n- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.\n\n## [4.120.1] - 2026-12-16\n### Fixed\n- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».\n\n## [4.120.0] - 2026-12-16\n### Added\n- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.\n- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.\n- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.\n- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.\n\n## [4.119.0] - 2026-12-14\n### Changed\n- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.\n\n## [4.118.1] - 2026-12-14\n### Fixed\n- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.\n\n## [4.118.0] - 2026-12-14\n### Added\n- **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.\n- **Notat på hver CPC-klasse.** Blyanten på raden åpner et felt under klassen. Enter eller å klikke utenfor lagrer, og Esc avbryter. Notatet vises under koden, og søket finner tekst i det. Kopiknappene tar aldri med notatene.\n\n### Changed\n- **«Sorter etter hierarki» setter I-klassene først**, så A-klassene og til slutt de som ikke er i bruk. Hver gruppe står i CPC-rekkefølge.\n- Lagringsformatet er versjon 12. Eksisterende data trenger ingen omskriving. En eksportfil fra denne versjonen gir en advarsel om nyere versjon i eldre apper.\n\n## [4.117.0] - 2026-12-14\n### Added\n- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.\n- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.\n\n### Changed\n- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).\n- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.\n\n## [4.116.1] - 2026-12-14\n### Fixed\n- **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.\n\n## [4.116.0] - 2026-12-14\n### Changed\n- **CPC-søket finner koden uten skråstrek.** «b63b3514» gir nå treff på B63B35/14, på samme måte som «B63B35/14» og «b63b 35/14». En kode som passer nøyaktig står først i lista. Når teksten uten skråstrek passer to koder (som A44B1/126 og A44B11/26), vises begge.\n- **Enter lagrer den riktige koden.** Skriver du en kode uten å velge fra lista, lagres koden slik den står i CPC-databasen, uten mellomrom. Før ble «H04L 9/32» lagret med mellomrommet og viste «beskrivelse ikke tilgjengelig».\n\n### Added\n- **Varsel for koder som ikke finnes.** Finnes ikke koden i CPC-databasen, står det en melding under feltet, og koden lagres først når du trykker Enter en gang til. Passer teksten to koder, lagres ingenting før du velger en av dem i lista.\n\n## [4.115.0] - 2026-12-14\n### Added\n- **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».\n- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.\n\n## [4.114.1] - 2026-12-14\n### Changed\n- **Bare «Til fordeling» ved «+ Legg til saker».** Den lille lenkeknappen «↗» til SharePoint-siden er fjernet fra Oversikt og Nye saker, siden popupen har den samme lenken. Lenken i popupen bærer etiketten fra Innstillinger, for eksempel «Åpne Oppgavefordeling ↗».\n\n## [4.114.0] - 2026-12-14\n### Added\n- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.\n- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.\n- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».\n\n### Security\n- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.\n\n## [4.113.0] - 2026-12-14\n### Added\n- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.\n- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.\n\n## [4.112.0] - 2026-12-14\n### Added\n- **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.\n- **«Prio uten 3-månedersgrense» i «⇄ Planlegg ▾».** Av som standard. Er den på, kan Planlegg flytte en Ny-sak med prioritet mer enn 3 måneder før fristen. Er den av, blir en prio-sak du selv har lagt tidligere stående. Planlegg henter fortsatt ikke inn saker som ligger etter horisonten.\n\n### Changed\n- **Ny-saker med prioritet kan legges så tidlig du vil.** 3-månedersgrensen og taket på 90 dager gjelder ikke for dem, verken når du drar bjelken, i «Rediger sak», i belegget eller i fristlista. Tas prioriteten bort, gjelder grensen igjen; det lagrede tallet beholdes.\n\n## [4.111.0] - 2026-12-14\n### Added\n- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».\n- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.\n- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.\n\n### Changed\n- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.\n- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.\n- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.\n- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.\n- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.\n\n### Fixed\n- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.\n- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.\n- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.\n\n## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n\n## [4.109.0] - 2026-12-11\n### Changed\n- **Samme statusfarge i hele appen.** Statusmerkene (sidefelt, lister, sakssiden, runder), diagrammet i Statistikk, medleser-stolpene og hendelsesloggen bruker nå fargene fra forløpssporet, som tidslinjen og Saksflyt allerede gjør. Fristarkiv er sand i stedet for grå. Viderebehandling har sporets farge, for eksempel plomme i Skog i stedet for olivengrønn, så den ligner ikke lenger «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn i stedet for blå. Runde-knapper, «Utsatt»-merker og D2 i Kravkart følger Viderebehandling-fargen som før.\n- **«Faktisk frist» på tidslinjen er nøytral grå** i alle temaer. Den stiplede streken bak bufferen ligner ikke lenger en status eller «I dag».\n- **Avsluttet er fortsatt nøytral grå.** I Sand-temaet er den gjort kjøligere, så den ikke ligner det nye sandfargede Fristarkiv-merket. «Avsluttet» i loggen, «Ingen mål satt» og de stiplede kantene for «ikke fordelt» og forslagene fra «⇄ Planlegg» bruker nå den nøytrale fargen i stedet for Fristarkiv-fargen.\n\n## [4.108.2] - 2026-12-11\n### Fixed\n- **Tidslinjen har samme statusfarger som sakslistene og Saksflyt.** Stolpene på «Arbeidsplan» (og prikkene i filterknappene) henter nå fargene fra forløpssporet. Viderebehandling har samme farge som i listene, for eksempel plomme i Skog i stedet for olivengrønn. Fristarkiv er sand i stedet for grå. I Skog er Viderebehandling-stolpene derfor ikke lenger lette å forveksle med den olivengrønne «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn, som i sporet, i stedet for blå.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
