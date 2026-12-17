@@ -21,6 +21,12 @@ How to use this file:
   6. Tests stub `countsInBelegg`, `beleggExclusionReason` and `beleggCaseDays`, so nothing checks the panel against the real switch logic. Add tests with the real functions and `beleggCounts` toggled (also unassigned + sent to medlesing at once).
   - Waiting on: owner, to start.
 
+- **Arbeidsplan big view: «Én per linje» (Gantt) switch, then belegg curve** (4.127 and 4.128, spec for the first approved, not started). Read `docs/timeline.md` first.
+  - **4.127 «Pakket / Én per linje»:** a switch in the big view header, off by default, remembered per device (new `pt_` key via `pdSetItem`; no `SCHEMA_VERSION` bump). One row per case: case number and title in a left column (sticky when scrolling sideways, `esc`, long titles cut with an ellipsis), the bar at its dates; rows ordered by planned finish (`effDueFor`), fixed 36 px, scroll vertically. History bars, overdue band and the projected OP «Avgjørelse» bar stay on their case's row; Avsluttet not shown. Detail panel, hover/focus, click, drag, Alt+arrows, filters and horizon work as before; the panel height rule is unchanged. The switch needs `data-feature` and a `USAGE_DYNAMIC_FEATURES` entry. Where: `buildTimelineDiv` / `_setTimelineLanes` in `src/js/15-home-timeline.js` (lane placement). Feature tier: Sonnet is enough.
+  - **4.128 belegg curve:** per workday, follows the horizon, 100 % line, from `beleggCaseDays(c, today, i, i+1)`. It touches belegg: Feature tier on Opus.
+  - Do the panel bugs above first or alongside: they share the same code.
+  - Waiting on: owner, to start.
+
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
 - **Data safety follow-ups** (datasafety team, not started).
