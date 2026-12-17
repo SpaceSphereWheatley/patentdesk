@@ -24,7 +24,7 @@ detail panel (`bigTlDetailShow`).
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
   counted but not as overdue or soon). The panel is only redrawn when the
   selection changes (it is an `aria-live` region).
-- The panel has a **fixed height** (200 px, `.big-tl-detail`) and the note is cut
+- The panel has a **fixed height** (230 px, `.big-tl-detail`; the header has a minimum height so the collapsed panel is also the same height with a case and with the summary) and the note is cut
   at 4 lines (`-webkit-line-clamp`; the full note is on the case page): the panel
   must never resize the track, or the bar under the mouse moves, the panel flips
   to the summary and back on every mouse move. Keep it that way.
@@ -32,7 +32,15 @@ detail panel (`bigTlDetailShow`).
   drag in progress and for Tab from one bar to another (no summary in between);
   `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is
   one, else the summary; otherwise the summary (focus left the bars).
-- The ▾ toggle redraws the panel and puts focus back on the new button.
+- Layout: two columns. Left: status track, whose deadline it is, the note (max 4
+  lines). Right: the fields in a 2-column grid (Frist, Planlagt ferdig,
+  Arbeidsvindu, Belegg), then the hints. Everything must fit without overflow, also
+  for a buffered Ny case and a postponed Viderebehandling case at 820 px wide
+  (`overflow` test in `test/e2e/bigTimeline.e2e.js`); nothing can be scrolled.
+- Focus moving into the panel (Tab to ▾, or a click on it) never redraws the panel
+  (`'keep'`), or the button would vanish before it gets focus or the click. Tab
+  from ▾ out of the panel gives the summary. `bigTlDetailRender` puts focus back on
+  the new ▾ when a redraw replaced a focused one.
 - A click on a bar opens the case, as everywhere else; the panel has no «Åpne sak»
   button and no pinning (owner's decision, 4.126.0).
 - Facts that need the case (whose turn, OP phase, belegg days and reason, work

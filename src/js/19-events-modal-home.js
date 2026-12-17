@@ -885,11 +885,18 @@ function applyTimelineLink(id, force) {
     showFor(el, null, r.left + r.width / 2);
   });
   document.addEventListener('focusout', function(e) {
-    if (!e.target.closest || !e.target.closest('.tl-bar')) return;
+    if (!e.target.closest) return;
+    var fromBar = !!e.target.closest('.tl-bar');
+    // ▾ i panelet mister fokus: ut av panelet og bjelkene gir oppsummeringen
+    if (!fromBar && !(bigTimelineOpen() && e.target.closest('#big-tl-detail'))) return;
     // Tab fra en bjelke til en annen: det neste focusin viser den, så panelet
     // ikke blinker innom oppsummeringen
+    // Fokus til ▾ i panelet: ikke tegn panelet på nytt, det ville tatt knappen
+    // vekk under pekeren (klikket) eller før den får fokus (Tab)
     var to = e.relatedTarget;
-    handleLeave(to && to.closest && to.closest('.tl-bar') && inBigTl(to) ? 'keep' : undefined);
+    var toBar = to && to.closest && to.closest('.tl-bar') && inBigTl(to);
+    var toPanel = to && to.closest && to.closest('#big-tl-detail');
+    handleLeave(toBar || toPanel ? 'keep' : undefined);
   });
   // Popupen står fast i vinduet; scrolles siden eller tidslinjen, ville den
   // blitt stående igjen mens sporet flytter seg. En popup for bjelken med

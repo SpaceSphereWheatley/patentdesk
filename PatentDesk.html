@@ -4371,8 +4371,9 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
   background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius-lg); }
 /* Fast høyde: panelet endrer aldri sporet over, uansett hva det viser. Da hopper
    ikke bjelken under musen, og panelet flimrer ikke mellom en sak og oppsummeringen. */
-.big-tl-detail:not(.is-collapsed) { height: 200px; overflow: hidden; }
-.bt-head { display: flex; align-items: baseline; gap: var(--space-5); min-width: 0; }
+.big-tl-detail { overflow: hidden; }
+.big-tl-detail:not(.is-collapsed) { height: 230px; }
+.bt-head { display: flex; align-items: baseline; gap: var(--space-5); min-width: 0; min-height: 28px; }
 .bt-toggle { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; background: transparent; border: none; padding: 0;
   cursor: pointer; font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); text-align: left; }
 .bt-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -4380,13 +4381,14 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
 .bt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; margin-left: var(--space-3); }
 .bt-sum { font-size: var(--text-sm); color: var(--muted-text); }
 .bt-empty { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--muted-text); }
-.bt-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-7); margin-top: var(--space-3); }
+.bt-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-7); margin-top: var(--space-3); }
 .bt-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .bt-owner { font-size: var(--text-xs); color: var(--muted-text); }
 .bt-note { max-width: 100%; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; font-size: var(--text-sm); font-style: italic; color: var(--muted-text); }
-.bt-k { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); margin-top: var(--space-1); }
-.bt-k:first-child { margin-top: 0; }
-.bt-v { font-size: var(--text-sm); color: var(--text); margin-top: -4px; }
+.bt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); width: 100%; }
+.bt-field { min-width: 0; }
+.bt-k { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
+.bt-v { font-size: var(--text-sm); color: var(--text); }
 .bt-hint { font-size: var(--text-xs); color: var(--muted-text); }
 .tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
@@ -28759,14 +28761,17 @@ function bigTlDetailRender() {
       h += '<div class="bt-body"><div class="bt-col">' + (c ? trackHtml(c) : '') +
            (m.owner ? '<div class="bt-owner">' + esc(m.owner) + '</div>' : '') +
            (m.note ? '<div class="bt-note">' + esc(m.note) + '</div>' : '') + '</div>' +
-           '<div class="bt-col">' + m.fields.map(function(f) {
-             return '<div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div>';
+           '<div class="bt-col"><div class="bt-fields">' + m.fields.map(function(f) {
+             return '<div class="bt-field"><div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div></div>';
            }).join('') + '</div>' +
-           '<div class="bt-col">' + m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
+           m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
     }
   }
+  // Tegningen bytter ut knappen; har den tastaturfokus, flyttes fokuset til den nye
+  var hadFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('bt-toggle') && host.contains(document.activeElement));
   host.classList.toggle('is-collapsed', collapsed);
   host.innerHTML = h;
+  if (hadFocus) { var again = host.querySelector('.bt-toggle'); if (again) again.focus(); }
 }
 
 // el/vl som popupen: en bjelke eller et ferie-/rød dag-felt. Ingenting = oppsummering.
@@ -28786,9 +28791,6 @@ function bigTlDetailShow(el, vl) {
     if (!e.target.closest('.bt-toggle')) return;
     _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
     bigTlDetailRender();
-    // Tegningen bytter ut knappen; tastaturet skal bli stående på den nye
-    var again = host.querySelector('.bt-toggle');
-    if (again) again.focus();
   });
 })();
 
@@ -32885,11 +32887,18 @@ function applyTimelineLink(id, force) {
     showFor(el, null, r.left + r.width / 2);
   });
   document.addEventListener('focusout', function(e) {
-    if (!e.target.closest || !e.target.closest('.tl-bar')) return;
+    if (!e.target.closest) return;
+    var fromBar = !!e.target.closest('.tl-bar');
+    // ▾ i panelet mister fokus: ut av panelet og bjelkene gir oppsummeringen
+    if (!fromBar && !(bigTimelineOpen() && e.target.closest('#big-tl-detail'))) return;
     // Tab fra en bjelke til en annen: det neste focusin viser den, så panelet
     // ikke blinker innom oppsummeringen
+    // Fokus til ▾ i panelet: ikke tegn panelet på nytt, det ville tatt knappen
+    // vekk under pekeren (klikket) eller før den får fokus (Tab)
     var to = e.relatedTarget;
-    handleLeave(to && to.closest && to.closest('.tl-bar') && inBigTl(to) ? 'keep' : undefined);
+    var toBar = to && to.closest && to.closest('.tl-bar') && inBigTl(to);
+    var toPanel = to && to.closest && to.closest('#big-tl-detail');
+    handleLeave(toBar || toPanel ? 'keep' : undefined);
   });
   // Popupen står fast i vinduet; scrolles siden eller tidslinjen, ville den
   // blitt stående igjen mens sporet flytter seg. En popup for bjelken med

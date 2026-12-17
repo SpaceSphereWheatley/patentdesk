@@ -37,7 +37,7 @@ const MANY = [];
 for (let i = 0; i < 30; i++) MANY.push(mk('m' + i, '2025' + String(2000 + i), 'ny', '2027-01-15'));
 
 async function openApp(cases, opts) {
-  const ctx = await browser.newContext({ viewport: { width: (opts && opts.width) || 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: (opts && opts.width) || 1440, height: (opts && opts.height) || 900 } });
   await serveApp(ctx);
   const page = await ctx.newPage();
   const errors = [];
@@ -496,15 +496,24 @@ e2e('Panel: Tab mellom bjelker viser aldri oppsummeringen imellom', async () => 
   await close();
 });
 
-e2e('Panel: Tab ut av bjelkene gir oppsummeringen', async () => {
+e2e('Panel: Tab ut av bjelkene og panelet gir oppsummeringen', async () => {
   const { page, close } = await openApp([mk('a', '20261235', 'ny', '2027-01-20')]);
   await go(page, 'hjem');
   await openBig(page, '#home-tl-host');
   await page.focus('#big-timeline .tl-bar[data-id="a"]');
   assert.match(await detail(page), /20261235/);
+  // Første Tab går til ▾ i panelet: saken blir stående mens fokus er der
   await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('bt-toggle')), true);
+  assert.match(await detail(page), /20261235/);
+  // Videre ut av panelet: oppsummeringen
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    const outside = await page.evaluate(() => !document.activeElement.closest('.tl-bar, #big-tl-detail'));
+    if (outside) break;
+  }
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => !!document.activeElement.closest('.tl-bar')), false);
+  assert.equal(await page.evaluate(() => !!document.activeElement.closest('.tl-bar, #big-tl-detail')), false, 'fokus er ute av bjelkene og panelet');
   assert.match(await detail(page), /Oppsummering/);
   await close();
 });
@@ -553,5 +562,76 @@ e2e('Panel: bjelken med tastaturfokus blir stående når musen beveger seg over 
   await page.mouse.move(view.x + view.width - 25, box.y + box.height - 6);
   await page.waitForTimeout(100);
   assert.match(await detail(page), /20261235/);
+  await close();
+});
+
+// ── Detaljpanelet: tredje gjennomgang ──────────────────────────────────────
+const overflow = (p) => p.evaluate(() => {
+  const h = document.getElementById('big-tl-detail');
+  return { scroll: h.scrollHeight, client: h.clientHeight,
+    cols: Array.from(h.querySelectorAll('.bt-col, .bt-fields')).map((c) => c.getBoundingClientRect().bottom - h.getBoundingClientRect().bottom) };
+});
+
+for (const vp of [{ width: 1024, height: 700 }, { width: 820, height: 900 }, { width: 1440, height: 900 }]) {
+  e2e('Panel: ingenting skjules i panelet for saker med buffer og utsettelse (' + vp.width + '×' + vp.height + ')', async () => {
+    const buffered = mk('n', '20260100', 'ny', '2027-01-20'); buffered.caseBuffer = 3;
+    buffered.notes = 'Linje 1\nLinje 2\nLinje 3\nLinje 4\nLinje 5\nLinje 6';
+    const late = mk('v', '20260200', 'viderebehandling', '2027-01-10'); late.caseBuffer = -5;
+    const { page, close } = await openApp([buffered, late], vp);
+    await go(page, 'hjem');
+    await page.click('#home-tl-host .tl-type-chip[data-type="viderebehandling"]');
+    await openBig(page, '#home-tl-host');
+    await page.waitForTimeout(500);
+    for (const id of ['n', 'v']) {
+      await page.hover('#big-timeline .tl-bar[data-id="' + id + '"]');
+      await page.waitForTimeout(300);
+      const o = await overflow(page);
+      assert.ok(o.scroll <= o.client, id + ': innholdet er høyere enn panelet ' + JSON.stringify(o));
+      assert.ok(o.cols.every((d) => d <= 1), id + ': en kolonne går utenfor panelet ' + JSON.stringify(o));
+      const txt = await detail(page);
+      assert.match(txt, /belegget/, id + ': Belegg-linjen er med');
+    }
+    await close();
+  });
+}
+
+e2e('Panel: klikk på ▾ virker også mens en bjelke har tastaturfokus', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.focus('#big-timeline .tl-bar[data-id="a"]');
+  await page.click('#big-tl-detail .bt-toggle');
+  assert.equal(await page.locator('#big-tl-detail .bt-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pt_big_tl_detail_collapsed')), '1');
+  await close();
+});
+
+e2e('Panel: Tab fra den siste bjelken lander på ▾, ikke på siden', async () => {
+  const { page, close } = await openApp([mk('a', '20261235', 'ny', '2027-01-20')]);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.focus('#big-timeline .tl-bar[data-id="a"]');
+  const trail = [];
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    trail.push(await page.evaluate(() => document.activeElement.tagName + '.' + (document.activeElement.className || '')));
+    if (/bt-toggle/.test(trail[trail.length - 1])) break;
+  }
+  assert.ok(/bt-toggle/.test(trail[trail.length - 1]), 'Tab nådde ▾: ' + JSON.stringify(trail));
+  assert.ok(!trail.some((t) => /^BODY/.test(t)), 'fokus var innom siden: ' + JSON.stringify(trail));
+  await close();
+});
+
+e2e('Panel: skjult panel har samme høyde med oppsummering og med en sak', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.click('#big-tl-detail .bt-toggle');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(500);
+  const a = await sizes(page);
+  await page.hover('#big-timeline .tl-bar[data-id="a"]');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await sizes(page), a);
   await close();
 });

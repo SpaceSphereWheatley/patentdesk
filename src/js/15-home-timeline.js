@@ -1264,14 +1264,17 @@ function bigTlDetailRender() {
       h += '<div class="bt-body"><div class="bt-col">' + (c ? trackHtml(c) : '') +
            (m.owner ? '<div class="bt-owner">' + esc(m.owner) + '</div>' : '') +
            (m.note ? '<div class="bt-note">' + esc(m.note) + '</div>' : '') + '</div>' +
-           '<div class="bt-col">' + m.fields.map(function(f) {
-             return '<div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div>';
+           '<div class="bt-col"><div class="bt-fields">' + m.fields.map(function(f) {
+             return '<div class="bt-field"><div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div></div>';
            }).join('') + '</div>' +
-           '<div class="bt-col">' + m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
+           m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
     }
   }
+  // Tegningen bytter ut knappen; har den tastaturfokus, flyttes fokuset til den nye
+  var hadFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('bt-toggle') && host.contains(document.activeElement));
   host.classList.toggle('is-collapsed', collapsed);
   host.innerHTML = h;
+  if (hadFocus) { var again = host.querySelector('.bt-toggle'); if (again) again.focus(); }
 }
 
 // el/vl som popupen: en bjelke eller et ferie-/rød dag-felt. Ingenting = oppsummering.
@@ -1291,9 +1294,6 @@ function bigTlDetailShow(el, vl) {
     if (!e.target.closest('.bt-toggle')) return;
     _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
     bigTlDetailRender();
-    // Tegningen bytter ut knappen; tastaturet skal bli stående på den nye
-    var again = host.querySelector('.bt-toggle');
-    if (again) again.focus();
   });
 })();
 
