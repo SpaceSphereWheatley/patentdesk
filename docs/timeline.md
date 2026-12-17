@@ -17,6 +17,15 @@ detail panel (`bigTlDetailShow`).
   `bigTlDetailInput` (`src/js/15-home-timeline.js`) gathers the values from the bar
   and the case, with `timelineCaseFacts` for whose turn it is, OP phase, belegg days
   and reason, and the work window (none for a case sent to medlesing, unless the belegg switch «medlesing teller» is on: then the panel says the same as the Belegg card).
+  **Oppdrag** has an «Arbeidsvindu» too: its `duration` in workdays, ending on its
+  actual `dueDate` (never buffered), counted like the others (weekends, holidays and
+  vacation skipped, `workWindowStart`); none in Fristarkiv or Avsluttet, nor once the
+  date has passed. An **Oppdrag in Fristarkiv** is the applicant's turn, as on the
+  Belegg card (`fristarkiv`): the owner line reads «Søkerens frist — ingen belegg»,
+  not «Oppdrag · n arb.dager». The belegg days and reason come from the real
+  `countsInBelegg`/`beleggCaseDays`/`beleggExclusionReason`; `prio_overdue` only when
+  `beleggCaseDays` gives that kind. `test/timelineDetailReal.test.js` checks the panel
+  against the real switch logic (`beleggCounts` toggled).
   `bigTlDetailRender` builds the HTML, **every text through `esc`**. The status
   track is `trackHtml(c)`, the same as in the case rows. The belegg reason keys come
   from `beleggExclusionReason` (the same as «Hva teller?»); the short panel wording
@@ -30,7 +39,9 @@ detail panel (`bigTlDetailShow`).
   the view, overdue, due within 7 days; history bars and the applicant's
   deadlines — Fristarkiv, OP wait phases — are not counted; a case that costs
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
-  counted but not as overdue or soon). The panel is only written when the
+  counted but not as overdue or soon; for Prioritet only when `beleggCaseDays`
+  gives `prio_overdue`, i.e. the planned date has passed too — a Prioritet case past
+  its real deadline whose plan is still ahead counts in belegg and is «forfalt»). The panel is only written when the
   content changes (it is an `aria-live` region).
 - A click on a bar opens the case, as everywhere else. No pinning (owner's decision).
 - **Fixed height** (`clamp(170px, 34vh, 260px)`, `.big-tl-detail`): the height depends
