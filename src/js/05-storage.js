@@ -1988,6 +1988,7 @@ function timelineDetailModel(i) {
   if (i.type === 'oppdrag') m.owner = 'Oppdrag' + (i.duration ? ' · ' + i.duration + ' arb.dager' : '');
   else if (i.applicantTurn) m.owner = 'Søkerens frist — ingen belegg';
   else m.owner = i.soft ? 'Din frist (myk)' : 'Din frist';
+  if (i.opPhase) m.owner += ' · ' + i.opPhase;
 
   var fr = [];
   if (i.due) fr.push(formatDate(i.due));
@@ -2000,7 +2001,8 @@ function timelineDetailModel(i) {
   }
   if (i.winFrom && i.winTo) m.fields.push({ k: 'Arbeidsvindu', v: formatDate(i.winFrom) + ' – ' + formatDate(i.winTo) });
   if (i.beleggDays !== null && i.beleggDays !== undefined) {
-    m.fields.push({ k: 'Belegg', v: i.beleggDays > 0 ? 'Teller ' + i.beleggDays + ' arb.dager i belegget' : 'Teller ikke i belegget' });
+    var why = i.beleggReason === 'medl' ? ' (sendt til medlesing)' : i.beleggReason === 'prio' ? ' (prioritet, fristen er passert)' : '';
+    m.fields.push({ k: 'Belegg', v: i.beleggDays > 0 ? 'Teller ' + i.beleggDays + ' arb.dager i belegget' : 'Teller ikke i belegget' + why });
   }
   m.note = String(i.notes || '').trim();
 
@@ -2015,15 +2017,50 @@ function timelineDetailModel(i) {
   return m;
 }
 
+// timelineCaseFacts: det panelet trenger om en sak utover det bjelken bærer:
+// hvem sin tur det er, OP-fasen, hva saken teller i belegget og arbeidsvinduet.
+// Delt med belegget (countsInBelegg, beleggCaseDays), så panelet og Belegg-kortet
+// er enige. En sak sendt til medlesing har ingen arbeidsvindu: arbeidet er gjort.
+// today er lokal midnatt. Ren funksjon — se test/timelineDetail.test.js.
+function timelineCaseFacts(c, today, log) {
+  var f = { applicantTurn: false, isOppdrag: false, opPhase: '', beleggDays: null, beleggReason: '', winFrom: '', winTo: '' };
+  if (!c) return f;
+  var todayIso = isoLocalDate(today);
+  f.isOppdrag = c.type === 'oppdrag';
+  f.applicantTurn = c.status === 'fristarkiv' || isOpWaitPhase(c);
+  if (isOpCase(c)) f.opPhase = opPhaseLabel(c.status);
+  if (f.applicantTurn) return f;
+  if (isMedlDone(c, log)) { f.beleggDays = 0; f.beleggReason = 'medl'; return f; }
+  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio';
+  f.beleggDays = countsInBelegg(c, log) ? beleggCaseDays(c, today, 0, 3650).days : 0;
+  var planDue = opPlanDue(c, todayIso);
+  if (!f.isOppdrag && planDue >= todayIso) {
+    f.winFrom = workWindowStart(planDue, workWindowDays(c));
+    f.winTo = planDue;
+  }
+  return f;
+}
+
+// timelineSummaryItem: én sak som element til timelineSummaryModel.
+function timelineSummaryItem(c, todayIso, log) {
+  var d = deadlineFor(c);
+  return { days: d ? daysUntil(d) : 0,
+    applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c),
+    costsNothing: isPriorityPastDue(c, todayIso) || isMedlDone(c, log) };
+}
+
 // timelineSummaryModel: tallene i panelet når ingenting er valgt. items er
-// bjelkene i utsnittet: { days, applicantTurn, history }. Utført arbeid og
-// søkerens frister (Fristarkiv, OP-ventefaser) er ikke din frist og telles ikke.
+// bjelkene i utsnittet: { days, applicantTurn, history, costsNothing }. Utført
+// arbeid og søkerens frister (Fristarkiv, OP-ventefaser) er ikke din frist og
+// telles ikke. En sak som ikke koster noe (sendt til medlesing, prioritet over
+// fristen) telles med, men er ikke forfalt eller nær: belegget bokfører ingenting.
 // Ren funksjon — se test/timelineDetail.test.js.
 function timelineSummaryModel(items) {
   var s = { total: 0, overdue: 0, soon: 0 };
   (items || []).forEach(function(it) {
     if (it.history || it.applicantTurn) return;
     s.total++;
+    if (it.costsNothing) return;
     if (it.days < 0) s.overdue++;
     else if (it.days <= 7) s.soon++;
   });

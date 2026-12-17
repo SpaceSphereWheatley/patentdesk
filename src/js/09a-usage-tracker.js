@@ -54,7 +54,6 @@ var USAGE_DYNAMIC_FEATURES = {
   'plan-list': 'Planlegg: Vis/skjul endringer',
   'plan-menu': 'Planlegg: Valg (▾)',
   'big-tl-detail-toggle': 'Arbeidsplan stor visning: Skjul/vis detaljpanel',
-  'big-tl-detail-open': 'Arbeidsplan stor visning: Åpne sak fra detaljpanelet',
   'plan-mode-early': 'Planlegg: Så tidlig som mulig',
   'plan-mode-late': 'Planlegg: Så sent som mulig',
   'plan-movable-ny': 'Planlegg: Ny kan flyttes',

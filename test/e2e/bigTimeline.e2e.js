@@ -291,32 +291,52 @@ e2e('Panel: oppsummering først, og popupen brukes ikke i stor visning', async (
   await close();
 });
 
-e2e('Panel: blir stående når musen flyttes til panelet, så «Åpne sak» kan nås', async () => {
+e2e('Panel: oppsummeringen kommer tilbake når musen forlater bjelken, og klikk på bjelken åpner saken', async () => {
   const { page, close } = await openApp(FEW);
   await go(page, 'hjem');
   await openBig(page, '#home-tl-host');
   await page.hover('#big-timeline .tl-bar[data-id="a"]');
   await page.waitForTimeout(300);
-  await page.hover('#big-tl-detail .bt-open');
   assert.match(await detail(page), /20261235/);
-  await page.click('#big-tl-detail .bt-open');
+  assert.equal(await page.locator('#big-tl-detail button:not(.bt-toggle)').count(), 0, 'ingen egen «Åpne sak»-knapp');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(150);
+  assert.match(await detail(page), /Oppsummering/);
+  await page.click('#big-timeline .tl-bar[data-id="a"]');
   await page.waitForTimeout(150);
   assert.equal(await isOpen(page), false);
   assert.equal(await page.evaluate(() => activePage), 'sak');
   await close();
 });
 
-e2e('Panel: klikk i det tomme sporet gir oppsummeringen tilbake', async () => {
+e2e('Panel: ligger over en annen bjelke på veien, vises den bjelken (ingen feil sak)', async () => {
+  const { page, close } = await openApp(MANY.slice(0, 3));
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.hover('#big-timeline .tl-bar[data-id="m0"]');
+  await page.waitForTimeout(250);
+  assert.match(await detail(page), /20252000/);
+  await page.hover('#big-timeline .tl-bar[data-id="m2"]');
+  await page.waitForTimeout(250);
+  assert.match(await detail(page), /20252002/);
+  await close();
+});
+
+e2e('Panel: tegnes ikke på nytt mens musen beveger seg over samme bjelke', async () => {
   const { page, close } = await openApp(FEW);
   await go(page, 'hjem');
   await openBig(page, '#home-tl-host');
   await page.hover('#big-timeline .tl-bar[data-id="a"]');
   await page.waitForTimeout(300);
-  // Sporet er bredere enn vinduet: x fra det synlige utsnittet, y fra sporet
-  const view = await page.locator('#big-tl-host .tl-scroll-wrap').boundingBox();
-  const box = await page.locator('#big-timeline .tl-track').boundingBox();
-  await page.mouse.click(view.x + view.width - 20, box.y + box.height - 6);
-  assert.match(await detail(page), /Oppsummering/);
+  await page.evaluate(() => {
+    window.__renders = 0;
+    new MutationObserver((m) => { window.__renders += m.length; })
+      .observe(document.getElementById('big-tl-detail'), { childList: true });
+  });
+  const box = await page.locator('#big-timeline .tl-bar[data-id="a"]').boundingBox();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + 10 + i * 4, box.y + box.height / 2);
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => window.__renders), 0);
   await close();
 });
 
@@ -345,7 +365,7 @@ e2e('Panel: Fristarkiv viser søkerens frist, Ny viser din frist og saksflyten',
   await close();
 });
 
-e2e('Panel: ✕ og pilen skjuler og viser panelet, og valget huskes', async () => {
+e2e('Panel: pilen foran tittelen skjuler og viser panelet, og valget huskes', async () => {
   const { page, close } = await openApp(FEW);
   await go(page, 'hjem');
   await openBig(page, '#home-tl-host');
@@ -356,8 +376,15 @@ e2e('Panel: ✕ og pilen skjuler og viser panelet, og valget huskes', async () =
   assert.equal(await page.locator('#big-tl-detail .bt-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(await page.evaluate(() => localStorage.getItem('pt_big_tl_detail_collapsed')), '1');
   await page.click('#big-tl-detail .bt-toggle');
-  assert.equal(await page.locator('#big-tl-detail .bt-body').count(), 1);
+  // Musen er flyttet fra bjelken til pilen, så panelet viser oppsummeringen
+  assert.equal(await page.locator('#big-tl-detail .bt-empty').count(), 1);
+  assert.equal(await page.locator('#big-tl-detail .bt-toggle').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('pt_big_tl_detail_collapsed')), '0');
+  // Valget huskes: åpnes stor visning på nytt, er panelet åpent
+  await page.click('#big-tl-detail .bt-toggle');
+  await page.click('#big-tl-close');
+  await openBig(page, '#home-tl-host');
+  assert.equal(await page.locator('#big-tl-detail .bt-toggle').getAttribute('aria-expanded'), 'false');
   await close();
 });
 

@@ -1175,10 +1175,9 @@ document.getElementById('big-tl-backdrop').addEventListener('click', function(e)
 });
 
 // ── Stor visning: detaljpanel ──────────────────────────────────────────────
-// Under sporet. Viser bjelken musen eller tastaturfokuset står på, og blir
-// stående til en annen velges (så «Åpne sak» kan nås), eller til du klikker i
-// det tomme sporet: da kommer oppsummeringen. Erstatter popupen i denne
-// visningen; klikk på en bjelke åpner saken som overalt ellers.
+// Under sporet. Viser bjelken musen eller tastaturfokuset står på, og
+// oppsummeringen ellers. Erstatter popupen i denne visningen; klikk på en
+// bjelke åpner saken som overalt ellers.
 var BIG_DETAIL_KEY = 'pt_big_tl_detail_collapsed';
 var _bigSel = null; // { sel } for en bjelke, { input } for ferie/rød dag; null = oppsummering
 
@@ -1209,31 +1208,22 @@ function bigTlDetailInput(el, vl) {
   }
   var due = el.dataset.due || '';
   if (caseObj && el.dataset.provisional) caseObj = opProvisionalCase(caseObj) || caseObj;
-  var today = _bigTlToday(), todayIso = isoLocalDate(today);
+  var today = _bigTlToday();
   var effDue = caseObj ? effDueFor(caseObj) : getEffectiveDueDate(due);
   var cdDue = caseObj ? deadlineFor(caseObj) : effDue;
-  var applicantTurn = !!caseObj && (caseObj.status === 'fristarkiv' || isOpWaitPhase(caseObj));
-  var isOppdrag = !!caseObj && caseObj.type === 'oppdrag';
-  var inp = { kind: 'case', cn: el.dataset.cn, title: el.dataset.title,
+  var facts = timelineCaseFacts(caseObj, today, medlLog);
+  return { kind: 'case', cn: el.dataset.cn, title: el.dataset.title,
     status: caseObj ? caseObj.status : '', type: caseObj ? caseObj.type : 'sak',
     duration: caseObj ? caseObj.duration : null, due: due, effDue: effDue,
     days: cdDue ? daysUntil(cdDue) : null, wdays: cdDue ? workDaysUntil(cdDue) : null,
     postponed: postponedDaysFor(caseObj), bufferDays: caseObj ? bufferDaysFor(caseObj) : null,
-    applicantTurn: applicantTurn, soft: !!caseObj && canPostpone(caseObj),
+    applicantTurn: facts.applicantTurn, opPhase: facts.opPhase, soft: !!caseObj && canPostpone(caseObj),
     notes: caseObj ? caseObj.notes : '', unassigned: isUnassigned(caseObj),
     overdueBand: el.classList.contains('tl-overdue-band'), overdueDays: el.dataset.days || '',
     provisional: !!el.dataset.provisional, est: !!el.dataset.est, prio: !!el.dataset.prio,
     planHint: el.dataset.planHint || '', draggable: el.classList.contains('draggable'),
-    canPostpone: !!caseObj && canPostpone(caseObj), beleggDays: null, winFrom: '', winTo: '' };
-  if (caseObj && !applicantTurn) {
-    inp.beleggDays = countsInBelegg(caseObj, medlLog) ? beleggCaseDays(caseObj, today, 0, 3650).days : 0;
-    var planDue = opPlanDue(caseObj, todayIso);
-    if (!isOppdrag && planDue >= todayIso) {
-      inp.winFrom = workWindowStart(planDue, workWindowDays(caseObj));
-      inp.winTo = planDue;
-    }
-  }
-  return inp;
+    canPostpone: !!caseObj && canPostpone(caseObj),
+    beleggDays: facts.beleggDays, beleggReason: facts.beleggReason, winFrom: facts.winFrom, winTo: facts.winTo };
 }
 
 // Bjelkene i utsnittet som tall til oppsummeringen (én per sak).
@@ -1245,8 +1235,7 @@ function bigTlSummaryItems() {
     seen[b.dataset.id] = true;
     var c = cases.find(function(x) { return x.id === b.dataset.id; });
     if (!c) return;
-    var d = deadlineFor(c);
-    items.push({ days: d ? daysUntil(d) : 0, applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c) });
+    items.push(timelineSummaryItem(c, isoLocalDate(_bigTlToday()), medlLog));
   });
   return items;
 }
@@ -1278,8 +1267,7 @@ function bigTlDetailRender() {
            '<div class="bt-col">' + m.fields.map(function(f) {
              return '<div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div>';
            }).join('') + '</div>' +
-           '<div class="bt-col">' + (el && el.dataset.id ? '<button type="button" class="btn btn-secondary bt-open" data-feature="big-tl-detail-open" data-id="' + esc(el.dataset.id) + '">Åpne sak</button>' : '') +
-           m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
+           '<div class="bt-col">' + m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
     }
   }
   host.classList.toggle('is-collapsed', collapsed);
@@ -1288,9 +1276,11 @@ function bigTlDetailRender() {
 
 // el/vl som popupen: en bjelke eller et ferie-/rød dag-felt. Ingenting = oppsummering.
 function bigTlDetailShow(el, vl) {
-  if (vl) _bigSel = { input: bigTlDetailInput(null, vl) };
-  else if (el) _bigSel = { sel: bigTlSelectorFor(el) };
-  else _bigSel = null;
+  var next = vl ? { input: bigTlDetailInput(null, vl) } : el ? { sel: bigTlSelectorFor(el) } : null;
+  // Musen sender mange hendelser over samme bjelke: tegn bare ved endring
+  // (panelet er et aria-live-område, og skjermlesere leser det på nytt hver gang)
+  if (JSON.stringify(next) === JSON.stringify(_bigSel)) return;
+  _bigSel = next;
   bigTlDetailRender();
 }
 
@@ -1298,18 +1288,9 @@ function bigTlDetailShow(el, vl) {
   var host = document.getElementById('big-tl-detail');
   if (!host) return;
   host.addEventListener('click', function(e) {
-    if (e.target.closest('.bt-toggle')) {
-      _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
-      bigTlDetailRender();
-      return;
-    }
-    var open = e.target.closest('.bt-open');
-    if (open) { closeAllBackdrops(); navigateTo('sak/' + open.dataset.id); }
-  });
-  // Klikk i det tomme sporet: tilbake til oppsummeringen
-  document.getElementById('big-tl-host').addEventListener('click', function(e) {
-    if (!e.target.closest('.tl-track') || e.target.closest('.tl-bar, .tl-overdue-band, .tl-bar-vacation, .tl-holiday')) return;
-    bigTlDetailShow(null, null);
+    if (!e.target.closest('.bt-toggle')) return;
+    _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
+    bigTlDetailRender();
   });
 })();
 

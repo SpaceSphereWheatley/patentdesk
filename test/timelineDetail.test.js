@@ -6,10 +6,24 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const { timelineDetailModel, timelineSummaryModel, timelineSummaryText } = loadFunctions(
-  ['timelineDetailModel', 'timelineSummaryModel', 'timelineSummaryText'],
-  { globals: { formatDate: (s) => String(s).split('-').reverse().join('.') } }
+// Belegg-delene stubbes: her testes bare hva panelet gjør med dem
+let medl = false, counts = true, days = 7;
+const { timelineDetailModel, timelineSummaryModel, timelineSummaryText, timelineCaseFacts, timelineSummaryItem } = loadFunctions(
+  ['timelineDetailModel', 'timelineSummaryModel', 'timelineSummaryText', 'timelineCaseFacts', 'timelineSummaryItem'],
+  { globals: {
+    formatDate: (s) => String(s).split('-').reverse().join('.'),
+    isMedlDone: () => medl,
+    countsInBelegg: () => counts,
+    beleggCaseDays: () => ({ days }),
+    workWindowStart: (due, n) => 'start-' + due + '-' + n,
+    deadlineFor: (c) => c.dueDate,
+    effDueFor: (c) => c.dueDate,
+    workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
+    WORK_WINDOW_DEFAULTS: { op_avgjorelse: 10 },
+    daysUntil: (d) => (d < '2026-12-04' ? -3 : 10)
+  } }
 );
+const TODAY = new Date('2026-12-04T00:00:00');
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const field = (m, k) => (m.fields.find((f) => f.k === k) || {}).v;
 
@@ -156,4 +170,114 @@ test('timelineSummaryText: tom, entall og flertall', () => {
   assert.strictEqual(timelineSummaryText({ total: 5, overdue: 2, soon: 2 }), '5 saker i utsnittet · 2 forfalt · 2 med frist innen 7 dager');
   assert.strictEqual(timelineSummaryText({ total: 1, overdue: 0, soon: 1 }), '1 sak i utsnittet · 1 med frist innen 7 dager');
   assert.strictEqual(timelineSummaryText({ total: 3, overdue: 0, soon: 0 }), '3 saker i utsnittet · ingen forfalt');
+});
+
+// ── timelineCaseFacts: hva panelet henter fra saken ────────────────────────
+
+const sak = (o) => Object.assign({ id: 'a', status: 'ny', type: 'sak', dueDate: '2027-01-20' }, o);
+const facts = (c) => plain(timelineCaseFacts(c, TODAY, []));
+test.beforeEach(() => { medl = false; counts = true; days = 7; });
+
+test('facts: Ny har arbeidsvindu og belegg', () => {
+  const f = facts(sak());
+  assert.strictEqual(f.applicantTurn, false);
+  assert.strictEqual(f.beleggDays, 7);
+  assert.strictEqual(f.winTo, '2027-01-20');
+  assert.match(f.winFrom, /^start-2027-01-20-/);
+});
+
+test('facts: Fristarkiv er søkerens tur, uten belegg og arbeidsvindu', () => {
+  const f = facts(sak({ status: 'fristarkiv' }));
+  assert.strictEqual(f.applicantTurn, true);
+  assert.strictEqual(f.beleggDays, null);
+  assert.strictEqual(f.winFrom, '');
+});
+
+test('facts: OP i ventefase er søkerens tur og får fasenavnet; arbeidsfase er din tur', () => {
+  const wait = facts(sak({ type: 'op', status: 'op_svar', op: {} }));
+  assert.strictEqual(wait.applicantTurn, true);
+  assert.strictEqual(wait.opPhase, 'Venter på svar');
+  const work = facts(sak({ type: 'op', status: 'op_avgjorelse', op: {} }));
+  assert.strictEqual(work.applicantTurn, false);
+  assert.strictEqual(work.opPhase, 'Avgjørelse');
+});
+
+test('facts: den anslåtte Avgjørelse-blokken (OP) er din tur, ikke søkerens', () => {
+  // opProvisionalCase gir en kopi i fasen op_avgjorelse
+  const f = facts(sak({ type: 'op', status: 'op_avgjorelse', provisional: true, op: {} }));
+  assert.strictEqual(f.applicantTurn, false);
+  assert.strictEqual(f.beleggDays, 7);
+});
+
+test('facts: forfalt sak har ikke arbeidsvindu, men teller sine dager', () => {
+  const f = facts(sak({ dueDate: '2026-11-25' }));
+  assert.strictEqual(f.winFrom, '');
+  assert.strictEqual(f.winTo, '');
+  assert.strictEqual(f.beleggDays, 7);
+});
+
+test('facts: Oppdrag har ingen arbeidsvindu, men teller i belegget', () => {
+  const f = facts(sak({ type: 'oppdrag', duration: 3 }));
+  assert.strictEqual(f.isOppdrag, true);
+  assert.strictEqual(f.winFrom, '');
+  assert.strictEqual(f.beleggDays, 7);
+});
+
+test('facts: sendt til medlesing — ingen arbeidsvindu, 0 belegg og grunnen', () => {
+  medl = true;
+  const f = facts(sak());
+  assert.strictEqual(f.beleggDays, 0);
+  assert.strictEqual(f.beleggReason, 'medl');
+  assert.strictEqual(f.winFrom, '');
+});
+
+test('facts: Ny med prioritet over den faktiske fristen koster ingenting', () => {
+  days = 0;
+  const f = facts(sak({ hasPriority: true, dueDate: '2026-11-25' }));
+  assert.strictEqual(f.beleggReason, 'prio');
+  assert.strictEqual(f.beleggDays, 0);
+});
+
+test('facts: en sak som ikke teller i belegget (ikke fordelt) viser 0 men beholder vinduet', () => {
+  counts = false;
+  const f = facts(sak());
+  assert.strictEqual(f.beleggDays, 0);
+  assert.strictEqual(f.winTo, '2027-01-20');
+});
+
+test('facts: ingen sak (bjelke uten sak) gir tomme fakta', () => {
+  assert.deepStrictEqual(plain(timelineCaseFacts(null, TODAY, [])), { applicantTurn: false, isOppdrag: false, opPhase: '', beleggDays: null, beleggReason: '', winFrom: '', winTo: '' });
+});
+
+// ── Modellen med fakta ─────────────────────────────────────────────────────
+
+test('OP-fasen står i eierlinjen', () => {
+  const m = timelineDetailModel(Object.assign({}, NY, { type: 'op', opPhase: 'Oppstart' }));
+  assert.strictEqual(m.owner, 'Din frist · Oppstart');
+  const w = timelineDetailModel(Object.assign({}, NY, { type: 'op', applicantTurn: true, opPhase: 'Skriftveksling' }));
+  assert.strictEqual(w.owner, 'Søkerens frist — ingen belegg · Skriftveksling');
+});
+
+test('Belegg 0 sier hvorfor: medlesing eller prioritet', () => {
+  assert.strictEqual(field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: 'medl' })), 'Belegg'), 'Teller ikke i belegget (sendt til medlesing)');
+  assert.strictEqual(field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: 'prio' })), 'Belegg'), 'Teller ikke i belegget (prioritet, fristen er passert)');
+});
+
+// ── Oppsummeringen følger belegget ─────────────────────────────────────────
+
+test('summary: en sak som ikke koster noe telles med, men er ikke forfalt eller nær', () => {
+  const s = timelineSummaryModel([{ days: -4, costsNothing: true }, { days: 3, costsNothing: true }, { days: -1 }]);
+  assert.deepStrictEqual(plain(s), { total: 3, overdue: 1, soon: 0 });
+});
+
+test('summaryItem: medlesing og prioritet over fristen koster ingenting; vanlig forfalt gjør', () => {
+  const todayIso = '2026-12-04';
+  assert.strictEqual(timelineSummaryItem(sak({ dueDate: '2026-11-25' }), todayIso, []).costsNothing, false);
+  assert.strictEqual(timelineSummaryItem(sak({ dueDate: '2026-11-25', hasPriority: true }), todayIso, []).costsNothing, true);
+  medl = true;
+  assert.strictEqual(timelineSummaryItem(sak(), todayIso, []).costsNothing, true);
+});
+
+test('summaryItem: Fristarkiv er søkerens tur', () => {
+  assert.strictEqual(timelineSummaryItem(sak({ status: 'fristarkiv' }), '2026-12-04', []).applicantTurn, true);
 });

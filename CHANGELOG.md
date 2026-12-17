@@ -9,7 +9,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [4.126.0] - 2026-12-17
 ### Added
-- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget, hele notatet og «Åpne sak». Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering (saker i utsnittet, forfalte, frist innen 7 dager); klikk i det tomme sporet gir den tilbake. Panelet blir stående når musen flyttes ned til det. Pilen foran tittelen skjuler og viser panelet, og valget huskes på enheten.
+- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke, ved medlesing eller prioritet), hele notatet og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Pilen foran tittelen skjuler og viser panelet, og valget huskes på enheten.
 
 ### Changed
 - **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.

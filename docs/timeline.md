@@ -17,12 +17,17 @@ detail panel (`bigTlDetailShow`).
   adapter `bigTlDetailInput` (`src/js/15-home-timeline.js`) gathers the values from
   the bar and the case; `bigTlDetailRender` builds the HTML, **every text through
   `esc`**. The status track is `trackHtml(c)`, the same as in the case rows.
-- Hover or focus selects a bar. The panel keeps it when the mouse moves to the
-  panel (so «Åpne sak» can be reached). A click on empty track clears it and shows
-  the summary (`timelineSummaryModel`/`timelineSummaryText`: cases in the view,
-  overdue, due within 7 days; history bars and the applicant's deadlines
-  — Fristarkiv, OP wait phases — are not counted).
-- A click on a bar still opens the case, as everywhere else.
+- Hover or keyboard focus selects a bar; when the mouse or focus leaves it the
+  panel shows the summary (`timelineSummaryModel`/`timelineSummaryText`: cases in
+  the view, overdue, due within 7 days; history bars and the applicant's
+  deadlines — Fristarkiv, OP wait phases — are not counted; a case that costs
+  nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
+  counted but not as overdue or soon). The panel is only redrawn when the
+  selection changes (it is an `aria-live` region).
+- A click on a bar opens the case, as everywhere else; the panel has no «Åpne sak»
+  button and no pinning (owner's decision, 4.126.0).
+- Facts that need the case (whose turn, OP phase, belegg days and reason, work
+  window — none for a case sent to medlesing) come from `timelineCaseFacts`.
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
 - The ▾ before the title collapses the panel; `pt_big_tl_detail_collapsed`

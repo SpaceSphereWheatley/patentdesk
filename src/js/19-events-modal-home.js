@@ -780,6 +780,8 @@ function applyTimelineLink(id, force) {
   }
 
   function handleLeave() {
+    // Stor visning: forlater musen eller fokuset bjelken, kommer oppsummeringen
+    if (bigTimelineOpen()) bigTlDetailShow(null, null);
     cancelPending();
     if (visibleFor) hiddenAt = Date.now();
     visibleFor = null;
