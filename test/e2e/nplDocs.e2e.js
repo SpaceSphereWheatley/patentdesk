@@ -110,20 +110,24 @@ e2e('en farlig URL blir aldri en lenke', async () => {
   await close();
 });
 
-e2e('referansefeltet har plass ved siden av bryteren (1400 og 1024 px)', async () => {
-  for (const w of [1400, 1024]) {
+e2e('referansefeltet har plass ved siden av bryteren (1400, 1024 og 960 px)', async () => {
+  for (const w of [1400, 1024, 960]) {
     const { page, close } = await h.openCase(browser, w);
     await toNpl(page, 0);
     const box = await page.locator(ROW(0) + ' .mh-ref-inp').boundingBox();
     assert.ok(box && box.width >= 100, w + ' px: feltet er ' + (box && box.width) + ' px');
     const overflow = await page.evaluate((sel) => { const r = document.querySelector(sel); return r.scrollWidth - r.clientWidth; }, ROW(0));
     assert.ok(overflow <= 1, w + ' px: raden flyter over med ' + overflow + ' px');
+    // «×» står på første linje, ved referansen, også når raden brytes i smale vinduer
+    const ref = await page.locator(ROW(0) + ' .mh-ref').boundingBox();
+    const del = await page.locator(ROW(0) + ' > .btn-sak-class-del').boundingBox();
+    assert.ok(Math.abs((del.y + del.height / 2) - (ref.y + ref.height / 2)) < 12, w + ' px: «×» er ikke på linje med referansen');
     await close();
   }
 });
 
-e2e('patentnummeret vises helt ved siden av bryteren (1400 og 1024 px)', async () => {
-  for (const w of [1400, 1024]) {
+e2e('patentnummeret vises helt ved siden av bryteren (1400, 1024 og 960 px)', async () => {
+  for (const w of [1400, 1024, 960]) {
     const { page, close } = await h.openCase(browser, w);
     const cut = await page.evaluate((sel) => { const i = document.querySelector(sel); return i.scrollWidth - i.clientWidth; }, ROW(0) + ' .mh-ref-inp');
     assert.ok(cut <= 0, w + ' px: «WO 2020/123456 A1» er kuttet med ' + cut + ' px');

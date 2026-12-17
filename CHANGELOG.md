@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.129.1] - 2026-12-17
+### Fixed
+- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.
+
 ## [4.129.0] - 2026-12-17
 ### Added
 - **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.

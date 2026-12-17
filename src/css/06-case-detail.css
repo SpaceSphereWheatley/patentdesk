@@ -70,8 +70,11 @@
 .sak-class-tooltip-sep   { border-top: 1px solid var(--border); margin: var(--space-1) 0 var(--space-1); }
 
 /* ── Mothold ──────────────────────────────────────── */
-.mh-list            { display: flex; flex-direction: column; gap: var(--space-2); min-height: 1.5rem; }
-.mh-row             { display: grid; grid-template-columns: 2.5rem 18rem 1fr auto auto auto;
+.mh-list            { display: flex; flex-direction: column; gap: var(--space-2); min-height: 1.5rem;
+                      container-type: inline-size; }
+/* Referansekolonnen (Patent | NPL + nummer) er 18rem når det er plass, men kan
+   krympe til 10rem, så raden ikke blir bredere enn Vurdering i et smalt vindu */
+.mh-row             { display: grid; grid-template-columns: 2.5rem 18rem minmax(0, 1fr) auto auto auto;
                       align-items: center; gap: var(--space-4);
                       padding: var(--space-3) var(--space-4);
                       background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -80,7 +83,7 @@
 .settings-label-sub a { color: var(--primary); text-decoration: none; }
 .settings-label-sub a:hover { text-decoration: underline; }
 /* Før første brev: dra-håndtak foran D-nummeret */
-.mh-list-movable .mh-row { grid-template-columns: 3.75rem 18rem 1fr auto auto auto; }
+.mh-list-movable .mh-row { grid-template-columns: 3.75rem 18rem minmax(0, 1fr) auto auto auto; }
 .mh-list-movable .mh-id  { display: inline-flex; align-items: center; gap: var(--space-1); }
 .mh-grip            { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none;
                       border-radius: var(--radius-sm); background: none; color: var(--muted-text); cursor: grab; }
@@ -343,6 +346,22 @@
   .mr-row           { grid-template-columns: 2.2rem 1fr auto; row-gap: var(--space-1); }
   .mr-app, .mr-cats { grid-column: 2 / -1; justify-content: flex-start; }
 }
+
+/* Raden trenger ~610 px på én linje (referansefeltet er 18rem, så et langt
+   nummer ikke kuttes). Er listen smalere (Vurdering i et smalt vindu, en
+   halvskjerm eller mobil), går raden over i flere linjer: «×» øverst til høyre
+   ved referansen, resten under, og «Ferdig» i sin egen bredde. Står etter
+   720 px-regelen, så denne vinner når begge gjelder. */
+@container (max-width: 639px) {
+  .mh-row           { grid-template-columns: 2.2rem minmax(0, 1fr) auto; row-gap: var(--space-2); }
+  .mh-list-movable .mh-row { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
+  .mh-row > .btn-sak-class-del { grid-column: 3; grid-row: 1; }
+  .mh-cats, .mh-flags, .mh-restore, .mh-details { grid-column: 2 / -1; }
+  .mh-edit          { grid-column: 2 / -1; justify-self: start; }
+  .mh-read          { grid-template-columns: max-content minmax(0, 1fr); }
+  .mh-v-wide        { grid-column: 2; }
+}
+
 
 /* Kravstabell: gul rad for patenterbar med formelle feil */
 /* .claim-row-formal er definert lenger oppe, sammen med de andre radfargene */

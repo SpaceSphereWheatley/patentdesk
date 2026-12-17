@@ -64,3 +64,16 @@ field `npl`).
 
 Not covered: Kravkart's «+ Legg til» adds patents only. Tests:
 `test/nplDocs.test.js`, `test/e2e/nplDocs.e2e.js`.
+
+## Row layout in narrow lists (4.129.1)
+
+- A row needs about 610 px on one line: the reference column is a fixed `18rem`
+  (4.128.0), so a long number such as «WO 2020/123456 A1» is never cut.
+- `.mh-list` is a size container (`container-type: inline-size`). Below 640 px of
+  list width (Vurdering in a ~1024 px window or smaller, a half screen, mobile) the
+  row breaks into lines: D-number, reference and «×» on the first line; categories,
+  flags, «Ferdig» (its own width) and the details below. The rule comes after the
+  720 px media rule in `src/css/06-case-detail.css`, so it wins where both apply.
+- Tests: `test/e2e/nplDocs.e2e.js` (1400, 1024 and 960 px: no overflow, number not
+  cut, «×» on the first line) and `test/e2e/claimMapping2b.e2e.js` (no horizontal
+  overflow in Vurdering at 960 px).
