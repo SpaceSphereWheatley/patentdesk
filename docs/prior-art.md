@@ -26,5 +26,5 @@ grip (`.mh-grip`) in front of the D-number: drag it, or Alt + ↑/↓ on it.
 rewrites every claim's `noveltyDoc`/`inventiveDocs`, so each claim keeps
 pointing at the same document; the assessments are unchanged. One undo step
 (`mode: 'docs'`), toast «D3 er nå D1». Edit state per row follows
-(`mhEditingAfterMove`). Free text that mentions «D2» is not rewritten. Not in
+(`mhEditingAfterMove`, `docIndexAfterMove`), also for the row whose field has focus. Free text that mentions «D2» is not rewritten. Not in
 the Rapport view.

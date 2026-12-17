@@ -628,6 +628,11 @@ function act_DOC_MOVE(payload) {
   };
   var toast = docMoveToast(data.docs, payload.from, payload.to);
   _mhEditing = mhEditingAfterMove(_mhEditing, payload.from, payload.to);
+  // Står markøren i et felt under et mothold, leser renderSakDocs raden fra
+  // det gamle DOM-et; gi den raden sin nye plass, så riktig mothold holdes åpent
+  var act = document.activeElement;
+  var focusRow = act && act.closest && act.closest('#sak-docs-mothold .mh-details');
+  if (focusRow) focusRow.dataset.idx = String(docIndexAfterMove(parseInt(focusRow.dataset.idx, 10), payload.from, payload.to));
   data.docs = next.docs;
   data.claims = next.claims;
   saveSakData(payload.id, data);

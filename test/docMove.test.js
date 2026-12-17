@@ -4,9 +4,9 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const {
-  moveDocTo, docMoveToast, mhEditingAfterMove, docMoveAllowed, buildSearchReport,
+  moveDocTo, docMoveToast, mhEditingAfterMove, docMoveAllowed, buildSearchReport, docIndexAfterMove,
 } = loadFunctions([
-  'moveDocTo', 'docMoveToast', 'mhEditingAfterMove', 'docMoveAllowed', 'docRemoveWithdraws', 'lettersSent',
+  'moveDocTo', 'docMoveToast', 'mhEditingAfterMove', 'docIndexAfterMove', 'docMoveAllowed', 'docRemoveWithdraws', 'lettersSent',
   'buildSearchReport', 'claimDocCategory', 'effectiveClaimValue', 'getClaimCascadeValue',
 ], { vars: [] });
 
@@ -86,4 +86,9 @@ test('docMoveAllowed: låst når et brev er sendt', () => {
   assert.strictEqual(docMoveAllowed(null), false);
   const sent = { status: 'fristarkiv', history: [{ type: 'status', from: 'ny', to: 'fristarkiv', date: '2026-01-01' }] };
   assert.strictEqual(docMoveAllowed(sent), false);
+});
+
+test('docIndexAfterMove: hvor en rad havner', () => {
+  assert.deepStrictEqual([0, 1, 2, 3].map(i => docIndexAfterMove(i, 2, 0)), [1, 2, 0, 3]);
+  assert.deepStrictEqual([0, 1, 2, 3].map(i => docIndexAfterMove(i, 0, 2)), [2, 0, 1, 3]);
 });

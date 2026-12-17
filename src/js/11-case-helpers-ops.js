@@ -529,15 +529,19 @@ function docMoveToast(docsBefore, from, to) {
   return (d ? d.id : 'D' + (from + 1)) + ' er nå D' + (to + 1);
 }
 
+// Plassen raden på indeks i får når raden på from flyttes til to.
+function docIndexAfterMove(i, from, to) {
+  if (i === from) return to;
+  if (from < to && i > from && i <= to) return i - 1;
+  if (from > to && i >= to && i < from) return i + 1;
+  return i;
+}
+
 // Redigeringstilstanden per rad (_mhEditing, etter indeks) etter en flytting.
 function mhEditingAfterMove(editing, from, to) {
   var out = {};
   Object.keys(editing || {}).forEach(function(k) {
-    var i = parseInt(k, 10), j = i;
-    if (i === from) j = to;
-    else if (from < to && i > from && i <= to) j = i - 1;
-    else if (from > to && i >= to && i < from) j = i + 1;
-    out[j] = editing[k];
+    out[docIndexAfterMove(parseInt(k, 10), from, to)] = editing[k];
   });
   return out;
 }
