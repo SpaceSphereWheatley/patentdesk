@@ -23,6 +23,27 @@
 .big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
 .big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+/* Detaljpanelet under sporet i stor visning (bt- = big timeline). Bare å se på: ingen knapper.
+   Fast høyde for et gitt vindu (34 % av høyden, 170–260 px; på lave skjermer ruller innholdet): panelet endrer aldri sporet over, uansett hva det viser. Da hopper
+   ikke bjelken under musen, og panelet flimrer ikke mellom en sak og oppsummeringen. */
+.big-tl-detail { flex-shrink: 0; height: clamp(170px, 34vh, 260px); overflow-y: auto; overflow-x: hidden; margin: 0 var(--space-7) var(--space-5); padding: var(--space-3) var(--space-6);
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius-lg); }
+.bt-head { display: flex; align-items: baseline; gap: var(--space-5); min-width: 0; min-height: 24px; font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); }
+.bt-cn { color: var(--accent-text); white-space: nowrap; }
+.bt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.bt-sum { font-size: var(--text-sm); font-weight: var(--weight-regular, 400); color: var(--muted-text); }
+.bt-empty { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--muted-text); }
+.bt-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-7); margin-top: var(--space-3); }
+.bt-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.bt-owner { font-size: var(--text-xs); color: var(--muted-text); }
+.bt-note { max-width: 100%; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; font-size: var(--text-sm); font-style: italic; color: var(--muted-text); }
+.bt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); align-content: start; }
+.bt-field { min-width: 0; }
+.bt-k { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
+.bt-v { font-size: var(--text-sm); color: var(--text); }
+/* Hintene på tvers under begge kolonnene, så de bryter om i bredden og ikke bare i høyden */
+.bt-hints { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin-top: var(--space-3); }
+.bt-hint { font-size: var(--text-xs); color: var(--muted-text); }
 .tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;

@@ -12,6 +12,15 @@ How to use this file:
 
 ## Planned
 
+- **Timeline detail panel: round-7 review findings** (4.126.0, reviewer round 7, not started). Read `docs/timeline.md` first. Needs a Fix spec; belegg logic is involved, so an Opus session.
+  1. Low windows (panel shorter than 260 px): the part that does not fit cannot be reached. Moving the mouse from the bar onto the panel (`handleLeave('mouse')`, `src/js/19-events-modal-home.js`) swaps in the summary before it can be scrolled; the panel is not a Tab stop. Fix: keep the shown bar while the pointer is over `#big-tl-detail` (not pinning: leaving the panel clears it). The e2e test sets `scrollTop` by script; it needs a real-mouse test (bar → panel, case still shown).
+  2. `timelineSummaryItem` sets `costsNothing` from `isPriorityPastDue` alone, but `beleggCaseDays` gives 0 only when the planned date has passed too. A Prioritet case past its real deadline with a plan still in the future counts in belegg (the panel says so) but is left out of «forfalt». Use the real day calculation; add a unit test.
+  3. Oppdrag in Fristarkiv: `timelineDetailModel` checks `type === 'oppdrag'` before `applicantTurn`, so the owner line reads «Oppdrag · n arb.dager» and there is no Belegg line, while the Belegg card says `fristarkiv`. Make the panel say the same; add a test.
+  4. `bigHoveredBar` ignores history bars, overdue bands and vacation/holiday fields: after focus leaves the bars the panel shows the summary although the mouse rests on one of them.
+  5. Oppdrag has no «Arbeidsvindu» (`timelineCaseFacts`: `!f.isOppdrag`). Show it (its `duration` ending on the due date) or state the exception in `docs/timeline.md`.
+  6. Tests stub `countsInBelegg`, `beleggExclusionReason` and `beleggCaseDays`, so nothing checks the panel against the real switch logic. Add tests with the real functions and `beleggCounts` toggled (also unassigned + sent to medlesing at once).
+  - Waiting on: owner, to start.
+
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
 - **Data safety follow-ups** (datasafety team, not started).
