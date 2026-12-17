@@ -41,7 +41,10 @@ detail panel (`bigTlDetailShow`).
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
   counted but not as overdue or soon; for Prioritet only when `beleggCaseDays`
   gives `prio_overdue`, i.e. the planned date has passed too — a Prioritet case past
-  its real deadline whose plan is still ahead counts in belegg and is «forfalt»). The panel is only written when the
+  its real deadline whose plan is still ahead counts in belegg and is «forfalt»; an
+  unassigned case costs nothing while the «Ikke fordelt» belegg switch is off, but an
+  Oppdrag or Viderebehandling left out of belegg keeps its real deadline and can be
+  «forfalt»). The panel is only written when the
   content changes (it is an `aria-live` region).
 - A click on a bar opens the case, as everywhere else. No pinning (owner's decision).
 - **Fixed height** (`clamp(170px, 34vh, 260px)`, `.big-tl-detail`): the height depends

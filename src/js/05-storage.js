@@ -2067,14 +2067,18 @@ function timelineCaseFacts(c, today, log) {
 // timelineSummaryItem: én sak som element til timelineSummaryModel. En sak med
 // prioritet koster ingenting bare når belegget sier det (beleggCaseDays kind
 // 'prio_overdue': både planen og den faktiske fristen er passert); er planen i
-// framtiden, teller den i belegget og kan være forfalt.
+// framtiden, teller den i belegget og kan være forfalt. En sak som ikke er
+// fordelt, koster ingenting når «Ikke fordelt»-bryteren er av (samme grunn som
+// i «Hva teller?»). Oppdrag og Viderebehandling utenfor belegget har en ekte
+// frist og kan fortsatt være forfalt.
 function timelineSummaryItem(c, todayIso, log) {
   var d = deadlineFor(c);
   var prioFree = isPriorityPastDue(c, todayIso) && !!c.dueDate &&
     beleggCaseDays(c, new Date(todayIso + 'T00:00:00'), 0, 1).kind === 'prio_overdue';
+  var notCounted = !countsInBelegg(c, log);
   return { days: d ? daysUntil(d) : 0,
     applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c),
-    costsNothing: prioFree || (isMedlDone(c, log) && !countsInBelegg(c, log)) };
+    costsNothing: prioFree || (notCounted && (isMedlDone(c, log) || beleggExclusionReason(c, log) === 'unassigned')) };
 }
 
 // timelineSummaryItems: bjelkene i utsnittet som elementer, én per sak. bars:

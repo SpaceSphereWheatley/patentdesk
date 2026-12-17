@@ -96,13 +96,35 @@ test('real: både ikke fordelt og sendt til medlesing — panelet gir det Belegg
       assert.strictEqual(facts.beleggReason, f.beleggExclusionReason(c, MEDL), label);
     }
     assert.strictEqual(facts.winTo, '2027-01-20', label + ': ikke ferdig, så vinduet står');
-    assert.strictEqual(f.timelineSummaryItem(c, TODAY_ISO, MEDL).costsNothing, false, label);
+    // «forfalt» følger belegget: ikke fordelt og ikke talt → koster ingenting
+    assert.strictEqual(f.timelineSummaryItem(c, TODAY_ISO, MEDL).costsNothing, !counts, label);
   });
   const reasonDays = (bc) => { const x = plain(load(bc).timelineCaseFacts(c, TODAY, MEDL)); return [x.beleggDays, x.beleggReason]; };
   assert.deepStrictEqual(reasonDays({}), [0, 'unassigned']);
   assert.deepStrictEqual(reasonDays({ medl: true }), [0, 'unassigned']);
   assert.deepStrictEqual(reasonDays({ unassigned: true }), [10, '']);
   assert.deepStrictEqual(reasonDays({ unassigned: true, medl: true }), [10, '']);
+});
+
+test('real: forfalt sak som ikke er fordelt — forfalt bare når «Ikke fordelt»-bryteren er på', () => {
+  const c = sak({ unassigned: true, dueDate: '2026-11-30' });
+  const off = load();
+  assert.strictEqual(off.timelineSummaryItem(c, TODAY_ISO, []).costsNothing, true);
+  assert.deepStrictEqual(plain(off.timelineSummaryModel([off.timelineSummaryItem(c, TODAY_ISO, [])])), { total: 1, overdue: 0, soon: 0 });
+  const on = load({ unassigned: true });
+  assert.strictEqual(on.timelineSummaryItem(c, TODAY_ISO, []).costsNothing, false);
+  assert.deepStrictEqual(plain(on.timelineSummaryModel([on.timelineSummaryItem(c, TODAY_ISO, [])])), { total: 1, overdue: 1, soon: 0 });
+});
+
+test('real: forfalt Oppdrag og Viderebehandling utenfor belegget er likevel forfalt (fristen er ekte)', () => {
+  const opp = sak({ id: 'o', type: 'oppdrag', duration: 2, dueDate: '2026-11-30' });
+  const f = load();
+  assert.strictEqual(f.countsInBelegg(opp, []), false);
+  assert.strictEqual(f.timelineSummaryItem(opp, TODAY_ISO, []).costsNothing, false);
+  const vb = sak({ id: 'v', status: 'viderebehandling', dueDate: '2026-11-30' });
+  const g = load({ viderebehandling: false });
+  assert.strictEqual(g.countsInBelegg(vb, []), false);
+  assert.strictEqual(g.timelineSummaryItem(vb, TODAY_ISO, []).costsNothing, false);
 });
 
 test('real: fordelt og sendt til medlesing — koster ingenting i oppsummeringen bare med bryteren av', () => {
