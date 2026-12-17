@@ -160,6 +160,58 @@ for (const layout of LAYOUTS) {
   });
 }
 
+// En rolig musebane: n steg med ms millisekunder mellom (tiden er selve inndata her)
+async function slowMove(page, from, to, n, ms) {
+  for (let i = 1; i <= n; i++) {
+    await page.mouse.move(from.x + (to.x - from.x) * i / n, from.y + (to.y - from.y) * i / n);
+    await new Promise((r) => setTimeout(r, ms));
+  }
+}
+
+for (const layout of LAYOUTS) {
+  e2e('Panel (' + layout + '): rolig bevegelse fra bjelken til panelet (over 0,6 s) beholder saken', async () => {
+    const { page, close } = await openBigApp([WORST], layout, { width: 1024, height: 600 });
+    const bar = await pointOn(page, '#big-timeline .tl-bar[data-id="w"]');
+    await page.mouse.move(bar.x, bar.y);
+    await page.waitForFunction(() => /20260300/.test(document.getElementById('big-tl-detail').innerText));
+    const box = await page.locator('#big-tl-detail').boundingBox();
+    const t0 = Date.now();
+    await slowMove(page, bar, { x: bar.x, y: box.y + box.height / 2 }, 20, 40);
+    assert.ok(Date.now() - t0 > 700, 'banen tok lenger enn ventetiden');
+    assert.match(await detail(page), /20260300/, 'saken står igjen på panelet');
+    await close();
+  });
+}
+
+e2e('Panel (rows): musen farer over andre saker på vei til panelet — panelet beholder saken den startet på', async () => {
+  const many = [mk('top', '20261000', 'ny', '2027-01-08')];
+  for (let i = 1; i <= 11; i++) many.push(mk('c' + i, String(20261000 + i), 'ny', '2027-01-' + String(8 + i).padStart(2, '0')));
+  const { page, close } = await openBigApp(many, 'rows', { width: 1024, height: 600 });
+  const bar = await pointOn(page, '#big-timeline .tl-bar[data-id="top"]');
+  await page.mouse.move(bar.x, bar.y);
+  await page.waitForFunction(() => /20261000/.test(document.getElementById('big-tl-detail').innerText));
+  const box = await page.locator('#big-tl-detail').boundingBox();
+  // Rett ned: krysser bjelkene i radene under (de ligger senere i tid, men samme x)
+  const crosses = await page.evaluate((x) => {
+    const sc = document.getElementById('big-tl-scroll').getBoundingClientRect();
+    const ids = new Set();
+    for (let y = sc.top; y < sc.bottom; y += 4) {
+      const t = document.elementFromPoint(x, y);
+      const b = t && t.closest && t.closest('.tl-bar');
+      if (b) ids.add(b.dataset.id);
+    }
+    return ids.size;
+  }, bar.x);
+  await slowMove(page, bar, { x: bar.x, y: box.y + box.height / 2 }, 20, 15);
+  assert.ok(crosses >= 2, 'banen krysser andre bjelker: ' + crosses);
+  assert.match(await detail(page), /20261000/, 'saken den startet på står igjen (krysset ' + crosses + ' bjelker)');
+  // Blir musen liggende på en bjelke, tar den over som før
+  const other = await pointOn(page, '#big-timeline .tl-bar[data-id="c3"]');
+  await page.mouse.move(other.x, other.y);
+  await page.waitForFunction(() => /20261003/.test(document.getElementById('big-tl-detail').innerText));
+  await close();
+});
+
 // Det panelet kan beskrive under pekeren — også når tastaturfokus forlater bjelkene
 const HOVER_CASES = [
   mk('a', '20261235', 'ny', '2027-01-20'),

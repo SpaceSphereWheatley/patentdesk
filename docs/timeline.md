@@ -75,8 +75,13 @@ detail panel (`bigTlDetailShow`).
   nothing to the panel while `#big-tl-detail:hover`. Not pinning: leaving the panel
   (`'panel'`) clears it at once (focused bar, else the summary). The pointer has to
   cross empty track and the legend to reach the panel, so leaving a bar (`'mouse'`)
-  waits `BIG_TL_LEAVE_GRACE_MS` (600 ms, counted from leaving the bar) before the
-  panel changes; reaching the panel or another bar cancels it (`cancelBigLeave`).
+  shows the summary only once the pointer has rested outside everything the panel can
+  describe for `BIG_TL_LEAVE_GRACE_MS` (600 ms; every move over the track or the legend
+  restarts it, `restartBigLeave`). On the way the pointer often crosses other cases'
+  bars (always in «Én per linje»): a bar takes over the panel only after the pointer
+  has stayed on it for `BIG_TL_HOVER_INTENT_MS` (150 ms, `requestBig`), so passing over
+  bars changes nothing. Reaching the panel cancels both timers. Keyboard focus is not
+  delayed.
   Focus leaving the bars while the pointer is on the panel does not change the panel
   either: what is being read is not swapped out. The panel is not a Tab stop.
 - `bigHoveredTarget` (what the pointer rests on when focus leaves the bars) returns
