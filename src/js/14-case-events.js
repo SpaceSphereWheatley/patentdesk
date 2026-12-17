@@ -698,6 +698,75 @@ document.getElementById('sak-docs-mothold').addEventListener('keydown', function
   var sum = open.querySelector('summary'); if (sum) sum.focus();
 });
 
+// Mothold: flytt med Alt + ↑/↓ fra håndtaket; fokus følger motholdet
+document.getElementById('sak-docs-mothold').addEventListener('keydown', function(e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  var grip = e.target.closest && e.target.closest('.mh-grip');
+  if (!grip || !activeSakId) return;
+  e.preventDefault();
+  var from = parseInt(grip.dataset.idx, 10);
+  var to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (to < 0 || to >= this.querySelectorAll('.mh-row').length) return;
+  dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to });
+  var next = this.querySelector('.mh-grip[data-idx="' + (isReadOnlyTab() ? from : to) + '"]');
+  if (next) next.focus();
+});
+
+// Mothold: dra i håndtaket for å flytte
+(function() {
+  var list = document.getElementById('sak-docs-mothold');
+  var dragFrom = -1;
+  function clearMarks() {
+    list.querySelectorAll('.mh-drop-before, .mh-drop-after').forEach(function(r) {
+      r.classList.remove('mh-drop-before', 'mh-drop-after');
+    });
+  }
+  function insertPos(e) {
+    var rows = list.querySelectorAll('.mh-row');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) return i;
+    }
+    return rows.length;
+  }
+  list.addEventListener('dragstart', function(e) {
+    var grip = e.target.closest && e.target.closest('.mh-grip');
+    if (!grip) return; // annen dra (tekst i et felt) går som før
+    if (isReadOnlyTab()) { e.preventDefault(); return; }
+    dragFrom = parseInt(grip.dataset.idx, 10);
+    var row = grip.closest('.mh-row');
+    row.classList.add('mh-row-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', row.querySelector('.mh-id').textContent); } catch (err) { /* noen nettlesere krever data */ }
+    if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(row, 12, row.offsetHeight / 2);
+  });
+  list.addEventListener('dragover', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearMarks();
+    var rows = list.querySelectorAll('.mh-row');
+    var pos = insertPos(e);
+    if (cpcInsertToIndex(dragFrom, pos) === dragFrom) return;
+    if (pos < rows.length) rows[pos].classList.add('mh-drop-before');
+    else if (rows.length) rows[rows.length - 1].classList.add('mh-drop-after');
+  });
+  list.addEventListener('drop', function(e) {
+    if (dragFrom < 0) return;
+    e.preventDefault();
+    var from = dragFrom, to = cpcInsertToIndex(dragFrom, insertPos(e));
+    dragFrom = -1;
+    clearMarks();
+    if (activeSakId && to !== from) dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to });
+  });
+  list.addEventListener('dragend', function() {
+    dragFrom = -1;
+    clearMarks();
+    list.querySelectorAll('.mh-row-dragging').forEach(function(r) { r.classList.remove('mh-row-dragging'); });
+  });
+})();
+
 document.getElementById('btn-mothold-add').addEventListener('click', function() {
   var id = activeSakId; if (!id) return;
   dispatch('DOC_ADD', { id: id });

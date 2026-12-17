@@ -78,6 +78,7 @@ Read the doc before changing its area.
 | Area | Doc |
 |---|---|
 | Claim formal defects (`formal`, `formalTypes`) | `docs/claims.md` |
+| Mothold (`docs[]`, D-numbers, order, claim references, Patent/NPL) | `docs/prior-art.md` |
 | CPC classes (IndexedDB, `classes[]`, sorting, copying) | `docs/cpc.md` |
 | «Jeg medleser» (`pt_medlesing`) | `docs/medlesing.md` |
 | Palettes, belegg switches, plan rules, «Hva er nytt», Utviklingsliste, usage tracker | `docs/settings.md` |
@@ -89,7 +90,6 @@ Read the doc before changing its area.
 | OP-saker | `docs/op-cases.md` |
 | Case list (rows as keyboard targets, `renderCaseList`) | `docs/case-list.md` |
 | Arbeidsplan timeline: popup, big view (⤢), detail panel | `docs/timeline.md` |
-| Prior art (mothold, `docs[]`), Patent/NPL | `docs/prior-art.md` |
 
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.

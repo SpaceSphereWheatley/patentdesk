@@ -452,3 +452,13 @@ test('AC11 et trukket NPL-mothold tegnes som andre trukne i Rapport', () => {
   assert.match(html, /mr-row-withdrawn/);
   assert.match(html, /Ikke lenger relevant/);
 });
+
+test('å flytte et NPL-mothold beholder NPL-feltene (moveDocTo, 4.127.0)', () => {
+  const M = load(['moveDocTo'], { globals: STUBS });
+  const r = M.moveDocTo([patent(), npl({ id: 'D2' })], [], 1, 0);
+  assert.strictEqual(r.docs[0].id, 'D1');
+  assert.strictEqual(r.docs[0].npl, true);
+  assert.strictEqual(r.docs[0].url, 'https://www.nature.com/articles/x1');
+  assert.strictEqual(r.docs[0].retrieved, '2026-12-17');
+  assert.strictEqual(r.docs[1].npl, false);
+});

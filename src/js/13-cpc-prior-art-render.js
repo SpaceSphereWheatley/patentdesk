@@ -673,6 +673,9 @@ function renderSakDocs(data) {
   var docsCase = cases.find(function(c) { return c.id === activeSakId; });
   var locked = docRemoveWithdraws(docsCase);
   var docRounds = visibleRounds(docsCase, roundsOf(data));
+  // Rekkefølgen kan endres før første brev, og bare i Detaljer
+  var movable = view !== 'report' && docs.length > 1 && docMoveAllowed(docsCase);
+  el.classList.toggle('mh-list-movable', movable);
   if (view === 'report') { el.innerHTML = mhReportHtml(docs, rows, docRounds); return; }
   var cited = citationIndex();
   // Et mothold du står og skriver i, blir stående i redigering selv om det
@@ -686,7 +689,7 @@ function renderSakDocs(data) {
 
     if (d.withdrawn) {
       return '<div class="mh-row mh-row-withdrawn" data-idx="' + i + '">' +
-        '<span class="mh-id">' + esc(d.id) + '</span>' +
+        '<span class="mh-id">' + (movable ? mhGripHtml(d, i) : '') + esc(d.id) + '</span>' +
         '<span class="mh-ref"><span class="mh-ref-struck">' + esc(d.ref || '—') + '</span></span>' +
         '<span class="mh-cats"><span class="mh-withdrawn-label">Ikke lenger relevant</span></span>' +
         '<span class="mh-flags"></span><span></span>' +
@@ -699,7 +702,7 @@ function renderSakDocs(data) {
     var editing = i === focusIdx || mhIsEditing(d, _mhEditing[i]);
     var isNpl = docIsNpl(d);
     return '<div class="mh-row' + (isNpl ? ' mh-row-npl' : '') + '" data-idx="' + i + '"' + (isNpl ? ' data-npl="1"' : '') + '>' +
-      '<span class="mh-id">' + esc(d.id) + '</span>' +
+      '<span class="mh-id">' + (movable ? mhGripHtml(d, i) : '') + esc(d.id) + '</span>' +
       '<span class="mh-ref">' +
         mhKindHtml(d, i) +
         (isNpl
@@ -721,6 +724,13 @@ function renderSakDocs(data) {
     '</div>';
   }).join('');
   el.querySelectorAll('.mh-date-inp').forEach(autoFormatDateInput);
+}
+
+// Dra-håndtaket foran D-nummeret (dra, eller Alt + ↑/↓).
+function mhGripHtml(d, i) {
+  return '<button type="button" class="mh-grip" draggable="true" data-feature="priorart-move" data-idx="' + i + '"' +
+    ' title="Dra, eller Alt + ↑/↓ for å flytte. Kravvurderingen følger med." aria-label="Flytt ' + esc(d.id) + '">' +
+    '<svg class="ti" aria-hidden="true"><use href="#ti-grip-vertical"/></svg></button>';
 }
 
 // «AbS» i overskriften vises bare når noe kan eksporteres.

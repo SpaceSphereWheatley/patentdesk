@@ -79,6 +79,16 @@
                       color: var(--primary); font-variant-numeric: tabular-nums; }
 .settings-label-sub a { color: var(--primary); text-decoration: none; }
 .settings-label-sub a:hover { text-decoration: underline; }
+/* Før første brev: dra-håndtak foran D-nummeret */
+.mh-list-movable .mh-row { grid-template-columns: 3.75rem 18rem 1fr auto auto auto; }
+.mh-list-movable .mh-id  { display: inline-flex; align-items: center; gap: var(--space-1); }
+.mh-grip            { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none;
+                      border-radius: var(--radius-sm); background: none; color: var(--muted-text); cursor: grab; }
+.mh-grip:hover      { color: var(--text); background: var(--border); }
+.mh-grip:active     { cursor: grabbing; }
+.mh-row-dragging    { opacity: 0.5; }
+.mh-drop-before     { box-shadow: 0 -2px 0 0 var(--primary); }
+.mh-drop-after      { box-shadow: 0 2px 0 0 var(--primary); }
 .mh-row-withdrawn   { background: var(--surface); border-style: dashed; }
 .mh-row-withdrawn .mh-id { color: var(--muted-text); }
 .mh-ref-struck      { font-size: var(--text-sm); color: var(--muted-text); text-decoration: line-through;
@@ -325,6 +335,7 @@
 
 @media (max-width: 720px) {
   .mh-row           { grid-template-columns: 2.2rem 1fr; row-gap: var(--space-2); }
+  .mh-list-movable .mh-row { grid-template-columns: 3.4rem 1fr; }
   .mh-cats, .mh-flags, .mh-restore, .mh-edit, .mh-details { grid-column: 2; }
   .mh-read          { grid-template-columns: max-content minmax(0, 1fr); }
   .mh-v-wide        { grid-column: 2; }
