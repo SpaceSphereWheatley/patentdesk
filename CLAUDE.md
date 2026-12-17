@@ -78,7 +78,7 @@ Read the doc before changing its area.
 | Area | Doc |
 |---|---|
 | Claim formal defects (`formal`, `formalTypes`) | `docs/claims.md` |
-| Mothold (`docs[]`, D-numbers, order, claim references) | `docs/prior-art.md` |
+| Mothold (`docs[]`, D-numbers, order, claim references, Patent/NPL) | `docs/prior-art.md` |
 | CPC classes (IndexedDB, `classes[]`, sorting, copying) | `docs/cpc.md` |
 | «Jeg medleser» (`pt_medlesing`) | `docs/medlesing.md` |
 | Palettes, belegg switches, plan rules, «Hva er nytt», Utviklingsliste, usage tracker | `docs/settings.md` |
@@ -97,7 +97,7 @@ Read the doc before changing its area.
 
 ### Versioning
 - Version string: `APP_VERSION` (SemVer, e.g. `v4.4.4`)
-- Schema version: `SCHEMA_VERSION` (integer, currently `12`)
+- Schema version: `SCHEMA_VERSION` (integer, currently `13`)
 - Versioning follows **Semantic Versioning**: bump patch for fixes, minor for
   meaningful features, major for breaking changes. Every PR that changes the
   app is its own release: it bumps the version itself (see *Release*), so a

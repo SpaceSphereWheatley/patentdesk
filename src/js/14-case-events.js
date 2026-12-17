@@ -792,6 +792,15 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
   if (citedOpen) { navigateTo('sak/' + citedOpen.dataset.citedOpen); return; }
   var ops = e.target.closest('.mh-ops');
   if (ops) { mhOpsFetch(id, parseInt(ops.dataset.ops, 10), 'fill'); return; }
+  var kind = e.target.closest('.mh-kind-btn');
+  if (kind) {
+    if (kind.getAttribute('aria-pressed') === 'true') return;
+    clearTimeout(_sakTypingTimer);
+    mhFlushTypingInRow(parseInt(kind.dataset.idx, 10));
+    dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(kind.dataset.idx, 10),
+      field: 'npl', value: kind.dataset.mhKind === 'npl' });
+    return;
+  }
   var flag = e.target.closest('.mh-flag');
   if (flag) {
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(flag.dataset.idx, 10),
@@ -875,7 +884,7 @@ function mhOpsFetch(id, idx, mode) {
     ensureSakDocs(data);
     var doc = data.docs[idx];
     // Motholdet kan ha blitt fjernet eller endret mens vi ventet
-    if (!doc || doc.ref !== sanitizeText(ref)) {
+    if (!opsResultApplies(doc, ref)) {
       if (!_mhOpsPending[key]) showToast('Motholdet er endret — oppslaget ble forkastet.');
       return;
     }
@@ -1038,6 +1047,16 @@ document.getElementById('sak-docs-mothold').addEventListener('input', function(e
     });
     return;
   }
+  var urlInp = e.target.closest('.mh-url-inp');
+  if (urlInp) {
+    urlInp.title = urlInp.value;
+    syncMhExtLink(urlInp);
+    var uIdx = parseInt(urlInp.dataset.idx, 10), uVal = urlInp.value;
+    debounceSakEdit(function() {
+      dispatch('DOC_FIELD_CHANGE', { id: id, idx: uIdx, field: 'url', value: uVal.trim() });
+    });
+    return;
+  }
   var titleInp = e.target.closest('.mh-title-inp');
   if (titleInp) {
     titleInp.title = titleInp.value; // hele tittelen ved hover når den er kuttet
@@ -1071,6 +1090,13 @@ document.getElementById('sak-docs-mothold').addEventListener('change', function(
     clearTimeout(_sakTypingTimer);
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(partyInp.dataset.idx, 10),
       field: partyInp.dataset.field, value: partyInp.value });
+    return;
+  }
+  var urlInp = e.target.closest('.mh-url-inp');
+  if (urlInp) {
+    clearTimeout(_sakTypingTimer);
+    dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(urlInp.dataset.idx, 10),
+      field: 'url', value: urlInp.value.trim() });
     return;
   }
   var titleInp = e.target.closest('.mh-title-inp');

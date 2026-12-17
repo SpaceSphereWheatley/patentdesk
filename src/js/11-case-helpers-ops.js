@@ -109,6 +109,94 @@ function docRemoveToast(docsBefore, idx) {
 
 function nextDocId(docs) { return 'D' + ((docs || []).length + 1); }
 
+// ── NPL (ikke-patentlitteratur) ──────────────────────
+// Et mothold med npl: true er en artikkel, en nettside o.l. «ref» er da
+// kilden (fri tekst), og motholdet har egen URL og hentet-dato (retrieved,
+// ISO). Patentfeltene (prioritet, søker, oppfinner, CPC/IPC) skjules men
+// beholdes, så et bytte tilbake til patent ikke mister noe. NPL er aldri E,
+// slås aldri opp i OPS, eksporteres ikke til AbS og indekseres ikke i
+// «Sitert i andre saker». Rene funksjoner — se test/nplDocs.test.js.
+var URL_MAX_LEN = 2000;
+
+function docIsNpl(d) { return !!d && d.npl === true; }
+
+// URL-en slik den kan brukes i en href, eller null. Bare http(s), uten
+// mellomrom eller kontrolltegn — aldri javascript:, data: o.l.
+function safeDocUrl(url) {
+  if (typeof url !== 'string') return null;
+  var u = url.trim();
+  if (!u || u.length > URL_MAX_LEN) return null;
+  // eslint-disable-next-line no-control-regex
+  if (!/^https?:\/\/[^\s\u0000-\u001f\u007f]+$/i.test(u)) return null;
+  return u;
+}
+
+// Hvor ↗ peker: Espacenet for patenter, motholdets egen URL for NPL.
+function docExtUrl(d) {
+  if (!d) return null;
+  return docIsNpl(d) ? safeDocUrl(d.url) : espacenetUrl(d.ref);
+}
+
+// Bytter mellom patent og NPL. Til NPL fjernes E (bare eldre patentsøknader
+// kan være E); alt annet beholdes. Inn-objektet røres ikke.
+function setDocKind(d, npl) {
+  var out = Object.assign({}, d, { npl: !!npl });
+  if (npl) out.e = false;
+  return out;
+}
+
+// Advarsel når hentet-datoen er før publiseringsdatoen; '' ellers. Datoen
+// lagres uansett.
+function nplDateWarning(d) {
+  if (!docIsNpl(d) || !d.retrieved || !d.pubDate) return '';
+  return d.retrieved < d.pubDate ? 'Hentet er før publisert — sjekk datoen' : '';
+}
+
+// Motholdslinjen til brevet: «Kilde, «Tittel», URL (hentet dd.mm.åååå)».
+// Tomme deler utelates.
+function nplCitationText(d) {
+  if (!d) return '';
+  var parts = [];
+  if (d.ref) parts.push(String(d.ref).trim());
+  if (d.title) parts.push('«' + String(d.title).trim() + '»');
+  if (d.url) parts.push(String(d.url).trim());
+  var text = parts.join(', ');
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.retrieved || '');
+  if (m) text += (text ? ' ' : '') + '(hentet ' + m[3] + '.' + m[2] + '.' + m[1] + ')';
+  return text;
+}
+
+// Lagret/importert URL: tekst uten kontrolltegn, kappet. Alt annet blir ''.
+function capUrlText(s) {
+  if (typeof s !== 'string') return '';
+  return sanitizeText(s).trim().slice(0, URL_MAX_LEN);
+}
+
+// Schema 12 → 13: gir hvert mothold npl/url/retrieved når de mangler.
+// Returnerer true når noe ble endret. Ren — se test/nplDocs.test.js.
+function migrateDocNplFields(data) {
+  if (!data || !Array.isArray(data.docs)) return false;
+  var changed = false;
+  data.docs.forEach(function(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+    if (!('npl' in d)) { d.npl = false; changed = true; }
+    if (!('url' in d)) { d.url = ''; changed = true; }
+    if (!('retrieved' in d)) { d.retrieved = ''; changed = true; }
+  });
+  return changed;
+}
+
+// Gjelder et OPS-svar for motholdet slik det er nå? Ikke når nummeret er
+// endret mens vi ventet, og aldri når motholdet er blitt NPL.
+function opsResultApplies(doc, ref) {
+  return !!doc && !docIsNpl(doc) && doc.ref === sanitizeText(ref);
+}
+
+// Lagret/importert hentet-dato: ISO-dato, ellers ''.
+function isoDateOrEmpty(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
 // Motholdsnummeret (D-nummer) til et publikasjonsnummer som allerede er i
 // listen, ellers null. «EP 1 000 023 A1» og «EP1000023B1» er samme dokument
 // (docMatchKey). Ren funksjon — se test/citedDocAdd.test.js.
@@ -136,7 +224,7 @@ function addCitedDoc(docs, pn) {
   }
   var id = nextDocId(list);
   var doc = { id: id, ref: String(pn).trim(), pubDate: '', effDate: '', title: '', applicants: '', inventors: '',
-              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false };
+              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '' };
   return { status: 'added', docs: list.concat([doc]), docId: id, withdrawn: false };
 }
 
@@ -362,7 +450,9 @@ function opsFillPlan(doc, dates) {
 var MH_DETAIL_FIELDS = ['pubDate', 'effDate', 'applicants', 'inventors', 'cpc', 'ipc', 'title'];
 
 function docHasDetails(d) {
-  return !!d && MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; });
+  // URL og hentet-dato (NPL) teller også; de er ikke OPS-felt og står
+  // derfor ikke i MH_DETAIL_FIELDS
+  return !!d && (MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; }) || !!d.url || !!d.retrieved);
 }
 
 // Erstatt alt: brukes når nummeret er endret til et annet dokument og du har
@@ -378,7 +468,7 @@ function opsReplacePlan(dates) {
 // opplysningene for det gamle nummeret byttes ut, 'none' gjør ingenting.
 // doc er motholdet slik det var før nummeret ble endret.
 function opsAutoAction(prevRef, newRef, doc, hasCreds) {
-  if (!hasCreds) return 'none';
+  if (!hasCreds || docIsNpl(doc)) return 'none';
   var np = opsPubNumber(newRef);
   if (!np) return 'none';
   if (normalizePubNumber(prevRef) === normalizePubNumber(newRef)) return 'none';
@@ -433,7 +523,8 @@ function suggestDocFlags(doc, app) {
   var pub = doc.pubDate || '', eff = doc.effDate || '';
   var refDate = priority || filing;
   var p = !!(pub && priority && filing && pub >= priority && pub < filing);
-  var e = !!(pub && eff && filing && eff < refDate && pub >= filing);
+  // NPL er aldri E (§ 2 tredje ledd gjelder eldre patentsøknader)
+  var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pub >= filing);
   return {
     p: p, e: e,
     pReason: p ? 'Publisert ' + toDisplay(pub) + ', mellom prioritet og inngivelse' : '',
@@ -459,7 +550,8 @@ function ensureSakDocs(data) {
              pubDate: d.pubDate || '', effDate: d.effDate || '', title: d.title || '',
              applicants: capPartyText(d.applicants), inventors: capPartyText(d.inventors),
              cpc: capCpcText(d.cpc), ipc: capCpcText(d.ipc),
-             p: !!d.p, e: !!d.e, d: !!d.d, withdrawn: !!d.withdrawn };
+             p: !!d.p, e: !!d.e && d.npl !== true, d: !!d.d, withdrawn: !!d.withdrawn,
+             npl: d.npl === true, url: capUrlText(d.url), retrieved: isoDateOrEmpty(d.retrieved) };
   });
   var forNovelty = {}, forInventive = {};
   claimDocSelectable(data.docs, 'novelty').forEach(function(d) { forNovelty[d.id] = true; });
@@ -692,7 +784,7 @@ function absStickerText(doc, row) {
 function absExportableDocs(docs) {
   var out = [];
   (docs || []).forEach(function(d, i) {
-    if (d && !d.withdrawn && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
+    if (d && !d.withdrawn && !docIsNpl(d) && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
   });
   return out;
 }
@@ -744,7 +836,7 @@ function buildCitationIndex(list, detailsFn) {
     var claims = Array.isArray(d.claims) ? d.claims.filter(function(x) { return x && typeof x === 'object'; }) : [];
     var rows = null;
     docs.forEach(function(doc, i) {
-      if (!doc || typeof doc !== 'object') return;
+      if (!doc || typeof doc !== 'object' || docIsNpl(doc)) return;
       var key = docMatchKey(doc.ref);
       if (!key) return;
       var list2 = index[key] || (index[key] = []);
