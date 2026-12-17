@@ -1966,6 +1966,79 @@ function timelineDueInfo(dueTxt, effTxt, days, wdays, postponed) {
   return parts.join(' · ');
 }
 
+// timelineDetailModel: innholdet i detaljpanelet i stor visning (⤢), for en
+// bjelke, et forfalt-bånd, utført arbeid, ferie eller en rød dag. Tar rene
+// verdier (bygget av bigTlDetailInput) og gir rå tekst — den som viser den
+// skal bruke esc. Ren funksjon — se test/timelineDetail.test.js.
+function timelineDetailModel(i) {
+  var m = { cn: i.cn || '', title: i.title || '', owner: '', fields: [], note: '', hints: [] };
+  if (i.kind === 'vacation' || i.kind === 'holiday') {
+    var vac = i.kind === 'vacation';
+    m.cn = (vac ? '⛱ ' : '') + (i.label || (vac ? 'Ferie' : 'Rød dag'));
+    m.title = '';
+    if (i.from && i.to) m.fields.push({ k: 'Dato', v: i.from === i.to ? formatDate(i.from) : formatDate(i.from) + ' – ' + formatDate(i.to) });
+    if (i.days !== null && i.days !== undefined) m.fields.push({ k: 'Lengde', v: i.days + (i.days === 1 ? ' dag' : ' dager') });
+    return m;
+  }
+  if (i.kind === 'history') {
+    m.owner = 'Utført arbeid';
+    m.fields.push({ k: 'Utført', v: i.historyText || '' });
+    return m;
+  }
+  if (i.type === 'oppdrag') m.owner = 'Oppdrag' + (i.duration ? ' · ' + i.duration + ' arb.dager' : '');
+  else if (i.applicantTurn) m.owner = 'Søkerens frist — ingen belegg';
+  else m.owner = i.soft ? 'Din frist (myk)' : 'Din frist';
+
+  var fr = [];
+  if (i.due) fr.push(formatDate(i.due));
+  if (i.days !== null && i.days !== undefined) fr.push(i.days < 0 ? Math.abs(i.days) + ' d forfalt' : i.days === 0 ? 'i dag' : i.days + ' d');
+  if (i.wdays !== null && i.wdays !== undefined) fr.push(i.wdays + ' arb.dager');
+  if (fr.length) m.fields.push({ k: 'Frist', v: fr.join(' · ') });
+  if (i.effDue && i.due && i.effDue !== i.due) {
+    m.fields.push({ k: 'Planlagt ferdig', v: formatDate(i.effDue) +
+      (i.postponed ? ' (+' + i.postponed + ' d etter fristen)' : typeof i.bufferDays === 'number' ? ' (buffer ' + i.bufferDays + ' d)' : '') });
+  }
+  if (i.winFrom && i.winTo) m.fields.push({ k: 'Arbeidsvindu', v: formatDate(i.winFrom) + ' – ' + formatDate(i.winTo) });
+  if (i.beleggDays !== null && i.beleggDays !== undefined) {
+    m.fields.push({ k: 'Belegg', v: i.beleggDays > 0 ? 'Teller ' + i.beleggDays + ' arb.dager i belegget' : 'Teller ikke i belegget' });
+  }
+  m.note = String(i.notes || '').trim();
+
+  if (i.overdueBand) m.hints.push((i.overdueDays || 0) + ' arb.dager bokført i belegget fra i dag');
+  if (i.postponed && !i.overdueBand) m.hints.push('Utsatt ' + i.postponed + (i.postponed === 1 ? ' dag' : ' dager') + ' etter fristen. Fristen flytter seg ikke.');
+  if (i.provisional) m.hints.push('Avgjørelse, anslått fra datoene som er kjent. Teller i belegget fra nå.');
+  else if (i.est) m.hints.push('Anslag, regnet fra inndatoen.');
+  if (i.prio) m.hints.push('Prioritet fra annen søknad — myk frist, ingen straff når den faktiske fristen er passert.');
+  if (i.planHint) m.hints.push(i.planHint);
+  if (i.unassigned) m.hints.push('Ikke fordelt ennå');
+  if (i.draggable) m.hints.push('Dra for å endre bufferen' + (i.canPostpone ? ', også forbi fristen' : '') + ' · Alt + ←/→');
+  return m;
+}
+
+// timelineSummaryModel: tallene i panelet når ingenting er valgt. items er
+// bjelkene i utsnittet: { days, applicantTurn, history }. Utført arbeid og
+// søkerens frister (Fristarkiv, OP-ventefaser) er ikke din frist og telles ikke.
+// Ren funksjon — se test/timelineDetail.test.js.
+function timelineSummaryModel(items) {
+  var s = { total: 0, overdue: 0, soon: 0 };
+  (items || []).forEach(function(it) {
+    if (it.history || it.applicantTurn) return;
+    s.total++;
+    if (it.days < 0) s.overdue++;
+    else if (it.days <= 7) s.soon++;
+  });
+  return s;
+}
+
+function timelineSummaryText(s) {
+  if (!s.total) return 'Ingen saker i utsnittet';
+  var parts = [s.total + (s.total === 1 ? ' sak' : ' saker') + ' i utsnittet'];
+  if (s.overdue) parts.push(s.overdue + ' forfalt');
+  else if (!s.soon) parts.push('ingen forfalt');
+  if (s.soon) parts.push(s.soon + ' med frist innen 7 dager');
+  return parts.join(' · ');
+}
+
 // Høyder i sporet (px). Én rad gir full bjelkehøyde; flere rader gir smalere,
 // ensartede rader. Forfalt-båndene ligger under bjelkene.
 var TL_LANE = { pad: 4, gap: 3, full: 40, lane: 18, band: 5, bandGap: 2, bandTop: 3 };

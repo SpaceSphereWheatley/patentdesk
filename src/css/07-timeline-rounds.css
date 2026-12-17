@@ -23,6 +23,27 @@
 .big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
 .big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+/* Detaljpanelet under sporet i stor visning (bt- = big timeline) */
+.big-tl-detail { flex-shrink: 0; margin: 0 var(--space-7) var(--space-5); padding: var(--space-4) var(--space-6);
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius-lg); }
+/* Fast høyde, så sporet over ikke hopper når du bytter mellom en sak og oppsummeringen */
+.big-tl-detail:not(.is-collapsed) { min-height: 150px; }
+.bt-head { display: flex; align-items: baseline; gap: var(--space-5); min-width: 0; }
+.bt-toggle { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; background: transparent; border: none; padding: 0;
+  cursor: pointer; font-family: var(--font-head); font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text); text-align: left; }
+.bt-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bt-cn { color: var(--accent-text); white-space: nowrap; }
+.bt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; margin-left: var(--space-3); }
+.bt-sum { font-size: var(--text-sm); color: var(--muted-text); }
+.bt-empty { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--muted-text); }
+.bt-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-7); margin-top: var(--space-3); }
+.bt-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.bt-owner { font-size: var(--text-xs); color: var(--muted-text); }
+.bt-note { max-width: 100%; max-height: 4.5em; overflow-y: auto; white-space: pre-line; font-size: var(--text-sm); font-style: italic; color: var(--muted-text); }
+.bt-k { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); margin-top: var(--space-1); }
+.bt-k:first-child { margin-top: 0; }
+.bt-v { font-size: var(--text-sm); color: var(--text); margin-top: -4px; }
+.bt-hint { font-size: var(--text-xs); color: var(--muted-text); }
 .tl-header-label { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .tl-horizon-btn {
   font-size: var(--text-xs); background: none; border: none;

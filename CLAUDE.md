@@ -88,6 +88,7 @@ Read the doc before changing its area.
 | Belegg details, firm/soft, Prioritet, «⇄ Planlegg» | `docs/planning.md` |
 | OP-saker | `docs/op-cases.md` |
 | Case list (rows as keyboard targets, `renderCaseList`) | `docs/case-list.md` |
+| Arbeidsplan timeline: popup, big view (⤢), detail panel | `docs/timeline.md` |
 
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.

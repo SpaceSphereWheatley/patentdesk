@@ -696,10 +696,14 @@ function applyTimelineLink(id, force) {
     return lastAnchorX;
   }
 
+  function inBigTl(t) { return !!(t && t.closest && t.closest('#big-timeline')); }
+
   // Fyller popupen for en saksbjelke eller ferie og plasserer den ved sporet,
   // vannrett ved anchorX (vinduskoordinat).
   // vl er et ferie- eller rød dag-felt; begge har label, from og to.
   function showFor(el, vl, anchorX) {
+    // Stor visning har detaljpanelet i stedet for popupen
+    if (inBigTl(el || vl)) { bigTlDetailShow(el, vl); return; }
     if (vl) {
       var vFrom = vl.dataset.from, vTo = vl.dataset.to;
       var isHoliday = vl.classList.contains('tl-holiday');
@@ -787,6 +791,7 @@ function applyTimelineLink(id, force) {
   // står (eller nettopp ble lukket), ellers etter forsinkelsen.
   function request(el, vl, anchorX) {
     var target = el || vl;
+    if (inBigTl(target)) { cancelPending(); showFor(el, vl, anchorX); return; }
     if (target === visibleFor) { place(anchorX); return; }
     if (target === pendingFor) { pendingX = anchorX; return; }
     cancelPending();
