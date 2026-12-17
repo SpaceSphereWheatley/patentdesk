@@ -299,6 +299,54 @@ function setPostponedPart(bar, visStart, visEnd, actualEnd) {
   el.classList.toggle('is-whole', from <= visStart);
 }
 
+// ── Stor visning: «Én per linje» ─────────────────────
+// En rad per sak (36 px), venstre kolonne med saksnummer og tittel (klebrig
+// ved sidelengs scroll). Pakket (standard) legger bjelkene tett i få rader.
+var TL_ROW_H = 36;       // radhøyde, px
+var TL_ROW_BAR_H = 26;   // bjelkehøyde i raden
+var TL_ROW_BAR_OFF = 3;  // bjelkens avstand fra radens topp
+var TL_ROW_BAND_OFF = 31; // forfalt-båndet ligger under bjelken, i samme rad
+var TL_ROWLBL_W = 160;   // bredden på venstre kolonne, px
+
+function loadBigTlRows() {
+  try { return localStorage.getItem(BIG_TL_LAYOUT_KEY) === 'rows'; } catch (e) { return false; }
+}
+// Lagres per enhet via pdSetItem (kun-lesing-faner skriver ikke); «Pakket» fjerner nøkkelen.
+function saveBigTlRows(on) {
+  try { if (on) pdSetItem(BIG_TL_LAYOUT_KEY, 'rows'); else pdRemoveItem(BIG_TL_LAYOUT_KEY); } catch (e) { /* bare et visningsvalg */ }
+}
+_tlConfig['big-timeline'].onePerLine = loadBigTlRows();
+
+// assignCaseRows: rad-tildeling for «Én per linje». Én rad per sak som har en
+// åpen bjelke (ikke historikk, ikke avsluttet); sakens øvrige bjelker (utført
+// arbeid, OP-sakens anslåtte Avgjørelse) ligger i samme rad. Historikk for en
+// sak uten åpen bjelke i utsnittet (f.eks. avsluttet) har ingen rad og tas ut.
+// Radene sorteres etter planlagt ferdig (effDue), så saksnummer og id (stabilt).
+// Returnerer { ranges (med .row), laneCount, ids (saks-id per rad) }. Ren funksjon.
+function assignCaseRows(ranges) {
+  var by = {};
+  (ranges || []).forEach(function(r) {
+    if (r.isHistory || r.status === 'avsluttet') return;
+    var cur = by[r.id];
+    // Den anslåtte Avgjørelse-blokken teller bare når saken ikke har noen annen bjelke
+    if (!cur || (cur.prov && !r.isProvisional)) by[r.id] = { id: r.id, due: r.effDue || '', cn: String(r.caseNumber || ''), prov: !!r.isProvisional };
+  });
+  var order = Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) {
+    if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+    var c = a.cn.localeCompare(b.cn, 'nb', { numeric: true });
+    if (c) return c;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  var rowOf = {};
+  order.forEach(function(o, i) { rowOf[o.id] = i; });
+  var out = [];
+  (ranges || []).forEach(function(r) {
+    if (!Object.prototype.hasOwnProperty.call(rowOf, r.id)) return;
+    out.push(Object.assign({}, r, { row: rowOf[r.id] }));
+  });
+  return { ranges: out, laneCount: order.length, ids: order.map(function(o) { return o.id; }) };
+}
+
 // ── Felles tidslinje-bygger (div-basert) ─────────────
 function buildTimelineDiv(opts) {
   var HORIZON   = opts.horizon || 365;
@@ -389,9 +437,13 @@ function buildTimelineDiv(opts) {
   // Rad-tildeling: ubegrenset antall rader (assignTimelineRows). Ny og oppdrag
   // øverst, så Viderebehandling, Fristarkiv nederst; kronologisk innenfor hver.
   // Høyden settes av _layoutTimelineLanes etter hvor mange rader som synes.
-  var rowResult = assignTimelineRows(busyRanges);
+  // Stor visning «Én per linje»: en rad per sak i stedet (assignCaseRows).
+  var onePerLine = !!opts.onePerLine;
+  var rowResult = onePerLine ? assignCaseRows(busyRanges) : assignTimelineRows(busyRanges);
   busyRanges = rowResult.ranges;
   var laneCount = Math.max(1, rowResult.laneCount);
+  var rowOfCase = {};
+  if (onePerLine) busyRanges.forEach(function(r) { if (!r.isHistory) rowOfCase[r.id] = r.row; });
 
   // Forfalt-bånd: arbeidsdagene belegget bokfører forfalte saker på (hele
   // arbeidsvinduet fra i dag), så tidslinjen og belegget forteller det samme.
@@ -584,7 +636,9 @@ function buildTimelineDiv(opts) {
       el.className = 'tl-overdue-band';
       el.style.left   = pctDay(seg[0]);
       el.style.width  = pctW(Math.min(seg[1], HORIZON) - seg[0]);
-      el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
+      // Én per linje: båndet ligger under bjelken i sakens egen rad (_setTimelineRows)
+      if (onePerLine && rowOfCase[b.id] != null) el.dataset.bandRow = String(rowOfCase[b.id]);
+      else el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
       el.dataset.id = b.id;
       el.dataset.cn = b.caseNumber;
       el.dataset.days = String(b.days);
@@ -690,6 +744,32 @@ function buildTimelineDiv(opts) {
     track.appendChild(emptyMsg);
   }
 
+  // Én per linje: venstre kolonne (klebrig) og skillelinjer mellom radene.
+  // Kolonnen er et element uten høyde i flyten; radene ligger absolutt i den.
+  if (onePerLine && rowResult.ids.length) {
+    var lblCol = document.createElement('div');
+    lblCol.className = 'tl-rowlbls';
+    rowResult.ids.forEach(function(id, i) {
+      var c = cases.find(function(x) { return x.id === id; });
+      var r0 = busyRanges.find(function(r) { return r.id === id && !r.isHistory; });
+      var cn = (c && c.caseNumber) || (r0 && r0.caseNumber) || '';
+      var ttl = (c && c.title) || (r0 && r0.title) || '';
+      var lbl = document.createElement('div');
+      lbl.className = 'tl-rowlbl';
+      lbl.dataset.lrow = String(i);
+      lbl.dataset.caseId = id;
+      lbl.innerHTML = '<span class="tl-rowlbl-cn">' + esc(cn) + '</span><span class="tl-rowlbl-title">' + esc(ttl) + '</span>';
+      lbl.title = cn + (ttl ? ' — ' + ttl : '');
+      lblCol.appendChild(lbl);
+      var line = document.createElement('div');
+      line.className = 'tl-rowline';
+      line.dataset.lrow = String(i);
+      line.setAttribute('aria-hidden', 'true');
+      track.insertBefore(line, track.firstChild);
+    });
+    track.appendChild(lblCol);
+  }
+
   // Geometrien sporet ble tegnet med — brukes av scroll-utsnittet,
   // forfalt-pinnen og drag-håndteringen, så de regner likt med bjelkene.
   var overdue = allRanges.filter(function(r) { return r.isOverdue; });
@@ -699,7 +779,8 @@ function buildTimelineDiv(opts) {
     lead: timelineLeadDays(overdue, TL_OVERDUE_LEAD_MAX),
     ranges: busyRanges, bands: bands.length, lanes: null,
     // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
-    fill: !!opts.fill, fillH: 0, laneH: null
+    fill: !!opts.fill && !onePerLine, fillH: 0, laneH: null,
+    onePerLine: onePerLine, rows: laneCount
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -713,6 +794,7 @@ function buildTimelineDiv(opts) {
 function _setTimelineLanes(track, lanes) {
   var g = track._tl;
   if (!g) return;
+  if (g.onePerLine) { _setTimelineRows(track, g.rows); return; }
   var laneH = g.fill ? timelineFillLaneH(lanes, g.bands, g.fillH) : null;
   if (g.lanes === lanes && g.laneH === laneH) return;
   g.lanes = lanes;
@@ -738,12 +820,51 @@ function _setTimelineLanes(track, lanes) {
   g.pinHeight = geo.trackH - 8;
 }
 
+// _setTimelineRows: «Én per linje». Sporet får høyde til alle radene (36 px
+// hver; scrollboksen ruller loddrett), og bjelkene og det som hører til dem
+// (data-row) legges i sin saks rad. Forfalt-båndet (data-band-row) ligger under
+// bjelken i samme rad. Radene vises alle, uavhengig av hva som er i utsnittet.
+function _setTimelineRows(track, rows) {
+  var g = track._tl;
+  rows = Math.max(1, rows || 0);
+  if (g.lanes === rows && g.laneH === TL_ROW_H) return;
+  g.lanes = rows;
+  g.laneH = TL_ROW_H;
+  var trackH = 2 * TL_LANE.pad + rows * TL_ROW_H;
+  track.style.height = trackH + 'px';
+  function rowTop(n) { return TL_LANE.pad + n * TL_ROW_H; }
+  track.querySelectorAll('[data-row]').forEach(function(el) {
+    var top = rowTop(parseInt(el.dataset.row, 10)) + TL_ROW_BAR_OFF;
+    if (el.classList.contains('tl-actual-line')) {
+      el.style.top = (top + Math.round(TL_ROW_BAR_H / 2)) + 'px';
+    } else if (el.classList.contains('tl-actual-mark')) {
+      el.style.top = (top + 3) + 'px';
+      el.style.height = (TL_ROW_BAR_H - 6) + 'px';
+    } else {
+      el.style.top = top + 'px';
+      el.style.height = TL_ROW_BAR_H + 'px';
+    }
+  });
+  track.querySelectorAll('[data-band-row]').forEach(function(el) {
+    el.style.top = (rowTop(parseInt(el.dataset.bandRow, 10)) + TL_ROW_BAND_OFF) + 'px';
+  });
+  track.querySelectorAll('.tl-rowlbl').forEach(function(el) {
+    el.style.top = rowTop(parseInt(el.dataset.lrow, 10)) + 'px';
+    el.style.height = TL_ROW_H + 'px';
+  });
+  track.querySelectorAll('.tl-rowline').forEach(function(el) {
+    el.style.top = (rowTop(parseInt(el.dataset.lrow, 10)) + TL_ROW_H - 1) + 'px';
+  });
+  g.pinHeight = Math.min(trackH - 8, 40);
+}
+
 // _layoutTimelineLanes: så mange rader som bjelkene i utsnittet bruker
 // (visibleLaneCount). Kalles når sporet er tegnet og når det scrolles.
 function _layoutTimelineLanes(scrollEl) {
   var track = scrollEl.querySelector('.tl-track');
   var ppd = scrollEl._tlPxPerDay;
   if (!track || !track._tl || !ppd) return;
+  if (track._tl.onePerLine) { _setTimelineRows(track, track._tl.rows); return; }
   var from = timelineDayAtPx(scrollEl.scrollLeft, ppd, track._tl.past);
   var to   = timelineDayAtPx(scrollEl.scrollLeft + scrollEl.clientWidth, ppd, track._tl.past);
   if (track._tl.fill) track._tl.fillH = _timelineFillHeight(scrollEl, track);
@@ -833,6 +954,10 @@ function postponeTagFits(left, right, taken) {
 
 // Bredden pinnen dekker i venstre kant (px) — en sak bak den regnes som skjult.
 var TL_PIN_PX = 28;
+// Med «Én per linje» dekker venstre kolonne først TL_ROWLBL_W px av synsfeltet
+function _tlPinPx(scrollEl) {
+  return TL_PIN_PX + (scrollEl && scrollEl.classList.contains('has-rows') ? TL_ROWLBL_W : 0);
+}
 
 // Forfalt-pinnen: teller forfalte saker som ligger til venstre for
 // synsfeltet. Den klistrer seg til venstre kant (position: sticky) og
@@ -851,7 +976,7 @@ function _updateOverduePin(scrollEl) {
     track.parentElement.insertBefore(anchor, track);
   }
   var pinEl = anchor.firstChild;
-  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + TL_PIN_PX, scrollEl._tlPxPerDay, track._tl.past);
+  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + _tlPinPx(scrollEl), scrollEl._tlPxPerDay, track._tl.past);
   var hidden = overdueLeftOf(track._tl.overdue, leftDay);
   anchor.hidden = !hidden.length;
   if (!hidden.length) return;
@@ -870,14 +995,14 @@ document.addEventListener('click', function(e) {
   var track = scrollEl && scrollEl.querySelector('.tl-track');
   if (!track || !track._tl || !scrollEl._tlPxPerDay) return;
   var past = track._tl.past;
-  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + TL_PIN_PX, scrollEl._tlPxPerDay, past);
+  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + _tlPinPx(scrollEl), scrollEl._tlPxPerDay, past);
   var hidden = overdueLeftOf(track._tl.overdue, leftDay);
   if (!hidden.length) return;
   // Den nyeste av de skjulte sakene; saker eldre enn fortidsvinduet kan ikke
   // vises som bjelke, så da går vi helt til start.
   var target = hidden[hidden.length - 1];
   var day = target.end < -past ? -past : Math.max(-past, target.start - 1);
-  scrollEl.scrollTo({ left: Math.max(0, (day + past) * scrollEl._tlPxPerDay - TL_PIN_PX), behavior: 'smooth' });
+  scrollEl.scrollTo({ left: Math.max(0, (day + past) * scrollEl._tlPxPerDay - _tlPinPx(scrollEl)), behavior: 'smooth' });
 });
 
 document.addEventListener('scroll', function(e) {
@@ -980,6 +1105,30 @@ function buildTimelineWidget(hostEl, opts) {
     btn.textContent = h === 90 ? '3 mnd' : h === 180 ? '6 mnd' : '1 år';
     horizonWrap.appendChild(btn);
   });
+  // Stor visning: «Pakket / Én per linje» (huskes per enhet, pt_big_tl_layout)
+  var layoutBtn = null, lblPack = null, lblRows = null;
+  if (opts.layoutToggle) {
+    layoutBtn = document.createElement('button');
+    layoutBtn.dataset.feature = 'timeline-layout';
+    layoutBtn.type = 'button';
+    layoutBtn.className = 'tl-layout-toggle';
+    layoutBtn.setAttribute('role', 'switch');
+    layoutBtn.setAttribute('aria-label', 'Én per linje');
+    layoutBtn.title = 'Pakket: bjelkene legges tett i få rader. Én per linje: én rad per sak.';
+    lblPack = document.createElement('span');
+    lblPack.className = 'tl-axis-lbl';
+    lblPack.textContent = 'Pakket';
+    var layTrack = document.createElement('span');
+    layTrack.className = 'tl-toggle-track';
+    layTrack.innerHTML = '<span class="tl-toggle-thumb"></span>';
+    lblRows = document.createElement('span');
+    lblRows.className = 'tl-axis-lbl';
+    lblRows.textContent = 'Én per linje';
+    layoutBtn.appendChild(lblPack);
+    layoutBtn.appendChild(layTrack);
+    layoutBtn.appendChild(lblRows);
+    rightGroup.appendChild(layoutBtn);
+  }
   rightGroup.appendChild(horizonWrap);
   // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
   if (opts.planner) planBuildControls(wrap, rightGroup);
@@ -1076,6 +1225,13 @@ function buildTimelineWidget(hostEl, opts) {
     horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) {
       b.classList.toggle('active', parseInt(b.dataset.tlHorizon, 10) === h);
     });
+    if (layoutBtn) {
+      var rowsOn = !!_tlConfig[tlId].onePerLine;
+      layoutBtn.setAttribute('aria-checked', rowsOn ? 'true' : 'false');
+      layoutBtn.querySelector('.tl-toggle-track').classList.toggle('on', rowsOn);
+      lblPack.classList.toggle('active', !rowsOn);
+      lblRows.classList.toggle('active', rowsOn);
+    }
     toggleTrack.classList.toggle('on', isWeek);
     lblMnd.classList.toggle('active', !isWeek);
     lblUke.classList.toggle('active', isWeek);
@@ -1105,6 +1261,14 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].horizon = h; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
+    rerender();
+  });
+
+  if (layoutBtn) layoutBtn.addEventListener('click', function() {
+    var on = !_tlConfig[tlId].onePerLine;
+    _tlConfig[tlId].onePerLine = on;
+    saveBigTlRows(on);
+    _syncVisual();
     rerender();
   });
 
@@ -1319,11 +1483,13 @@ function renderTimeline(opts) {
       // Datovelgeren i sak-dialogen trenger ikke markeringen
       activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
       fill:        id === 'big-timeline',
+      onePerLine:  id === BIG_TL && !!cfg.onePerLine,
     });
     var existing = wrap.querySelector('.tl-track');
     if (existing) wrap.replaceChild(track, existing);
     else          wrap.appendChild(track);
     var scrollEl = wrap.closest('.tl-scroll-wrap');
+    if (scrollEl) scrollEl.classList.toggle('has-rows', !!track._tl.onePerLine);
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
     if (id === PLAN_TL) planRenderStrip();
     if (id === BIG_TL) bigTlDetailRender();
