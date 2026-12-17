@@ -1291,6 +1291,9 @@ function bigTlDetailShow(el, vl) {
     if (!e.target.closest('.bt-toggle')) return;
     _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
     bigTlDetailRender();
+    // Tegningen bytter ut knappen; tastaturet skal bli stående på den nye
+    var again = host.querySelector('.bt-toggle');
+    if (again) again.focus();
   });
 })();
 

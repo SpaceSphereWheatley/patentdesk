@@ -24,6 +24,15 @@ detail panel (`bigTlDetailShow`).
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
   counted but not as overdue or soon). The panel is only redrawn when the
   selection changes (it is an `aria-live` region).
+- The panel has a **fixed height** (200 px, `.big-tl-detail`) and the note is cut
+  at 4 lines (`-webkit-line-clamp`; the full note is on the case page): the panel
+  must never resize the track, or the bar under the mouse moves, the panel flips
+  to the summary and back on every mouse move. Keep it that way.
+- Leaving (`handleLeave(panel)` in `src/js/19-events-modal-home.js`): `'keep'` for a
+  drag in progress and for Tab from one bar to another (no summary in between);
+  `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is
+  one, else the summary; otherwise the summary (focus left the bars).
+- The ▾ toggle redraws the panel and puts focus back on the new button.
 - A click on a bar opens the case, as everywhere else; the panel has no «Åpne sak»
   button and no pinning (owner's decision, 4.126.0).
 - Facts that need the case (whose turn, OP phase, belegg days and reason, work

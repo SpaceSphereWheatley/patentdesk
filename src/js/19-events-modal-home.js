@@ -671,7 +671,7 @@ function applyTimelineLink(id, force) {
   popup.style.pointerEvents = 'none';
   document.body.appendChild(popup);
   // Drag-koden skjuler popupen (og en som venter) når et drag starter
-  popup.addEventListener('tl-popup-hide', function() { handleLeave(); });
+  popup.addEventListener('tl-popup-hide', function() { handleLeave('keep'); });
 
   // Popupen står ved sporet (timelinePopupPosition), så den ikke dekker
   // bjelkene, og kommer etter en kort forsinkelse (timelinePopupDelay).
@@ -779,9 +779,21 @@ function applyTimelineLink(id, force) {
     pendingFor = null;
   }
 
-  function handleLeave() {
-    // Stor visning: forlater musen eller fokuset bjelken, kommer oppsummeringen
-    if (bigTimelineOpen()) bigTlDetailShow(null, null);
+  // Bjelken med tastaturfokus i stor visning, eller null.
+  function bigFocusedBar() {
+    var a = document.activeElement;
+    return a && a.closest && a.closest('.tl-bar') && inBigTl(a) ? a : null;
+  }
+
+  // panel (bare stor visning): hva detaljpanelet gjør.
+  //   'keep'  — ingenting (drag pågår, eller fokus går videre til en annen bjelke)
+  //   'mouse' — musen forlot bjelken: bjelken med tastaturfokus, ellers oppsummeringen
+  //   ellers  — oppsummeringen (fokus forlot bjelkene, eller en annen avslutning)
+  function handleLeave(panel) {
+    if (bigTimelineOpen() && panel !== 'keep') {
+      var focused = panel === 'mouse' ? bigFocusedBar() : null;
+      bigTlDetailShow(focused, null);
+    }
     cancelPending();
     if (visibleFor) hiddenAt = Date.now();
     visibleFor = null;
@@ -815,7 +827,8 @@ function applyTimelineLink(id, force) {
     var el = e.target.closest('.tl-bar, .tl-overdue-band');
     var vl = e.target.closest('.tl-bar-vacation, .tl-holiday');
     // Under drag viser brikken over bjelken det som skjer
-    if ((!el && !vl) || (el && el.classList.contains('dragging'))) { handleLeave(); return; }
+    if (el && el.classList.contains('dragging')) { handleLeave('keep'); return; }
+    if (!el && !vl) { handleLeave('mouse'); return; }
     request(el, vl, e.clientX);
   }
 
@@ -854,7 +867,7 @@ function applyTimelineLink(id, force) {
   });
   document.addEventListener('mouseout', function(e) {
     if (!inTimeline(e.target)) return;
-    if (!e.relatedTarget || !inTimeline(e.relatedTarget)) handleLeave();
+    if (!e.relatedTarget || !inTimeline(e.relatedTarget)) handleLeave('mouse');
   });
   document.addEventListener('click', function(e) {
     if (!inTimeline(e.target)) return;
@@ -872,7 +885,11 @@ function applyTimelineLink(id, force) {
     showFor(el, null, r.left + r.width / 2);
   });
   document.addEventListener('focusout', function(e) {
-    if (e.target.closest && e.target.closest('.tl-bar')) handleLeave();
+    if (!e.target.closest || !e.target.closest('.tl-bar')) return;
+    // Tab fra en bjelke til en annen: det neste focusin viser den, så panelet
+    // ikke blinker innom oppsummeringen
+    var to = e.relatedTarget;
+    handleLeave(to && to.closest && to.closest('.tl-bar') && inBigTl(to) ? 'keep' : undefined);
   });
   // Popupen står fast i vinduet; scrolles siden eller tidslinjen, ville den
   // blitt stående igjen mens sporet flytter seg. En popup for bjelken med
