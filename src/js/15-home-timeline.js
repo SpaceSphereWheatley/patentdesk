@@ -1176,12 +1176,9 @@ document.getElementById('big-tl-backdrop').addEventListener('click', function(e)
 
 // ── Stor visning: detaljpanel ──────────────────────────────────────────────
 // Under sporet. Viser bjelken musen eller tastaturfokuset står på, og
-// oppsummeringen ellers. Erstatter popupen i denne visningen; klikk på en
+// oppsummeringen ellers. Ingen knapper: panelet er bare å se på. Erstatter popupen i denne visningen; klikk på en
 // bjelke åpner saken som overalt ellers.
-var BIG_DETAIL_KEY = 'pt_big_tl_detail_collapsed';
 var _bigSel = null; // { sel } for en bjelke, { input } for ferie/rød dag; null = oppsummering
-
-function bigTlDetailCollapsed() { return _lsGet(BIG_DETAIL_KEY) === '1'; }
 
 function _bigTlToday() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
 
@@ -1243,38 +1240,28 @@ function bigTlSummaryItems() {
 function bigTlDetailRender() {
   var host = document.getElementById('big-tl-detail');
   if (!host) return;
-  var collapsed = bigTlDetailCollapsed();
   var el = null, inp = null;
   if (_bigSel && _bigSel.input) inp = _bigSel.input;
   else if (_bigSel) { el = document.querySelector('#big-timeline ' + _bigSel.sel); if (el) inp = bigTlDetailInput(el, null); }
   if (!inp) _bigSel = null;
-  var chev = '<span class="tl-dock-chevron">' + (collapsed ? '▸' : '▾') + '</span>';
   var h;
   if (!inp) {
     var sumTxt = timelineSummaryText(timelineSummaryModel(bigTlSummaryItems()));
-    h = '<div class="bt-head"><button type="button" class="bt-toggle" data-feature="big-tl-detail-toggle" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' + chev +
-        '<span class="bt-cn">Oppsummering</span></button><span class="bt-sum">' + esc(sumTxt) + '</span></div>' +
-        (collapsed ? '' : '<div class="bt-empty">Hold musen over en bjelke, eller velg den med Tab, for detaljer. Klikk på en bjelke åpner saken.</div>');
+    h = '<div class="bt-head"><span class="bt-cn">Oppsummering</span><span class="bt-sum">' + esc(sumTxt) + '</span></div>' +
+        '<div class="bt-empty">Hold musen over en bjelke, eller velg den med Tab, for detaljer. Klikk på en bjelke åpner saken.</div>';
   } else {
     var m = timelineDetailModel(inp);
     var c = el && el.dataset.id ? cases.find(function(x) { return x.id === el.dataset.id; }) : null;
-    h = '<div class="bt-head"><button type="button" class="bt-toggle" data-feature="big-tl-detail-toggle" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' + chev +
-        '<span class="bt-cn">' + esc(m.cn) + '</span>' + (m.title ? '<span class="bt-title">' + esc(m.title) + '</span>' : '') + '</button></div>';
-    if (!collapsed) {
-      h += '<div class="bt-body"><div class="bt-col">' + (c ? trackHtml(c) : '') +
-           (m.owner ? '<div class="bt-owner">' + esc(m.owner) + '</div>' : '') +
-           (m.note ? '<div class="bt-note">' + esc(m.note) + '</div>' : '') + '</div>' +
-           '<div class="bt-col"><div class="bt-fields">' + m.fields.map(function(f) {
-             return '<div class="bt-field"><div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div></div>';
-           }).join('') + '</div>' +
-           m.hints.map(function(t) { return '<div class="bt-hint">' + esc(t) + '</div>'; }).join('') + '</div></div>';
-    }
+    h = '<div class="bt-head"><span class="bt-cn">' + esc(m.cn) + '</span>' + (m.title ? '<span class="bt-title">' + esc(m.title) + '</span>' : '') + '</div>' +
+        '<div class="bt-body"><div class="bt-col">' + (c ? trackHtml(c) : '') +
+        (m.owner ? '<div class="bt-owner">' + esc(m.owner) + '</div>' : '') +
+        (m.note ? '<div class="bt-note">' + esc(m.note) + '</div>' : '') + '</div>' +
+        '<div class="bt-fields">' + m.fields.map(function(f) {
+          return '<div class="bt-field"><div class="bt-k">' + esc(f.k) + '</div><div class="bt-v">' + esc(f.v) + '</div></div>';
+        }).join('') + '</div></div>' +
+        (m.hints.length ? '<div class="bt-hints">' + m.hints.map(function(t) { return '<span class="bt-hint">' + esc(t) + '</span>'; }).join('') + '</div>' : '');
   }
-  // Tegningen bytter ut knappen; har den tastaturfokus, flyttes fokuset til den nye
-  var hadFocus = !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('bt-toggle') && host.contains(document.activeElement));
-  host.classList.toggle('is-collapsed', collapsed);
   host.innerHTML = h;
-  if (hadFocus) { var again = host.querySelector('.bt-toggle'); if (again) again.focus(); }
 }
 
 // el/vl som popupen: en bjelke eller et ferie-/rød dag-felt. Ingenting = oppsummering.
@@ -1287,15 +1274,6 @@ function bigTlDetailShow(el, vl) {
   bigTlDetailRender();
 }
 
-(function() {
-  var host = document.getElementById('big-tl-detail');
-  if (!host) return;
-  host.addEventListener('click', function(e) {
-    if (!e.target.closest('.bt-toggle')) return;
-    _lsSet(BIG_DETAIL_KEY, bigTlDetailCollapsed() ? '0' : '1');
-    bigTlDetailRender();
-  });
-})();
 
 // Oppdater alle widget-wrappers som deler minst én av de oppgitte nøklene
 function _syncAllWidgets(keys) {

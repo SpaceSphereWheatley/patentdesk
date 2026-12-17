@@ -1966,6 +1966,11 @@ function timelineDueInfo(dueTxt, effTxt, days, wdays, postponed) {
   return parts.join(' · ');
 }
 
+var TIMELINE_BELEGG_WHY = {
+  medl: 'sendt til medlesing', prio_overdue: 'prioritet, fristen er passert', unassigned: 'ikke fordelt ennå',
+  oppdrag: 'Oppdrag er slått av', vb_off: 'Viderebehandling er slått av'
+};
+
 // timelineDetailModel: innholdet i detaljpanelet i stor visning (⤢), for en
 // bjelke, et forfalt-bånd, utført arbeid, ferie eller en rød dag. Tar rene
 // verdier (bygget av bigTlDetailInput) og gir rå tekst — den som viser den
@@ -2001,7 +2006,8 @@ function timelineDetailModel(i) {
   }
   if (i.winFrom && i.winTo) m.fields.push({ k: 'Arbeidsvindu', v: formatDate(i.winFrom) + ' – ' + formatDate(i.winTo) });
   if (i.beleggDays !== null && i.beleggDays !== undefined) {
-    var why = i.beleggReason === 'medl' ? ' (sendt til medlesing)' : i.beleggReason === 'prio' ? ' (prioritet, fristen er passert)' : '';
+    // Grunnene er nøklene fra beleggExclusionReason (samme som «Hva teller?»), i korte ord
+    var why = TIMELINE_BELEGG_WHY[i.beleggReason] ? ' (' + TIMELINE_BELEGG_WHY[i.beleggReason] + ')' : '';
     m.fields.push({ k: 'Belegg', v: i.beleggDays > 0 ? 'Teller ' + i.beleggDays + ' arb.dager i belegget' : 'Teller ikke i belegget' + why });
   }
   m.note = String(i.notes || '').trim();
@@ -2031,8 +2037,11 @@ function timelineCaseFacts(c, today, log) {
   if (isOpCase(c)) f.opPhase = opPhaseLabel(c.status);
   if (f.applicantTurn) return f;
   if (isMedlDone(c, log)) { f.beleggDays = 0; f.beleggReason = 'medl'; return f; }
-  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio';
-  f.beleggDays = countsInBelegg(c, log) ? beleggCaseDays(c, today, 0, 3650).days : 0;
+  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio_overdue';
+  var counts = countsInBelegg(c, log);
+  f.beleggDays = counts ? beleggCaseDays(c, today, 0, 3650).days : 0;
+  // Teller den ikke, sier belegget hvorfor (samme grunn som i «Hva teller?»)
+  if (!counts && !f.beleggReason) f.beleggReason = beleggExclusionReason(c, log) || '';
   var planDue = opPlanDue(c, todayIso);
   if (!f.isOppdrag && planDue >= todayIso) {
     f.winFrom = workWindowStart(planDue, workWindowDays(c));

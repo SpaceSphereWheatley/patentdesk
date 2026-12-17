@@ -7,13 +7,15 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 // Belegg-delene stubbes: her testes bare hva panelet gjør med dem
-let medl = false, counts = true, days = 7;
+let medl = false, counts = true, days = 7, reason = null;
 const { timelineDetailModel, timelineSummaryModel, timelineSummaryText, timelineCaseFacts, timelineSummaryItem } = loadFunctions(
   ['timelineDetailModel', 'timelineSummaryModel', 'timelineSummaryText', 'timelineCaseFacts', 'timelineSummaryItem'],
-  { globals: {
+  { vars: ['TIMELINE_BELEGG_WHY'],
+  globals: {
     formatDate: (s) => String(s).split('-').reverse().join('.'),
     isMedlDone: () => medl,
     countsInBelegg: () => counts,
+    beleggExclusionReason: () => reason,
     beleggCaseDays: () => ({ days }),
     workWindowStart: (due, n) => 'start-' + due + '-' + n,
     deadlineFor: (c) => c.dueDate,
@@ -176,7 +178,7 @@ test('timelineSummaryText: tom, entall og flertall', () => {
 
 const sak = (o) => Object.assign({ id: 'a', status: 'ny', type: 'sak', dueDate: '2027-01-20' }, o);
 const facts = (c) => plain(timelineCaseFacts(c, TODAY, []));
-test.beforeEach(() => { medl = false; counts = true; days = 7; });
+test.beforeEach(() => { medl = false; counts = true; days = 7; reason = null; });
 
 test('facts: Ny har arbeidsvindu og belegg', () => {
   const f = facts(sak());
@@ -234,15 +236,25 @@ test('facts: sendt til medlesing — ingen arbeidsvindu, 0 belegg og grunnen', (
 test('facts: Ny med prioritet over den faktiske fristen koster ingenting', () => {
   days = 0;
   const f = facts(sak({ hasPriority: true, dueDate: '2026-11-25' }));
-  assert.strictEqual(f.beleggReason, 'prio');
+  assert.strictEqual(f.beleggReason, 'prio_overdue');
   assert.strictEqual(f.beleggDays, 0);
 });
 
-test('facts: en sak som ikke teller i belegget (ikke fordelt) viser 0 men beholder vinduet', () => {
-  counts = false;
+test('facts: en sak som ikke teller i belegget gir 0, grunnen fra belegget og beholder vinduet', () => {
+  counts = false; reason = 'unassigned';
   const f = facts(sak());
   assert.strictEqual(f.beleggDays, 0);
+  assert.strictEqual(f.beleggReason, 'unassigned');
   assert.strictEqual(f.winTo, '2027-01-20');
+});
+
+test('facts: Oppdrag med belegg-bryteren av gir grunnen «oppdrag»', () => {
+  counts = false; reason = 'oppdrag';
+  assert.strictEqual(facts(sak({ type: 'oppdrag', duration: 3 })).beleggReason, 'oppdrag');
+});
+
+test('facts: en sak som teller har ingen grunn', () => {
+  assert.strictEqual(facts(sak()).beleggReason, '');
 });
 
 test('facts: ingen sak (bjelke uten sak) gir tomme fakta', () => {
@@ -258,9 +270,18 @@ test('OP-fasen står i eierlinjen', () => {
   assert.strictEqual(w.owner, 'Søkerens frist — ingen belegg · Skriftveksling');
 });
 
-test('Belegg 0 sier hvorfor: medlesing eller prioritet', () => {
+test('Belegg 0 sier hvorfor: medlesing, prioritet, ikke fordelt eller bryteren av', () => {
+  const why = (r) => field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: r })), 'Belegg');
+  assert.strictEqual(why('unassigned'), 'Teller ikke i belegget (ikke fordelt ennå)');
+  assert.strictEqual(why('oppdrag'), 'Teller ikke i belegget (Oppdrag er slått av)');
+  assert.strictEqual(why('vb_off'), 'Teller ikke i belegget (Viderebehandling er slått av)');
+  assert.strictEqual(why('other'), 'Teller ikke i belegget', 'ukjent grunn: ingen parentes');
+  assert.strictEqual(why(''), 'Teller ikke i belegget');
+});
+
+test('Belegg 0 sier hvorfor: medlesing eller prioritet (eldre test)', () => {
   assert.strictEqual(field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: 'medl' })), 'Belegg'), 'Teller ikke i belegget (sendt til medlesing)');
-  assert.strictEqual(field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: 'prio' })), 'Belegg'), 'Teller ikke i belegget (prioritet, fristen er passert)');
+  assert.strictEqual(field(timelineDetailModel(Object.assign({}, NY, { beleggDays: 0, beleggReason: 'prio_overdue' })), 'Belegg'), 'Teller ikke i belegget (prioritet, fristen er passert)');
 });
 
 // ── Oppsummeringen følger belegget ─────────────────────────────────────────
