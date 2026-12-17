@@ -80,7 +80,8 @@ detail panel (`bigTlDetailShow`).
   restarts it, `restartBigLeave`). On the way the pointer often crosses other cases'
   bars (always in «Én per linje»): a bar takes over the panel only after the pointer
   has stayed on it for `BIG_TL_HOVER_INTENT_MS` (150 ms, `requestBig`), so passing over
-  bars changes nothing. Reaching the panel cancels both timers. Keyboard focus is not
+  bars changes nothing. Reaching the panel cancels the hover intent; a pending leave
+  timer then does nothing while the panel is hovered (`bigLeaveNow`). Keyboard focus is not
   delayed.
   Focus leaving the bars while the pointer is on the panel does not change the panel
   either: what is being read is not swapped out. The panel is not a Tab stop.
