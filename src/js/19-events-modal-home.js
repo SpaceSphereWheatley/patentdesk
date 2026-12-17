@@ -622,7 +622,9 @@ function applyTimelineLink(id, force) {
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
     var b = bar.getBoundingClientRect(), v = scrollEl.getBoundingClientRect(), h = host.getBoundingClientRect();
-    var side = timelineEdgeSide(b.left, b.right, v.left, v.right);
+    // Kolonnen med saksnavn (Én per linje) ligger over venstre del av synsfeltet
+    var inset = timelineLeftInset(scrollEl.classList.contains('has-rows'), false);
+    var side = timelineEdgeSide(b.left, b.right, v.left + inset, v.right);
     if (!side) return;
     var hint = document.createElement('div');
     hint.className = 'tl-edge-hint tl-edge-hint-' + side;
@@ -633,7 +635,7 @@ function applyTimelineLink(id, force) {
     else {
       // Gå forbi forfalt-pinnen når den står i venstre kant
       var anchor = scrollEl.querySelector('.tl-pin-anchor');
-      var pinW = anchor && !anchor.hidden ? TL_PIN_PX : 0;
+      var pinW = timelineLeftInset(scrollEl.classList.contains('has-rows'), !!(anchor && !anchor.hidden));
       hint.style.left = (v.left - h.left + 2 + pinW) + 'px';
     }
     host.appendChild(hint);
@@ -785,21 +787,38 @@ function applyTimelineLink(id, force) {
     return a && a.closest && a.closest('.tl-bar') && inBigTl(a) ? a : null;
   }
 
-  // Bjelken musen står på i stor visning (:hover følger den ekte pekeren), eller null.
-  function bigHoveredBar() {
-    var h = document.querySelector('#big-timeline .tl-bar:hover');
-    return h && !h.dataset.history ? h : null;
+  // Det musen står på i stor visning (:hover følger den ekte pekeren) og panelet
+  // kan beskrive, som {el, vl}: bjelke (også utført-bjelke), forfalt-bånd, ferie-
+  // eller rød dag-felt — det samme handleMove gir. Ingenting: {el: null, vl: null}.
+  function bigHoveredTarget() {
+    var el = document.querySelector('#big-timeline .tl-bar:hover, #big-timeline .tl-overdue-band:hover');
+    var vl = document.querySelector('#big-timeline .tl-bar-vacation:hover, #big-timeline .tl-holiday:hover');
+    return { el: el, vl: vl };
   }
 
+  function bigPanelHovered() {
+    var p = document.getElementById('big-tl-detail');
+    return !!(p && p.matches(':hover'));
+  }
+  function inBigPanel(t) { return !!(t && t.closest && t.closest('#big-tl-detail')); }
+
   // panel (bare stor visning): hva detaljpanelet gjør.
-  //   'keep'  — ingenting (drag pågår, eller fokus går videre til en annen bjelke)
+  //   'keep'  — ingenting (drag pågår, fokus går videre til en annen bjelke, eller
+  //             musen gikk fra en bjelke over på panelet)
   //   'mouse' — musen forlot bjelken: bjelken med tastaturfokus, ellers oppsummeringen
-  //   ellers  — bjelken musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  //   'panel' — musen forlot panelet: som 'mouse' (ikke festing: panelet slipper saken)
+  //   ellers  — det musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  // Mens musen er over panelet beholdes det som vises, så en lav, rullbar
+  // panel kan nås. Det er ikke festing: forlater musen panelet, slippes det.
   function handleLeave(panel) {
-    if (bigTimelineOpen() && panel !== 'keep') {
-      // Fokus forlot bjelkene mens musen hviler på en bjelke: vis den, ikke oppsummeringen
-      var focused = panel === 'mouse' ? bigFocusedBar() : bigHoveredBar();
-      bigTlDetailShow(focused, null);
+    if (bigTimelineOpen() && panel !== 'keep' && (panel === 'panel' || !bigPanelHovered())) {
+      var t;
+      if (panel === 'mouse' || panel === 'panel') t = { el: bigFocusedBar(), vl: null };
+      else {
+        // Fokus forlot bjelkene mens musen hviler på noe: vis det, ikke oppsummeringen
+        t = bigHoveredTarget();
+      }
+      bigTlDetailShow(t.el, t.vl);
     }
     cancelPending();
     if (visibleFor) hiddenAt = Date.now();
@@ -874,7 +893,16 @@ function applyTimelineLink(id, force) {
   });
   document.addEventListener('mouseout', function(e) {
     if (!inTimeline(e.target)) return;
+    // Fra en bjelke rett over på detaljpanelet: panelet beholder saken
+    if (inBigPanel(e.relatedTarget)) { handleLeave('keep'); return; }
     if (!e.relatedTarget || !inTimeline(e.relatedTarget)) handleLeave('mouse');
+  });
+  // Musen forlater detaljpanelet: panelet slipper saken (ikke over en bjelke:
+  // da tar mousemove over)
+  document.addEventListener('mouseout', function(e) {
+    if (!inBigPanel(e.target) || inBigPanel(e.relatedTarget)) return;
+    if (e.relatedTarget && inTimeline(e.relatedTarget)) return;
+    handleLeave('panel');
   });
   document.addEventListener('click', function(e) {
     if (!inTimeline(e.target)) return;

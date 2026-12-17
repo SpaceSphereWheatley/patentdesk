@@ -69,6 +69,17 @@ detail panel (`bigTlDetailShow`).
   `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is
   one, else the summary; otherwise the bar under
   the mouse if any, else the summary (focus left the bars).
+- **The panel can be reached with the mouse.** While the pointer is over
+  `#big-tl-detail` the panel keeps what it shows (a low window needs scrolling it): a
+  `mouseout` from a bar straight onto the panel is `'keep'`, and `handleLeave` does
+  nothing to the panel while `#big-tl-detail:hover`. Not pinning: leaving the panel
+  (`'panel'`) clears it as for a bar (focused bar, else the summary). A gap of empty
+  track between bar and panel still gives the summary first. The panel is not a Tab stop.
+- `bigHoveredTarget` (what the pointer rests on when focus leaves the bars) returns
+  `{el, vl}` like `handleMove`: bar, history bar, overdue band, vacation or holiday field.
+- Edge arrows (`applyTimelineLink`) and the overdue pin use `timelineLeftInset(hasRows,
+  pinVisible)` (`15-home-timeline.js`): in «Én per linje» the 160 px label column always
+  covers the left edge, the pin sits right of it. A bar behind the column counts as hidden.
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
 - Planned next (separate release): a belegg curve per day (from

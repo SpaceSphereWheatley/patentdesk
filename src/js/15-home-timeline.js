@@ -306,7 +306,8 @@ var TL_ROW_H = 36;       // radhøyde, px
 var TL_ROW_BAR_H = 26;   // bjelkehøyde i raden
 var TL_ROW_BAR_OFF = 3;  // bjelkens avstand fra radens topp
 var TL_ROW_BAND_OFF = 31; // forfalt-båndet ligger under bjelken, i samme rad
-var TL_ROWLBL_W = 160;   // bredden på venstre kolonne, px
+// bredden på venstre kolonne, px
+var TL_ROWLBL_W = 160;
 
 function loadBigTlRows() {
   try { return localStorage.getItem(BIG_TL_LAYOUT_KEY) === 'rows'; } catch (e) { return false; }
@@ -956,7 +957,12 @@ function postponeTagFits(left, right, taken) {
 var TL_PIN_PX = 28;
 // Med «Én per linje» dekker venstre kolonne først TL_ROWLBL_W px av synsfeltet
 function _tlPinPx(scrollEl) {
-  return TL_PIN_PX + (scrollEl && scrollEl.classList.contains('has-rows') ? TL_ROWLBL_W : 0);
+  return timelineLeftInset(!!(scrollEl && scrollEl.classList.contains('has-rows')), true);
+}
+// timelineLeftInset: px av synsfeltets venstre kant som er dekket — etikettkolonnen
+// (bare «Én per linje», alltid der) og forfalt-pinnen (når den vises).
+function timelineLeftInset(hasRows, pinVisible) {
+  return (hasRows ? TL_ROWLBL_W : 0) + (pinVisible ? TL_PIN_PX : 0);
 }
 
 // Forfalt-pinnen: teller forfalte saker som ligger til venstre for
