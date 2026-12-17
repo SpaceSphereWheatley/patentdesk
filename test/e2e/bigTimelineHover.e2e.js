@@ -202,12 +202,21 @@ e2e('Panel (rows): musen farer over andre saker på vei til panelet — panelet 
     }
     return ids.size;
   }, bar.x);
-  await slowMove(page, bar, { x: bar.x, y: box.y + box.height / 2 }, 20, 15);
+  // Tiden styres av testen (falsk klokke), så maskinens fart ikke avgjør hvor
+  // lenge musen ligger på hver bjelke: 15 ms mellom hvert steg
+  await page.clock.install({ time: TODAY });
+  await page.clock.pauseAt(new Date(TODAY.getTime() + 1000));
+  const to = { x: bar.x, y: box.y + box.height / 2 };
+  for (let i = 1; i <= 20; i++) {
+    await page.mouse.move(bar.x + (to.x - bar.x) * i / 20, bar.y + (to.y - bar.y) * i / 20);
+    await page.clock.runFor(15);
+  }
   assert.ok(crosses >= 2, 'banen krysser andre bjelker: ' + crosses);
   assert.match(await detail(page), /20261000/, 'saken den startet på står igjen (krysset ' + crosses + ' bjelker)');
   // Blir musen liggende på en bjelke, tar den over som før
   const other = await pointOn(page, '#big-timeline .tl-bar[data-id="c3"]');
   await page.mouse.move(other.x, other.y);
+  await page.clock.runFor(200);
   await page.waitForFunction(() => /20261003/.test(document.getElementById('big-tl-detail').innerText));
   await close();
 });

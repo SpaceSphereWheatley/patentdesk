@@ -162,6 +162,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'priorart-flag': 'Mothold: P/E/D-markering',
   'priorart-goto-details': 'Mothold: Vis i Detaljer',
   'priorart-ops': 'Mothold: Hent fra EPO OPS',
+  'priorart-move': 'Mothold: Flytt (endre rekkefølge)',
   'priorart-restore': 'Mothold: Gjenopprett',
   'reply-toggle-item': 'Svar: Kryss av punkt',
   'sak-frist-unpostpone': 'Saken: Fjern utsettelse',
