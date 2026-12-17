@@ -30,18 +30,26 @@ detail panel (`bigTlDetailShow`).
   the view, overdue, due within 7 days; history bars and the applicant's
   deadlines — Fristarkiv, OP wait phases — are not counted; a case that costs
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
-  counted but not as overdue or soon). The panel is only redrawn when the
-  selection changes (it is an `aria-live` region).
+  counted but not as overdue or soon). The panel is only written when the
+  content changes (it is an `aria-live` region).
 - A click on a bar opens the case, as everywhere else. No pinning (owner's decision).
-- **Fixed height** (260 px, `.big-tl-detail`): the panel must never resize the
-  track, or the bar under the mouse moves, the panel flips to the summary and back
-  on every mouse move. The note is cut at 4 lines (`-webkit-line-clamp`; the full
-  note is on the case page).
+- **Fixed height** (`clamp(170px, 34vh, 260px)`, `.big-tl-detail`): the height depends
+  on the window, never on the content, so the panel can't resize the track, the bar
+  under the mouse can't move, and the panel doesn't flip between a case and the
+  summary. On low screens (the track would get under ~150 px) the panel is shorter and
+  its content scrolls; from about 765 px window height it is the full 260 px and
+  nothing scrolls. The note is cut at 4 lines (`-webkit-line-clamp`; the full note is
+  on the case page).
+- **Frist** counts down to the date the app measures against (`deadlineFor`): for a
+  buffered case the field says «buffret til …» like the popup; for a postponed case
+  it counts to the real deadline.
+- **Summary** (`timelineSummaryItems`): one item per case; an OP case in a wait phase
+  with a projected «Avgjørelse» bar counts as your turn (`opProvisionalCase`).
 - Layout: left column: status track, whose deadline it is, the note. Right: the
   fields in a 2-column grid (Frist, Planlagt ferdig, Arbeidsvindu, Belegg). The hints
-  run full width under both. Nothing may overflow: the worst case (Prioritet,
+  run full width under both. At full height nothing overflows: the worst case (Prioritet,
   «Ikke fordelt», buffer, long title, 6-line note) is tested at 820, 1024×600 and
-  1440 wide in `test/e2e/bigTimeline.e2e.js`; nothing can be scrolled.
+  1440 wide (window height ≥ 800) in `test/e2e/bigTimeline.e2e.js`; low windows (1024×600, 1366×650) are tested for a usable track (≥ 150 px) and a reachable last hint.
 - Leaving (`handleLeave(panel)` in `src/js/19-events-modal-home.js`): `'keep'` for a
   drag in progress and for Tab from one bar to another (no summary in between);
   `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is

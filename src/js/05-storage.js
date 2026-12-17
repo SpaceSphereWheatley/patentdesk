@@ -1997,6 +1997,8 @@ function timelineDetailModel(i) {
 
   var fr = [];
   if (i.due) fr.push(formatDate(i.due));
+  // Nedtellingen måles mot den bufrede datoen (deadlineFor), så si hvilken (som popupen)
+  if (i.effDue && i.due && i.effDue !== i.due && !i.postponed) fr.push('buffret til ' + formatDate(i.effDue));
   if (i.days !== null && i.days !== undefined) fr.push(i.days < 0 ? Math.abs(i.days) + ' d forfalt' : i.days === 0 ? 'i dag' : i.days + ' d');
   if (i.wdays !== null && i.wdays !== undefined) fr.push(i.wdays + ' arb.dager');
   if (fr.length) m.fields.push({ k: 'Frist', v: fr.join(' · ') });
@@ -2056,6 +2058,22 @@ function timelineSummaryItem(c, todayIso, log) {
   return { days: d ? daysUntil(d) : 0,
     applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c),
     costsNothing: isPriorityPastDue(c, todayIso) || isMedlDone(c, log) };
+}
+
+// timelineSummaryItems: bjelkene i utsnittet som elementer, én per sak. bars:
+// [{ history, c, provisional }]. En OP-sak i ventefase har også en anslått
+// Avgjørelse-bjelke: da er det din tur (opProvisionalCase), ikke søkerens.
+function timelineSummaryItems(bars, todayIso, log) {
+  var seen = {}, prov = {}, items = [];
+  (bars || []).forEach(function(b) { if (b.c && b.provisional) prov[b.c.id] = true; });
+  (bars || []).forEach(function(b) {
+    if (b.history) { items.push({ history: true }); return; }
+    if (!b.c || seen[b.c.id]) return;
+    seen[b.c.id] = true;
+    var c = prov[b.c.id] ? (opProvisionalCase(b.c) || b.c) : b.c;
+    items.push(timelineSummaryItem(c, todayIso, log));
+  });
+  return items;
 }
 
 // timelineSummaryModel: tallene i panelet når ingenting er valgt. items er

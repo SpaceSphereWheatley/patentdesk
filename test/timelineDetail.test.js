@@ -8,12 +8,13 @@ const { loadFunctions } = require('./extractFunctions');
 
 // Belegg-delene stubbes: her testes bare hva panelet gjør med dem
 let medl = false, counts = true, days = 7, reason = null;
-const { timelineDetailModel, timelineSummaryModel, timelineSummaryText, timelineCaseFacts, timelineSummaryItem } = loadFunctions(
-  ['timelineDetailModel', 'timelineSummaryModel', 'timelineSummaryText', 'timelineCaseFacts', 'timelineSummaryItem'],
+const { timelineDetailModel, timelineSummaryModel, timelineSummaryText, timelineCaseFacts, timelineSummaryItem, timelineSummaryItems } = loadFunctions(
+  ['timelineDetailModel', 'timelineSummaryModel', 'timelineSummaryText', 'timelineCaseFacts', 'timelineSummaryItem', 'timelineSummaryItems'],
   { vars: ['TIMELINE_BELEGG_WHY'],
   globals: {
     formatDate: (s) => String(s).split('-').reverse().join('.'),
     isMedlDone: () => medl,
+    opProvisionalCase: (c) => c.hasProv ? Object.assign({}, c, { status: 'op_avgjorelse', dueDate: '2027-01-02' }) : null,
     countsInBelegg: () => counts,
     beleggExclusionReason: () => reason,
     beleggCaseDays: () => ({ days }),
@@ -301,4 +302,32 @@ test('summaryItem: medlesing og prioritet over fristen koster ingenting; vanlig 
 
 test('summaryItem: Fristarkiv er søkerens tur', () => {
   assert.strictEqual(timelineSummaryItem(sak({ status: 'fristarkiv' }), '2026-12-04', []).applicantTurn, true);
+});
+
+// ── Runde 5: Frist og nedtellingen måler mot samme dato ───────────────────
+
+test('Ny med buffer: Frist sier hvilken dato nedtellingen måler mot', () => {
+  const m = timelineDetailModel(Object.assign({}, NY, { effDue: '2027-01-15', bufferDays: 5, days: 42, wdays: 26 }));
+  assert.strictEqual(field(m, 'Frist'), '20.01.2027 · buffret til 15.01.2027 · 42 d · 26 arb.dager');
+});
+
+test('Utsatt sak: nedtellingen måles mot den faktiske fristen, uten «buffret til»', () => {
+  const m = timelineDetailModel(Object.assign({}, NY, { effDue: '2027-01-25', postponed: 5, days: 47, wdays: 29 }));
+  assert.strictEqual(field(m, 'Frist'), '20.01.2027 · 47 d · 29 arb.dager');
+});
+
+// ── Runde 5: oppsummeringen bruker det saken er akkurat nå ─────────────────
+
+test('Oppsummering: OP-sak i ventefase med anslått Avgjørelse-bjelke telles som din frist', () => {
+  const c = { id: 'o', type: 'op', op: {}, status: 'op_svar', dueDate: '2026-12-01', hasProv: true };
+  const items = timelineSummaryItems([{ c, provisional: false }, { c, provisional: true }], '2026-12-04', []);
+  assert.strictEqual(items.length, 1);
+  assert.strictEqual(items[0].applicantTurn, false);
+  assert.strictEqual(timelineSummaryModel(items).total, 1);
+});
+
+test('Oppsummering: én sak én gang, utført arbeid som historikk, sak uten data hoppes over', () => {
+  const c = { id: 'a', status: 'ny', dueDate: '2026-12-01' };
+  const items = timelineSummaryItems([{ c }, { c }, { history: true }, { c: null }], '2026-12-04', []);
+  assert.deepStrictEqual(plain(items.map((i) => !!i.history)), [false, true]);
 });

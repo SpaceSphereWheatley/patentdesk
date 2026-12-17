@@ -513,7 +513,7 @@ const overflow = (p) => p.evaluate(() => {
     cols: Array.from(h.querySelectorAll('.bt-col, .bt-fields')).map((c) => c.getBoundingClientRect().bottom - h.getBoundingClientRect().bottom) };
 });
 
-for (const vp of [{ width: 1024, height: 700 }, { width: 820, height: 900 }, { width: 1440, height: 900 }]) {
+for (const vp of [{ width: 1024, height: 800 }, { width: 820, height: 900 }, { width: 1440, height: 900 }]) {
   e2e('Panel: ingenting skjules i panelet for saker med buffer og utsettelse (' + vp.width + '×' + vp.height + ')', async () => {
     const buffered = mk('n', '20260100', 'ny', '2027-01-20'); buffered.caseBuffer = 3;
     buffered.notes = 'Linje 1\nLinje 2\nLinje 3\nLinje 4\nLinje 5\nLinje 6';
@@ -570,7 +570,7 @@ e2e('Panel: klikk og hover etter hverandre gir ingen feil og viser bjelken', asy
   await close();
 });
 
-for (const vp of [{ width: 820, height: 900 }, { width: 1024, height: 600 }, { width: 1440, height: 900 }]) {
+for (const vp of [{ width: 820, height: 900 }, { width: 1024, height: 800 }, { width: 1440, height: 900 }]) {
   e2e('Panel: verste tilfelle (prioritet, ikke fordelt, buffer, langt notat og tittel) skjuler ingenting (' + vp.width + '×' + vp.height + ')', async () => {
     const worst = mk('w', '20260300', 'ny', '2027-01-20');
     worst.hasPriority = true; worst.unassigned = true; worst.caseBuffer = 3;
@@ -594,3 +594,49 @@ for (const vp of [{ width: 820, height: 900 }, { width: 1024, height: 600 }, { w
     await close();
   });
 }
+
+// ── Runde 5: lave skjermer, og panelet skrives ikke på nytt uten endring ───
+for (const vp of [{ width: 1024, height: 600 }, { width: 1366, height: 650 }]) {
+  e2e('Panel: på lav skjerm blir sporet brukbart, panelet ruller, og høyden er den samme (' + vp.width + '×' + vp.height + ')', async () => {
+    const worst = mk('w', '20260300', 'ny', '2027-01-20');
+    worst.hasPriority = true; worst.unassigned = true; worst.caseBuffer = 3;
+    worst.notes = 'Linje 1\nLinje 2\nLinje 3\nLinje 4\nLinje 5\nLinje 6';
+    const { page, close } = await openApp([worst], vp);
+    await go(page, 'hjem');
+    await openBig(page, '#home-tl-host');
+    await page.waitForTimeout(500);
+    const track = () => page.evaluate(() => document.querySelector('#big-tl-host .tl-scroll-wrap').getBoundingClientRect().height);
+    const panelH = () => page.evaluate(() => document.getElementById('big-tl-detail').getBoundingClientRect().height);
+    const h0 = await panelH(), t0 = await track();
+    assert.ok(t0 >= 150, 'sporet er for lavt: ' + t0);
+    await page.hover('#big-timeline .tl-bar[data-id="w"]');
+    await page.waitForTimeout(300);
+    assert.equal(await panelH(), h0, 'panelet endrer høyde');
+    assert.equal(await track(), t0, 'sporet flytter seg');
+    // siste hint kan nås ved å rulle i panelet
+    const reach = await page.evaluate(() => {
+      const h = document.getElementById('big-tl-detail'); h.scrollTop = h.scrollHeight;
+      const last = Array.from(h.querySelectorAll('.bt-hint')).pop();
+      return last.getBoundingClientRect().bottom <= h.getBoundingClientRect().bottom + 1;
+    });
+    assert.ok(reach, 'siste hint nås ikke');
+    await close();
+  });
+}
+
+e2e('Panel: en ny tegning av sporet skriver ikke panelet på nytt når innholdet er likt', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.hover('#big-timeline .tl-bar[data-id="a"]');
+  await page.waitForTimeout(300);
+  const n = await page.evaluate(() => new Promise((res) => {
+    let k = 0;
+    const mo = new MutationObserver((m) => { k += m.length; });
+    mo.observe(document.getElementById('big-tl-detail'), { childList: true, subtree: true, characterData: true });
+    renderTimeline({ target: 'big-timeline' });
+    setTimeout(() => { mo.disconnect(); res(k); }, 100);
+  }));
+  assert.equal(n, 0, 'panelet ble skrevet på nytt');
+  await close();
+});

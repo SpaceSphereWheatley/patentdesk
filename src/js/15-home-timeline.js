@@ -1225,16 +1225,12 @@ function bigTlDetailInput(el, vl) {
 
 // Bjelkene i utsnittet som tall til oppsummeringen (én per sak).
 function bigTlSummaryItems() {
-  var seen = {}, items = [];
+  var bars = [];
   document.querySelectorAll('#big-timeline .tl-bar[data-id]').forEach(function(b) {
-    if (b.dataset.history) { items.push({ history: true }); return; }
-    if (seen[b.dataset.id]) return;
-    seen[b.dataset.id] = true;
-    var c = cases.find(function(x) { return x.id === b.dataset.id; });
-    if (!c) return;
-    items.push(timelineSummaryItem(c, isoLocalDate(_bigTlToday()), medlLog));
+    bars.push({ history: !!b.dataset.history, provisional: !!b.dataset.provisional,
+      c: cases.find(function(x) { return x.id === b.dataset.id; }) || null });
   });
-  return items;
+  return timelineSummaryItems(bars, isoLocalDate(_bigTlToday()), medlLog);
 }
 
 function bigTlDetailRender() {
@@ -1261,6 +1257,10 @@ function bigTlDetailRender() {
         }).join('') + '</div></div>' +
         (m.hints.length ? '<div class="bt-hints">' + m.hints.map(function(t) { return '<span class="bt-hint">' + esc(t) + '</span>'; }).join('') + '</div>' : '');
   }
+  // Sporet tegnes på nytt ved filter, dra og Alt+piler: skriv bare når innholdet er endret
+  // (aria-live: skjermlesere leser ellers det samme på nytt)
+  if (host._html === h) return;
+  host._html = h;
   host.innerHTML = h;
 }
 
