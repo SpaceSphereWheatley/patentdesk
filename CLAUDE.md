@@ -78,6 +78,7 @@ Read the doc before changing its area.
 | Area | Doc |
 |---|---|
 | Claim formal defects (`formal`, `formalTypes`) | `docs/claims.md` |
+| Mothold (`docs[]`, D-numbers, order, claim references) | `docs/prior-art.md` |
 | CPC classes (IndexedDB, `classes[]`, sorting, copying) | `docs/cpc.md` |
 | «Jeg medleser» (`pt_medlesing`) | `docs/medlesing.md` |
 | Palettes, belegg switches, plan rules, «Hva er nytt», Utviklingsliste, usage tracker | `docs/settings.md` |
