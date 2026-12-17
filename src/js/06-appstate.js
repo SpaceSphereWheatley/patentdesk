@@ -316,6 +316,7 @@ function act_CASE_UNDO() {
   }
   // Fjernede krav settes tilbake; resten av saksdetaljene blir som de er
   if (undoSnapshot.mode === 'docs') {
+    _mhEditing = {}; // radene kan ha fått andre plasser
     var dsData = loadSakData(undoSnapshot.caseId);
     if (dsData) {
       dsData.docs = undoSnapshot.before.docs;
@@ -607,6 +608,32 @@ function act_DOC_ADD_FROM_CHART(payload) {
   saveSakData(payload.id, dcData);
   renderSakDocs(dcData);
   showUndoToast(dcRes.docId + ' lagt til i motholdslisten');
+  return;
+}
+
+// Flytt ett mothold (dra, eller Alt + ↑/↓): nye D-numre, og kravene peker
+// fortsatt på samme dokument. Bare før første brev. Ett angresteg.
+function act_DOC_MOVE(payload) {
+  var data = loadSakData(payload.id);
+  if (!data) return;
+  ensureSakDocs(data);
+  var mvCase = cases.find(function(c) { return c.id === payload.id; });
+  if (!docMoveAllowed(mvCase)) return;
+  var next = moveDocTo(data.docs, data.claims, payload.from, payload.to);
+  if (!next) return;
+  AppState.undoSnapshot = {
+    mode: 'docs', caseId: payload.id, logIds: [], label: mvCase.caseNumber,
+    before: { docs: JSON.parse(JSON.stringify(data.docs)), claims: JSON.parse(JSON.stringify(data.claims || [])) },
+    activeCase: activeCase, medlLog: medlLog
+  };
+  var toast = docMoveToast(data.docs, payload.from, payload.to);
+  _mhEditing = mhEditingAfterMove(_mhEditing, payload.from, payload.to);
+  data.docs = next.docs;
+  data.claims = next.claims;
+  saveSakData(payload.id, data);
+  renderSakDocs(data);
+  renderSakClaimsTable(data);
+  showUndoToast(toast);
   return;
 }
 
@@ -1535,6 +1562,7 @@ var ACTION_HANDLERS = {
   'DOC_ADD': act_DOC_ADD,
   'DOC_ADD_FROM_CHART': act_DOC_ADD_FROM_CHART,
   'DOC_REMOVE': act_DOC_REMOVE,
+  'DOC_MOVE': act_DOC_MOVE,
   'DOC_RESTORE': act_DOC_RESTORE,
   'DOC_FIELD_CHANGE': act_DOC_FIELD_CHANGE,
   'CLAIM_DOC_TOGGLE': act_CLAIM_DOC_TOGGLE,

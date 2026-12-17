@@ -499,6 +499,55 @@ function removeDocAt(docs, claims, idx) {
   return { docs: nextDocs, claims: nextClaims };
 }
 
+// Flytter motholdet på from til plass to, renummererer alle (D1, D2, …) og
+// skriver kravsreferansene om, så hvert krav peker på samme dokument som før.
+// null når flyttingen ikke gjør noe. Rører ikke inn-arrayene.
+// Ren funksjon — se test/docMove.test.js.
+function moveDocTo(docs, claims, from, to) {
+  docs = docs || []; claims = claims || [];
+  var n = docs.length;
+  if (from === to || !(from >= 0 && from < n) || !(to >= 0 && to < n)) return null;
+  var order = docs.slice();
+  order.splice(to, 0, order.splice(from, 1)[0]);
+  var remap = {};
+  var nextDocs = order.map(function(d, i) {
+    remap[d.id] = 'D' + (i + 1);
+    return Object.assign({}, d, { id: 'D' + (i + 1) });
+  });
+  var nextClaims = claims.map(function(c) {
+    return Object.assign({}, c, {
+      noveltyDoc: c.noveltyDoc ? (remap[c.noveltyDoc] || null) : null,
+      inventiveDocs: (c.inventiveDocs || []).map(function(x) { return remap[x]; }).filter(Boolean)
+    });
+  });
+  return { docs: nextDocs, claims: nextClaims };
+}
+
+// Angre-toasten etter en flytting. docsBefore er listen før flyttingen.
+function docMoveToast(docsBefore, from, to) {
+  var d = (docsBefore || [])[from];
+  return (d ? d.id : 'D' + (from + 1)) + ' er nå D' + (to + 1);
+}
+
+// Redigeringstilstanden per rad (_mhEditing, etter indeks) etter en flytting.
+function mhEditingAfterMove(editing, from, to) {
+  var out = {};
+  Object.keys(editing || {}).forEach(function(k) {
+    var i = parseInt(k, 10), j = i;
+    if (i === from) j = to;
+    else if (from < to && i > from && i <= to) j = i - 1;
+    else if (from > to && i >= to && i < from) j = i + 1;
+    out[j] = editing[k];
+  });
+  return out;
+}
+
+// Rekkefølgen kan bare endres før første brev: etterpå står D-numrene i
+// brevet søkeren har fått (samme regel som for sletting).
+function docMoveAllowed(c) {
+  return !!c && !docRemoveWithdraws(c);
+}
+
 // Velger/fravelger et mothold på et krav. Nyhet tar nøyaktig ett; klikk på
 // et annet erstatter, klikk på samme fjerner. Oppfinnelseshøyde tar inntil
 // MAX_INVENTIVE_DOCS — valg utover grensen ignoreres.
