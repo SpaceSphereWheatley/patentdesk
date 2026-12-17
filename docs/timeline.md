@@ -16,7 +16,7 @@ detail panel (`bigTlDetailShow`).
 - Content: `timelineDetailModel` (pure, `src/js/05-storage.js`, raw text). The adapter
   `bigTlDetailInput` (`src/js/15-home-timeline.js`) gathers the values from the bar
   and the case, with `timelineCaseFacts` for whose turn it is, OP phase, belegg days
-  and reason, and the work window (none for a case sent to medlesing).
+  and reason, and the work window (none for a case sent to medlesing, unless the belegg switch «medlesing teller» is on: then the panel says the same as the Belegg card).
   `bigTlDetailRender` builds the HTML, **every text through `esc`**. The status
   track is `trackHtml(c)`, the same as in the case rows. The belegg reason keys come
   from `beleggExclusionReason` (the same as «Hva teller?»); the short panel wording
@@ -48,12 +48,13 @@ detail panel (`bigTlDetailShow`).
 - Layout: left column: status track, whose deadline it is, the note. Right: the
   fields in a 2-column grid (Frist, Planlagt ferdig, Arbeidsvindu, Belegg). The hints
   run full width under both. At full height nothing overflows: the worst case (Prioritet,
-  «Ikke fordelt», buffer, long title, 6-line note) is tested at 820, 1024×600 and
+  «Ikke fordelt» (shown once: as the Belegg reason), buffer, long title, 6-line note) is tested at 820, 1024 and
   1440 wide (window height ≥ 800) in `test/e2e/bigTimeline.e2e.js`; low windows (1024×600, 1366×650) are tested for a usable track (≥ 150 px) and a reachable last hint.
 - Leaving (`handleLeave(panel)` in `src/js/19-events-modal-home.js`): `'keep'` for a
   drag in progress and for Tab from one bar to another (no summary in between);
   `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is
-  one, else the summary; otherwise the summary (focus left the bars).
+  one, else the summary; otherwise the bar under
+  the mouse if any, else the summary (focus left the bars).
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
 - Planned next (separate releases): «Én per linje» (Gantt) switch and a belegg

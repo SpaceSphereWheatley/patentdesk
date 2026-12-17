@@ -2020,7 +2020,8 @@ function timelineDetailModel(i) {
   else if (i.est) m.hints.push('Anslag, regnet fra inndatoen.');
   if (i.prio) m.hints.push('Prioritet fra annen søknad — myk frist, ingen straff når den faktiske fristen er passert.');
   if (i.planHint) m.hints.push(i.planHint);
-  if (i.unassigned) m.hints.push('Ikke fordelt ennå');
+  // Står allerede som grunn i Belegg-feltet når det er derfor saken ikke teller
+  if (i.unassigned && i.beleggReason !== 'unassigned') m.hints.push('Ikke fordelt ennå');
   if (i.draggable) m.hints.push('Dra for å endre bufferen' + (i.canPostpone ? ', også forbi fristen' : '') + ' · Alt + ←/→');
   return m;
 }
@@ -2038,9 +2039,11 @@ function timelineCaseFacts(c, today, log) {
   f.applicantTurn = c.status === 'fristarkiv' || isOpWaitPhase(c);
   if (isOpCase(c)) f.opPhase = opPhaseLabel(c.status);
   if (f.applicantTurn) return f;
-  if (isMedlDone(c, log)) { f.beleggDays = 0; f.beleggReason = 'medl'; return f; }
-  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio_overdue';
   var counts = countsInBelegg(c, log);
+  // Sendt til medlesing: arbeidet er gjort, med mindre bryteren «medlesing teller»
+  // er på. Da teller saken (countsInBelegg) og panelet må si det samme som Belegg-kortet.
+  if (isMedlDone(c, log) && !counts) { f.beleggDays = 0; f.beleggReason = beleggExclusionReason(c, log) || 'medl'; return f; }
+  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio_overdue';
   f.beleggDays = counts ? beleggCaseDays(c, today, 0, 3650).days : 0;
   // Teller den ikke, sier belegget hvorfor (samme grunn som i «Hva teller?»)
   if (!counts && !f.beleggReason) f.beleggReason = beleggExclusionReason(c, log) || '';
@@ -2057,7 +2060,7 @@ function timelineSummaryItem(c, todayIso, log) {
   var d = deadlineFor(c);
   return { days: d ? daysUntil(d) : 0,
     applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c),
-    costsNothing: isPriorityPastDue(c, todayIso) || isMedlDone(c, log) };
+    costsNothing: isPriorityPastDue(c, todayIso) || (isMedlDone(c, log) && !countsInBelegg(c, log)) };
 }
 
 // timelineSummaryItems: bjelkene i utsnittet som elementer, én per sak. bars:

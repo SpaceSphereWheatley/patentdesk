@@ -98,6 +98,14 @@ test('Anslag og avgjørelse (OP) og prioritet gir hver sin forklaring', () => {
   assert.ok(timelineDetailModel(Object.assign({}, NY, { prio: true })).hints.some((h) => /Prioritet fra annen søknad/.test(h)));
 });
 
+test('Ikke fordelt står bare én gang: som grunn i Belegg, ellers som hint', () => {
+  const asReason = timelineDetailModel(Object.assign({}, NY, { unassigned: true, beleggDays: 0, beleggReason: 'unassigned' }));
+  assert.match(field(asReason, 'Belegg'), /ikke fordelt ennå/);
+  assert.ok(!asReason.hints.some((h) => /Ikke fordelt/.test(h)));
+  const counted = timelineDetailModel(Object.assign({}, NY, { unassigned: true }));
+  assert.ok(counted.hints.some((h) => /Ikke fordelt ennå/.test(h)), 'teller den, finnes ingen grunn, så hintet står');
+});
+
 test('Et «Planlegg»-forslag og ikke-fordelt kommer med', () => {
   const m = timelineDetailModel(Object.assign({}, NY, { planHint: 'Holdes der den er.', unassigned: true }));
   assert.ok(m.hints.includes('Holdes der den er.'));
@@ -227,11 +235,19 @@ test('facts: Oppdrag har ingen arbeidsvindu, men teller i belegget', () => {
 });
 
 test('facts: sendt til medlesing — ingen arbeidsvindu, 0 belegg og grunnen', () => {
-  medl = true;
+  medl = true; counts = false;
   const f = facts(sak());
   assert.strictEqual(f.beleggDays, 0);
   assert.strictEqual(f.beleggReason, 'medl');
   assert.strictEqual(f.winFrom, '');
+});
+
+test('facts: sendt til medlesing, men bryteren lar den telle — panelet er enig med Belegg-kortet', () => {
+  medl = true; counts = true; days = 10;
+  const f = facts(sak());
+  assert.strictEqual(f.beleggDays, 10);
+  assert.strictEqual(f.beleggReason, '');
+  assert.notStrictEqual(f.winFrom, '', 'arbeidsvinduet vises når saken teller');
 });
 
 test('facts: Ny med prioritet over den faktiske fristen koster ingenting', () => {
@@ -296,8 +312,10 @@ test('summaryItem: medlesing og prioritet over fristen koster ingenting; vanlig 
   const todayIso = '2026-12-04';
   assert.strictEqual(timelineSummaryItem(sak({ dueDate: '2026-11-25' }), todayIso, []).costsNothing, false);
   assert.strictEqual(timelineSummaryItem(sak({ dueDate: '2026-11-25', hasPriority: true }), todayIso, []).costsNothing, true);
-  medl = true;
+  medl = true; counts = false;
   assert.strictEqual(timelineSummaryItem(sak(), todayIso, []).costsNothing, true);
+  counts = true; // bryteren «medlesing teller» er på: saken koster, og kan bli forfalt
+  assert.strictEqual(timelineSummaryItem(sak(), todayIso, []).costsNothing, false);
 });
 
 test('summaryItem: Fristarkiv er søkerens tur', () => {

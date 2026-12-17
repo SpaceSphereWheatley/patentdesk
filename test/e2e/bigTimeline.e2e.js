@@ -588,7 +588,9 @@ for (const vp of [{ width: 820, height: 900 }, { width: 1024, height: 800 }, { w
       return { scroll: h.scrollHeight, client: h.clientHeight, hints: h.querySelectorAll('.bt-hint').length,
         over: kids.map((k) => Math.round(k.getBoundingClientRect().bottom - hb)).filter((d) => d > 0) };
     });
-    assert.ok(o.hints >= 3, 'flere hint: ' + JSON.stringify(o));
+    // «Ikke fordelt ennå» står som grunn i Belegg-feltet, ikke også som hint
+    assert.ok(o.hints >= 2, 'flere hint: ' + JSON.stringify(o));
+    assert.match(await detail(page), /ikke fordelt ennå/i, 'grunnen står i Belegg');
     assert.ok(o.scroll <= o.client, 'innholdet er høyere enn panelet ' + JSON.stringify(o));
     assert.deepEqual(o.over, [], 'noe går utenfor panelet ' + JSON.stringify(o));
     await close();
@@ -638,5 +640,18 @@ e2e('Panel: en ny tegning av sporet skriver ikke panelet på nytt når innholdet
     setTimeout(() => { mo.disconnect(); res(k); }, 100);
   }));
   assert.equal(n, 0, 'panelet ble skrevet på nytt');
+  await close();
+});
+
+e2e('Panel: Tab bort fra bjelkene mens musen står på en bjelke viser den bjelken, ikke oppsummeringen', async () => {
+  const { page, close } = await openApp(FEW);
+  await go(page, 'hjem');
+  await openBig(page, '#home-tl-host');
+  await page.hover('#big-timeline .tl-bar[data-id="a"]');
+  await page.waitForTimeout(300);
+  await page.focus('#big-timeline .tl-bar[data-id="b"]');
+  await page.evaluate(() => document.activeElement.blur()); // fokus forlater bjelkene
+  await page.waitForTimeout(150);
+  assert.match(await detail(page), /20261235/, 'musen står fortsatt på bjelke a');
   await close();
 });

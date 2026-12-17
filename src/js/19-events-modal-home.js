@@ -785,13 +785,20 @@ function applyTimelineLink(id, force) {
     return a && a.closest && a.closest('.tl-bar') && inBigTl(a) ? a : null;
   }
 
+  // Bjelken musen står på i stor visning (:hover følger den ekte pekeren), eller null.
+  function bigHoveredBar() {
+    var h = document.querySelector('#big-timeline .tl-bar:hover');
+    return h && !h.dataset.history ? h : null;
+  }
+
   // panel (bare stor visning): hva detaljpanelet gjør.
   //   'keep'  — ingenting (drag pågår, eller fokus går videre til en annen bjelke)
   //   'mouse' — musen forlot bjelken: bjelken med tastaturfokus, ellers oppsummeringen
-  //   ellers  — oppsummeringen (fokus forlot bjelkene, eller en annen avslutning)
+  //   ellers  — bjelken musen står på, ellers oppsummeringen (fokus forlot bjelkene)
   function handleLeave(panel) {
     if (bigTimelineOpen() && panel !== 'keep') {
-      var focused = panel === 'mouse' ? bigFocusedBar() : null;
+      // Fokus forlot bjelkene mens musen hviler på en bjelke: vis den, ikke oppsummeringen
+      var focused = panel === 'mouse' ? bigFocusedBar() : bigHoveredBar();
       bigTlDetailShow(focused, null);
     }
     cancelPending();
