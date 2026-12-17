@@ -161,6 +161,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'priorart-edit': 'Mothold: Rediger',
   'priorart-flag': 'Mothold: P/E/D-markering',
   'priorart-goto-details': 'Mothold: Vis i Detaljer',
+  'priorart-kind': 'Mothold: Patent | NPL',
   'priorart-ops': 'Mothold: Hent fra EPO OPS',
   'priorart-move': 'Mothold: Flytt (endre rekkefølge)',
   'priorart-restore': 'Mothold: Gjenopprett',

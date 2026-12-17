@@ -12,7 +12,7 @@ How to use this file:
 
 ## Planned
 
-- **Arbeidsplan big view: belegg curve** (next release, not started). Read `docs/timeline.md` first. Per workday, follows the horizon, 100 % line, from `beleggCaseDays(c, today, i, i+1)`. It touches belegg: Feature tier on Opus. «Én per linje» shipped in 4.128.0.
+- **Arbeidsplan big view: belegg curve** (next release, not started). Read `docs/timeline.md` first. Per workday, follows the horizon, 100 % line, from `beleggCaseDays(c, today, i, i+1)`. It touches belegg: Feature tier on Opus. «Én per linje» shipped in 4.129.0.
   - Waiting on: owner, to start.
 
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.

@@ -214,6 +214,21 @@ var SCHEMA_MIGRATIONS = {
     if (!Array.isArray(list)) return;
     var next = fillMedlesingDue(list);
     if (JSON.stringify(next) !== JSON.stringify(list)) pdSetItem(MEDLESING_KEY, JSON.stringify(next));
+  },
+  // (v11 → v12 hadde ingen omskriving: CPC I/A og notat er valgfrie felt.)
+  // v12 → v13: mothold kan være NPL. Hvert mothold får npl: false, url: ''
+  // og retrieved: '' når de mangler. Bare pt_sak_* som endres skrives.
+  // Idempotent.
+  12: function() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(SAK_KEY_PREFIX) !== 0) continue;
+      var raw = localStorage.getItem(key);
+      if (!raw) continue;
+      var data;
+      try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
+      if (migrateDocNplFields(data)) pdSetItem(key, JSON.stringify(data));
+    }
   }
 };
 

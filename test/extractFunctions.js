@@ -49,8 +49,12 @@ const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrio
   'opProvisionalCases', 'opProvisionalCase', 'opPlanDates', 'opDueIsEstimate', 'opControlDeadlines',
   'normalizeOpPlan', '_opPlusDays', '_opPlusMonths', 'addMonthsClamped', 'isoLocalDate', 'addDaysLocal', 'opPlanDue',
   // bufferDaysFor kapper Ny-bufferen: aldri påbegynt mer enn 3 måneder før fristen
-  'maxBufferFor', 'planEarliestStart', 'workWindowDays'];
-const CORE_VARS = ['TYPE_BUFFER_MAX', 'OP_PHASES', 'OP_PLAN_DEFAULTS', 'OP_PLAN_MAX', 'OP_MEETING_DAYS', 'OP_CONTROL_MONTHS'];
+  'maxBufferFor', 'planEarliestStart', 'workWindowDays',
+  // Mothold kan være NPL (schema 13): typepredikatet og de små URL-/dato-
+  // hjelperne brukes av mange motholdsfunksjoner (ensureSakDocs, OPS, AbS …)
+  'docIsNpl', 'safeDocUrl', 'docExtUrl', 'capUrlText', 'isoDateOrEmpty'];
+const CORE_VARS = ['TYPE_BUFFER_MAX', 'OP_PHASES', 'OP_PLAN_DEFAULTS', 'OP_PLAN_MAX', 'OP_MEETING_DAYS', 'OP_CONTROL_MONTHS',
+  'URL_MAX_LEN'];
 
 function loadFunctions(names, opts) {
   opts = opts || {};

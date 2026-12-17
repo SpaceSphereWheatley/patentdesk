@@ -743,6 +743,12 @@ function normalizeImportSakDetails(sd) {
       ['cpc', 'ipc'].forEach(function(f) {
         if (Object.prototype.hasOwnProperty.call(d, f)) copy[f] = capCpcText(d[f]);
       });
+      // NPL (schema 13): bare true gjør det til NPL, URL og hentet-dato i
+      // samme form som appen lagrer, og NPL er aldri E
+      if (Object.prototype.hasOwnProperty.call(d, 'npl')) copy.npl = d.npl === true;
+      if (Object.prototype.hasOwnProperty.call(d, 'url')) copy.url = capUrlText(d.url);
+      if (Object.prototype.hasOwnProperty.call(d, 'retrieved')) copy.retrieved = isoDateOrEmpty(d.retrieved);
+      if (copy.npl === true) copy.e = false;
       return copy;
     });
   }

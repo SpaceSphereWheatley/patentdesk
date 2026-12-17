@@ -71,7 +71,7 @@
 
 /* ── Mothold ──────────────────────────────────────── */
 .mh-list            { display: flex; flex-direction: column; gap: var(--space-2); min-height: 1.5rem; }
-.mh-row             { display: grid; grid-template-columns: 2.5rem 13rem 1fr auto auto auto;
+.mh-row             { display: grid; grid-template-columns: 2.5rem 18rem 1fr auto auto auto;
                       align-items: center; gap: var(--space-4);
                       padding: var(--space-3) var(--space-4);
                       background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -80,7 +80,7 @@
 .settings-label-sub a { color: var(--primary); text-decoration: none; }
 .settings-label-sub a:hover { text-decoration: underline; }
 /* Før første brev: dra-håndtak foran D-nummeret */
-.mh-list-movable .mh-row { grid-template-columns: 3.75rem 13rem 1fr auto auto auto; }
+.mh-list-movable .mh-row { grid-template-columns: 3.75rem 18rem 1fr auto auto auto; }
 .mh-list-movable .mh-id  { display: inline-flex; align-items: center; gap: var(--space-1); }
 .mh-grip            { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; border: none;
                       border-radius: var(--radius-sm); background: none; color: var(--muted-text); cursor: grab; }
@@ -116,6 +116,19 @@
 @keyframes mh-ops-pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .mh-ops[aria-busy="true"] { animation: none; opacity: 0.5; } }
 
+/* Patent | NPL foran referansefeltet */
+.mh-kind            { display: inline-flex; flex-shrink: 0; border: 1px solid var(--border2);
+                      border-radius: var(--radius-sm); overflow: hidden; }
+.mh-kind-btn        { font-size: var(--text-2xs); font-weight: var(--weight-semibold); font-family: var(--font-body);
+                      border: 0; background: var(--surface); color: var(--muted-text);
+                      padding: 2px var(--space-2); cursor: pointer;
+                      transition: color var(--dur-base), background var(--dur-base); }
+.mh-kind-btn + .mh-kind-btn { border-left: 1px solid var(--border2); }
+.mh-kind-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary-dim); cursor: default; }
+.mh-kind-btn:hover:not([aria-pressed="true"]) { color: var(--primary); }
+.mh-npl-warn        { font-size: var(--text-2xs); color: var(--danger); align-self: center; }
+.mh-v-url           { word-break: break-all; }
+
 /* Utledet kategori per mothold — overtar kolonnen tittelfeltet hadde */
 .mh-cats            { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; min-width: 0; }
 .mh-cat             { display: inline-flex; align-items: center; gap: var(--space-1);
@@ -146,10 +159,13 @@
 .mh-title           { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--space-2);
                       font-size: var(--text-2xs); color: var(--muted-text); min-width: 0;
                       margin-top: calc(-1 * var(--space-2)); }
-.mh-title-inp       { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm);
+.mh-title-inp,
+.mh-url-inp         { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm);
                       color: var(--text); font-family: var(--font-body); font-size: var(--text-xs);
                       padding: 1px var(--space-2); text-overflow: ellipsis; }
+.mh-url-inp:focus,
 .mh-title-inp:focus { outline: none; border-color: var(--primary-dim); background: var(--surface); }
+.mh-url-inp::placeholder,
 .mh-title-inp::placeholder { color: var(--muted-text); opacity: 0.5; }
 /* Opplysningene under nummeret: tekst, eller felt etter «Rediger» */
 .mh-details         { grid-column: 2 / -1; display: flex; flex-direction: column; gap: var(--space-2);
