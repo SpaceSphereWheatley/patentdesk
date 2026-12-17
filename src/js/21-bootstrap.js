@@ -122,6 +122,7 @@ function init() {
     scrollId:       'big-tl-scroll',
     configKey:      'big-timeline',
     legendBufferId: 'big-legend-buffer',
+    layoutToggle:   true,
   });
   // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
   buildTimelineWidget(document.getElementById('modal-tl-host'), {

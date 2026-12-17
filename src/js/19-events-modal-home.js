@@ -622,7 +622,9 @@ function applyTimelineLink(id, force) {
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
     var b = bar.getBoundingClientRect(), v = scrollEl.getBoundingClientRect(), h = host.getBoundingClientRect();
-    var side = timelineEdgeSide(b.left, b.right, v.left, v.right);
+    // Kolonnen med saksnavn (Én per linje) ligger over venstre del av synsfeltet
+    var inset = timelineLeftInset(scrollEl.classList.contains('has-rows'), false);
+    var side = timelineEdgeSide(b.left, b.right, v.left + inset, v.right);
     if (!side) return;
     var hint = document.createElement('div');
     hint.className = 'tl-edge-hint tl-edge-hint-' + side;
@@ -633,7 +635,7 @@ function applyTimelineLink(id, force) {
     else {
       // Gå forbi forfalt-pinnen når den står i venstre kant
       var anchor = scrollEl.querySelector('.tl-pin-anchor');
-      var pinW = anchor && !anchor.hidden ? TL_PIN_PX : 0;
+      var pinW = timelineLeftInset(scrollEl.classList.contains('has-rows'), !!(anchor && !anchor.hidden));
       hint.style.left = (v.left - h.left + 2 + pinW) + 'px';
     }
     host.appendChild(hint);
@@ -703,7 +705,7 @@ function applyTimelineLink(id, force) {
   // vl er et ferie- eller rød dag-felt; begge har label, from og to.
   function showFor(el, vl, anchorX) {
     // Stor visning har detaljpanelet i stedet for popupen
-    if (inBigTl(el || vl)) { bigTlDetailShow(el, vl); return; }
+    if (inBigTl(el || vl)) { cancelBigLeave(); cancelBigIntent(); bigShown = el || vl; bigTlDetailShow(el, vl); return; }
     if (vl) {
       var vFrom = vl.dataset.from, vTo = vl.dataset.to;
       var isHoliday = vl.classList.contains('tl-holiday');
@@ -785,22 +787,99 @@ function applyTimelineLink(id, force) {
     return a && a.closest && a.closest('.tl-bar') && inBigTl(a) ? a : null;
   }
 
-  // Bjelken musen står på i stor visning (:hover følger den ekte pekeren), eller null.
-  function bigHoveredBar() {
-    var h = document.querySelector('#big-timeline .tl-bar:hover');
-    return h && !h.dataset.history ? h : null;
+  // Det musen står på i stor visning (:hover følger den ekte pekeren) og panelet
+  // kan beskrive, som {el, vl}: bjelke (også utført-bjelke), forfalt-bånd, ferie-
+  // eller rød dag-felt — det samme handleMove gir. Ingenting: {el: null, vl: null}.
+  function bigHoveredTarget() {
+    var el = document.querySelector('#big-timeline .tl-bar:hover, #big-timeline .tl-overdue-band:hover');
+    var vl = document.querySelector('#big-timeline .tl-bar-vacation:hover, #big-timeline .tl-holiday:hover');
+    return { el: el, vl: vl };
   }
 
+  // Stor visning: musen skal kunne gå fra en bjelke til panelet over tomt spor,
+  // forklaringen og andre bjelker. Panelet bytter til oppsummeringen først når
+  // musen har stått stille utenfor alt panelet kan beskrive i
+  // BIG_TL_LEAVE_GRACE_MS (hver bevegelse starter ventetiden på nytt), og en
+  // bjelke tar over panelet først når musen har vært på den i
+  // BIG_TL_HOVER_INTENT_MS — å fare over bjelker endrer ingenting.
+  var BIG_TL_LEAVE_GRACE_MS = 600;
+  var BIG_TL_HOVER_INTENT_MS = 150;
+  var bigLeaveTimer = null;
+  var bigIntentTimer = null, bigIntentFor = null;
+  var bigShown = null; // det panelet viser fra musen eller fokus (element), eller null
+  function cancelBigLeave() {
+    if (bigLeaveTimer) clearTimeout(bigLeaveTimer);
+    bigLeaveTimer = null;
+  }
+  function restartBigLeave() {
+    cancelBigLeave();
+    bigLeaveTimer = setTimeout(bigLeaveNow, BIG_TL_LEAVE_GRACE_MS);
+  }
+  function cancelBigIntent() {
+    if (bigIntentTimer) clearTimeout(bigIntentTimer);
+    bigIntentTimer = null;
+    bigIntentFor = null;
+  }
+  // Musen står på et mål i stor visning: vis det når den har blitt der en stund
+  function requestBig(el, vl, anchorX) {
+    var target = el || vl;
+    if (target === bigShown) { cancelBigIntent(); cancelBigLeave(); return; }
+    if (target === bigIntentFor) return;
+    cancelBigIntent();
+    bigIntentFor = target;
+    bigIntentTimer = setTimeout(function() {
+      var t = bigIntentFor;
+      cancelBigIntent();
+      // Musen har gått videre, bjelken er tegnet på nytt, eller et drag pågår
+      if (!t || !t.isConnected || !t.matches(':hover') || document.querySelector('.tl-bar.dragging')) return;
+      showFor(el, vl, anchorX);
+    }, BIG_TL_HOVER_INTENT_MS);
+  }
+  // Ventetiden er ute: musen er verken på panelet eller på noe panelet kan
+  // beskrive — vis bjelken med tastaturfokus, ellers oppsummeringen.
+  function bigLeaveNow() {
+    bigLeaveTimer = null;
+    if (!bigTimelineOpen() || bigPanelHovered()) return;
+    var h = bigHoveredTarget();
+    if (h.el || h.vl) return;
+    bigShown = bigFocusedBar();
+    bigTlDetailShow(bigShown, null);
+  }
+
+  function bigPanelHovered() {
+    var p = document.getElementById('big-tl-detail');
+    return !!(p && p.matches(':hover'));
+  }
+  function inBigPanel(t) { return !!(t && t.closest && t.closest('#big-tl-detail')); }
+
   // panel (bare stor visning): hva detaljpanelet gjør.
-  //   'keep'  — ingenting (drag pågår, eller fokus går videre til en annen bjelke)
-  //   'mouse' — musen forlot bjelken: bjelken med tastaturfokus, ellers oppsummeringen
-  //   ellers  — bjelken musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  //   'keep'  — ingenting (drag pågår, fokus går videre til en annen bjelke, eller
+  //             musen gikk fra en bjelke over på panelet)
+  //   'mouse' — musen forlot bjelken: etter en kort ventetid (BIG_TL_LEAVE_GRACE_MS) bjelken med tastaturfokus, ellers oppsummeringen
+  //   'panel' — musen forlot panelet: med en gang bjelken med tastaturfokus, ellers oppsummeringen (ikke festing)
+  //   ellers  — det musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  // Mens musen er over panelet beholdes det som vises, så en lav, rullbar
+  // panel kan nås. Det er ikke festing: forlater musen panelet, slippes det.
+  // Musen må over tomt spor, forklaringen og andre bjelker for å nå panelet, så
+  // 'mouse' venter til musen har stått stille i BIG_TL_LEAVE_GRACE_MS (hver
+  // bevegelse starter ventetiden på nytt); når musen panelet, eller blir værende
+  // på en annen bjelke, avbrytes byttet (cancelBigLeave).
+  // Fokus som forlater bjelkene mens musen er på panelet, endrer heller ikke
+  // panelet: det som leses, byttes ikke ut.
   function handleLeave(panel) {
-    if (bigTimelineOpen() && panel !== 'keep') {
-      // Fokus forlot bjelkene mens musen hviler på en bjelke: vis den, ikke oppsummeringen
-      var focused = panel === 'mouse' ? bigFocusedBar() : bigHoveredBar();
-      bigTlDetailShow(focused, null);
+    if (bigTimelineOpen() && panel !== 'keep' && (panel === 'panel' || !bigPanelHovered())) {
+      if (panel === 'mouse') restartBigLeave();
+      else {
+        cancelBigLeave();
+        // 'panel': tastaturfokus eller oppsummeringen. Fokus forlot bjelkene mens
+        // musen hviler på noe: vis det, ikke oppsummeringen.
+        var t = panel === 'panel' ? { el: bigFocusedBar(), vl: null } : bigHoveredTarget();
+        bigShown = t.el || t.vl || null;
+        bigTlDetailShow(t.el, t.vl);
+      }
     }
+    // Musen forlot bjelken den var på vei inn på: den tar ikke over panelet
+    cancelBigIntent();
     cancelPending();
     if (visibleFor) hiddenAt = Date.now();
     visibleFor = null;
@@ -812,7 +891,7 @@ function applyTimelineLink(id, force) {
   // står (eller nettopp ble lukket), ellers etter forsinkelsen.
   function request(el, vl, anchorX) {
     var target = el || vl;
-    if (inBigTl(target)) { cancelPending(); showFor(el, vl, anchorX); return; }
+    if (inBigTl(target)) { cancelPending(); requestBig(el, vl, anchorX); return; }
     if (target === visibleFor) { place(anchorX); return; }
     if (target === pendingFor) { pendingX = anchorX; return; }
     cancelPending();
@@ -869,12 +948,27 @@ function applyTimelineLink(id, force) {
   }
 
   document.addEventListener('mousemove', function(e) {
-    if (!inTimeline(e.target)) { if (visibleFor || pendingFor) handleLeave(); return; }
+    if (!inTimeline(e.target)) {
+      // Stor visning: bevegelse over forklaringen o.l. på vei til panelet starter
+      // ventetiden på nytt
+      if (bigLeaveTimer && !inBigPanel(e.target) && e.target.closest && e.target.closest('.modal-tl-big')) restartBigLeave();
+      if (visibleFor || pendingFor) handleLeave();
+      return;
+    }
     handleMove(e);
   });
   document.addEventListener('mouseout', function(e) {
     if (!inTimeline(e.target)) return;
+    // Fra en bjelke rett over på detaljpanelet: panelet beholder saken
+    if (inBigPanel(e.relatedTarget)) { handleLeave('keep'); return; }
     if (!e.relatedTarget || !inTimeline(e.relatedTarget)) handleLeave('mouse');
+  });
+  // Musen forlater detaljpanelet: panelet slipper saken (ikke over en bjelke:
+  // da tar mousemove over)
+  document.addEventListener('mouseout', function(e) {
+    if (!inBigPanel(e.target) || inBigPanel(e.relatedTarget)) return;
+    if (e.relatedTarget && inTimeline(e.relatedTarget)) return;
+    handleLeave('panel');
   });
   document.addEventListener('click', function(e) {
     if (!inTimeline(e.target)) return;

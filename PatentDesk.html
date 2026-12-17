@@ -4393,6 +4393,21 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
 .big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
 .big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+/* «Pakket / Én per linje» (stor visning): bryteren i headeren, og i «Én per
+   linje» en rad per sak med venstre kolonne som er klebrig ved sidelengs scroll. */
+.tl-layout-toggle { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; background: none; border: 0; font-family: inherit; cursor: pointer; }
+.tl-layout-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius); }
+.tl-layout-toggle .tl-toggle-track, .tl-layout-toggle .tl-toggle-thumb { display: block; }
+.tl-scroll-wrap.has-rows { --tl-rowlbl-w: 160px; } /* = TL_ROWLBL_W */
+.tl-rowlbls { position: sticky; left: 0; width: var(--tl-rowlbl-w, 160px); height: 0; z-index: 5; }
+.tl-rowlbl {
+  position: absolute; left: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 var(--space-3); background: var(--surface2); border-right: 1px solid var(--border2); overflow: hidden;
+}
+.tl-rowlbl-cn { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--accent-text); white-space: nowrap; }
+.tl-rowlbl-title { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-rowline { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); pointer-events: none; }
+.tl-scroll-wrap.has-rows .tl-overdue-pin { left: calc(var(--tl-rowlbl-w) + 2px); }
 /* Detaljpanelet under sporet i stor visning (bt- = big timeline). Bare å se på: ingen knapper.
    Fast høyde for et gitt vindu (34 % av høyden, 170–260 px; på lave skjermer ruller innholdet): panelet endrer aldri sporet over, uansett hva det viser. Da hopper
    ikke bjelken under musen, og panelet flimrer ikke mellom en sak og oppsummeringen. */
@@ -7514,7 +7529,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.128.0';
+var APP_VERSION    = 'v4.129.0';
 var SCHEMA_VERSION = 13;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -7559,6 +7574,7 @@ var PALETTES = [
 ];
 var TL_VIEW_KEY       = 'pt_tl_view';
 var MH_VIEW_KEY       = 'pt_mh_view';   // Detaljer | Rapport under Mothold
+var BIG_TL_LAYOUT_KEY = 'pt_big_tl_layout'; // stor visning: «rows» = Én per linje; ingen verdi = Pakket (enhetslokal)
 var CASE_SOURCE_KEY   = 'pt_case_source';
 // EPO OPS-nøklene. Bare i denne nettleseren: de er bevisst utelatt fra
 // makeExportPayload(), så de havner aldri i eksport, backup eller arbeidsfil.
@@ -15080,8 +15096,9 @@ function timelineDetailModel(i) {
     m.fields.push({ k: 'Utført', v: i.historyText || '' });
     return m;
   }
-  if (i.type === 'oppdrag') m.owner = 'Oppdrag' + (i.duration ? ' · ' + i.duration + ' arb.dager' : '');
-  else if (i.applicantTurn) m.owner = 'Søkerens frist — ingen belegg';
+  // Søkerens tur først: et Oppdrag i Fristarkiv er ikke arbeid (som i Belegg-kortet)
+  if (i.applicantTurn) m.owner = 'Søkerens frist — ingen belegg';
+  else if (i.type === 'oppdrag') m.owner = 'Oppdrag' + (i.duration ? ' · ' + i.duration + ' arb.dager' : '');
   else m.owner = i.soft ? 'Din frist (myk)' : 'Din frist';
   if (i.opPhase) m.owner += ' · ' + i.opPhase;
 
@@ -15120,7 +15137,9 @@ function timelineDetailModel(i) {
 // hvem sin tur det er, OP-fasen, hva saken teller i belegget og arbeidsvinduet.
 // Delt med belegget (countsInBelegg, beleggCaseDays), så panelet og Belegg-kortet
 // er enige. En sak sendt til medlesing har ingen arbeidsvindu: arbeidet er gjort.
-// today er lokal midnatt. Ren funksjon — se test/timelineDetail.test.js.
+// Oppdrag har også arbeidsvindu: varigheten (workWindowDays) i arbeidsdager som
+// slutter på den faktiske fristen (effDueFor bufrer aldri et Oppdrag). Fristarkiv
+// og Avsluttet har ingen. today er lokal midnatt. Ren funksjon — se test/timelineDetail.test.js.
 function timelineCaseFacts(c, today, log) {
   var f = { applicantTurn: false, isOppdrag: false, opPhase: '', beleggDays: null, beleggReason: '', winFrom: '', winTo: '' };
   if (!c) return f;
@@ -15133,24 +15152,39 @@ function timelineCaseFacts(c, today, log) {
   // Sendt til medlesing: arbeidet er gjort, med mindre bryteren «medlesing teller»
   // er på. Da teller saken (countsInBelegg) og panelet må si det samme som Belegg-kortet.
   if (isMedlDone(c, log) && !counts) { f.beleggDays = 0; f.beleggReason = beleggExclusionReason(c, log) || 'medl'; return f; }
-  if (isPriorityPastDue(c, todayIso)) f.beleggReason = 'prio_overdue';
-  f.beleggDays = counts ? beleggCaseDays(c, today, 0, 3650).days : 0;
-  // Teller den ikke, sier belegget hvorfor (samme grunn som i «Hva teller?»)
-  if (!counts && !f.beleggReason) f.beleggReason = beleggExclusionReason(c, log) || '';
+  if (counts) {
+    // «prio_overdue» bare når belegget sier det: både planen og den faktiske fristen er passert
+    var bd = beleggCaseDays(c, today, 0, 3650);
+    f.beleggDays = bd.days;
+    if (bd.kind === 'prio_overdue') f.beleggReason = 'prio_overdue';
+  } else {
+    // Teller den ikke, sier belegget hvorfor (samme grunn som i «Hva teller?»)
+    f.beleggDays = 0;
+    f.beleggReason = beleggExclusionReason(c, log) || '';
+  }
   var planDue = opPlanDue(c, todayIso);
-  if (!f.isOppdrag && planDue >= todayIso) {
+  if (c.status !== 'avsluttet' && planDue && planDue >= todayIso) {
     f.winFrom = workWindowStart(planDue, workWindowDays(c));
     f.winTo = planDue;
   }
   return f;
 }
 
-// timelineSummaryItem: én sak som element til timelineSummaryModel.
+// timelineSummaryItem: én sak som element til timelineSummaryModel. En sak med
+// prioritet koster ingenting bare når belegget sier det (beleggCaseDays kind
+// 'prio_overdue': både planen og den faktiske fristen er passert); er planen i
+// framtiden, teller den i belegget og kan være forfalt. En sak som ikke er
+// fordelt, koster ingenting når «Ikke fordelt»-bryteren er av (samme grunn som
+// i «Hva teller?»). Oppdrag og Viderebehandling utenfor belegget har en ekte
+// frist og kan fortsatt være forfalt.
 function timelineSummaryItem(c, todayIso, log) {
   var d = deadlineFor(c);
+  var prioFree = isPriorityPastDue(c, todayIso) && !!c.dueDate &&
+    beleggCaseDays(c, new Date(todayIso + 'T00:00:00'), 0, 1).kind === 'prio_overdue';
+  var notCounted = !countsInBelegg(c, log);
   return { days: d ? daysUntil(d) : 0,
     applicantTurn: c.status === 'fristarkiv' || isOpWaitPhase(c),
-    costsNothing: isPriorityPastDue(c, todayIso) || (isMedlDone(c, log) && !countsInBelegg(c, log)) };
+    costsNothing: prioFree || (notCounted && (isMedlDone(c, log) || beleggExclusionReason(c, log) === 'unassigned')) };
 }
 
 // timelineSummaryItems: bjelkene i utsnittet som elementer, én per sak. bars:
@@ -20062,6 +20096,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-expand': 'Tidslinje: Stor visning (⤢)',
   'timeline-history': 'Tidslinje: Historikk (utført arbeid)',
   'timeline-horizon': 'Tidslinje: Horisont',
+  'timeline-layout': 'Tidslinje: Pakket / Én per linje (stor visning)',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
   'update-install-link': 'Oppdatering: Installer',
@@ -28237,6 +28272,65 @@ function setPostponedPart(bar, visStart, visEnd, actualEnd) {
   el.classList.toggle('is-whole', from <= visStart);
 }
 
+// ── Stor visning: «Én per linje» ─────────────────────
+// En rad per sak (36 px), venstre kolonne med saksnummer og tittel (klebrig
+// ved sidelengs scroll). Pakket (standard) legger bjelkene tett i få rader.
+var TL_ROW_H = 36;       // radhøyde, px
+var TL_ROW_BAR_H = 26;   // bjelkehøyde i raden
+var TL_ROW_BAR_OFF = 3;  // bjelkens avstand fra radens topp
+var TL_ROW_BAND_OFF = 31; // forfalt-båndet ligger under bjelken, i samme rad
+// bredden på venstre kolonne, px
+var TL_ROWLBL_W = 160;
+
+function loadBigTlRows() {
+  try { return localStorage.getItem(BIG_TL_LAYOUT_KEY) === 'rows'; } catch (e) { return false; }
+}
+// Lagres per enhet via pdSetItem (kun-lesing-faner skriver ikke); «Pakket» fjerner nøkkelen.
+function saveBigTlRows(on) {
+  try { if (on) pdSetItem(BIG_TL_LAYOUT_KEY, 'rows'); else pdRemoveItem(BIG_TL_LAYOUT_KEY); } catch (e) { /* bare et visningsvalg */ }
+}
+_tlConfig['big-timeline'].onePerLine = loadBigTlRows();
+
+// assignCaseRows: rad-tildeling for «Én per linje». Én rad per sak med en
+// bjelke i utsnittet (ikke avsluttet); sakens bjelker (åpen, utført arbeid,
+// OP-sakens anslåtte Avgjørelse) ligger i samme rad. En sak som bare har
+// historikk i utsnittet (den åpne bjelken er utenfor horisonten eller filtrert
+// bort) får egen rad, så utført arbeid ikke forsvinner ved bytte av visning.
+// Avsluttede saker vises ikke, heller ikke historikken deres.
+// Radene sorteres etter planlagt ferdig (effDue; for en sak med bare historikk:
+// siste utførte dato), så saksnummer og id (stabilt).
+// Returnerer { ranges (med .row), laneCount, ids (saks-id per rad) }. Ren funksjon.
+function assignCaseRows(ranges) {
+  var by = {};
+  (ranges || []).forEach(function(r) {
+    if (r.status === 'avsluttet') return;
+    var cur = by[r.id];
+    var due = r.effDue || '';
+    if (r.isHistory) {
+      // Historikk gir bare rekkefølgen når saken ikke har noen åpen bjelke
+      if (!cur) by[r.id] = { id: r.id, due: due, cn: String(r.caseNumber || ''), hist: true };
+      else if (cur.hist && due > cur.due) cur.due = due;
+      return;
+    }
+    // Den anslåtte Avgjørelse-blokken teller bare når saken ikke har noen annen bjelke
+    if (!cur || cur.hist || (cur.prov && !r.isProvisional)) by[r.id] = { id: r.id, due: due, cn: String(r.caseNumber || ''), prov: !!r.isProvisional };
+  });
+  var order = Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) {
+    if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+    var c = a.cn.localeCompare(b.cn, 'nb', { numeric: true });
+    if (c) return c;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  var rowOf = {};
+  order.forEach(function(o, i) { rowOf[o.id] = i; });
+  var out = [];
+  (ranges || []).forEach(function(r) {
+    if (!Object.prototype.hasOwnProperty.call(rowOf, r.id)) return;
+    out.push(Object.assign({}, r, { row: rowOf[r.id] }));
+  });
+  return { ranges: out, laneCount: order.length, ids: order.map(function(o) { return o.id; }) };
+}
+
 // ── Felles tidslinje-bygger (div-basert) ─────────────
 function buildTimelineDiv(opts) {
   var HORIZON   = opts.horizon || 365;
@@ -28327,9 +28421,13 @@ function buildTimelineDiv(opts) {
   // Rad-tildeling: ubegrenset antall rader (assignTimelineRows). Ny og oppdrag
   // øverst, så Viderebehandling, Fristarkiv nederst; kronologisk innenfor hver.
   // Høyden settes av _layoutTimelineLanes etter hvor mange rader som synes.
-  var rowResult = assignTimelineRows(busyRanges);
+  // Stor visning «Én per linje»: en rad per sak i stedet (assignCaseRows).
+  var onePerLine = !!opts.onePerLine;
+  var rowResult = onePerLine ? assignCaseRows(busyRanges) : assignTimelineRows(busyRanges);
   busyRanges = rowResult.ranges;
   var laneCount = Math.max(1, rowResult.laneCount);
+  var rowOfCase = {};
+  if (onePerLine) busyRanges.forEach(function(r) { if (!r.isHistory) rowOfCase[r.id] = r.row; });
 
   // Forfalt-bånd: arbeidsdagene belegget bokfører forfalte saker på (hele
   // arbeidsvinduet fra i dag), så tidslinjen og belegget forteller det samme.
@@ -28522,7 +28620,9 @@ function buildTimelineDiv(opts) {
       el.className = 'tl-overdue-band';
       el.style.left   = pctDay(seg[0]);
       el.style.width  = pctW(Math.min(seg[1], HORIZON) - seg[0]);
-      el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
+      // Én per linje: båndet ligger under bjelken i sakens egen rad (_setTimelineRows)
+      if (onePerLine && rowOfCase[b.id] != null) el.dataset.bandRow = String(rowOfCase[b.id]);
+      else el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
       el.dataset.id = b.id;
       el.dataset.cn = b.caseNumber;
       el.dataset.days = String(b.days);
@@ -28628,6 +28728,33 @@ function buildTimelineDiv(opts) {
     track.appendChild(emptyMsg);
   }
 
+  // Én per linje: venstre kolonne (klebrig) og skillelinjer mellom radene.
+  // Kolonnen er et element uten høyde i flyten; radene ligger absolutt i den.
+  if (onePerLine && rowResult.ids.length) {
+    var lblCol = document.createElement('div');
+    lblCol.className = 'tl-rowlbls';
+    rowResult.ids.forEach(function(id, i) {
+      var c = cases.find(function(x) { return x.id === id; });
+      var r0 = busyRanges.find(function(r) { return r.id === id && !r.isHistory; }) ||
+        busyRanges.find(function(r) { return r.id === id; });
+      var cn = (c && c.caseNumber) || (r0 && r0.caseNumber) || '';
+      var ttl = (c && c.title) || (r0 && r0.title) || '';
+      var lbl = document.createElement('div');
+      lbl.className = 'tl-rowlbl';
+      lbl.dataset.lrow = String(i);
+      lbl.dataset.caseId = id;
+      lbl.innerHTML = '<span class="tl-rowlbl-cn">' + esc(cn) + '</span><span class="tl-rowlbl-title">' + esc(ttl) + '</span>';
+      lbl.title = cn + (ttl ? ' — ' + ttl : '');
+      lblCol.appendChild(lbl);
+      var line = document.createElement('div');
+      line.className = 'tl-rowline';
+      line.dataset.lrow = String(i);
+      line.setAttribute('aria-hidden', 'true');
+      track.insertBefore(line, track.firstChild);
+    });
+    track.appendChild(lblCol);
+  }
+
   // Geometrien sporet ble tegnet med — brukes av scroll-utsnittet,
   // forfalt-pinnen og drag-håndteringen, så de regner likt med bjelkene.
   var overdue = allRanges.filter(function(r) { return r.isOverdue; });
@@ -28637,7 +28764,8 @@ function buildTimelineDiv(opts) {
     lead: timelineLeadDays(overdue, TL_OVERDUE_LEAD_MAX),
     ranges: busyRanges, bands: bands.length, lanes: null,
     // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
-    fill: !!opts.fill, fillH: 0, laneH: null
+    fill: !!opts.fill && !onePerLine, fillH: 0, laneH: null,
+    onePerLine: onePerLine, rows: laneCount
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -28651,6 +28779,7 @@ function buildTimelineDiv(opts) {
 function _setTimelineLanes(track, lanes) {
   var g = track._tl;
   if (!g) return;
+  if (g.onePerLine) { _setTimelineRows(track, g.rows); return; }
   var laneH = g.fill ? timelineFillLaneH(lanes, g.bands, g.fillH) : null;
   if (g.lanes === lanes && g.laneH === laneH) return;
   g.lanes = lanes;
@@ -28676,12 +28805,51 @@ function _setTimelineLanes(track, lanes) {
   g.pinHeight = geo.trackH - 8;
 }
 
+// _setTimelineRows: «Én per linje». Sporet får høyde til alle radene (36 px
+// hver; scrollboksen ruller loddrett), og bjelkene og det som hører til dem
+// (data-row) legges i sin saks rad. Forfalt-båndet (data-band-row) ligger under
+// bjelken i samme rad. Radene vises alle, uavhengig av hva som er i utsnittet.
+function _setTimelineRows(track, rows) {
+  var g = track._tl;
+  rows = Math.max(1, rows || 0);
+  if (g.lanes === rows && g.laneH === TL_ROW_H) return;
+  g.lanes = rows;
+  g.laneH = TL_ROW_H;
+  var trackH = 2 * TL_LANE.pad + rows * TL_ROW_H;
+  track.style.height = trackH + 'px';
+  function rowTop(n) { return TL_LANE.pad + n * TL_ROW_H; }
+  track.querySelectorAll('[data-row]').forEach(function(el) {
+    var top = rowTop(parseInt(el.dataset.row, 10)) + TL_ROW_BAR_OFF;
+    if (el.classList.contains('tl-actual-line')) {
+      el.style.top = (top + Math.round(TL_ROW_BAR_H / 2)) + 'px';
+    } else if (el.classList.contains('tl-actual-mark')) {
+      el.style.top = (top + 3) + 'px';
+      el.style.height = (TL_ROW_BAR_H - 6) + 'px';
+    } else {
+      el.style.top = top + 'px';
+      el.style.height = TL_ROW_BAR_H + 'px';
+    }
+  });
+  track.querySelectorAll('[data-band-row]').forEach(function(el) {
+    el.style.top = (rowTop(parseInt(el.dataset.bandRow, 10)) + TL_ROW_BAND_OFF) + 'px';
+  });
+  track.querySelectorAll('.tl-rowlbl').forEach(function(el) {
+    el.style.top = rowTop(parseInt(el.dataset.lrow, 10)) + 'px';
+    el.style.height = TL_ROW_H + 'px';
+  });
+  track.querySelectorAll('.tl-rowline').forEach(function(el) {
+    el.style.top = (rowTop(parseInt(el.dataset.lrow, 10)) + TL_ROW_H - 1) + 'px';
+  });
+  g.pinHeight = Math.min(trackH - 8, 40);
+}
+
 // _layoutTimelineLanes: så mange rader som bjelkene i utsnittet bruker
 // (visibleLaneCount). Kalles når sporet er tegnet og når det scrolles.
 function _layoutTimelineLanes(scrollEl) {
   var track = scrollEl.querySelector('.tl-track');
   var ppd = scrollEl._tlPxPerDay;
   if (!track || !track._tl || !ppd) return;
+  if (track._tl.onePerLine) { _setTimelineRows(track, track._tl.rows); return; }
   var from = timelineDayAtPx(scrollEl.scrollLeft, ppd, track._tl.past);
   var to   = timelineDayAtPx(scrollEl.scrollLeft + scrollEl.clientWidth, ppd, track._tl.past);
   if (track._tl.fill) track._tl.fillH = _timelineFillHeight(scrollEl, track);
@@ -28771,6 +28939,15 @@ function postponeTagFits(left, right, taken) {
 
 // Bredden pinnen dekker i venstre kant (px) — en sak bak den regnes som skjult.
 var TL_PIN_PX = 28;
+// Med «Én per linje» dekker venstre kolonne først TL_ROWLBL_W px av synsfeltet
+function _tlPinPx(scrollEl) {
+  return timelineLeftInset(!!(scrollEl && scrollEl.classList.contains('has-rows')), true);
+}
+// timelineLeftInset: px av synsfeltets venstre kant som er dekket — etikettkolonnen
+// (bare «Én per linje», alltid der) og forfalt-pinnen (når den vises).
+function timelineLeftInset(hasRows, pinVisible) {
+  return (hasRows ? TL_ROWLBL_W : 0) + (pinVisible ? TL_PIN_PX : 0);
+}
 
 // Forfalt-pinnen: teller forfalte saker som ligger til venstre for
 // synsfeltet. Den klistrer seg til venstre kant (position: sticky) og
@@ -28789,7 +28966,7 @@ function _updateOverduePin(scrollEl) {
     track.parentElement.insertBefore(anchor, track);
   }
   var pinEl = anchor.firstChild;
-  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + TL_PIN_PX, scrollEl._tlPxPerDay, track._tl.past);
+  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + _tlPinPx(scrollEl), scrollEl._tlPxPerDay, track._tl.past);
   var hidden = overdueLeftOf(track._tl.overdue, leftDay);
   anchor.hidden = !hidden.length;
   if (!hidden.length) return;
@@ -28808,14 +28985,14 @@ document.addEventListener('click', function(e) {
   var track = scrollEl && scrollEl.querySelector('.tl-track');
   if (!track || !track._tl || !scrollEl._tlPxPerDay) return;
   var past = track._tl.past;
-  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + TL_PIN_PX, scrollEl._tlPxPerDay, past);
+  var leftDay = timelineDayAtPx(scrollEl.scrollLeft + _tlPinPx(scrollEl), scrollEl._tlPxPerDay, past);
   var hidden = overdueLeftOf(track._tl.overdue, leftDay);
   if (!hidden.length) return;
   // Den nyeste av de skjulte sakene; saker eldre enn fortidsvinduet kan ikke
   // vises som bjelke, så da går vi helt til start.
   var target = hidden[hidden.length - 1];
   var day = target.end < -past ? -past : Math.max(-past, target.start - 1);
-  scrollEl.scrollTo({ left: Math.max(0, (day + past) * scrollEl._tlPxPerDay - TL_PIN_PX), behavior: 'smooth' });
+  scrollEl.scrollTo({ left: Math.max(0, (day + past) * scrollEl._tlPxPerDay - _tlPinPx(scrollEl)), behavior: 'smooth' });
 });
 
 document.addEventListener('scroll', function(e) {
@@ -28918,6 +29095,30 @@ function buildTimelineWidget(hostEl, opts) {
     btn.textContent = h === 90 ? '3 mnd' : h === 180 ? '6 mnd' : '1 år';
     horizonWrap.appendChild(btn);
   });
+  // Stor visning: «Pakket / Én per linje» (huskes per enhet, pt_big_tl_layout)
+  var layoutBtn = null, lblPack = null, lblRows = null;
+  if (opts.layoutToggle) {
+    layoutBtn = document.createElement('button');
+    layoutBtn.dataset.feature = 'timeline-layout';
+    layoutBtn.type = 'button';
+    layoutBtn.className = 'tl-layout-toggle';
+    layoutBtn.setAttribute('role', 'switch');
+    layoutBtn.setAttribute('aria-label', 'Én per linje');
+    layoutBtn.title = 'Pakket: bjelkene legges tett i få rader. Én per linje: én rad per sak.';
+    lblPack = document.createElement('span');
+    lblPack.className = 'tl-axis-lbl';
+    lblPack.textContent = 'Pakket';
+    var layTrack = document.createElement('span');
+    layTrack.className = 'tl-toggle-track';
+    layTrack.innerHTML = '<span class="tl-toggle-thumb"></span>';
+    lblRows = document.createElement('span');
+    lblRows.className = 'tl-axis-lbl';
+    lblRows.textContent = 'Én per linje';
+    layoutBtn.appendChild(lblPack);
+    layoutBtn.appendChild(layTrack);
+    layoutBtn.appendChild(lblRows);
+    rightGroup.appendChild(layoutBtn);
+  }
   rightGroup.appendChild(horizonWrap);
   // «⇄ Planlegg»: bare på Hjem (se planBuildControls), etter horisonten
   if (opts.planner) planBuildControls(wrap, rightGroup);
@@ -29014,6 +29215,13 @@ function buildTimelineWidget(hostEl, opts) {
     horizonWrap.querySelectorAll('[data-tl-horizon]').forEach(function(b) {
       b.classList.toggle('active', parseInt(b.dataset.tlHorizon, 10) === h);
     });
+    if (layoutBtn) {
+      var rowsOn = !!_tlConfig[tlId].onePerLine;
+      layoutBtn.setAttribute('aria-checked', rowsOn ? 'true' : 'false');
+      layoutBtn.querySelector('.tl-toggle-track').classList.toggle('on', rowsOn);
+      lblPack.classList.toggle('active', !rowsOn);
+      lblRows.classList.toggle('active', rowsOn);
+    }
     toggleTrack.classList.toggle('on', isWeek);
     lblMnd.classList.toggle('active', !isWeek);
     lblUke.classList.toggle('active', isWeek);
@@ -29043,6 +29251,14 @@ function buildTimelineWidget(hostEl, opts) {
     syncKeys.forEach(function(k) { _tlConfig[k].horizon = h; });
     saveTlView();
     _syncAllWidgets([cfgKey].concat(syncKeys));
+    rerender();
+  });
+
+  if (layoutBtn) layoutBtn.addEventListener('click', function() {
+    var on = !_tlConfig[tlId].onePerLine;
+    _tlConfig[tlId].onePerLine = on;
+    saveBigTlRows(on);
+    _syncVisual();
     rerender();
   });
 
@@ -29257,11 +29473,13 @@ function renderTimeline(opts) {
       // Datovelgeren i sak-dialogen trenger ikke markeringen
       activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
       fill:        id === 'big-timeline',
+      onePerLine:  id === BIG_TL && !!cfg.onePerLine,
     });
     var existing = wrap.querySelector('.tl-track');
     if (existing) wrap.replaceChild(track, existing);
     else          wrap.appendChild(track);
     var scrollEl = wrap.closest('.tl-scroll-wrap');
+    if (scrollEl) scrollEl.classList.toggle('has-rows', !!track._tl.onePerLine);
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
     if (id === PLAN_TL) planRenderStrip();
     if (id === BIG_TL) bigTlDetailRender();
@@ -31147,7 +31365,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n\n## [4.124.0] - 2026-12-16\n### Added\n- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.\n- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.\n- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.\n\n## [4.123.0] - 2026-12-16\n### Changed\n- **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.\n- **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.\n- Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.\n\n## [4.122.0] - 2026-12-16\n### Changed\n- **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.\n\n### Added\n- **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).\n\n## [4.121.0] - 2026-12-16\n### Added\n- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.\n- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.\n\n### Changed\n- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.\n- **«Angre»-varselet står i minst 10 sekunder** (før 6).\n- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.\n\n## [4.120.1] - 2026-12-16\n### Fixed\n- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».\n\n## [4.120.0] - 2026-12-16\n### Added\n- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.\n- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.\n- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.\n- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.\n\n## [4.119.0] - 2026-12-14\n### Changed\n- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.\n\n## [4.118.1] - 2026-12-14\n### Fixed\n- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.\n\n## [4.118.0] - 2026-12-14\n### Added\n- **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.\n- **Notat på hver CPC-klasse.** Blyanten på raden åpner et felt under klassen. Enter eller å klikke utenfor lagrer, og Esc avbryter. Notatet vises under koden, og søket finner tekst i det. Kopiknappene tar aldri med notatene.\n\n### Changed\n- **«Sorter etter hierarki» setter I-klassene først**, så A-klassene og til slutt de som ikke er i bruk. Hver gruppe står i CPC-rekkefølge.\n- Lagringsformatet er versjon 12. Eksisterende data trenger ingen omskriving. En eksportfil fra denne versjonen gir en advarsel om nyere versjon i eldre apper.\n\n## [4.117.0] - 2026-12-14\n### Added\n- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.\n- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.\n\n### Changed\n- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).\n- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.\n\n## [4.116.1] - 2026-12-14\n### Fixed\n- **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.\n\n## [4.116.0] - 2026-12-14\n### Changed\n- **CPC-søket finner koden uten skråstrek.** «b63b3514» gir nå treff på B63B35/14, på samme måte som «B63B35/14» og «b63b 35/14». En kode som passer nøyaktig står først i lista. Når teksten uten skråstrek passer to koder (som A44B1/126 og A44B11/26), vises begge.\n- **Enter lagrer den riktige koden.** Skriver du en kode uten å velge fra lista, lagres koden slik den står i CPC-databasen, uten mellomrom. Før ble «H04L 9/32» lagret med mellomrommet og viste «beskrivelse ikke tilgjengelig».\n\n### Added\n- **Varsel for koder som ikke finnes.** Finnes ikke koden i CPC-databasen, står det en melding under feltet, og koden lagres først når du trykker Enter en gang til. Passer teksten to koder, lagres ingenting før du velger en av dem i lista.\n\n## [4.115.0] - 2026-12-14\n### Added\n- **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».\n- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.\n\n## [4.114.1] - 2026-12-14\n### Changed\n- **Bare «Til fordeling» ved «+ Legg til saker».** Den lille lenkeknappen «↗» til SharePoint-siden er fjernet fra Oversikt og Nye saker, siden popupen har den samme lenken. Lenken i popupen bærer etiketten fra Innstillinger, for eksempel «Åpne Oppgavefordeling ↗».\n\n## [4.114.0] - 2026-12-14\n### Added\n- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.\n- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.\n- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».\n\n### Security\n- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.\n\n## [4.113.0] - 2026-12-14\n### Added\n- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.\n- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.\n\n## [4.112.0] - 2026-12-14\n### Added\n- **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.\n- **«Prio uten 3-månedersgrense» i «⇄ Planlegg ▾».** Av som standard. Er den på, kan Planlegg flytte en Ny-sak med prioritet mer enn 3 måneder før fristen. Er den av, blir en prio-sak du selv har lagt tidligere stående. Planlegg henter fortsatt ikke inn saker som ligger etter horisonten.\n\n### Changed\n- **Ny-saker med prioritet kan legges så tidlig du vil.** 3-månedersgrensen og taket på 90 dager gjelder ikke for dem, verken når du drar bjelken, i «Rediger sak», i belegget eller i fristlista. Tas prioriteten bort, gjelder grensen igjen; det lagrede tallet beholdes.\n\n## [4.111.0] - 2026-12-14\n### Added\n- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».\n- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.\n- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.\n\n### Changed\n- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.\n- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.\n- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.\n- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.\n- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.\n\n### Fixed\n- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.\n- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.\n- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.\n\n## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n\n## [4.109.0] - 2026-12-11\n### Changed\n- **Samme statusfarge i hele appen.** Statusmerkene (sidefelt, lister, sakssiden, runder), diagrammet i Statistikk, medleser-stolpene og hendelsesloggen bruker nå fargene fra forløpssporet, som tidslinjen og Saksflyt allerede gjør. Fristarkiv er sand i stedet for grå. Viderebehandling har sporets farge, for eksempel plomme i Skog i stedet for olivengrønn, så den ligner ikke lenger «I dag»-markøren. I Patentstyret-temaet er Ny mørkegrønn i stedet for blå. Runde-knapper, «Utsatt»-merker og D2 i Kravkart følger Viderebehandling-fargen som før.\n- **«Faktisk frist» på tidslinjen er nøytral grå** i alle temaer. Den stiplede streken bak bufferen ligner ikke lenger en status eller «I dag».\n- **Avsluttet er fortsatt nøytral grå.** I Sand-temaet er den gjort kjøligere, så den ikke ligner det nye sandfargede Fristarkiv-merket. «Avsluttet» i loggen, «Ingen mål satt» og de stiplede kantene for «ikke fordelt» og forslagene fra «⇄ Planlegg» bruker nå den nøytrale fargen i stedet for Fristarkiv-fargen.\n";
+var CHANGELOG_EMBEDDED = "## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n\n## [4.124.0] - 2026-12-16\n### Added\n- **Saken forlater lista rolig.** Når en statusendring gjør at saken ikke lenger hører hjemme i lista, skifter merket farge (150 ms), så lukkes raden (180 ms) og de andre radene glir opp. Endringen er lagret og lista tegnet med en gang; bare et speilbilde av raden beveger seg, så ingenting kan klikkes på to ganger. Tastaturfokus går til raden på samme plass.\n- **Fristendring gir tilbakemelding.** Når fristen på en sak endres, glir fargen på dagsmerket over i den nye over 300 ms, og raden får et kort lys. Fristarkiv vises fortsatt som søkerens svarfrist. Bare fargen glir; tallet i merket skifter med en gang (bevisst, ingen tallanimasjon). Bevegelsen gjelder bare saken du selv endret, ikke omtegninger etter skriving fra en annen fane.\n- Ingen av bevegelsene brukes med redusert bevegelse: da oppdateres lista rett og slett.\n\n## [4.123.0] - 2026-12-16\n### Changed\n- **Belegg-kortet viser endringen.** Når belegget endres, glir søylen og fargen over til den nye verdien, og prosenten teller opp eller ned, så du ser hva handlingen gjorde og når den går over 60 % eller 80 %. Tallet som regnes ut er det samme som før. Skjermlesere får det endelige tallet med en gang, og første visning står stille.\n- **«⇄ Planlegg» viser flyttingen.** Når forslaget vises, endres eller avbrytes, glir sakene fra der de lå til den nye plassen. Ved «Bruk» blekner et stiplet omriss der saken lå, og saken får en kort ring. Forslaget og det som lagres ved «Bruk» er uendret. Ingen glid mens du drar en sak.\n- Med «redusert bevegelse» slått på i operativsystemet står alt dette stille.\n\n## [4.122.0] - 2026-12-16\n### Changed\n- **⏱ og ⋯ på saksradene står ikke lenger i Tab-rekkefølgen.** Lista er ett stopp. Historikk ligger nå også i ⋯-menyen, og «m» på en rad åpner menyen (Esc lukker, Tab går ut av den). Med musa virker knappene som før.\n\n### Added\n- **Saklista kan betjenes med tastaturet.** Lista er ett stopp i Tab-rekkefølgen. ↑/↓ flytter mellom radene, Home/End går til første og siste, Enter åpner saken, og «m» åpner ⋯-menyen på raden. Piltaster og Enter virker bare når selve raden har fokus, så ⏱, ⋯ og menyen beholder sin egen oppførsel. Fokus blir stående på samme sak når lista tegnes på nytt. Hver rad har en tekst for skjermlesere med saksnummer, tittel og frist, og i Fristarkiv leses fristen som søkerens svarfrist. Raden får en myk glorie ved fokus og et kort fargeskifte når den åpnes (ikke med redusert bevegelse).\n\n## [4.121.0] - 2026-12-16\n### Added\n- **Ctrl+Z angrer.** Mens «Angre»-varselet vises, angrer Ctrl+Z (Cmd+Z på Mac) handlingen, så lenge fokus ikke står i et tekstfelt og ingen dialog er åpen.\n- **«Angre»-varselet viser hvor lenge det står.** En strek under varselet krymper, og både strek og nedtelling står stille mens pekeren eller fokus er på varselet.\n\n### Changed\n- **Feilvarsler blir stående til du lukker dem.** De har en lukkeknapp (×) og leses opp av skjermlesere som varsel. Samme feil flere ganger på rad telles opp med «(×3)» i stedet for å stable seg. Esc lukker et feilvarsel med fokus. Vanlige varsler forsvinner som før etter 2,8 sekunder.\n- **«Angre»-varselet står i minst 10 sekunder** (før 6).\n- **Varsler glir ut.** Et varsel (også Angre) som forsvinner glir 16 px til siden på 200 ms, og varslene over glir ned. Bevegelsen er av når systemet er satt til redusert bevegelse.\n\n## [4.120.1] - 2026-12-16\n### Fixed\n- **Stikkord: piltast ned + Enter på et forslag legger bare inn forslaget.** Før ble også teksten du hadde skrevet (for eksempel «privats») lagt inn som et eget stikkord ved siden av «privatsøker».\n\n## [4.120.0] - 2026-12-16\n### Added\n- **«Søk i alle saker»-knapp i menyen til venstre.** Åpner det globale søket, som Ctrl+K.\n- **Filterfeltet i sakslistene:** `/` hopper til feltet (ikke mens du skriver i et felt), og Esc tømmer det.\n- **Tellelinje under filteret:** «N av M saker matcher» oppdateres mens du skriver, også ved null treff. Skjermlesere får den som statusmelding.\n- Radene som vises etter filtrering toner inn på 180 ms, og tellelinjen endres mykt. Gjelder ikke når systemet ber om redusert bevegelse.\n\n## [4.119.0] - 2026-12-14\n### Changed\n- **Notatet på CPC-klassene er et felt rett i raden.** Hver klasse har et notatfelt til høyre for beskrivelsen, og feltene står i én kolonne nedover lista, så alle notatene er synlige samtidig. Skriv rett i feltet. Enter eller å gå ut av feltet lagrer, og Esc setter tilbake det som var lagret. Alt + ↑/↓ i feltet flytter raden og lagrer det du har skrevet. Tab går fra notat til notat nedover kolonnen, og Shift+Tab oppover. Blyantknappen og notatlinja under raden er fjernet.\n\n## [4.118.1] - 2026-12-14\n### Fixed\n- **Søker og oppfinner på mothold hentes med latinske bokstaver.** Når navnene i OPS er skrevet på for eksempel kinesisk, koreansk eller japansk, brukes nå EPOs latinske form (som «HUAWEI TECH CO LTD [CN]»). Navn som allerede er latinske hentes som før, slik de ble innlevert. Felter som alt er fylt ut endres ikke; tøm feltet og hent på nytt for å få den latinske formen.\n\n## [4.118.0] - 2026-12-14\n### Added\n- **I eller A på CPC-klassene.** En klasse som er krysset av som «I bruk», får en liten knapp med I (oppfinnelsesinformasjon) eller A (tilleggsinformasjon). Klikk på den for å bytte. En ny avkryssing gir I. Krysser du av en klasse, beholdes merket til du krysser den av igjen. Klasser som var krysset av fra før, regnes som I.\n- **Notat på hver CPC-klasse.** Blyanten på raden åpner et felt under klassen. Enter eller å klikke utenfor lagrer, og Esc avbryter. Notatet vises under koden, og søket finner tekst i det. Kopiknappene tar aldri med notatene.\n\n### Changed\n- **«Sorter etter hierarki» setter I-klassene først**, så A-klassene og til slutt de som ikke er i bruk. Hver gruppe står i CPC-rekkefølge.\n- Lagringsformatet er versjon 12. Eksisterende data trenger ingen omskriving. En eksportfil fra denne versjonen gir en advarsel om nyere versjon i eldre apper.\n\n## [4.117.0] - 2026-12-14\n### Added\n- **Sorter CPC-klassene etter hierarki.** Knappen «Sorter etter hierarki» setter klassene på saken i CPC-rekkefølge (seksjon, klasse, underklasse, hovedgruppe, undergruppe). Sorteringen kan angres. Står en undergruppe rett under en overordnet klasse i lista, får den innrykk.\n- **Flytt CPC-klasser for hånd.** Dra i grepet til venstre på raden, eller flytt raden med Alt + ↑/↓. Nye klasser legges fortsatt nederst.\n\n### Changed\n- **CPC-klassene vises med mellomrom etter underklassen**, for eksempel «B63B 35/00», på saken, i hierarki-tooltipen og i forslagslista. De lagres og kopieres fortsatt uten mellomrom («B63B35/low»).\n- **Kopiknappene tar bare med de valgte klassene.** Er én eller flere klasser krysset av som «I bruk», kopierer «Grovklasser» og «Alle klasser» bare dem, i rekkefølgen i lista. Er ingen krysset av, kopieres alle som før.\n\n## [4.116.1] - 2026-12-14\n### Fixed\n- **CPC-feltet tømmes når du åpner en annen sak.** Tekst du hadde skrevet, og en melding om en ukjent kode, ble stående med til neste sak, og ett trykk på Enter der lagret den ukjente koden i feil sak. Nå starter feltet tomt i hver sak. Tegnes den samme saken på nytt, blir det du har skrevet stående.\n\n## [4.116.0] - 2026-12-14\n### Changed\n- **CPC-søket finner koden uten skråstrek.** «b63b3514» gir nå treff på B63B35/14, på samme måte som «B63B35/14» og «b63b 35/14». En kode som passer nøyaktig står først i lista. Når teksten uten skråstrek passer to koder (som A44B1/126 og A44B11/26), vises begge.\n- **Enter lagrer den riktige koden.** Skriver du en kode uten å velge fra lista, lagres koden slik den står i CPC-databasen, uten mellomrom. Før ble «H04L 9/32» lagret med mellomrommet og viste «beskrivelse ikke tilgjengelig».\n\n### Added\n- **Varsel for koder som ikke finnes.** Finnes ikke koden i CPC-databasen, står det en melding under feltet, og koden lagres først når du trykker Enter en gang til. Passer teksten to koder, lagres ingenting før du velger en av dem i lista.\n\n## [4.115.0] - 2026-12-14\n### Added\n- **Prioritetsdatoen kan også kopieres fra sakshodet.** Klikk på datoen etter «Prioritet» for å kopiere den, uten ordet «Prioritet».\n- **«Hva er nytt» etter en oppdatering.** Første gang du åpner appen i en nyere versjon, åpnes «Hva er nytt» av seg selv og viser alle versjonene siden den du hadde, nyeste først. Det virker uansett om du oppdaterte med «Installer», «Last ned» eller ved å bytte filen selv, og uten nett. Dialogen vises én gang per versjon. Den vises ikke første gang appen åpnes på en maskin, og heller ikke i en fane som bare kan lese.\n\n## [4.114.1] - 2026-12-14\n### Changed\n- **Bare «Til fordeling» ved «+ Legg til saker».** Den lille lenkeknappen «↗» til SharePoint-siden er fjernet fra Oversikt og Nye saker, siden popupen har den samme lenken. Lenken i popupen bærer etiketten fra Innstillinger, for eksempel «Åpne Oppgavefordeling ↗».\n\n## [4.114.0] - 2026-12-14\n### Added\n- **«Til fordeling»: sakene fra SharePoint-siden i en popup.** Knappen står ved «+ Legg til saker» på Oversikt og Nye saker, når lenken til nye saker er satt i Innstillinger. «Hent fra SharePoint» åpner siden i et nytt vindu. Der klikker du på bokmerket «Send til PatentDesk». Bokmerket leser listen og visningen siden viser, med din egen innlogging, og sender radene tilbake. Så lukker vinduet seg. Bokmerket drar du til favorittlinjen én gang, fra popupen.\n- **Søk og filter i tabellen.** Søk i alle kolonner, velg faggruppe, eller skjul saker du allerede har. Fristen for tilbakemelding er gul når det er 3 arbeidsdager eller færre igjen.\n- **«Opprett sak» per rad.** Knappen fyller ut «Legg til sak» med saksnummeret (delt etter årstallet, for eksempel «2024 1187»), tittelen (Saksbeskrivelse) og fristen (Leveringsfrist), som Ny og ikke tildelt. Saken lagres først når du lagrer. Saker du allerede har, er merket «Finnes».\n\n### Security\n- **PatentDesk tar bare imot tabellen fra SharePoint-siden og fra vinduet appen selv åpnet.** All tekst fra listen vises som ren tekst. Tabellen lagres ikke, og ingenting sendes til SharePoint. Henting krever at PatentDesk kjører via Start-Apper (http://localhost). Den virker ikke når filen er åpnet direkte.\n\n## [4.113.0] - 2026-12-14\n### Added\n- **Kopier fra sakshodet med ett klikk.** Klikk på saksnummeret, tittelen eller innleveringsdatoen for å kopiere verdien nøyaktig slik den står. Klikk på fristen kopierer alltid den faktiske fristen, også når saken har buffer og blokken viser den planlagte datoen. Du får meldingen «✓ Kopiert: …». Enter eller mellomrom gjør det samme. Drar du for å markere en del av teksten, kopieres bare det du markerte.\n- **Blyant ved feltene i sakshodet.** Hold musa over saksnummer, tittel, datoene, buffer, medlesing, varighet eller frist, og en blyant dukker opp. Den åpner «Rediger sak» med det feltet valgt, så du slipper å lete i dialogen. Blyanten vises ikke i en fane som bare kan lese.\n\n## [4.112.0] - 2026-12-14\n### Added\n- **«Planlagt ferdig» i «Rediger sak».** Et datofelt ved siden av «Buffer (dager)». Skriv datoen du vil være ferdig, så regnes bufferen ut, og omvendt. Tom buffer viser standarddatoen som plassholder. Datoen lagres som buffer, så den følger fristen hvis fristen endres. En dato etter fristen godtas bare der saken kan utsettes.\n- **«Prio uten 3-månedersgrense» i «⇄ Planlegg ▾».** Av som standard. Er den på, kan Planlegg flytte en Ny-sak med prioritet mer enn 3 måneder før fristen. Er den av, blir en prio-sak du selv har lagt tidligere stående. Planlegg henter fortsatt ikke inn saker som ligger etter horisonten.\n\n### Changed\n- **Ny-saker med prioritet kan legges så tidlig du vil.** 3-månedersgrensen og taket på 90 dager gjelder ikke for dem, verken når du drar bjelken, i «Rediger sak», i belegget eller i fristlista. Tas prioriteten bort, gjelder grensen igjen; det lagrede tallet beholdes.\n\n## [4.111.0] - 2026-12-14\n### Added\n- **Frist på medlesinger du gjør for andre.** «+ Ny medlesing» har et felt for frist, og det må fylles ut. Fristen vises i lista under «Jeg medleser».\n- **«Medlesing – frist snart» på Hjem.** Kortet viser hver pågående medlesing som har 3 arbeidsdager eller færre igjen til fristen, og de som har passert den. Helg, helligdager og ferie teller ikke, så kortet dukker opp før ferien når fristen ligger like etter. Et klikk åpner medlesingen. Fullførte medlesinger vises ikke.\n- **Angre på medlesing.** Opprettelse, avkrysning, typebytte, «Merk som fullført»/«Gjenåpne», endringer og sletting kan angres fra varselet nederst.\n\n### Changed\n- **Saksnummer, saksbehandler, dato og frist kan rettes** i detaljvisningen for en medlesing. Saksbehandler velges fra kollegalista, eller du legger til en ny. Statistikken følger med.\n- **Lista «Jeg medleser» har pågående øverst**, sortert etter frist, og fullførte under, nyeste først.\n- **Dubletter stoppes.** En ny medlesing med samme saksnummer som en pågående blir avvist. Er den forrige fullført, får du en advarsel og kan opprette likevel (for eksempel en ny runde). Er datoen frem i tid, får du også en advarsel. Fristen kan ikke være før datoen.\n- **Eldre medlesinger får datoen sin som frist** (dataversjon 11). Pågående gamle medlesinger kan derfor stå som forfalt på Hjem til du retter fristen.\n- **Flytter du datoen på en medlesing der fristen er lik datoen**, flytter fristen med, så du ikke må rette fristen først.\n\n### Fixed\n- **Notatet på en medlesing lagres mens du skriver.** Før ble det bare lagret når du forlot feltet, så teksten kunne gå tapt hvis du lukket fanen rett etter at du skrev.\n- **Importerte medlesinger tas bare inn med kjente felt.** Ukjente felt og ugyldige typer i en importfil kan ikke lenger komme inn i lista.\n- **«Hos medleser» viser saksnummeret saken har nå.** Endret du saksnummeret i «Rediger sak» etter at saken var sendt til medlesing, sto det gamle nummeret igjen i lista.\n\n## [4.110.0] - 2026-12-11\n### Added\n- **Eksportfilen sier hvilken dataversjon den har.** Eksport, sikkerhetskopier og arbeidsfilen får `schemaVersion` og `appVersion`.\n- **Advarsel ved import av en fil fra en nyere PatentDesk.** Import-dialogen sier at noen data kan gå tapt og ber deg oppdatere appen først. Du kan fortsatt laste inn. Gjelder også gjenoppretting av sikkerhetskopier. Eldre filer uten versjon gir ingen advarsel. Advarselen virker bare fra denne versjonen av; eldre installerte versjoner kjenner ikke feltet.\n\n### Changed\n- **En arbeidsfil fra en nyere PatentDesk blir verken lest inn eller overskrevet.** Før kunne en eldre app laste den inn og skrive den tilbake uten feltene den ikke kjente (for eksempel formelle undertyper i rundene). Nå vises en melding om å oppdatere appen, og filen står urørt.\n\n## [4.109.1] - 2026-12-11\n### Changed\n- **Medlesing står over Alle saker i menyen til venstre.** Tastatursnarveiene følger med: 7 åpner nå Medlesing og 8 Alle saker, og oversikten («?») viser det samme.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -33043,7 +33261,9 @@ function applyTimelineLink(id, force) {
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
     var b = bar.getBoundingClientRect(), v = scrollEl.getBoundingClientRect(), h = host.getBoundingClientRect();
-    var side = timelineEdgeSide(b.left, b.right, v.left, v.right);
+    // Kolonnen med saksnavn (Én per linje) ligger over venstre del av synsfeltet
+    var inset = timelineLeftInset(scrollEl.classList.contains('has-rows'), false);
+    var side = timelineEdgeSide(b.left, b.right, v.left + inset, v.right);
     if (!side) return;
     var hint = document.createElement('div');
     hint.className = 'tl-edge-hint tl-edge-hint-' + side;
@@ -33054,7 +33274,7 @@ function applyTimelineLink(id, force) {
     else {
       // Gå forbi forfalt-pinnen når den står i venstre kant
       var anchor = scrollEl.querySelector('.tl-pin-anchor');
-      var pinW = anchor && !anchor.hidden ? TL_PIN_PX : 0;
+      var pinW = timelineLeftInset(scrollEl.classList.contains('has-rows'), !!(anchor && !anchor.hidden));
       hint.style.left = (v.left - h.left + 2 + pinW) + 'px';
     }
     host.appendChild(hint);
@@ -33124,7 +33344,7 @@ function applyTimelineLink(id, force) {
   // vl er et ferie- eller rød dag-felt; begge har label, from og to.
   function showFor(el, vl, anchorX) {
     // Stor visning har detaljpanelet i stedet for popupen
-    if (inBigTl(el || vl)) { bigTlDetailShow(el, vl); return; }
+    if (inBigTl(el || vl)) { cancelBigLeave(); cancelBigIntent(); bigShown = el || vl; bigTlDetailShow(el, vl); return; }
     if (vl) {
       var vFrom = vl.dataset.from, vTo = vl.dataset.to;
       var isHoliday = vl.classList.contains('tl-holiday');
@@ -33206,22 +33426,99 @@ function applyTimelineLink(id, force) {
     return a && a.closest && a.closest('.tl-bar') && inBigTl(a) ? a : null;
   }
 
-  // Bjelken musen står på i stor visning (:hover følger den ekte pekeren), eller null.
-  function bigHoveredBar() {
-    var h = document.querySelector('#big-timeline .tl-bar:hover');
-    return h && !h.dataset.history ? h : null;
+  // Det musen står på i stor visning (:hover følger den ekte pekeren) og panelet
+  // kan beskrive, som {el, vl}: bjelke (også utført-bjelke), forfalt-bånd, ferie-
+  // eller rød dag-felt — det samme handleMove gir. Ingenting: {el: null, vl: null}.
+  function bigHoveredTarget() {
+    var el = document.querySelector('#big-timeline .tl-bar:hover, #big-timeline .tl-overdue-band:hover');
+    var vl = document.querySelector('#big-timeline .tl-bar-vacation:hover, #big-timeline .tl-holiday:hover');
+    return { el: el, vl: vl };
   }
 
+  // Stor visning: musen skal kunne gå fra en bjelke til panelet over tomt spor,
+  // forklaringen og andre bjelker. Panelet bytter til oppsummeringen først når
+  // musen har stått stille utenfor alt panelet kan beskrive i
+  // BIG_TL_LEAVE_GRACE_MS (hver bevegelse starter ventetiden på nytt), og en
+  // bjelke tar over panelet først når musen har vært på den i
+  // BIG_TL_HOVER_INTENT_MS — å fare over bjelker endrer ingenting.
+  var BIG_TL_LEAVE_GRACE_MS = 600;
+  var BIG_TL_HOVER_INTENT_MS = 150;
+  var bigLeaveTimer = null;
+  var bigIntentTimer = null, bigIntentFor = null;
+  var bigShown = null; // det panelet viser fra musen eller fokus (element), eller null
+  function cancelBigLeave() {
+    if (bigLeaveTimer) clearTimeout(bigLeaveTimer);
+    bigLeaveTimer = null;
+  }
+  function restartBigLeave() {
+    cancelBigLeave();
+    bigLeaveTimer = setTimeout(bigLeaveNow, BIG_TL_LEAVE_GRACE_MS);
+  }
+  function cancelBigIntent() {
+    if (bigIntentTimer) clearTimeout(bigIntentTimer);
+    bigIntentTimer = null;
+    bigIntentFor = null;
+  }
+  // Musen står på et mål i stor visning: vis det når den har blitt der en stund
+  function requestBig(el, vl, anchorX) {
+    var target = el || vl;
+    if (target === bigShown) { cancelBigIntent(); cancelBigLeave(); return; }
+    if (target === bigIntentFor) return;
+    cancelBigIntent();
+    bigIntentFor = target;
+    bigIntentTimer = setTimeout(function() {
+      var t = bigIntentFor;
+      cancelBigIntent();
+      // Musen har gått videre, bjelken er tegnet på nytt, eller et drag pågår
+      if (!t || !t.isConnected || !t.matches(':hover') || document.querySelector('.tl-bar.dragging')) return;
+      showFor(el, vl, anchorX);
+    }, BIG_TL_HOVER_INTENT_MS);
+  }
+  // Ventetiden er ute: musen er verken på panelet eller på noe panelet kan
+  // beskrive — vis bjelken med tastaturfokus, ellers oppsummeringen.
+  function bigLeaveNow() {
+    bigLeaveTimer = null;
+    if (!bigTimelineOpen() || bigPanelHovered()) return;
+    var h = bigHoveredTarget();
+    if (h.el || h.vl) return;
+    bigShown = bigFocusedBar();
+    bigTlDetailShow(bigShown, null);
+  }
+
+  function bigPanelHovered() {
+    var p = document.getElementById('big-tl-detail');
+    return !!(p && p.matches(':hover'));
+  }
+  function inBigPanel(t) { return !!(t && t.closest && t.closest('#big-tl-detail')); }
+
   // panel (bare stor visning): hva detaljpanelet gjør.
-  //   'keep'  — ingenting (drag pågår, eller fokus går videre til en annen bjelke)
-  //   'mouse' — musen forlot bjelken: bjelken med tastaturfokus, ellers oppsummeringen
-  //   ellers  — bjelken musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  //   'keep'  — ingenting (drag pågår, fokus går videre til en annen bjelke, eller
+  //             musen gikk fra en bjelke over på panelet)
+  //   'mouse' — musen forlot bjelken: etter en kort ventetid (BIG_TL_LEAVE_GRACE_MS) bjelken med tastaturfokus, ellers oppsummeringen
+  //   'panel' — musen forlot panelet: med en gang bjelken med tastaturfokus, ellers oppsummeringen (ikke festing)
+  //   ellers  — det musen står på, ellers oppsummeringen (fokus forlot bjelkene)
+  // Mens musen er over panelet beholdes det som vises, så en lav, rullbar
+  // panel kan nås. Det er ikke festing: forlater musen panelet, slippes det.
+  // Musen må over tomt spor, forklaringen og andre bjelker for å nå panelet, så
+  // 'mouse' venter til musen har stått stille i BIG_TL_LEAVE_GRACE_MS (hver
+  // bevegelse starter ventetiden på nytt); når musen panelet, eller blir værende
+  // på en annen bjelke, avbrytes byttet (cancelBigLeave).
+  // Fokus som forlater bjelkene mens musen er på panelet, endrer heller ikke
+  // panelet: det som leses, byttes ikke ut.
   function handleLeave(panel) {
-    if (bigTimelineOpen() && panel !== 'keep') {
-      // Fokus forlot bjelkene mens musen hviler på en bjelke: vis den, ikke oppsummeringen
-      var focused = panel === 'mouse' ? bigFocusedBar() : bigHoveredBar();
-      bigTlDetailShow(focused, null);
+    if (bigTimelineOpen() && panel !== 'keep' && (panel === 'panel' || !bigPanelHovered())) {
+      if (panel === 'mouse') restartBigLeave();
+      else {
+        cancelBigLeave();
+        // 'panel': tastaturfokus eller oppsummeringen. Fokus forlot bjelkene mens
+        // musen hviler på noe: vis det, ikke oppsummeringen.
+        var t = panel === 'panel' ? { el: bigFocusedBar(), vl: null } : bigHoveredTarget();
+        bigShown = t.el || t.vl || null;
+        bigTlDetailShow(t.el, t.vl);
+      }
     }
+    // Musen forlot bjelken den var på vei inn på: den tar ikke over panelet
+    cancelBigIntent();
     cancelPending();
     if (visibleFor) hiddenAt = Date.now();
     visibleFor = null;
@@ -33233,7 +33530,7 @@ function applyTimelineLink(id, force) {
   // står (eller nettopp ble lukket), ellers etter forsinkelsen.
   function request(el, vl, anchorX) {
     var target = el || vl;
-    if (inBigTl(target)) { cancelPending(); showFor(el, vl, anchorX); return; }
+    if (inBigTl(target)) { cancelPending(); requestBig(el, vl, anchorX); return; }
     if (target === visibleFor) { place(anchorX); return; }
     if (target === pendingFor) { pendingX = anchorX; return; }
     cancelPending();
@@ -33290,12 +33587,27 @@ function applyTimelineLink(id, force) {
   }
 
   document.addEventListener('mousemove', function(e) {
-    if (!inTimeline(e.target)) { if (visibleFor || pendingFor) handleLeave(); return; }
+    if (!inTimeline(e.target)) {
+      // Stor visning: bevegelse over forklaringen o.l. på vei til panelet starter
+      // ventetiden på nytt
+      if (bigLeaveTimer && !inBigPanel(e.target) && e.target.closest && e.target.closest('.modal-tl-big')) restartBigLeave();
+      if (visibleFor || pendingFor) handleLeave();
+      return;
+    }
     handleMove(e);
   });
   document.addEventListener('mouseout', function(e) {
     if (!inTimeline(e.target)) return;
+    // Fra en bjelke rett over på detaljpanelet: panelet beholder saken
+    if (inBigPanel(e.relatedTarget)) { handleLeave('keep'); return; }
     if (!e.relatedTarget || !inTimeline(e.relatedTarget)) handleLeave('mouse');
+  });
+  // Musen forlater detaljpanelet: panelet slipper saken (ikke over en bjelke:
+  // da tar mousemove over)
+  document.addEventListener('mouseout', function(e) {
+    if (!inBigPanel(e.target) || inBigPanel(e.relatedTarget)) return;
+    if (e.relatedTarget && inTimeline(e.relatedTarget)) return;
+    handleLeave('panel');
   });
   document.addEventListener('click', function(e) {
     if (!inTimeline(e.target)) return;
@@ -36336,6 +36648,7 @@ function init() {
     scrollId:       'big-tl-scroll',
     configKey:      'big-timeline',
     legendBufferId: 'big-legend-buffer',
+    layoutToggle:   true,
   });
   // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
   buildTimelineWidget(document.getElementById('modal-tl-host'), {

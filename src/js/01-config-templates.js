@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.128.0';
+var APP_VERSION    = 'v4.129.0';
 var SCHEMA_VERSION = 13;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -48,6 +48,7 @@ var PALETTES = [
 ];
 var TL_VIEW_KEY       = 'pt_tl_view';
 var MH_VIEW_KEY       = 'pt_mh_view';   // Detaljer | Rapport under Mothold
+var BIG_TL_LAYOUT_KEY = 'pt_big_tl_layout'; // stor visning: «rows» = Én per linje; ingen verdi = Pakket (enhetslokal)
 var CASE_SOURCE_KEY   = 'pt_case_source';
 // EPO OPS-nøklene. Bare i denne nettleseren: de er bevisst utelatt fra
 // makeExportPayload(), så de havner aldri i eksport, backup eller arbeidsfil.

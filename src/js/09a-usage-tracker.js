@@ -173,6 +173,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'timeline-expand': 'Tidslinje: Stor visning (⤢)',
   'timeline-history': 'Tidslinje: Historikk (utført arbeid)',
   'timeline-horizon': 'Tidslinje: Horisont',
+  'timeline-layout': 'Tidslinje: Pakket / Én per linje (stor visning)',
   'timeline-pin': 'Tidslinje: Forfalte saker utenfor bildet',
   'update-download-link': 'Oppdatering: Last ned',
   'update-install-link': 'Oppdatering: Installer',

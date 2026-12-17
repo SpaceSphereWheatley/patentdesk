@@ -17,10 +17,15 @@ const { timelineDetailModel, timelineSummaryModel, timelineSummaryText, timeline
     opProvisionalCase: (c) => c.hasProv ? Object.assign({}, c, { status: 'op_avgjorelse', dueDate: '2027-01-02' }) : null,
     countsInBelegg: () => counts,
     beleggExclusionReason: () => reason,
-    beleggCaseDays: () => ({ days }),
+    // Som den ekte: «prio_overdue» bare når både planen og den faktiske fristen er passert
+    beleggCaseDays: (c, today) => {
+      const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      const prio = c.hasPriority === true && c.status === 'ny' && c.dueDate < iso && (c.planDue || c.dueDate) < iso;
+      return { days: prio ? 0 : days, kind: prio ? 'prio_overdue' : 'window' };
+    },
     workWindowStart: (due, n) => 'start-' + due + '-' + n,
     deadlineFor: (c) => c.dueDate,
-    effDueFor: (c) => c.dueDate,
+    effDueFor: (c) => c.planDue || c.dueDate,
     workWindows: { ny: 10, viderebehandling: 3, oppdrag: 2 },
     WORK_WINDOW_DEFAULTS: { op_avgjorelse: 10 },
     daysUntil: (d) => (d < '2026-12-04' ? -3 : 10)
@@ -227,11 +232,37 @@ test('facts: forfalt sak har ikke arbeidsvindu, men teller sine dager', () => {
   assert.strictEqual(f.beleggDays, 7);
 });
 
-test('facts: Oppdrag har ingen arbeidsvindu, men teller i belegget', () => {
+test('facts: Oppdrag har arbeidsvindu (varigheten, slutter på fristen) og teller i belegget', () => {
+  // Eierens beslutning (2026-12): Oppdrag viser Arbeidsvindu som de andre
   const f = facts(sak({ type: 'oppdrag', duration: 3 }));
   assert.strictEqual(f.isOppdrag, true);
-  assert.strictEqual(f.winFrom, '');
+  assert.strictEqual(f.winFrom, 'start-2027-01-20-3');
+  assert.strictEqual(f.winTo, '2027-01-20');
   assert.strictEqual(f.beleggDays, 7);
+});
+
+test('facts: Oppdrag i Fristarkiv eller Avsluttet har ikke arbeidsvindu', () => {
+  const fa = facts(sak({ type: 'oppdrag', duration: 3, status: 'fristarkiv' }));
+  assert.strictEqual(fa.applicantTurn, true);
+  assert.strictEqual(fa.winFrom, '');
+  counts = false; reason = 'avsluttet';
+  const av = facts(sak({ type: 'oppdrag', duration: 3, status: 'avsluttet' }));
+  assert.strictEqual(av.winFrom, '');
+  assert.strictEqual(av.winTo, '');
+});
+
+test('Oppdrag i Fristarkiv: søkerens frist, som Belegg-kortet («fristarkiv»), ikke «Oppdrag · n arb.dager»', () => {
+  const m = timelineDetailModel({ kind: 'case', cn: 'OPP-1', title: 'Sak', status: 'fristarkiv', type: 'oppdrag', duration: 3,
+    due: '2026-12-18', effDue: '2026-12-18', days: 14, wdays: 10, applicantTurn: true, beleggDays: null });
+  assert.strictEqual(m.owner, 'Søkerens frist — ingen belegg');
+  assert.strictEqual(field(m, 'Arbeidsvindu'), undefined);
+});
+
+test('Oppdrag med arbeidsvindu: vinduet vises i panelet', () => {
+  const m = timelineDetailModel({ kind: 'case', cn: 'OPP-1', title: 'Sak', status: 'ny', type: 'oppdrag', duration: 3,
+    due: '2026-12-28', effDue: '2026-12-28', days: 24, wdays: 14, beleggDays: 3, winFrom: '2026-12-23', winTo: '2026-12-28' });
+  assert.strictEqual(m.owner, 'Oppdrag · 3 arb.dager');
+  assert.strictEqual(field(m, 'Arbeidsvindu'), '23.12.2026 – 28.12.2026');
 });
 
 test('facts: sendt til medlesing — ingen arbeidsvindu, 0 belegg og grunnen', () => {
@@ -316,6 +347,19 @@ test('summaryItem: medlesing og prioritet over fristen koster ingenting; vanlig 
   assert.strictEqual(timelineSummaryItem(sak(), todayIso, []).costsNothing, true);
   counts = true; // bryteren «medlesing teller» er på: saken koster, og kan bli forfalt
   assert.strictEqual(timelineSummaryItem(sak(), todayIso, []).costsNothing, false);
+});
+
+test('summaryItem: prioritet over den faktiske fristen, men planen er ikke passert — teller i belegget, så den er forfalt', () => {
+  const todayIso = '2026-12-04';
+  const it = timelineSummaryItem(sak({ dueDate: '2026-11-25', planDue: '2026-12-15', hasPriority: true }), todayIso, []);
+  assert.strictEqual(it.costsNothing, false);
+  assert.strictEqual(timelineSummaryModel([it]).overdue, 1);
+});
+
+test('facts: prioritet over fristen, men planen er ikke passert — teller, uten grunnen «prio_overdue»', () => {
+  const f = facts(sak({ dueDate: '2026-11-25', planDue: '2026-12-15', hasPriority: true }));
+  assert.strictEqual(f.beleggDays, 7);
+  assert.strictEqual(f.beleggReason, '');
 });
 
 test('summaryItem: Fristarkiv er søkerens tur', () => {

@@ -17,6 +17,15 @@ detail panel (`bigTlDetailShow`).
   `bigTlDetailInput` (`src/js/15-home-timeline.js`) gathers the values from the bar
   and the case, with `timelineCaseFacts` for whose turn it is, OP phase, belegg days
   and reason, and the work window (none for a case sent to medlesing, unless the belegg switch «medlesing teller» is on: then the panel says the same as the Belegg card).
+  **Oppdrag** has an «Arbeidsvindu» too: its `duration` in workdays, ending on its
+  actual `dueDate` (never buffered), counted like the others (weekends, holidays and
+  vacation skipped, `workWindowStart`); none in Fristarkiv or Avsluttet, nor once the
+  date has passed. An **Oppdrag in Fristarkiv** is the applicant's turn, as on the
+  Belegg card (`fristarkiv`): the owner line reads «Søkerens frist — ingen belegg»,
+  not «Oppdrag · n arb.dager». The belegg days and reason come from the real
+  `countsInBelegg`/`beleggCaseDays`/`beleggExclusionReason`; `prio_overdue` only when
+  `beleggCaseDays` gives that kind. `test/timelineDetailReal.test.js` checks the panel
+  against the real switch logic (`beleggCounts` toggled).
   `bigTlDetailRender` builds the HTML, **every text through `esc`**. The status
   track is `trackHtml(c)`, the same as in the case rows. The belegg reason keys come
   from `beleggExclusionReason` (the same as «Hva teller?»); the short panel wording
@@ -30,7 +39,12 @@ detail panel (`bigTlDetailShow`).
   the view, overdue, due within 7 days; history bars and the applicant's
   deadlines — Fristarkiv, OP wait phases — are not counted; a case that costs
   nothing in belegg — sent to medlesing, Prioritet past its real deadline — is
-  counted but not as overdue or soon). The panel is only written when the
+  counted but not as overdue or soon; for Prioritet only when `beleggCaseDays`
+  gives `prio_overdue`, i.e. the planned date has passed too — a Prioritet case past
+  its real deadline whose plan is still ahead counts in belegg and is «forfalt»; an
+  unassigned case costs nothing while the «Ikke fordelt» belegg switch is off, but an
+  Oppdrag or Viderebehandling left out of belegg keeps its real deadline and can be
+  «forfalt»). The panel is only written when the
   content changes (it is an `aria-live` region).
 - A click on a bar opens the case, as everywhere else. No pinning (owner's decision).
 - **Fixed height** (`clamp(170px, 34vh, 260px)`, `.big-tl-detail`): the height depends
@@ -55,7 +69,58 @@ detail panel (`bigTlDetailShow`).
   `'mouse'` when the mouse leaves a bar — the bar with keyboard focus if there is
   one, else the summary; otherwise the bar under
   the mouse if any, else the summary (focus left the bars).
+- **The panel can be reached with the mouse.** While the pointer is over
+  `#big-tl-detail` the panel keeps what it shows (a low window needs scrolling it): a
+  `mouseout` from a bar straight onto the panel is `'keep'`, and `handleLeave` does
+  nothing to the panel while `#big-tl-detail:hover`. Not pinning: leaving the panel
+  (`'panel'`) clears it at once (focused bar, else the summary). The pointer has to
+  cross empty track and the legend to reach the panel, so leaving a bar (`'mouse'`)
+  shows the summary only once the pointer has rested outside everything the panel can
+  describe for `BIG_TL_LEAVE_GRACE_MS` (600 ms; every move over the track or the legend
+  restarts it, `restartBigLeave`). On the way the pointer often crosses other cases'
+  bars (always in «Én per linje»): a bar takes over the panel only after the pointer
+  has stayed on it for `BIG_TL_HOVER_INTENT_MS` (150 ms, `requestBig`), so passing over
+  bars changes nothing. Reaching the panel cancels the hover intent; a pending leave
+  timer then does nothing while the panel is hovered (`bigLeaveNow`). Keyboard focus is not
+  delayed.
+  Focus leaving the bars while the pointer is on the panel does not change the panel
+  either: what is being read is not swapped out. The panel is not a Tab stop.
+- `bigHoveredTarget` (what the pointer rests on when focus leaves the bars) returns
+  `{el, vl}` like `handleMove`: bar, history bar, overdue band, vacation or holiday field.
+- Edge arrows (`applyTimelineLink`) and the overdue pin use `timelineLeftInset(hasRows,
+  pinVisible)` (`15-home-timeline.js`): in «Én per linje» the 160 px label column always
+  covers the left edge, the pin sits right of it. A bar behind the column counts as hidden.
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
-- Planned next (separate releases): «Én per linje» (Gantt) switch and a belegg
-  curve per day (from `beleggCaseDays(c, today, i, i+1)`).
+- Planned next (separate release): a belegg curve per day (from
+  `beleggCaseDays(c, today, i, i+1)`).
+
+### «Pakket / Én per linje» (switch in the big view header)
+- Big view only; the small timelines (Hjem, lists) always pack. The switch
+  (`.tl-layout-toggle`, `role="switch"`, `data-feature="timeline-layout"`, usage entry
+  in `USAGE_DYNAMIC_FEATURES`) is built by `buildTimelineWidget` with `layoutToggle: true`.
+- **Stored setting:** `pt_big_tl_layout` (`BIG_TL_LAYOUT_KEY`), per device, not in
+  exports, no `SCHEMA_VERSION` impact. Value `rows` = «Én per linje»; **no key** =
+  «Pakket» (default). Written only via `pdSetItem`/`pdRemoveItem`
+  (`saveBigTlRows`), so a read-only tab toggles in memory but stores nothing. Read at
+  startup into `_tlConfig['big-timeline'].onePerLine` (`loadBigTlRows`).
+- **Rows:** `assignCaseRows` (pure, `src/js/15-home-timeline.js`) replaces
+  `assignTimelineRows`: one row per case with a bar in the view, ordered by planned finish
+  (`effDue`, the bar's date after buffer), ties by case number (numeric) then id. An OP
+  case's phase bar and projected «Avgjørelse» bar share the case's row; the order uses
+  the phase bar. History bars sit on their case's row. A case with only history bars in
+  the view (its open bar is past the horizon or filtered out) still gets a row, ordered
+  by its latest history date, so completed work does not vanish when switching layout.
+  Avsluttet cases get no row and their history bars are left out.
+- **Geometry** (`_setTimelineRows`): row pitch `TL_ROW_H` = 36 px; bar 26 px at +3 px;
+  the overdue band (`data-band-row`) 5 px under the bar in the same row. All rows are
+  drawn (not only those in the horizontal view); the scroll box scrolls vertically.
+  Ghost, «+N d» tags and actual-due lines follow `data-row` as before.
+- **Left column** (`.tl-rowlbls`, `TL_ROWLBL_W` = 160 px, keep in step with
+  `--tl-rowlbl-w`): a zero-height `position: sticky; left: 0` element inside the track
+  holding one `.tl-rowlbl` per case (case number, title cut with an ellipsis; text
+  through `esc`). It covers bars scrolled under it. The overdue pin moves right of it
+  (`.has-rows`, `_tlPinPx`).
+- Detail panel, hover/focus, click, drag, Alt+arrows, filters and horizon are
+  unchanged; the panel height rule is unchanged. Tests: `test/caseRows.test.js`,
+  `test/e2e/bigTimelineRows.e2e.js`.

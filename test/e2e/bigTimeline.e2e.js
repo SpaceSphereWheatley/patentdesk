@@ -300,8 +300,8 @@ e2e('Panel: oppsummeringen kommer tilbake når musen forlater bjelken, og klikk 
   assert.match(await detail(page), /20261235/);
   assert.equal(await page.locator('#big-tl-detail button:not(.bt-toggle)').count(), 0, 'ingen egen «Åpne sak»-knapp');
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(150);
-  assert.match(await detail(page), /Oppsummering/);
+  // Oppsummeringen kommer når musen har stått stille utenfor bjelkene (BIG_TL_LEAVE_GRACE_MS)
+  await page.waitForFunction(() => /Oppsummering/.test(document.getElementById('big-tl-detail').innerText));
   await page.click('#big-timeline .tl-bar[data-id="a"]');
   await page.waitForTimeout(150);
   assert.equal(await isOpen(page), false);
