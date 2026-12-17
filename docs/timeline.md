@@ -71,5 +71,34 @@ detail panel (`bigTlDetailShow`).
   the mouse if any, else the summary (focus left the bars).
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
-- Planned next (separate releases): «Én per linje» (Gantt) switch and a belegg
-  curve per day (from `beleggCaseDays(c, today, i, i+1)`).
+- Planned next (separate release): a belegg curve per day (from
+  `beleggCaseDays(c, today, i, i+1)`).
+
+### «Pakket / Én per linje» (switch in the big view header)
+- Big view only; the small timelines (Hjem, lists) always pack. The switch
+  (`.tl-layout-toggle`, `role="switch"`, `data-feature="timeline-layout"`, usage entry
+  in `USAGE_DYNAMIC_FEATURES`) is built by `buildTimelineWidget` with `layoutToggle: true`.
+- **Stored setting:** `pt_big_tl_layout` (`BIG_TL_LAYOUT_KEY`), per device, not in
+  exports, no `SCHEMA_VERSION` impact. Value `rows` = «Én per linje»; **no key** =
+  «Pakket» (default). Written only via `pdSetItem`/`pdRemoveItem`
+  (`saveBigTlRows`), so a read-only tab toggles in memory but stores nothing. Read at
+  startup into `_tlConfig['big-timeline'].onePerLine` (`loadBigTlRows`).
+- **Rows:** `assignCaseRows` (pure, `src/js/15-home-timeline.js`) replaces
+  `assignTimelineRows`: one row per case with an open bar, ordered by planned finish
+  (`effDue`, the bar's date after buffer), ties by case number (numeric) then id. An OP
+  case's phase bar and projected «Avgjørelse» bar share the case's row; the order uses
+  the phase bar. History bars sit on their case's row. Avsluttet cases get no row and
+  their history bars are left out (a history bar without an open bar of the same case in
+  the view has no row).
+- **Geometry** (`_setTimelineRows`): row pitch `TL_ROW_H` = 36 px; bar 26 px at +3 px;
+  the overdue band (`data-band-row`) 5 px under the bar in the same row. All rows are
+  drawn (not only those in the horizontal view); the scroll box scrolls vertically.
+  Ghost, «+N d» tags and actual-due lines follow `data-row` as before.
+- **Left column** (`.tl-rowlbls`, `TL_ROWLBL_W` = 160 px, keep in step with
+  `--tl-rowlbl-w`): a zero-height `position: sticky; left: 0` element inside the track
+  holding one `.tl-rowlbl` per case (case number, title cut with an ellipsis; text
+  through `esc`). It covers bars scrolled under it. The overdue pin moves right of it
+  (`.has-rows`, `_tlPinPx`).
+- Detail panel, hover/focus, click, drag, Alt+arrows, filters and horizon are
+  unchanged; the panel height rule is unchanged. Tests: `test/caseRows.test.js`,
+  `test/e2e/bigTimelineRows.e2e.js`.

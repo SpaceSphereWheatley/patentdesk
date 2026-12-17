@@ -23,6 +23,21 @@
 .big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
 .big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .big-tl-body .tl-scroll-wrap { flex: 1; min-height: 0; overflow-y: auto; }
+/* «Pakket / Én per linje» (stor visning): bryteren i headeren, og i «Én per
+   linje» en rad per sak med venstre kolonne som er klebrig ved sidelengs scroll. */
+.tl-layout-toggle { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; background: none; border: 0; font-family: inherit; cursor: pointer; }
+.tl-layout-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius); }
+.tl-layout-toggle .tl-toggle-track, .tl-layout-toggle .tl-toggle-thumb { display: block; }
+.tl-scroll-wrap.has-rows { --tl-rowlbl-w: 160px; } /* = TL_ROWLBL_W */
+.tl-rowlbls { position: sticky; left: 0; width: var(--tl-rowlbl-w, 160px); height: 0; z-index: 5; }
+.tl-rowlbl {
+  position: absolute; left: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 var(--space-3); background: var(--surface2); border-right: 1px solid var(--border2); overflow: hidden;
+}
+.tl-rowlbl-cn { font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--accent-text); white-space: nowrap; }
+.tl-rowlbl-title { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-rowline { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); pointer-events: none; }
+.tl-scroll-wrap.has-rows .tl-overdue-pin { left: calc(var(--tl-rowlbl-w) + 2px); }
 /* Detaljpanelet under sporet i stor visning (bt- = big timeline). Bare å se på: ingen knapper.
    Fast høyde for et gitt vindu (34 % av høyden, 170–260 px; på lave skjermer ruller innholdet): panelet endrer aldri sporet over, uansett hva det viser. Da hopper
    ikke bjelken under musen, og panelet flimrer ikke mellom en sak og oppsummeringen. */
