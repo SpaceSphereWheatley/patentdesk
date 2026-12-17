@@ -73,8 +73,12 @@ detail panel (`bigTlDetailShow`).
   `#big-tl-detail` the panel keeps what it shows (a low window needs scrolling it): a
   `mouseout` from a bar straight onto the panel is `'keep'`, and `handleLeave` does
   nothing to the panel while `#big-tl-detail:hover`. Not pinning: leaving the panel
-  (`'panel'`) clears it as for a bar (focused bar, else the summary). A gap of empty
-  track between bar and panel still gives the summary first. The panel is not a Tab stop.
+  (`'panel'`) clears it at once (focused bar, else the summary). The pointer has to
+  cross empty track and the legend to reach the panel, so leaving a bar (`'mouse'`)
+  waits `BIG_TL_LEAVE_GRACE_MS` (600 ms, counted from leaving the bar) before the
+  panel changes; reaching the panel or another bar cancels it (`cancelBigLeave`).
+  Focus leaving the bars while the pointer is on the panel does not change the panel
+  either: what is being read is not swapped out. The panel is not a Tab stop.
 - `bigHoveredTarget` (what the pointer rests on when focus leaves the bars) returns
   `{el, vl}` like `handleMove`: bar, history bar, overdue band, vacation or holiday field.
 - Edge arrows (`applyTimelineLink`) and the overdue pin use `timelineLeftInset(hasRows,
@@ -95,12 +99,13 @@ detail panel (`bigTlDetailShow`).
   (`saveBigTlRows`), so a read-only tab toggles in memory but stores nothing. Read at
   startup into `_tlConfig['big-timeline'].onePerLine` (`loadBigTlRows`).
 - **Rows:** `assignCaseRows` (pure, `src/js/15-home-timeline.js`) replaces
-  `assignTimelineRows`: one row per case with an open bar, ordered by planned finish
+  `assignTimelineRows`: one row per case with a bar in the view, ordered by planned finish
   (`effDue`, the bar's date after buffer), ties by case number (numeric) then id. An OP
   case's phase bar and projected «Avgjørelse» bar share the case's row; the order uses
-  the phase bar. History bars sit on their case's row. Avsluttet cases get no row and
-  their history bars are left out (a history bar without an open bar of the same case in
-  the view has no row).
+  the phase bar. History bars sit on their case's row. A case with only history bars in
+  the view (its open bar is past the horizon or filtered out) still gets a row, ordered
+  by its latest history date, so completed work does not vanish when switching layout.
+  Avsluttet cases get no row and their history bars are left out.
 - **Geometry** (`_setTimelineRows`): row pitch `TL_ROW_H` = 36 px; bar 26 px at +3 px;
   the overdue band (`data-band-row`) 5 px under the bar in the same row. All rows are
   drawn (not only those in the horizontal view); the scroll box scrolls vertically.

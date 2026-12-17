@@ -90,3 +90,24 @@ test('assignCaseRows: does not change the input', () => {
   assignCaseRows(input);
   assert.strictEqual(input[0].row, undefined);
 });
+
+test('assignCaseRows: a case with only history in view keeps its row (open bar past the horizon or filtered out)', () => {
+  // Sent to Fristarkiv last week, applicant's deadline beyond the horizon: only the «utført» bar is in view
+  const res = assignCaseRows([
+    r('open', '1', 'ny', '2027-01-10'),
+    r('fa', '2', 'fristarkiv', '2026-12-10', { isHistory: true }),
+    r('fa', '2', 'fristarkiv', '2026-11-20', { isHistory: true })
+  ]);
+  assert.strictEqual(res.laneCount, 2);
+  assert.deepStrictEqual(plain(res.ids), ['fa', 'open'], 'history-only row sorts by its latest history date');
+  assert.deepStrictEqual(plain(res.ranges).map((x) => [x.id, x.row]), [['open', 1], ['fa', 0], ['fa', 0]]);
+});
+
+test('assignCaseRows: a history-only case does not change the order key of a case with an open bar', () => {
+  const res = assignCaseRows([
+    r('a', '1', 'ny', '2027-02-01'),
+    r('a', '1', 'ny', '2026-12-01', { isHistory: true }),
+    r('b', '2', 'ny', '2027-01-01')
+  ]);
+  assert.deepStrictEqual(plain(res.ids), ['b', 'a']);
+});

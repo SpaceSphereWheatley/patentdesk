@@ -318,19 +318,29 @@ function saveBigTlRows(on) {
 }
 _tlConfig['big-timeline'].onePerLine = loadBigTlRows();
 
-// assignCaseRows: rad-tildeling for «Én per linje». Én rad per sak som har en
-// åpen bjelke (ikke historikk, ikke avsluttet); sakens øvrige bjelker (utført
-// arbeid, OP-sakens anslåtte Avgjørelse) ligger i samme rad. Historikk for en
-// sak uten åpen bjelke i utsnittet (f.eks. avsluttet) har ingen rad og tas ut.
-// Radene sorteres etter planlagt ferdig (effDue), så saksnummer og id (stabilt).
+// assignCaseRows: rad-tildeling for «Én per linje». Én rad per sak med en
+// bjelke i utsnittet (ikke avsluttet); sakens bjelker (åpen, utført arbeid,
+// OP-sakens anslåtte Avgjørelse) ligger i samme rad. En sak som bare har
+// historikk i utsnittet (den åpne bjelken er utenfor horisonten eller filtrert
+// bort) får egen rad, så utført arbeid ikke forsvinner ved bytte av visning.
+// Avsluttede saker vises ikke, heller ikke historikken deres.
+// Radene sorteres etter planlagt ferdig (effDue; for en sak med bare historikk:
+// siste utførte dato), så saksnummer og id (stabilt).
 // Returnerer { ranges (med .row), laneCount, ids (saks-id per rad) }. Ren funksjon.
 function assignCaseRows(ranges) {
   var by = {};
   (ranges || []).forEach(function(r) {
-    if (r.isHistory || r.status === 'avsluttet') return;
+    if (r.status === 'avsluttet') return;
     var cur = by[r.id];
+    var due = r.effDue || '';
+    if (r.isHistory) {
+      // Historikk gir bare rekkefølgen når saken ikke har noen åpen bjelke
+      if (!cur) by[r.id] = { id: r.id, due: due, cn: String(r.caseNumber || ''), hist: true };
+      else if (cur.hist && due > cur.due) cur.due = due;
+      return;
+    }
     // Den anslåtte Avgjørelse-blokken teller bare når saken ikke har noen annen bjelke
-    if (!cur || (cur.prov && !r.isProvisional)) by[r.id] = { id: r.id, due: r.effDue || '', cn: String(r.caseNumber || ''), prov: !!r.isProvisional };
+    if (!cur || cur.hist || (cur.prov && !r.isProvisional)) by[r.id] = { id: r.id, due: due, cn: String(r.caseNumber || ''), prov: !!r.isProvisional };
   });
   var order = Object.keys(by).map(function(k) { return by[k]; }).sort(function(a, b) {
     if (a.due !== b.due) return a.due < b.due ? -1 : 1;
@@ -752,7 +762,8 @@ function buildTimelineDiv(opts) {
     lblCol.className = 'tl-rowlbls';
     rowResult.ids.forEach(function(id, i) {
       var c = cases.find(function(x) { return x.id === id; });
-      var r0 = busyRanges.find(function(r) { return r.id === id && !r.isHistory; });
+      var r0 = busyRanges.find(function(r) { return r.id === id && !r.isHistory; }) ||
+        busyRanges.find(function(r) { return r.id === id; });
       var cn = (c && c.caseNumber) || (r0 && r0.caseNumber) || '';
       var ttl = (c && c.title) || (r0 && r0.title) || '';
       var lbl = document.createElement('div');

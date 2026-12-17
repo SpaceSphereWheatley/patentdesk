@@ -89,8 +89,9 @@ for (const layout of LAYOUTS) {
     const box = await page.locator('#big-tl-detail').boundingBox();
     const metrics = await page.evaluate(() => { const h = document.getElementById('big-tl-detail'); return { sh: h.scrollHeight, ch: h.clientHeight }; });
     assert.ok(metrics.sh > metrics.ch, 'panelet må kunne rulles på et lavt vindu: ' + JSON.stringify(metrics));
-    // Rett fra bjelken og ned på panelet (ekte pekerbevegelse, ikke scrollTop fra skript)
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Fra bjelken ned på panelet i små steg, over tomt spor og forklaringen
+    // som en ekte peker (ekte pekerbevegelse, ikke scrollTop fra skript)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
     assert.match(await detail(page), /20260300/, 'saken står igjen på panelet');
     await page.mouse.wheel(0, 400);
     await page.waitForFunction(() => document.getElementById('big-tl-detail').scrollTop > 0);
@@ -118,6 +119,41 @@ for (const layout of LAYOUTS) {
     await page.mouse.move(box.x + 20, box.y + 20);
     await page.mouse.move(bar.x, bar.y);
     await page.waitForFunction(() => /20260300/.test(document.getElementById('big-tl-detail').innerText));
+    await page.mouse.move(5, 5);
+    await page.waitForFunction(() => /Oppsummering/.test(document.getElementById('big-tl-detail').innerText));
+    await close();
+  });
+}
+
+for (const layout of LAYOUTS) {
+  e2e('Panel (' + layout + '): musen blir liggende på tomt spor — oppsummeringen kommer etter et øyeblikk, ikke med en gang', async () => {
+    const { page, close } = await openBigApp([WORST], layout, { width: 1024, height: 600 });
+    const bar = await pointOn(page, '#big-timeline .tl-bar[data-id="w"]');
+    await page.mouse.move(bar.x, bar.y);
+    await page.waitForFunction(() => /20260300/.test(document.getElementById('big-tl-detail').innerText));
+    const empty = await page.evaluate(() => {
+      const sc = document.getElementById('big-tl-scroll').getBoundingClientRect();
+      for (let y = sc.bottom - 4; y > sc.top; y -= 3) {
+        const x = sc.right - 40, t = document.elementFromPoint(x, y);
+        if (t && t.closest('#big-timeline') && !t.closest('.tl-bar, .tl-overdue-band, .tl-bar-vacation, .tl-holiday')) return { x, y };
+      }
+      return null;
+    });
+    assert.ok(empty, 'fant tomt spor');
+    await page.mouse.move(empty.x, empty.y);
+    assert.match(await detail(page), /20260300/, 'saken står like etter at musen forlot bjelken');
+    await page.waitForFunction(() => /Oppsummering/.test(document.getElementById('big-tl-detail').innerText));
+    await close();
+  });
+
+  e2e('Panel (' + layout + '): fokus forlater bjelken mens musen er på panelet — panelet beholder saken til musen forlater det', async () => {
+    const { page, close } = await openBigApp([WORST], layout, { width: 1024, height: 600 });
+    await page.focus('#big-timeline .tl-bar[data-id="w"]');
+    await page.waitForFunction(() => /20260300/.test(document.getElementById('big-tl-detail').innerText));
+    const box = await page.locator('#big-tl-detail').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
+    await page.evaluate(() => document.activeElement.blur());
+    assert.match(await detail(page), /20260300/, 'panelet som leses, byttes ikke ut');
     await page.mouse.move(5, 5);
     await page.waitForFunction(() => /Oppsummering/.test(document.getElementById('big-tl-detail').innerText));
     await close();
