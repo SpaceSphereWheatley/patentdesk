@@ -20,10 +20,10 @@ const {
   'getClaimCascadeValue',
   'claimDocCategory',
   'buildSearchReport',
-  'toggleClaimDoc',
+  'toggleClaimDoc', 'setClaimNoveltyDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'claimDocSelectable',
-  'claimDocPopHtml', 'claimDocCopySource', 'claimDocsShown',
+  'claimDocPopHtml', 'claimDocCopySource', 'claimDocsShown', 'claimNoveltyDocId',
   'esc',
 ], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES'] });
 

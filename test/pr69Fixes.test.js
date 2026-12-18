@@ -35,7 +35,7 @@ const core = loadFunctions([
   'lettersSent', 'examinationRound', 'toDisplay', 'parseDate', 'isValidDate',
   'responseRoundInfo', 'sakRoundLine', 'responseChangesLabel',
   'responseChecked', 'toggleResponseCheck',
-  'claimDocSelectable', 'toggleClaimDoc',
+  'claimDocSelectable', 'toggleClaimDoc', 'setClaimNoveltyDoc',
 ], { vars: ['RESPONSE_CHECKLIST', 'MAX_INVENTIVE_DOCS'] });
 
 function loadOne(name, extra) {

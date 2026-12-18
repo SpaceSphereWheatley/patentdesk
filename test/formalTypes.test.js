@@ -70,7 +70,7 @@ const FNS = ['FORMAL_TYPES', 'FORMAL_TYPE_LABEL', 'normalizeFormalTypes', 'norma
   'claimFormalCellHtml', 'claimFormalChipHtml', 'claimFormalPopHtml', 'formalAriaLabel', 'triAriaLabel',
   'toggleFormalType', 'setClaimFormal', 'formalTypesText', 'migrateFormalTypes', 'formalSummary',
   'normalizeClaim', 'makeRoundSnapshot', 'normalizeImportSakDetails', 'applyClaimChange',
-  'deriveObjections', 'groupObjections', 'objectionRowText', 'refusalWarnings', 'claimKeyAction',
+  'deriveObjections', 'claimNoveltyDocId', 'groupObjections', 'objectionRowText', 'refusalWarnings', 'claimKeyAction',
   'claimResultLabel', 'undoInvalidatedBy', 'SCHEMA_VERSION', 'effectiveClaimValue', 'claimsAffectedBy'];
 const F = load(FNS, { globals: { isNonWorkday: () => false, _sakOpenDocPop: null } });
 

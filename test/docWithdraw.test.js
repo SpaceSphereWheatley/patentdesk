@@ -22,7 +22,7 @@ const {
   'claimDocSelectable',
   'effectiveClaimValue',
   'getClaimCascadeValue',
-  'claimDocCategory',
+  'claimDocCategory', 'claimNoveltyDocId',
   'buildSearchReport',
   'docCategoryLabel',
   'formatClaimRanges',

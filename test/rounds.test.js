@@ -126,7 +126,7 @@ const plain = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)
 const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expected, msg);
 
 const FNS = ['normalizeClaim', 'makeRoundSnapshot', 'roundsAfterTransition', 'normalizeRounds',
-  'normalizeImportSakDetails', 'roundDrawerLines', 'docFirstRound', 'canBackfillRound',
+  'normalizeImportSakDetails', 'roundDrawerLines', 'claimNoveltyDocId', 'docFirstRound', 'canBackfillRound',
   'backfillRound', 'roundsAfterUndo', 'roundsOf'];
 const R = load(FNS, { globals: { isNonWorkday: () => false } });
 
@@ -477,8 +477,9 @@ test('AC11 roundDrawerLines gives one line per frozen claim', () => {
   eq(R.roundDrawerLines(r), [
     { num: 1, novelty: 'N✗', inventive: 'O✗', docs: ['D1'], label: 'Anordning' },
     { num: 2, novelty: 'N✓', inventive: 'O✗', docs: ['D1', 'D2'], label: '' },
-    { num: 3, novelty: 'N✓', inventive: 'O✓', docs: [], label: '' },
-    { num: 4, novelty: '–', inventive: '–', docs: [], label: '' }
+    // 3 og 4 henger på krav 1 og følger dets nyhetsmothold (4.132.0)
+    { num: 3, novelty: 'N✓', inventive: 'O✓', docs: ['D1'], label: '' },
+    { num: 4, novelty: '–', inventive: '–', docs: ['D1'], label: '' }
   ]);
 });
 

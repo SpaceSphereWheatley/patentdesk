@@ -7,7 +7,7 @@ const {
   moveDocTo, docMoveToast, mhEditingAfterMove, docMoveAllowed, buildSearchReport, docIndexAfterMove,
 } = loadFunctions([
   'moveDocTo', 'docMoveToast', 'mhEditingAfterMove', 'docIndexAfterMove', 'docMoveAllowed', 'docRemoveWithdraws', 'lettersSent',
-  'buildSearchReport', 'claimDocCategory', 'effectiveClaimValue', 'getClaimCascadeValue',
+  'buildSearchReport', 'claimDocCategory', 'claimNoveltyDocId', 'effectiveClaimValue', 'getClaimCascadeValue',
 ], { vars: [] });
 
 const plain = (v) => JSON.parse(JSON.stringify(v));

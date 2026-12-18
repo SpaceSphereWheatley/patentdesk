@@ -1183,25 +1183,28 @@ function opsFillMessage(plan, dates) {
   return parts.join('. ') + '.';
 }
 
-// Chip ved siden av tri-state-knappen: vises bare når vurderingen er ✗, altså
-// når et mothold faktisk har tatt nyheten eller oppfinnelseshøyden.
+// Chip ved siden av tri-state-knappen: viser hvilke mothold vurderingen ble
+// gjort mot, uansett om kravet har nyhet/oppfinnelseshøyde eller ikke.
+// Nyhet: ett mothold per selvstendig krav; uselvstendige viser kravet de
+// avhenger av (ikke klikkbar). Oppfinnelseshøyde: klikkbar på alle krav, bortsett
+// fra krav uten nyhet, som arver nyhetsmotholdet (låst).
 function claimDocChipHtml(data, c, field, effNovelty) {
   var isNovelty = field === 'novelty';
-  var val = isNovelty ? effNovelty : effectiveClaimValue(data.claims, c, 'inventive');
-  // Reserverer chipens plass selv når den ikke er aktuell ennå, slik at
-  // tri-state-knappen ikke hopper sidelengs når chipen dukker opp/forsvinner
-  // (cellen sentrerer wrapperen, så totalbredden må holdes stabil).
-  if (val !== false) {
-    return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
+  var novDoc = claimNoveltyDocId(data.claims, c);
+
+  // Uselvstendig krav følger kravet det avhenger av.
+  if (isNovelty && c.dep) {
+    if (!novDoc) return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
+    return '<span class="claim-doc-chip claim-doc-chip-inherit" title="Følger kravet det avhenger av">' + esc(novDoc) + '</span>';
   }
 
   // Krav uten nyhet har låst oppfinnelseshøyde og arver nyhetsmotholdet.
   if (!isNovelty && effNovelty === false) {
     return '<span class="claim-doc-chip claim-doc-chip-inherit" title="Arvet fra nyhetsvurderingen">' +
-      esc(c.noveltyDoc || '—') + '</span>';
+      esc(novDoc || '—') + '</span>';
   }
 
-  var ids  = isNovelty ? (c.noveltyDoc ? [c.noveltyDoc] : []) : (c.inventiveDocs || []);
+  var ids  = isNovelty ? (novDoc ? [novDoc] : []) : (c.inventiveDocs || []);
   var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === field;
   var cls  = 'claim-doc-chip' + (ids.length ? '' : ' claim-doc-chip-empty');
   return '<span class="claim-doc-wrap">' +
@@ -1283,11 +1286,11 @@ function claimDocPopHtml(data, c, field, ids) {
         '⧉ Som krav ' + esc(c.num - 1) + ' (' + esc(copyIds.join('+')) + ')</button>'
     : '';
   return '<span class="doc-pop">' + copy +
-    '<span class="doc-pop-title">' + (isNovelty ? 'Nyheten tas av' : 'Oppfinnelseshøyden tas av') + '</span>' +
+    '<span class="doc-pop-title">' + (isNovelty ? 'Nyheten vurdert mot' : 'Oppfinnelseshøyden vurdert mot') + '</span>' +
     opts +
     '<span class="doc-pop-hint">' + (isNovelty
-      ? 'Ett mothold.'
-      : 'Ett mothold gir X, to gir Y. Maks ' + MAX_INVENTIVE_DOCS + '.') + '</span>' +
+      ? 'Ett mothold. Uselvstendige krav følger.'
+      : 'Starter med nyhetsmotholdet. Ved ✗ gir ett mothold X, to gir Y. Maks ' + MAX_INVENTIVE_DOCS + '.') + '</span>' +
   '</span>';
 }
 
