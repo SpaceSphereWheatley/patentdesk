@@ -1074,6 +1074,7 @@ function openMhApp(id, idx, ref) {
     'OPS fant ingen publikasjon med nummeret ' + ref + '. Det kan være et søknadsnummer. Slå opp som søknadsnummer?';
   document.getElementById('mh-app-list').textContent = '';
   document.getElementById('mh-app-list').hidden = true;
+  document.getElementById('mh-app-list').removeAttribute('aria-busy');
   var ok = document.getElementById('btn-mh-app-ok');
   ok.textContent = 'Slå opp'; ok.disabled = false;
   openBackdrop('mh-app-backdrop');
@@ -1087,9 +1088,25 @@ function closeMhApp() {
   var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + a.idx + '"]');
   if (inp) inp.focus();
 }
+// Mens OPS svarer: tre grå rader der treffene kommer, så dialogen ikke hopper
+// når listen kommer. Teksten og knappen sier fra til skjermleseren.
+function mhAppShowSkeleton() {
+  var list = document.getElementById('mh-app-list');
+  list.textContent = '';
+  for (var i = 0; i < 3; i++) {
+    var row = document.createElement('div');
+    row.className = 'mh-app-skel';
+    list.appendChild(row);
+  }
+  list.setAttribute('aria-busy', 'true');
+  list.hidden = false;
+  document.getElementById('mh-app-text').textContent = 'Slår opp søknadsnummeret hos OPS …';
+  document.getElementById('btn-mh-app-ok').textContent = 'Slår opp …';
+}
 function mhAppShowHits(a) {
   var list = document.getElementById('mh-app-list');
   list.textContent = '';
+  list.removeAttribute('aria-busy');
   a.hits.forEach(function(h, i) {
     var lbl = document.createElement('label');
     lbl.className = 'mh-app-opt';
@@ -1115,6 +1132,7 @@ function mhAppOk() {
     var app = opsAppNumber(a.ref);
     if (!app) { closeMhApp(); return; }
     a.busy = true; ok.disabled = true;
+    mhAppShowSkeleton();
     opsFetchApps(app).then(function(hits) {
       if (_mhApp !== a) return;
       if (!hits.length) { closeMhApp(); showToast(opsErrorMessage('appnone')); return; }

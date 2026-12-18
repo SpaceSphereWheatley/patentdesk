@@ -10,15 +10,15 @@ const { opsAppNumber, parseOpsAppHits, opsOffersAppLookup, opsErrorMessage } = l
 
 // opsFetchApps med falsk fetch og falskt token. calls samler url + headers.
 function loadFetch(responses) {
-  const calls = [];
+  const calls = [], forces = [];
   const queue = responses.slice();
   const g = {
     fetch: (url, init) => { calls.push({ url, headers: init.headers }); return Promise.resolve(queue.shift()); },
-    opsAccessToken: () => Promise.resolve('tok'),
+    opsAccessToken: (force) => { forces.push(!!force); return Promise.resolve('tok'); },
   };
   const f = loadFunctions(['opsFetchApps', 'OpsError', 'parseOpsAppHits', 'opsAsArray', 'opsDate', 'opsDocIdDate', 'opsTitle'],
     { vars: ['OPS_BASE'], globals: g });
-  return { opsFetchApps: f.opsFetchApps, calls };
+  return { opsFetchApps: f.opsFetchApps, calls, forces };
 }
 const resp = (status, body) => ({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(body) });
 
@@ -128,8 +128,7 @@ test('opsFetchApps retries once on 401 and reports a network failure', async () 
   const a = loadFetch([resp(401, {}), resp(200, search([hit('EP', '2000001', 'A1', '20010105', 'T')]))]);
   assert.strictEqual((await a.opsFetchApps({ cc: 'EP', num: '99203729' })).length, 1);
   assert.strictEqual(a.calls.length, 2);
-  const b = loadFetch([]);
-  b.calls.length = 0;
+  assert.deepStrictEqual(a.forces, [false, true], 'the retry asks for a fresh token');
   const g = { fetch: () => Promise.reject(new TypeError('x')), opsAccessToken: () => Promise.resolve('t') };
   const f = loadFunctions(['opsFetchApps', 'OpsError', 'parseOpsAppHits', 'opsAsArray', 'opsDate', 'opsDocIdDate', 'opsTitle'], { vars: ['OPS_BASE'], globals: g });
   await assert.rejects(f.opsFetchApps({ cc: 'US', num: '14647780' }), (e) => e.kind === 'network');

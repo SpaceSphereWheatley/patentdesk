@@ -100,4 +100,6 @@ only, so an application number such as `US14647780A` (US 14/647,780) gives 404.
 
 The dialog is not offered in a read-only tab, when a newer lookup is pending, or when the field no longer holds the looked-up number. Esc closes it (`closeAllBackdrops`). Undated hits sort last.
 
-Tests: `test/opsAppLookup.test.js` (helpers and `opsFetchApps`). The dialog flow itself has no browser test yet.
+While OPS answers, the list shows three grey placeholder rows (`.mh-app-skel`, `aria-busy`, pulse only without `prefers-reduced-motion`), the text says «Slår opp …» and the button is disabled.
+
+Tests: `test/opsAppLookup.test.js` (helpers, `opsFetchApps`) and `test/e2e/opsAppLookup.e2e.js` (dialog, skeleton, Esc during lookup, no hits, escaping, stale 404). The read-only guard has no browser test.
