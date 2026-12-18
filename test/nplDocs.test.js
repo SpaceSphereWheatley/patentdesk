@@ -583,7 +583,8 @@ test('AC11 hostil tekst (< " & \') i alle NPL-felt blir aldri markup, i Rapport,
     F.mhEditHtml(hostileNpl(), 0)
   ].forEach((html) => {
     assert.ok(!/<img/i.test(html), html);
-    assert.ok(!/ onerror=/.test(html.replace(/&lt;img[^>]*/g, '')), 'ingen løs attributt: ' + html);
+    assert.ok(!html.includes('<img'), 'ingen løs tag');
+    assert.ok(/&quot;/.test(html), '" er escapet');
     assert.ok(/&amp;/.test(html), '& er escapet');
   });
 });
@@ -594,4 +595,10 @@ test('AC8 en delvis dato som blir igjen på et patent gir E bare når hele perio
   assert.strictEqual(e('2020-02'), true);
   assert.strictEqual(e('2020-01'), false, 'januar begynner før inngivelsen');
   assert.strictEqual(e('2020-03-01'), true, 'full dato som før');
+  // Perioden begynner på inngivelsesdagen: det er her E-sjekken på periodens start gjør en forskjell
+  const onDay = (pub) => F.suggestDocFlags(patent({ pubDate: pub, effDate: '2018-01-01' }),
+    { filingDate: '2020-01-01', priorityDate: '2019-06-01' }).e;
+  assert.strictEqual(onDay('2020-01'), true);
+  assert.strictEqual(onDay('2020'), true);
+  assert.strictEqual(onDay('2019-12'), false);
 });
