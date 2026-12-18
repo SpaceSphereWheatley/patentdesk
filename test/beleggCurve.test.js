@@ -17,7 +17,7 @@ function inDays(days) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-const FNS = ['beleggDailyCurve', 'beleggCountedCases', 'beleggCurvePeak', 'beleggCurvePeakText', 'beleggStripCols',
+const FNS = ['beleggDailyCurve', 'beleggCaseOffsets', 'opPlanDue', 'isOpCase', 'isPriorityPastDue', 'beleggCountedCases', 'beleggCurvePeak', 'beleggCurvePeakText', 'beleggStripCols',
   'beleggCaseDays', 'computeBelegg', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned',
   'workWindowDays', 'workWindowStart', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo',
   'typeBufferFor', 'bufferDaysFor', 'canPostpone', 'deadlineFor', 'postponedDaysFor',
@@ -237,4 +237,28 @@ test('strip columns: workdays only, height as a share of 200 %, over and capped 
     { offset: 3, pct: 200, h: 1, over: true, capped: false },
     { offset: 4, pct: 300, h: 1, over: true, capped: true },
   ]);
+});
+
+// ── Speed: the curve must not recompute a case's window for every day ───────
+
+test('beleggCaseOffsets: the offsets are exactly the days beleggCaseDays counts one by one', () => {
+  const f = load(fixture(), { isNonWorkday: weekends });
+  const today = midnight();
+  f.beleggCountedCases(MEDL).forEach((c) => {
+    const o = plain(f.beleggCaseOffsets(c, today, 0, 200));
+    const perDay = [];
+    for (let i = 0; i < 200; i++) if (f.beleggCaseDays(c, today, i, i + 1).days === 1) perDay.push(i);
+    assert.deepStrictEqual(o.offsets, perDay, c.id);
+    assert.strictEqual(o.kind, f.beleggCaseDays(c, today, 0, 200).kind, c.id);
+  });
+});
+
+test('Speed: the curve for 60 cases over 365 days does a bounded number of calendar lookups', () => {
+  const many = [];
+  for (let i = 0; i < 60; i++) many.push(sak({ id: 's' + i, caseNumber: 'NO2025' + (2000 + i), dueDate: inDays(5 + ((i * 7) % 300)) }));
+  let calls = 0;
+  const f = load(many, { isNonWorkday: (d) => { calls++; return weekends(d); } });
+  f.beleggDailyCurve(365, [], midnight());
+  // 365 for the day list, then a few dozen per case: well under the old ~60 × 250 × window walk
+  assert.ok(calls < 60 * 120 + 365 + 200, 'isNonWorkday calls: ' + calls);
 });

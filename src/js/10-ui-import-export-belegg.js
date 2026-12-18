@@ -390,21 +390,29 @@ document.getElementById('log-tbody').addEventListener('click', function(e) {
 // kind: 'overdue' (hele arbeidsvinduet fra i dag), 'prio_overdue' (Ny med prioritet der planen
 // og den faktiske fristen er passert: myk frist, ingen straff, 0 dager) eller 'window' (arbeidsvinduet).
 function beleggCaseDays(c, today, startOffset, endOffset) {
+  var r = beleggCaseOffsets(c, today, startOffset, endOffset);
+  return { kind: r.kind, days: r.offsets.length, planDue: r.planDue };
+}
+
+// beleggCaseOffsets: de samme dagene som beleggCaseDays teller, men som
+// dagforskyvninger fra today (hver er en arbeidsdag). Kurven per dag bruker den
+// for å regne saken én gang i stedet for én gang per dag.
+function beleggCaseOffsets(c, today, startOffset, endOffset) {
   var planDue = opPlanDue(c, isoLocalDate(today));
   var due     = new Date(planDue + 'T00:00:00');
   var dueOff  = Math.round((due - today) / 86400000);
-  var n = 0;
+  var out = [];
 
   // Forfalt: vinduet ligger i fortiden, men arbeidet er fortsatt ugjort.
   // Bokfør hele arbeidsvinduet på de nærmeste arbeidsdagene fra i dag — det
   // er der arbeidet må presses inn. Er vinduet lengre enn periode 1, går
   // resten over i periode 2.
   if (dueOff < 0) {
-    if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', days: 0, planDue: planDue };
+    if (isPriorityPastDue(c, isoLocalDate(today))) return { kind: 'prio_overdue', offsets: [], planDue: planDue };
     overduePenaltyOffsets(today, workWindowDays(c)).forEach(function(j) {
-      if (j >= startOffset && j < endOffset) n++;
+      if (j >= startOffset && j < endOffset) out.push(j);
     });
-    return { kind: 'overdue', days: n, planDue: planDue };
+    return { kind: 'overdue', offsets: out, planDue: planDue };
   }
 
   // Vinduet er workWindowDays arbeidsdager og slutter på (og inkluderer)
@@ -412,9 +420,9 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   var ws       = new Date(workWindowStart(planDue, workWindowDays(c)) + 'T00:00:00');
   var winStart = Math.round((ws - today) / 86400000);
   for (var i = Math.max(startOffset, winStart); i < Math.min(endOffset, dueOff + 1); i++) {
-    if (!isNonWorkday(addDaysLocal(today, i))) n++;
+    if (!isNonWorkday(addDaysLocal(today, i))) out.push(i);
   }
-  return { kind: 'window', days: n, planDue: planDue };
+  return { kind: 'window', offsets: out, planDue: planDue };
 }
 
 // beleggCountedCases: sakene som bokfører dager i belegget — de samme for
@@ -442,10 +450,9 @@ function beleggDailyCurve(days, log, today) {
     out.push({ offset: i, date: isoLocalDate(d), workday: !isNonWorkday(d), busy: 0, pct: 0 });
   }
   beleggCountedCases(log).forEach(function(c) {
-    // En sak uten dager i perioden trenger ikke regnes dag for dag
-    if (!beleggCaseDays(c, today, 0, days).days) return;
-    out.forEach(function(o) {
-      if (o.workday) o.busy += beleggCaseDays(c, today, o.offset, o.offset + 1).days;
+    // Hver sak regnes én gang; dagene den bokfører legges oppå kurven
+    beleggCaseOffsets(c, today, 0, days).offsets.forEach(function(i) {
+      if (out[i].workday) out[i].busy += 1;
     });
   });
   out.forEach(function(o) { o.pct = o.workday ? o.busy * 100 : null; });

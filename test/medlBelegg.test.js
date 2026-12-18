@@ -74,7 +74,7 @@ test('isMedlDone: Fristarkiv, Avsluttet, oppdrag, OP and unassigned cases are ne
 
 function loadBelegg(cases) {
   return loadFunctions(
-    ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'workWindowDays', 'workWindowStart', 'addDaysLocal',
+    ['computeBelegg', 'beleggCaseDays', 'beleggCaseOffsets', 'countsInBelegg', 'countsAsPotentialBelegg', 'workWindowDays', 'workWindowStart', 'addDaysLocal',
      'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'].concat(MEDL_FNS),
     {
       

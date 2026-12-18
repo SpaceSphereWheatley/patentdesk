@@ -19,7 +19,7 @@ const HOLIDAYS = ['2026-12-25', '2026-12-26'];
 const isNonWorkday = (d) => d.getDay() === 0 || d.getDay() === 6 || HOLIDAYS.includes(iso(d));
 
 const FNS = ['timelineCaseFacts', 'timelineSummaryItem', 'timelineSummaryItems', 'timelineSummaryModel', 'timelineDetailModel',
-  'countsInBelegg', 'beleggExclusionReason', 'beleggCaseDays', 'isUnassigned', 'canBeUnassigned',
+  'countsInBelegg', 'beleggExclusionReason', 'beleggCaseDays', 'beleggCaseOffsets', 'isUnassigned', 'canBeUnassigned',
   'workWindowStart', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor',
   'bufferDaysFor', 'canPostpone', 'deadlineFor', 'postponedDaysFor', 'isMedlDone', 'medlPhaseStart', 'canSendToMedleser'];
 
