@@ -122,6 +122,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'class:btn-unassigned-on': 'Ikke fordelt: Marker som ikke fordelt',
   'class:btn-vac-del': 'Ferie: Slett',
   'class:btn-vac-edit': 'Ferie: Rediger',
+  'cpc-copy-one-low': 'CPC: Kopier hovedgruppe for én klasse',
+  'cpc-copy-one-rough': 'CPC: Kopier grovklasse for én klasse',
   'cpc-in-use': 'CPC: I bruk',
   'cpc-move': 'CPC: Flytt klasse',
   'cpc-role': 'CPC: Bytt I/A',

@@ -70,15 +70,28 @@ e2e('sort, indent, keyboard move, drag and copy only the selected', async () => 
   assert.deepEqual(await saved(p), ['H04L9/32', 'G06F21/60', 'H04L9/00', 'H04L9/08']);
   assert.deepEqual(await rows(p), ['H04L 9/32', 'G06F 21/60', 'H04L 9/00', 'H04L 9/08']); // shown with a space
 
-  // Copy: all when none ticked, only the ticked otherwise.
-  await p.click('#btn-copy-classes');
-  await p.waitForFunction(() => /Klasser kopiert: H04L9\/low, G06F21\/low/.test(document.body.textContent));
+  // Copy: «Valgte» with none ticked copies nothing; «Alle» takes everything.
+  await p.click('#btn-copy-main-sel');
+  await p.waitForFunction(() => /Ingen valgte klasser/.test(document.body.textContent));
+  await p.click('#btn-copy-main-all');
+  await p.waitForFunction(() => /Hovedgrupper \(alle\) kopiert: G06F21\/low, H04L9\/low/.test(document.body.textContent));
   await p.check('.sak-class-inuse-cb[data-idx="2"]');
-  await p.click('#btn-copy-classes');
-  await p.click('#btn-copy-classes-rough');
-  assert.deepEqual(await p.evaluate(() => window._copied), ['H04L9/low, G06F21/low', 'H04L9/low', 'H04L']);
+  await p.click('#btn-copy-main-sel');
+  await p.click('#btn-copy-rough-sel');
+  await p.click('.btn-sak-class-copy[data-idx="1"][data-kind="rough"]');
+  await p.click('.btn-sak-class-copy[data-idx="1"][data-kind="low"]');
+  assert.deepEqual(await p.evaluate(() => window._copied), ['G06F21/low, H04L9/low', 'H04L9/low', 'H04L', 'G06F', 'G06F21/low']);
   // The toast says that only the selected were copied.
-  await p.waitForFunction(() => /Grovklasser \(valgte\) kopiert: H04L/.test(document.body.textContent));
+  await p.waitForFunction(() => /Hovedgruppe kopiert: G06F21\/low/.test(document.body.textContent));
+  await s.close();
+});
+
+e2e('copy buttons on a case with no classes say so', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+  await p.click('#btn-copy-rough-all');
+  await p.waitForFunction(() => /Ingen klasser å kopiere/.test(document.body.textContent));
   await s.close();
 });
 
@@ -191,8 +204,10 @@ e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
   assert.equal(await p.evaluate(() => document.activeElement.dataset.idx), '2');
   await p.keyboard.press('Shift+Tab');
   assert.equal(await p.evaluate(() => document.activeElement.className + ':' + document.activeElement.dataset.idx), 'sak-class-note-input:1');
-  // From the last note, Tab leaves the column as normal (to that row's ✕).
+  // From the last note, Tab leaves the column as normal (through the row's two copy buttons, then ✕).
   await p.click(note(2));
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Tab');
   await p.keyboard.press('Tab');
   assert.equal(await p.evaluate(() => document.activeElement.classList.contains('btn-sak-class-del')), true);
 

@@ -79,14 +79,53 @@ test('cpcIndentLevels: flere nivåer; barn over forelderen får ikke innrykk', (
 });
 
 // ── Kopiering (AC 1–3) ─────────────────────────────
-test('cpcCopyList: bare valgte når noen er valgt, ellers alle', () => {
+test('cpcCopyList: «alle» tar alle klasser, «valgte» bare de «I bruk»', () => {
   const arr = cls(['H04L9/00', 'G06F21/60', 'H04L9/08'], ['G06F21/60', 'H04L9/08']);
-  assert.deepStrictEqual(F.cpcCopyList(arr).list.map((c) => c.code), ['G06F21/60', 'H04L9/08']);
-  assert.strictEqual(F.cpcCopyList(arr).selected, true);
+  assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'all')), ['G06F21/60', 'H04L9/00', 'H04L9/08']);
+  assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'selected')), ['G06F21/60', 'H04L9/08']);
+});
+
+test('cpcCopyList: kopieres alltid i CPC-rekkefølge, uansett listerekkefølge og I/A', () => {
+  const arr = [{ code: 'H04L9/32', inUse: true, role: 'A' }, { code: 'G06F21/60', inUse: true, role: 'I' }, { code: 'H04L 9/08' }, { code: 'A01B1/00', inUse: true }];
+  assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'all')), ['A01B1/00', 'G06F21/60', 'H04L 9/08', 'H04L9/32']);
+  assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'selected')), ['A01B1/00', 'G06F21/60', 'H04L9/32']);
+  assert.strictEqual(F.cpcCopyText(F.cpcCopyList(arr, 'all'), 'rough'), 'A01B, G06F, H04L');
+  assert.strictEqual(arr[0].code, 'H04L9/32'); // listen er ikke endret
+});
+
+test('cpcCopyList: «valgte» uten noen valgte gir tom liste (ingen reserve til alle)', () => {
   const none = cls(['H04L9/00', 'G06F21/60']);
-  assert.deepStrictEqual(F.cpcCopyList(none).list.map((c) => c.code), ['H04L9/00', 'G06F21/60']);
-  assert.strictEqual(F.cpcCopyList(none).selected, false);
-  assert.deepStrictEqual(F.cpcCopyList([]).list, []);
+  assert.strictEqual(F.cpcCopyList(none, 'selected').length, 0);
+  assert.strictEqual(F.cpcCopyList(none, 'all').length, 2);
+  assert.strictEqual(F.cpcCopyList([], 'all').length, 0);
+  assert.strictEqual(F.cpcCopyList(null, 'selected').length, 0);
+});
+
+test('cpcCopyList: tomme oppføringer hoppes over', () => {
+  const arr = [null, { code: 'H04L9/00' }, undefined];
+  assert.strictEqual(F.cpcCopyList(arr, 'all').length, 1);
+  assert.strictEqual(F.cpcCopyList(arr, 'selected').length, 0);
+});
+
+test('cpcCopyList: enkeltvis — én rad etter indeks, ellers tom', () => {
+  const arr = cls(['H04L9/00', 'G06F21/60']);
+  assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'one', 1)), ['G06F21/60']);
+  assert.strictEqual(F.cpcCopyList(arr, 'one', 5).length, 0);
+  assert.strictEqual(F.cpcCopyList(arr, 'one', -1).length, 0);
+});
+
+test('cpcRowHtml: radknappene viser begge verdiene som tekst, uten mellomrom', () => {
+  const html = F.cpcRowHtml({ code: 'B63B 35/00' }, 0, '', '');
+  assert.match(html, /data-kind="rough"[^>]*>B63B<\/button>/);
+  assert.match(html, /data-kind="low"[^>]*>B63B35\/low<\/button>/);
+});
+
+test('cpcCopyText: grovklasse og hovedgruppe uten mellomrom i alle tre valg', () => {
+  const arr = [{ code: 'B63B 35/00', inUse: true }, { code: 'b63b 35/44' }, { code: 'H04L 9/08' }];
+  assert.strictEqual(F.cpcCopyText(F.cpcCopyList(arr, 'all'), 'rough'), 'B63B, H04L');
+  assert.strictEqual(F.cpcCopyText(F.cpcCopyList(arr, 'selected'), 'low'), 'B63B35/low');
+  assert.strictEqual(F.cpcCopyText(F.cpcCopyList(arr, 'one', 2), 'low'), 'H04L9/low');
+  assert.ok(!/\s(?!$)/.test(F.cpcCopyText(F.cpcCopyList(arr, 'one', 0), 'rough')));
 });
 
 test('cpcCopyText: grovklasser og /low, deduplisert i listerekkefølge', () => {
