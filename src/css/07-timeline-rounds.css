@@ -19,6 +19,11 @@
 /* Stor visning: dialogen fyller det meste av vinduet, og sporet fyller
    dialogen (radene strekkes, se timelineFillLaneH). Flere rader enn plassen
    → loddrett scroll. */
+/* Åpner uten uskarphet og uten animasjon: helskjerms backdrop-filter og en
+   skalerende, nesten helskjerms dialog ga 5–7 trege bilder ved åpning, på
+   maskiner uten sterkt skjermkort. Mørkleggingen er den samme. */
+#big-tl-backdrop { backdrop-filter: none; animation: none; }
+#big-tl-backdrop .modal { animation: none; }
 .modal-tl-big { width: 95vw; max-width: none; height: 90vh; display: flex; flex-direction: column; }
 .big-tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-4) var(--space-7); }
 .big-tl-body .home-timeline-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -174,6 +179,8 @@
    uansett i hover-popupen. */
 /* Radhøyden følger det som synes (_setTimelineLanes); bjelkene glir på plass */
 .tl-track { transition: height var(--dur-fast); }
+/* Første utsnitt i et nytt spor setter seg uten glid (_tlSettle) */
+.tl-track.tl-settle, .tl-track.tl-settle * { transition: none !important; }
 .tl-bar, .tl-actual-line, .tl-actual-mark, .tl-bar-draft { transition: opacity var(--dur-fast), top var(--dur-fast), height var(--dur-fast); }
 @media (prefers-reduced-motion: reduce) {
   .tl-track, .tl-bar, .tl-actual-line, .tl-actual-mark, .tl-bar-draft { transition: none; }

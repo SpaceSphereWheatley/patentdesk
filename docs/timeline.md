@@ -12,6 +12,18 @@ Opened from Hjem or a case list with the same horizon, axis and types
 (`openBigTimeline`). It has **no popup**: `showFor`/`request` hand the bar to the
 detail panel (`bigTlDetailShow`).
 
+### Opening (4.131.1, 4.131.3)
+Measured in Chromium at 4× CPU throttle: the open must stay at one render frame.
+- **No blur, no animation.** `#big-tl-backdrop` has `backdrop-filter: none` and
+  `animation: none` (also on `.modal`), `src/css/07-timeline-rounds.css`
+  (`test/bigTimelineOpen.test.js`). The full-screen blur and the scale-in of the
+  near-full-screen dialog cost 5–7 slow frames, whatever the content. Don't put the
+  dialog back on the staged motion.
+- **No settle glide.** `.tl-track`/`.tl-bar` transition `height`/`top` (for lane
+  changes while scrolling). A new track gets `tl-settle` (`_tlSettle`, off for two
+  frames) so its first layout doesn't animate (`test/e2e/bigTimelineOpen.e2e.js`).
+- **Belegg strip** is computed once per case (`beleggCaseOffsets`), not per day.
+
 ### Detail panel (`#big-tl-detail`, 4.126.0)
 - Content: `timelineDetailModel` (pure, `src/js/05-storage.js`, raw text). The adapter
   `bigTlDetailInput` (`src/js/15-home-timeline.js`) gathers the values from the bar

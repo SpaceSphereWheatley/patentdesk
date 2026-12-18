@@ -1498,6 +1498,17 @@ function _syncAllWidgets(keys) {
   });
 }
 
+// _tlSettle: et nytt spor starter med standardhøyder og får det riktige utsnittet
+// i første layout-pass. Overgangene på høyde og topp (som jevner ut baneskifter
+// ved scrolling) ville animert det som layout i hvert bilde, akkurat mens stor
+// visning åpnes. Klassen slår dem av til to bilder etter første pass.
+function _tlSettle(track) {
+  track.classList.add('tl-settle');
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() { track.classList.remove('tl-settle'); });
+  });
+}
+
 function renderTimeline(opts) {
   // Bakoverkompatibilitet: renderTimeline() eller renderTimeline('id') eller renderTimeline('id', rows)
   if (typeof opts === 'string' || opts === undefined || opts === null) {
@@ -1542,6 +1553,8 @@ function renderTimeline(opts) {
     if (scrollEl) scrollEl.classList.toggle('has-rows', !!track._tl.onePerLine);
     // Før scroll-utsnittet: sporets høyde i «Pakket» trekker fra stripen
     if (id === BIG_TL) bigTlRenderBelegg(wrap, track, cfg.horizon);
+    // Nytt spor: første utsnitt skal stå der det skal, ikke gli dit mens dialogen åpnes
+    if (id === BIG_TL) _tlSettle(track);
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
     if (id === PLAN_TL) planRenderStrip();
     if (id === BIG_TL) bigTlDetailRender();
