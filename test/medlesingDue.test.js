@@ -387,6 +387,6 @@ test('SCHEMA_MIGRATIONS[10]: invalid JSON and a missing key are left alone', () 
   assert.strictEqual(none.writes(), 0);
 });
 
-test('SCHEMA_VERSION is 13 (4.127.0: NPL citations)', () => {
-  assert.strictEqual(loadFunctions([], { vars: ['SCHEMA_VERSION'] }).SCHEMA_VERSION, 13);
+test('SCHEMA_VERSION is 14 (4.133.0: NPL citation fields)', () => {
+  assert.strictEqual(loadFunctions([], { vars: ['SCHEMA_VERSION'] }).SCHEMA_VERSION, 14);
 });

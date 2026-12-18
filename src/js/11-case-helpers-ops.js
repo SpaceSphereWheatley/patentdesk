@@ -145,31 +145,111 @@ function setDocKind(d, npl) {
   return out;
 }
 
-// Advarsel når hentet-datoen er før publiseringsdatoen; '' ellers. Datoen
-// lagres uansett.
-function nplDateWarning(d) {
-  if (!docIsNpl(d) || !d.retrieved || !d.pubDate) return '';
-  return d.retrieved < d.pubDate ? 'Hentet er før publisert — sjekk datoen' : '';
+// ── Delvis publiseringsdato (NPL, schema 14) ─────────
+// En nettside er ofte bare datert til måned eller år. pubDate lagres som
+// «åååå», «åååå-mm» eller «åååå-mm-dd». Ren — se test/nplCitation.test.js.
+var NB_MONTH_NAMES = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august',
+                      'september', 'oktober', 'november', 'desember'];
+
+// Feltverdi → lagret verdi. '' = tom, null = ugyldig.
+function partialDateFromInput(raw) {
+  var t = String(raw == null ? '' : raw).trim().replace(/\./g, '-');
+  if (!t) return '';
+  if (/^\d{4}$/.test(t)) return t;
+  var m = /^(\d{4})-(\d{2})$/.exec(t);
+  if (m) return +m[2] >= 1 && +m[2] <= 12 ? t : null;
+  return isValidDate(t) ? t : null;
 }
 
-// Motholdslinjen til brevet: «Kilde, «Tittel», URL (hentet dd.mm.åååå)».
-// Tomme deler utelates.
+// Første og siste dag datoen kan bety, eller null.
+function partialDateRange(s) {
+  if (typeof s !== 'string') return null;
+  var m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(s);
+  if (!m) return null;
+  var y = +m[1];
+  if (!m[2]) return { start: s + '-01-01', end: s + '-12-31' };
+  var mo = +m[2];
+  if (mo < 1 || mo > 12) return null;
+  if (m[3]) return isValidDate(s) ? { start: s, end: s } : null;
+  var last = new Date(y, mo, 0).getDate();
+  return { start: s + '-01', end: s + '-' + String(last).padStart(2, '0') };
+}
+
+// Datoen slik den står i sitatlinjen: full dato som åååå.mm.dd, måned som
+// «september 2022», år som «2002». Ellers ''.
+function formatCiteDate(s) {
+  if (!partialDateRange(s)) return '';
+  if (s.length === 4) return s;
+  if (s.length === 7) return NB_MONTH_NAMES[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
+  return s.replace(/-/g, '.');
+}
+
+// Advarsel når hentet-datoen er før publiseringsdatoen; '' ellers. Datoen
+// lagres uansett. En delvis dato regnes fra første dag i perioden.
+function nplDateWarning(d) {
+  if (!docIsNpl(d) || !d.retrieved || !d.pubDate) return '';
+  var r = partialDateRange(d.pubDate);
+  if (!r) return '';
+  return d.retrieved < r.start ? 'Hentet er før publisert — sjekk datoen' : '';
+}
+
+// Ledd i sitatlinjen: trimmet, med punktum bortsett fra etter . ? !
+function citeSentence(s) {
+  var t = String(s == null ? '' : s).trim();
+  if (!t) return '';
+  return /[.?!]$/.test(t) ? t : t + '.';
+}
+
+// Motholdslinjen til brevet (Patentretningslinjene del B kap. IV pkt. 4.2,
+// WIPO ST.14): «FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra
+// internett]. (URL) Relevante deler: …». Tomme ledd utelates; tom hentedato
+// gir plassholder. Helt tomt mothold gir ''.
 function nplCitationText(d) {
   if (!d) return '';
-  var parts = [];
-  if (d.ref) parts.push(String(d.ref).trim());
-  if (d.title) parts.push('«' + String(d.title).trim() + '»');
-  if (d.url) parts.push(String(d.url).trim());
-  var text = parts.join(', ');
+  var author = String(d.ref || '').trim().toLocaleUpperCase('nb');
+  var title = String(d.title || '').trim();
+  var publisher = String(d.publisher || '').trim();
+  var date = formatCiteDate(d.pubDate);
+  var url = String(d.url || '').trim();
+  var passage = String(d.passage || '').trim();
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.retrieved || '');
-  if (m) text += (text ? ' ' : '') + '(hentet ' + m[3] + '.' + m[2] + '.' + m[1] + ')';
-  return text;
+  if (!author && !title && !publisher && !date && !url && !passage && !m) return '';
+  var out = [];
+  if (author) out.push(citeSentence(author));
+  if (title) out.push(citeSentence(title));
+  var pub = [publisher, date].filter(Boolean).join(', ');
+  var retrieved = '[Hentet ' + (m ? m[1] + '.' + m[2] + '.' + m[3] : 'ÅÅÅÅ.MM.DD') + ' fra internett].';
+  out.push((pub ? pub + ' ' : '') + retrieved);
+  if (url) out.push('(' + url + ')');
+  if (passage) out.push('Relevante deler: ' + passage);
+  return out.join(' ');
 }
 
 // Lagret/importert URL: tekst uten kontrolltegn, kappet. Alt annet blir ''.
 function capUrlText(s) {
   if (typeof s !== 'string') return '';
   return sanitizeText(s).trim().slice(0, URL_MAX_LEN);
+}
+
+// Utgiver og relevante deler (NPL, schema 14): fri tekst, rengjort og kappet
+// som søker/oppfinner.
+var CITE_MAX_LEN = 500;
+function capCiteText(s) {
+  if (typeof s !== 'string') return '';
+  return sanitizeText(s).replace(/\s+/g, ' ').trim().slice(0, CITE_MAX_LEN);
+}
+
+// Schema 13 → 14: gir hvert mothold publisher og passage når de mangler.
+// Returnerer true når noe ble endret. Ren — se test/nplCitation.test.js.
+function migrateDocCiteFields(data) {
+  if (!data || !Array.isArray(data.docs)) return false;
+  var changed = false;
+  data.docs.forEach(function(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+    if (!('publisher' in d)) { d.publisher = ''; changed = true; }
+    if (!('passage' in d)) { d.passage = ''; changed = true; }
+  });
+  return changed;
 }
 
 // Schema 12 → 13: gir hvert mothold npl/url/retrieved når de mangler.
@@ -224,7 +304,7 @@ function addCitedDoc(docs, pn) {
   }
   var id = nextDocId(list);
   var doc = { id: id, ref: String(pn).trim(), pubDate: '', effDate: '', title: '', applicants: '', inventors: '',
-              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '' };
+              cpc: '', ipc: '', p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '', publisher: '', passage: '' };
   return { status: 'added', docs: list.concat([doc]), docId: id, withdrawn: false };
 }
 
@@ -502,7 +582,7 @@ var MH_DETAIL_FIELDS = ['pubDate', 'effDate', 'applicants', 'inventors', 'cpc', 
 function docHasDetails(d) {
   // URL og hentet-dato (NPL) teller også; de er ikke OPS-felt og står
   // derfor ikke i MH_DETAIL_FIELDS
-  return !!d && (MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; }) || !!d.url || !!d.retrieved);
+  return !!d && (MH_DETAIL_FIELDS.some(function(f) { return !!d[f]; }) || !!d.url || !!d.retrieved || !!d.publisher || !!d.passage);
 }
 
 // Erstatt alt: brukes når nummeret er endret til et annet dokument og du har
@@ -573,7 +653,9 @@ function suggestDocFlags(doc, app) {
   var filing = app.filingDate || '', priority = app.priorityDate || '';
   var pub = doc.pubDate || '', eff = doc.effDate || '';
   var refDate = priority || filing;
-  var p = !!(pub && priority && filing && pub >= priority && pub < filing);
+  // En delvis dato (NPL) teller bare når hele perioden ligger i vinduet
+  var pr = partialDateRange(pub);
+  var p = !!(pr && priority && filing && pr.start >= priority && pr.end < filing);
   // NPL er aldri E (§ 2 tredje ledd gjelder eldre patentsøknader)
   var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pub >= filing);
   return {
@@ -602,7 +684,8 @@ function ensureSakDocs(data) {
              applicants: capPartyText(d.applicants), inventors: capPartyText(d.inventors),
              cpc: capCpcText(d.cpc), ipc: capCpcText(d.ipc),
              p: !!d.p, e: !!d.e && d.npl !== true, d: !!d.d, withdrawn: !!d.withdrawn,
-             npl: d.npl === true, url: capUrlText(d.url), retrieved: isoDateOrEmpty(d.retrieved) };
+             npl: d.npl === true, url: capUrlText(d.url), retrieved: isoDateOrEmpty(d.retrieved),
+             publisher: capCiteText(d.publisher), passage: capCiteText(d.passage) };
   });
   var forNovelty = {}, forInventive = {};
   claimDocSelectable(data.docs, 'novelty').forEach(function(d) { forNovelty[d.id] = true; });

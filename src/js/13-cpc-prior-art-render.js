@@ -706,7 +706,7 @@ function renderSakDocs(data) {
       '<span class="mh-ref">' +
         mhKindHtml(d, i) +
         (isNpl
-          ? '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="Kilde, f.eks. example.com" aria-label="Kilde for ' + esc(d.id) + '" />'
+          ? '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="Forfatter eller organisasjon" aria-label="Forfatter/organisasjon for ' + esc(d.id) + '" />'
           : '<input class="mh-ref-inp" type="text" data-idx="' + i + '" value="' + esc(d.ref) + '" placeholder="f.eks. WO 2020/123456 A1" aria-label="Publikasjonsnummer for ' + esc(d.id) + '" />') +
         mhExtLinkHtml(d) +
         (isNpl ? '' : mhOpsBtnHtml(d, i)) +
@@ -773,22 +773,32 @@ function syncMhViewControls(view) {
 }
 
 // Rapport-visningen: én linje per mothold med nummer, publiseringsdato, søker
-// og kategoriene. Verdiene kopieres ved klikk; D-nummeret går til motholdet i
+// og kategoriene. NPL har i stedet hele siteringen (nplCitationText) som ett felt. Verdiene kopieres ved klikk; D-nummeret går til motholdet i
 // Detaljer. Ren — se test/mhReportView.test.js.
 function mhReportHtml(docs, rows, rounds) {
   return (docs || []).map(function(d, i) {
     var gone = !!d.withdrawn;
     var idBtn = '<button type="button" class="mr-id" data-mh-goto="' + i + '"' +
       ' title="' + esc('Vis ' + d.id + ' i Detaljer') + '" data-feature="priorart-goto-details">' + esc(d.id) + '</button>';
+    // NPL: hele siteringen som ett felt (4.133.0), også når motholdet er trukket
+    var npl = docIsNpl(d), cite = npl ? nplCitationText(d) : '';
     if (gone) {
-      return '<div class="mr-row mr-row-withdrawn">' + idBtn +
-        '<span class="mr-ref">' + esc(d.ref || '—') + '</span><span></span><span></span>' +
+      return '<div class="mr-row mr-row-withdrawn' + (npl ? ' mr-row-npl' : '') + '">' + idBtn +
+        (npl
+          ? '<span class="mr-ref mr-cite">' + esc(cite || d.ref || '—') + '</span>'
+          : '<span class="mr-ref">' + esc(d.ref || '—') + '</span><span></span><span></span>') +
         '<span class="mr-cats"><span class="mh-withdrawn-label">Ikke lenger relevant</span></span></div>';
     }
+    if (npl) {
+      return '<div class="mr-row mr-row-npl">' + idBtn +
+        '<span class="mr-cite">' + mhReadValueHtml(cite, 'Sitering', 'mh-v-wide') + '</span>' +
+        '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
+      '</div>';
+    }
     return '<div class="mr-row">' + idBtn +
-      '<span class="mr-ref">' + mhReadValueHtml(d.ref, docIsNpl(d) ? 'Kilde' : 'Publikasjonsnummer') + '</span>' +
+      '<span class="mr-ref">' + mhReadValueHtml(d.ref, 'Publikasjonsnummer') + '</span>' +
       '<span class="mr-date">' + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') + '</span>' +
-      '<span class="mr-app">' + mhReadValueHtml(docIsNpl(d) ? '' : d.applicants, 'Søker') + '</span>' +
+      '<span class="mr-app">' + mhReadValueHtml(d.applicants, 'Søker') + '</span>' +
       '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
     '</div>';
   }).join('');
@@ -914,8 +924,10 @@ function mhReadNplHtml(d, i, k) {
   return '<div class="mh-read" data-idx="' + i + '">' +
     k('Publisert') + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') +
     k('Hentet') + mhReadValueHtml(toDisplay(d.retrieved), 'Hentet') +
+    k('Utgiver') + mhReadValueHtml(d.publisher, 'Utgiver', 'mh-v-wide') +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
     k('URL') + mhReadValueHtml(d.url, 'URL', 'mh-v-wide mh-v-url') +
+    k('Relevante deler') + mhReadValueHtml(d.passage, 'Relevante deler', 'mh-v-wide') +
     k('Sitering') + mhReadValueHtml(nplCitationText(d), 'Sitering', 'mh-v-wide') +
   '</div>';
 }
@@ -957,10 +969,11 @@ function mhEditHtml(d, i) {
 function mhEditNplHtml(d, i) {
   var warn = nplDateWarning(d);
   return '<span class="mh-dates">' +
-      mhDateHtml(d, i, 'pubDate', 'Publisert') +
+      mhDateHtml(d, i, 'pubDate', 'Publisert', 'åååå.mm(.dd)') +
       mhDateHtml(d, i, 'retrieved', 'Hentet') +
       '<span class="mh-npl-warn" data-idx="' + i + '" role="status"' + (warn ? '' : ' hidden') + '>' + esc(warn) + '</span>' +
     '</span>' +
+    mhCiteInputHtml(d, i, 'publisher', 'Utgiver', 'publikasjon eller utgiver, f.eks. Hook and Net Magazine') +
     '<label class="mh-title">Tittel ' +
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
       ' title="' + esc(d.title) + '" placeholder="tittel på artikkelen eller siden" autocomplete="off"' +
@@ -968,7 +981,16 @@ function mhEditNplHtml(d, i) {
     '<label class="mh-title">URL ' +
       '<input class="mh-url-inp" type="url" data-idx="' + i + '" data-field="url" value="' + esc(d.url) + '"' +
       ' title="' + esc(d.url) + '" placeholder="https://…" maxlength="' + URL_MAX_LEN + '" autocomplete="off"' +
-      ' aria-label="' + esc('URL for ' + d.id) + '" /></label>';
+      ' aria-label="' + esc('URL for ' + d.id) + '" /></label>' +
+    mhCiteInputHtml(d, i, 'passage', 'Relevante deler', 'f.eks. avsnittet som begynner «…», eller pkt. 2.0–2.1');
+}
+
+// Utgiver og relevante deler (NPL): fri tekst, én linje.
+function mhCiteInputHtml(d, i, field, label, placeholder) {
+  return '<label class="mh-title">' + esc(label) + ' ' +
+    '<input class="mh-cite-inp" type="text" data-idx="' + i + '" data-field="' + field + '" value="' + esc(d[field]) + '"' +
+    ' title="' + esc(d[field]) + '" placeholder="' + esc(placeholder) + '" maxlength="' + CITE_MAX_LEN + '" autocomplete="off"' +
+    ' aria-label="' + esc(label + ' for ' + d.id) + '" /></label>';
 }
 
 // Klassene i CPC-feltet, hver for seg: klikk kopierer én klasse, og hover
@@ -1099,10 +1121,10 @@ function mhFlagHtml(i, flag, pressed, suggested, reason, title) {
     ' title="' + esc(hint ? 'Foreslått ' + flag.toUpperCase() + ': ' + reason : title) + '" data-feature="priorart-flag">' + flag.toUpperCase() + '</button>';
 }
 
-function mhDateHtml(d, i, field, label) {
+function mhDateHtml(d, i, field, label, placeholder) {
   return '<label class="mh-date">' + esc(label) +
     ' <input class="mh-date-inp" type="text" data-idx="' + i + '" data-field="' + field + '"' +
-    ' value="' + esc(toDisplay(d[field])) + '" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off"' +
+    ' value="' + esc(toDisplay(d[field])) + '" placeholder="' + esc(placeholder || 'åååå.mm.dd') + '" maxlength="10" autocomplete="off"' +
     ' aria-label="' + esc(label + ' for ' + d.id) + '" /></label>';
 }
 

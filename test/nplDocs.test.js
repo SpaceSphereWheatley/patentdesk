@@ -65,7 +65,7 @@ const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expe
 
 const STUBS = { isNonWorkday: () => false, cpcTooltipHtml: () => '' };
 const F = load([
-  'docIsNpl', 'safeDocUrl', 'docExtUrl', 'setDocKind', 'nplCitationText', 'nplDateWarning',
+  'docIsNpl', 'safeDocUrl', 'docExtUrl', 'setDocKind', 'nplCitationText', 'nplDateWarning', 'migrateDocCiteFields',
   'ensureSakDocs', 'addCitedDoc', 'docHasDetails', 'suggestDocFlags', 'opsAutoAction',
   'absExportableDocs', 'buildCitationIndex', 'citedElsewhere', 'espacenetUrl',
   'mhReadHtml', 'mhEditHtml', 'mhFlagsHtml', 'mhExtLinkHtml', 'mhKindHtml', 'mhReportHtml',
@@ -75,7 +75,7 @@ const F = load([
 const EVIL = '"><img src=x onerror=alert(1)>';
 const patent = (over) => Object.assign({ id: 'D1', ref: 'WO 2020/123456 A1', pubDate: '2020-06-25', effDate: '2019-12-20',
   title: 'Flow meter', applicants: 'ACME AS', inventors: 'Nordmann, Ola', cpc: 'G01F25/15', ipc: '',
-  p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '' }, over || {});
+  p: false, e: false, d: false, withdrawn: false, npl: false, url: '', retrieved: '', publisher: '', passage: '' }, over || {});
 const npl = (over) => Object.assign(patent({ ref: 'Smith et al., Nature 571 (2019)', effDate: '', applicants: '', inventors: '', cpc: '',
   title: 'Ultrasonic flow sensing', npl: true, url: 'https://www.nature.com/articles/x1', pubDate: '2019-07-10', retrieved: '2026-12-17' }), over || {});
 
@@ -218,16 +218,17 @@ test('AC2 mhReadHtml for NPL escaper alle verdier', () => {
   assert.ok(!/<img/i.test(html), html);
 });
 
-test('nplCitationText: Kilde, «Tittel», URL (hentet dd.mm.åååå)', () => {
-  assert.strictEqual(F.nplCitationText(npl()),
-    'Smith et al., Nature 571 (2019), «Ultrasonic flow sensing», https://www.nature.com/articles/x1 (hentet 17.12.2026)');
+test('nplCitationText: FORFATTER. Tittel. Utgiver, dato [Hentet …]. (URL) — formatet er endret i schema 14', () => {
+  assert.strictEqual(F.nplCitationText(npl({ publisher: 'Nature', passage: 'avsnitt 2' })),
+    'SMITH ET AL., NATURE 571 (2019). Ultrasonic flow sensing. Nature, 2019.07.10 [Hentet 2026.12.17 fra internett]. (https://www.nature.com/articles/x1) Relevante deler: avsnitt 2');
 });
 
 test('nplCitationText utelater tomme deler', () => {
-  assert.strictEqual(F.nplCitationText(npl({ title: '', retrieved: '' })), 'Smith et al., Nature 571 (2019), https://www.nature.com/articles/x1');
-  assert.strictEqual(F.nplCitationText(npl({ url: '', retrieved: '' })), 'Smith et al., Nature 571 (2019), «Ultrasonic flow sensing»');
-  assert.strictEqual(F.nplCitationText(npl({ url: '' })), 'Smith et al., Nature 571 (2019), «Ultrasonic flow sensing» (hentet 17.12.2026)');
-  assert.strictEqual(F.nplCitationText(npl({ ref: '', title: '', url: '', retrieved: '' })), '');
+  assert.strictEqual(F.nplCitationText(npl({ title: '', retrieved: '', pubDate: '' })),
+    'SMITH ET AL., NATURE 571 (2019). [Hentet ÅÅÅÅ.MM.DD fra internett]. (https://www.nature.com/articles/x1)');
+  assert.strictEqual(F.nplCitationText(npl({ url: '', retrieved: '', pubDate: '' })),
+    'SMITH ET AL., NATURE 571 (2019). Ultrasonic flow sensing. [Hentet ÅÅÅÅ.MM.DD fra internett].');
+  assert.strictEqual(F.nplCitationText(npl({ ref: '', title: '', url: '', retrieved: '', pubDate: '' })), '');
 });
 
 // ── Flagg ─────────────────────────────────────────────────────
@@ -284,10 +285,25 @@ test('NPL indekseres ikke i «Sitert i andre saker»', () => {
 
 // ── Rapport-visningen ─────────────────────────────────────────
 
-test('mhReportHtml merker NPL-kilden som Kilde, ikke Publikasjonsnummer', () => {
-  const html = F.mhReportHtml([npl()], [{ X: [], Y: [], A: [] }], []);
-  assert.match(html, /Kilde: Smith et al\./);
+test('Rapport: NPL vises med hele siteringen som ett felt (4.133.0)', () => {
+  const d = npl({ publisher: 'Nature' });
+  const html = F.mhReportHtml([d], [{ X: [], Y: [], A: [] }], []);
+  assert.match(html, /class="mr-cite"/);
+  assert.match(html, /Sitering: /);
+  assert.ok(html.includes(F.nplCitationText(d).replace(/&/g, '&amp;')), 'hele linjen står i ett felt');
   assert.ok(!/Publikasjonsnummer/.test(html));
+  assert.ok(!/class="mr-date"|class="mr-app"/.test(html), 'ingen egne dato- og søkerfelt');
+  const p = F.mhReportHtml([patent()], [{ X: [], Y: [], A: [] }], []);
+  assert.match(p, /Publikasjonsnummer/);
+  assert.ok(!/mr-cite/.test(p), 'patent som før');
+});
+
+test('Rapport: NPL-sitering escapes, og et trukket NPL-mothold viser siteringen gjennomstreket-klassen', () => {
+  const evil = F.mhReportHtml([npl({ ref: EVIL, title: EVIL, publisher: EVIL, url: EVIL })], [{ X: [], Y: [], A: [] }], []);
+  assert.ok(!/<img/i.test(evil), evil);
+  const gone = F.mhReportHtml([npl({ withdrawn: true })], [{ X: [], Y: [], A: [] }], []);
+  assert.match(gone, /mr-row-withdrawn/);
+  assert.ok(gone.includes('Ultrasonic flow sensing.'), 'hele siteringen');
 });
 
 // ── 8/9. Lagrede og importerte data ──────────────────────────
@@ -354,8 +370,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC8 SCHEMA_VERSION er 13, og SCHEMA_MIGRATIONS[12] gir alle mothold NPL-feltene', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 13);
+test('AC8 SCHEMA_VERSION er 14, og SCHEMA_MIGRATIONS[12] gir alle mothold NPL-feltene', () => {
+  assert.strictEqual(F.SCHEMA_VERSION, 14);
   const a = { claims: [], docs: [{ id: 'D1', ref: 'EP1000023A1', pubDate: '2019-01-01', p: true }] };
   const b = { claims: [], docs: [] };
   const c = { claims: [], docs: [{ id: 'D1', ref: 'X', npl: true, url: 'https://e.com', retrieved: '2026-01-01' }] };
@@ -461,4 +477,95 @@ test('å flytte et NPL-mothold beholder NPL-feltene (moveDocTo, 4.127.0)', () =>
   assert.strictEqual(r.docs[0].url, 'https://www.nature.com/articles/x1');
   assert.strictEqual(r.docs[0].retrieved, '2026-12-17');
   assert.strictEqual(r.docs[1].npl, false);
+});
+
+// ── Schema 14: publisher og passage (NPL-sitering) ───────────
+
+test('AC schema14 SCHEMA_MIGRATIONS[13] gir alle mothold publisher og passage, røres ellers ikke', () => {
+  const a = { claims: [], docs: [{ id: 'D1', ref: 'x', npl: true }] };
+  const b = { claims: [], docs: [] };
+  const c = { claims: [], docs: [{ id: 'D1', ref: 'X', publisher: 'P', passage: 'Q' }] };
+  const ls = fakeStorage({ pt_sak_a: JSON.stringify(a), pt_sak_b: JSON.stringify(b), pt_sak_c: JSON.stringify(c),
+    pt_sak_bad: '{not json', pt_other: 'keep' });
+  const S = load(['SCHEMA_MIGRATIONS'], { globals: { localStorage: ls, showToast: () => {} } });
+  assert.strictEqual(typeof S.SCHEMA_MIGRATIONS[13], 'function');
+  S.SCHEMA_MIGRATIONS[13]();
+  const after = ls.dump();
+  const da = JSON.parse(after.pt_sak_a).docs[0];
+  assert.strictEqual(da.publisher, '');
+  assert.strictEqual(da.passage, '');
+  assert.strictEqual(da.npl, true);
+  assert.strictEqual(after.pt_sak_b, JSON.stringify(b));
+  assert.strictEqual(after.pt_sak_c, JSON.stringify(c));
+  assert.strictEqual(after.pt_sak_bad, '{not json');
+  assert.strictEqual(after.pt_other, 'keep');
+  S.SCHEMA_MIGRATIONS[13]();
+  assert.deepStrictEqual(ls.dump(), after, 'idempotent');
+});
+
+test('AC schema14 ensureSakDocs: gamle mothold får tomme felt, nye beholdes og renses', () => {
+  const data = { docs: [{ ref: 'EP1000023A1' }, npl({ publisher: ' Hook\u0000 Mag ', passage: 42 })], claims: [] };
+  F.ensureSakDocs(data);
+  assert.strictEqual(data.docs[0].publisher, '');
+  assert.strictEqual(data.docs[0].passage, '');
+  assert.strictEqual(data.docs[1].publisher, 'Hook Mag');
+  assert.strictEqual(data.docs[1].passage, '');
+});
+
+test('AC schema14 addCitedDoc lager et mothold med tomme publisher og passage', () => {
+  const d = F.addCitedDoc([], 'EP1000023A1').docs[0];
+  assert.strictEqual(d.publisher, '');
+  assert.strictEqual(d.passage, '');
+});
+
+test('AC schema14 import: fil uten feltene lastes uten tap, feil form ryddes', () => {
+  const old = G.normalizeImportSakDetails({ docs: [{ id: 'D1', ref: 'x' }], claims: [] });
+  const loaded = G.ensureSakDocs({ docs: old.docs, claims: [] });
+  assert.strictEqual(loaded.docs[0].publisher, '');
+  const neu = G.normalizeImportSakDetails({ docs: [npl({ publisher: 'Nature', passage: 'avsnitt 2' })], claims: [] });
+  assert.strictEqual(neu.docs[0].publisher, 'Nature');
+  assert.strictEqual(neu.docs[0].passage, 'avsnitt 2');
+  const bad = G.normalizeImportSakDetails({ docs: [npl({ publisher: 7, passage: 'a\u0000b' })], claims: [] });
+  assert.strictEqual(bad.docs[0].publisher, '');
+  assert.strictEqual(bad.docs[0].passage, 'ab');
+});
+
+test('AC schema14 bytte Patent ↔ NPL beholder publisher og passage', () => {
+  const back = F.setDocKind(F.setDocKind(npl({ publisher: 'P', passage: 'Q' }), false), true);
+  assert.strictEqual(back.publisher, 'P');
+  assert.strictEqual(back.passage, 'Q');
+});
+
+test('AC schema14 docHasDetails: utgiver eller relevante deler alene teller', () => {
+  const empty = { pubDate: '', effDate: '', title: '', applicants: '', inventors: '', cpc: '', ipc: '', url: '', retrieved: '', publisher: '', passage: '' };
+  assert.strictEqual(F.docHasDetails(Object.assign({}, empty, { publisher: 'P' })), true);
+  assert.strictEqual(F.docHasDetails(Object.assign({}, empty, { passage: 'Q' })), true);
+});
+
+test('AC schema14 mhEditHtml for NPL: Utgiver, Publisert, Hentet, Tittel, URL og Relevante deler, escapet', () => {
+  const html = F.mhEditHtml(npl({ publisher: EVIL, passage: EVIL }), 1);
+  assert.match(html, /data-field="publisher"/);
+  assert.match(html, /data-field="passage"/);
+  assert.ok(!/<img/i.test(html), html);
+  assert.ok(!/data-field="publisher"/.test(F.mhEditHtml(patent(), 0)), 'ikke på patent');
+  assert.ok(!/data-field="passage"/.test(F.mhEditHtml(patent(), 0)), 'ikke på patent');
+});
+
+test('AC schema14 mhReadHtml for NPL viser Utgiver og Relevante deler, escapet; patent har dem ikke', () => {
+  const html = F.mhReadHtml(npl({ publisher: 'Nature', passage: 'avsnitt 2' }), 0);
+  ['Utgiver', 'Relevante deler', 'Sitering'].forEach((k) => assert.ok(html.includes('>' + k + '<'), k));
+  const evil = F.mhReadHtml(npl({ publisher: EVIL, passage: EVIL }), 0);
+  assert.ok(!/<img/i.test(evil), evil);
+  const p = F.mhReadHtml(patent(), 0);
+  assert.ok(!p.includes('>Utgiver<') && !p.includes('>Relevante deler<'));
+});
+
+test('AC schema14 mhDetailInputValue: utgiver og relevante deler som skrevet', () => {
+  assert.strictEqual(G.mhDetailInputValue(npl({ publisher: 'Nature' }), 'publisher'), 'Nature');
+  assert.strictEqual(G.mhDetailInputValue(npl({ passage: 'Q' }), 'passage'), 'Q');
+  assert.strictEqual(G.mhDetailInputValue(npl(), 'publisher'), '');
+});
+
+test('AC schema14 delvis publiseringsdato vises som åååå.mm i lesevisningen', () => {
+  assert.ok(F.mhReadHtml(npl({ pubDate: '2022-09' }), 0).includes('2022.09'));
 });

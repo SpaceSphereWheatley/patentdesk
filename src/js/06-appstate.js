@@ -585,7 +585,7 @@ function act_DOC_ADD(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   ensureSakDocs(data);
   data.docs.push({ id: nextDocId(data.docs), ref: '', pubDate: '', effDate: '', p: false, e: false, d: false,
-                   npl: false, url: '', retrieved: '' });
+                   npl: false, url: '', retrieved: '', publisher: '', passage: '' });
   saveSakData(payload.id, data);
   saveMhView('full'); // et nytt mothold fylles ut i Detaljer
   renderSakDocs(data);
@@ -705,10 +705,12 @@ function act_DOC_FIELD_CHANGE(payload) {
   var isUrl  = payload.field === 'url';
   var isParty = payload.field === 'applicants' || payload.field === 'inventors';
   var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
-  var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc;
+  var isCite  = payload.field === 'publisher' || payload.field === 'passage';
+  var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc || isCite;
   doc[payload.field] = isUrl                   ? capUrlText(payload.value)
                      : isCpc                   ? capCpcText(payload.value)
                      : isParty                 ? capPartyText(payload.value)
+                     : isCite                  ? capCiteText(payload.value)
                      : isText                  ? sanitizeText(payload.value)
                      : isDate                  ? String(payload.value || '')
                      : !!payload.value;

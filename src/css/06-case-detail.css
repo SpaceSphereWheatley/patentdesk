@@ -258,6 +258,8 @@
 .mr-date            { font-variant-numeric: tabular-nums; font-size: var(--text-xs); white-space: nowrap; }
 .mr-app             { font-size: var(--text-xs); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-row .mh-v       { overflow-wrap: normal; }
+.mr-row-npl .mr-cite { grid-column: 2 / 5; min-width: 0; font-size: var(--text-xs); }
+.mr-row-npl .mr-cite .mh-v { white-space: normal; overflow-wrap: anywhere; }
 .mr-cats            { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; align-items: baseline; }
 .mr-row-withdrawn .mr-id  { color: var(--muted-text); }
 .mr-row-withdrawn .mr-ref { color: var(--muted-text); text-decoration: line-through; }
@@ -345,6 +347,7 @@
   .mh-cited-list    { min-width: 16rem; }
   .mr-row           { grid-template-columns: 2.2rem 1fr auto; row-gap: var(--space-1); }
   .mr-app, .mr-cats { grid-column: 2 / -1; justify-content: flex-start; }
+  .mr-row-npl .mr-cite { grid-column: 2 / -1; }
 }
 
 /* Raden trenger ~610 px på én linje (referansefeltet er 18rem, så et langt

@@ -748,6 +748,10 @@ function normalizeImportSakDetails(sd) {
       if (Object.prototype.hasOwnProperty.call(d, 'npl')) copy.npl = d.npl === true;
       if (Object.prototype.hasOwnProperty.call(d, 'url')) copy.url = capUrlText(d.url);
       if (Object.prototype.hasOwnProperty.call(d, 'retrieved')) copy.retrieved = isoDateOrEmpty(d.retrieved);
+      // Utgiver og relevante deler (schema 14)
+      ['publisher', 'passage'].forEach(function(f) {
+        if (Object.prototype.hasOwnProperty.call(d, f)) copy[f] = capCiteText(d[f]);
+      });
       if (copy.npl === true) copy.e = false;
       return copy;
     });

@@ -54,9 +54,11 @@ const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrio
   'beleggCountedCases',
   // Mothold kan være NPL (schema 13): typepredikatet og de små URL-/dato-
   // hjelperne brukes av mange motholdsfunksjoner (ensureSakDocs, OPS, AbS …)
-  'docIsNpl', 'safeDocUrl', 'docExtUrl', 'capUrlText', 'isoDateOrEmpty'];
+  'docIsNpl', 'safeDocUrl', 'docExtUrl', 'capUrlText', 'isoDateOrEmpty',
+  // schema 14: utgiver og relevante deler på NPL
+  'capCiteText', 'partialDateRange', 'isValidDate', 'parseDate'];
 const CORE_VARS = ['TYPE_BUFFER_MAX', 'OP_PHASES', 'OP_PLAN_DEFAULTS', 'OP_PLAN_MAX', 'OP_MEETING_DAYS', 'OP_CONTROL_MONTHS',
-  'URL_MAX_LEN'];
+  'URL_MAX_LEN', 'CITE_MAX_LEN', 'NB_MONTH_NAMES'];
 
 function loadFunctions(names, opts) {
   opts = opts || {};

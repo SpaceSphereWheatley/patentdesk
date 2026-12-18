@@ -1172,6 +1172,15 @@ document.getElementById('sak-docs-mothold').addEventListener('input', function(e
     });
     return;
   }
+  var citeInp = e.target.closest('.mh-cite-inp');
+  if (citeInp) {
+    citeInp.title = citeInp.value;
+    var cIdx = parseInt(citeInp.dataset.idx, 10), cField = citeInp.dataset.field, cVal = citeInp.value;
+    debounceSakEdit(function() {
+      dispatch('DOC_FIELD_CHANGE', { id: id, idx: cIdx, field: cField, value: cVal });
+    });
+    return;
+  }
   var urlInp = e.target.closest('.mh-url-inp');
   if (urlInp) {
     urlInp.title = urlInp.value;
@@ -1203,7 +1212,10 @@ document.getElementById('sak-docs-mothold').addEventListener('change', function(
   var dateInp = e.target.closest('.mh-date-inp');
   if (dateInp) {
     // Ugyldig dato lagres ikke; feltet markeres til den rettes
-    var iso = filingDateFromInput(dateInp.value);
+    // NPL: publisert kan være bare år eller måned (4.133.0)
+    var dRow = dateInp.closest('.mh-row');
+    var iso = (dRow && dRow.dataset.npl === '1' && dateInp.dataset.field === 'pubDate')
+      ? partialDateFromInput(dateInp.value) : filingDateFromInput(dateInp.value);
     if (iso === null) { dateInp.setAttribute('aria-invalid', 'true'); return; }
     dateInp.removeAttribute('aria-invalid');
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(dateInp.dataset.idx, 10),
@@ -1215,6 +1227,13 @@ document.getElementById('sak-docs-mothold').addEventListener('change', function(
     clearTimeout(_sakTypingTimer);
     dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(partyInp.dataset.idx, 10),
       field: partyInp.dataset.field, value: partyInp.value });
+    return;
+  }
+  var citeInp = e.target.closest('.mh-cite-inp');
+  if (citeInp) {
+    clearTimeout(_sakTypingTimer);
+    dispatch('DOC_FIELD_CHANGE', { id: id, idx: parseInt(citeInp.dataset.idx, 10),
+      field: citeInp.dataset.field, value: citeInp.value });
     return;
   }
   var urlInp = e.target.closest('.mh-url-inp');
