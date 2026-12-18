@@ -78,7 +78,7 @@ Not covered: Kravkart's «+ Legg til» adds patents only. Tests:
   cut, «×» on the first line) and `test/e2e/claimMapping2b.e2e.js` (no horizontal
   overflow in Vurdering at 960 px).
 
-## Application numbers in OPS (4.130.0)
+## Application numbers in OPS (4.131.0)
 
 A mothold `ref` is always a **publication** number. OPS looks up publications
 only, so an application number such as `US14647780A` (US 14/647,780) gives 404.

@@ -52,16 +52,31 @@ test('workDaysUntil returns 0 for a date in the past or today', () => {
   assert.strictEqual(workDaysUntil(iso), 0);
 });
 
+// workDaysUntil reads «today» from new Date(). A fixed clock keeps the test
+// from drifting with the calendar (it failed on 2026-12-18, when the 7-day
+// window took in Julaften and 1. juledag).
+function loadAt(isoToday, vacations) {
+  const fixed = new Date(isoToday + 'T10:00:00').getTime();
+  class FixedDate extends Date {
+    constructor(...args) { if (args.length === 0) super(fixed); else super(...args); }
+    static now() { return fixed; }
+  }
+  return loadFunctions(
+    ['easterSunday', 'getNorwegianHolidays', 'isNonWorkday', 'workDaysUntil'],
+    { globals: { vacations: vacations || [], _holidayCache: {}, Date: FixedDate } }
+  );
+}
+
 test('workDaysUntil excludes weekends from the count', () => {
-  const { workDaysUntil } = load();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  // Find next Monday, then count work days to the following Monday (7 days later, 5 workdays).
-  const target = new Date(today); target.setDate(target.getDate() + 7);
-  const iso = target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' + String(target.getDate()).padStart(2, '0');
-  const result = workDaysUntil(iso);
-  // 7 calendar days ahead always contains exactly one full weekend (2 days) baseline,
-  // so work days should be 5, unless a holiday also falls in the window.
-  assert.ok(result === 5 || result === 4, 'expected 4 or 5 workdays in a 7-day window, got ' + result);
+  // Monday 2026-06-15 → Monday 2026-06-22: Tue–Fri plus Monday, no holidays.
+  const { workDaysUntil } = loadAt('2026-06-15');
+  assert.strictEqual(workDaysUntil('2026-06-22'), 5);
+});
+
+test('workDaysUntil also excludes public holidays (Julaften, 1. juledag)', () => {
+  // Friday 2026-12-18 → Friday 2026-12-25: Mon 21, Tue 22, Wed 23 only.
+  const { workDaysUntil } = loadAt('2026-12-18');
+  assert.strictEqual(workDaysUntil('2026-12-25'), 3);
 });
 
 test('daysUntil computes calendar day difference from today', () => {

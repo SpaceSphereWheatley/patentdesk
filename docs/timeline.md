@@ -92,8 +92,30 @@ detail panel (`bigTlDetailShow`).
   covers the left edge, the pin sits right of it. A bar behind the column counts as hidden.
 - After the track is redrawn (drag, Alt+arrows, filters) the panel finds the same
   bar again (`bigTlSelectorFor`) or falls back to the summary.
-- Planned next (separate release): a belegg curve per day (from
-  `beleggCaseDays(c, today, i, i+1)`).
+
+### «Belegg per dag» (`.tl-bk`, 4.130.0)
+- A strip under the track, big view only (`bigTlRenderBelegg`, called from
+  `renderTimeline` before `_applyTimelineScroll`). One column per **workday** from
+  today to the end of the track (365 days), whatever the horizon; weekends,
+  holidays and vacation have no column (a gap, not 0 %). Nothing before today.
+- Data: `beleggDailyCurve(days, log, today)` (pure, `src/js/10-ui-import-export-belegg.js`):
+  per day the sum of `beleggCaseDays(c, today, i, i+1)` over `beleggCountedCases`
+  — the same cases and belegg switches as the Belegg card (`computeBelegg` uses the
+  same helper), so the days 0..H-1 add up to `computeBelegg(H).busy`. The type
+  filters do not change it: it is total belegg. A workday has capacity 1, so
+  `pct = busy · 100`.
+- Columns: `beleggStripCols` — scale 0–`BELEGG_CURVE_MAX_PCT` (200 %), dashed line
+  at 100 % (half height), `.is-over` (red) above 100 %, `.is-capped` (▲) above 200 %.
+  Placed with the track's own `pctDay`/`pctW` (`track._tl`), so they follow the
+  horizontal scroll and the horizon zoom.
+- Layout: 56 px, `position: sticky; bottom: 0` inside `#big-timeline`, so it stays
+  visible when «Én per linje» scrolls vertically, and the last row ends above it.
+  The label has its own line above the columns and never covers one. In «Pakket»
+  `_timelineFillHeight` subtracts the strip, so nothing scrolls vertically.
+- `aria-hidden`, no hover, no controls (see the panel note above). The peak inside the
+  chosen horizon is the summary line «Høyest belegg: 300 % (tir 22. des)»
+  (`beleggCurvePeak`, `beleggCurvePeakText`, `_bigBkPeak`).
+- Tests: `test/beleggCurve.test.js`, `test/e2e/bigTimelineBelegg.e2e.js`.
 
 ### «Pakket / Én per linje» (switch in the big view header)
 - Big view only; the small timelines (Hjem, lists) always pack. The switch

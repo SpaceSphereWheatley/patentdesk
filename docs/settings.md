@@ -16,8 +16,9 @@ Holds the four «Hva teller i belegget» switches (Innstillinger ›
 Belegg; `BELEGG_COUNTS_DEFAULTS` `{oppdrag:false, unassigned:false, medl:false,
 viderebehandling:true}` = the old behaviour; exported as `beleggCounts`; no
 `SCHEMA_VERSION` impact). The same switches also sit at the top of «Hva teller?» on the card (`BELEGG_COUNT_SWITCHES`, same action). Read only by `countsInBelegg`, `beleggExclusionReason`
-and `countsAsPotentialBelegg`, so they change the Belegg card and «Hva teller?»
-only — never «⇄ Planlegg», the timeline or vacation conflicts. Fristarkiv, OP wait
+and `countsAsPotentialBelegg`, so they change the Belegg card, «Hva teller?» and the
+«Belegg per dag» strip in the big timeline view (`beleggDailyCurve`, 4.130.0)
+only — never «⇄ Planlegg», the timeline bars and bands, or vacation conflicts. Fristarkiv, OP wait
 phases and Avsluttet never count.
 
 The card glides when the number changes (4.123.0, presentation only):

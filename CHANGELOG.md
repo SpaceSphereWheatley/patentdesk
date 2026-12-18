@@ -7,9 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.130.0] - 2026-12-18
+## [4.131.0] - 2026-12-18
 ### Added
 - **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. WO og NPL er ikke med.
+
+## [4.130.0] - 2026-12-18
+### Added
+- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.
 
 ## [4.129.1] - 2026-12-17
 ### Fixed

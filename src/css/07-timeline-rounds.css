@@ -48,6 +48,23 @@
 .bt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
 .bt-sum { font-size: var(--text-sm); font-weight: var(--weight-regular, 400); color: var(--muted-text); }
 .bt-empty { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--muted-text); }
+.bt-peak { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text); }
+/* Belegg per dag (tl-bk, stor visning): stripen under sporet, klebrig nederst i
+   scrollboksen. Etiketten har sin egen linje over søylene, så den dekker aldri
+   en søyle. Skala 0–200 % (BELEGG_CURVE_MAX_PCT): 100 % er midt i feltet. */
+.tl-bk { position: sticky; bottom: 0; z-index: 7; height: 56px; box-sizing: border-box;
+  background: var(--surface); border-top: 1px solid var(--border2); pointer-events: none; }
+.tl-bk-lbl { position: sticky; left: 0; display: inline-block; height: 14px; padding: 1px var(--space-3) 0;
+  font-size: var(--text-2xs); line-height: 13px; color: var(--muted-text); white-space: nowrap; background: var(--surface); }
+.tl-bk-key { color: var(--muted-text); font-style: italic; }
+.tl-bk-area { position: absolute; left: 0; right: 0; top: 16px; bottom: 0; }
+.tl-bk-100 { position: absolute; left: 0; right: 0; bottom: 50%; border-top: 1px dashed var(--muted-text); opacity: 0.7; }
+.tl-bk-col { position: absolute; bottom: 0; box-sizing: border-box; border-left: 1px solid var(--surface); border-right: 1px solid var(--surface);
+  border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--primary) 45%, transparent); }
+.tl-bk-col.is-over { background: color-mix(in srgb, var(--danger) 70%, transparent); }
+.tl-bk-col.is-capped::after { content: '▲'; position: absolute; left: 50%; top: -9px; transform: translateX(-50%);
+  font-size: 8px; line-height: 8px; color: var(--danger); }
+.tl-legend-swatch-bk { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 45%, transparent) 50%, color-mix(in srgb, var(--danger) 70%, transparent) 50%); }
 .bt-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-7); margin-top: var(--space-3); }
 .bt-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .bt-owner { font-size: var(--text-xs); color: var(--muted-text); }

@@ -12,9 +12,6 @@ How to use this file:
 
 ## Planned
 
-- **Arbeidsplan big view: belegg curve** (next release, not started). Read `docs/timeline.md` first. Per workday, follows the horizon, 100 % line, from `beleggCaseDays(c, today, i, i+1)`. It touches belegg: Feature tier on Opus. «Én per linje» shipped in 4.129.0.
-  - Waiting on: owner, to start.
-
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
 
 - **Data safety follow-ups** (datasafety team, not started).
@@ -31,7 +28,6 @@ How to use this file:
 
 ## Ideas (not decided)
 
-- Belegg: should Oppdrag count in the belegg figure? Today `countsInBelegg` leaves them out. Owner decision.
 - Claim mapping hint: show the formal sub-types of the earlier round in «← n Uendret · R1 N✓ O✓» (`claimPrevVerdictText`). Left out of the first version to keep the line short.
 - Formal sub-types: a separate type for § 13 (utvidelse) if «Annet» turns out to be used mostly for that. Owner decision after some use.
 - Statistics: count formal defects per sub-type across cases. This needs reading every `pt_sak_*` record, so it was left out of the first version.
