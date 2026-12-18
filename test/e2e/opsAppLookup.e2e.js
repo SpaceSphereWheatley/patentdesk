@@ -91,13 +91,16 @@ const TWO_HITS = [
 ];
 
 e2e('404 på et søknadsnummer åpner dialogen; ingenting er endret før «Bruk»', async () => {
-  const { page, close } = await openWithOps({ search: TWO_HITS });
+  const { page, close, seen } = await openWithOps({ search: TWO_HITS });
   await typeRef(page, 'US14647780A');
   await page.waitForFunction((sel) => document.querySelector(sel).classList.contains('open'), DIALOG, { timeout: 5000 });
+  await page.waitForTimeout(300);
+  assert.equal(seen.search, 0, 'aldri et søknadsoppslag uten klikk');
   assert.match(await page.textContent('#mh-app-text'), /US14647780A.*søknadsnummer/s);
   assert.equal(await page.isHidden('#mh-app-list'), true, 'ingen liste før du har bedt om oppslaget');
   await page.click('#btn-mh-app-ok');
   await page.waitForSelector('#mh-app-list input[type="radio"]');
+  assert.equal(seen.search, 1, 'ett søknadsoppslag etter klikket');
   const radios = page.locator('#mh-app-list input[type="radio"]');
   assert.equal(await radios.count(), 2);
   assert.equal(await radios.nth(0).isChecked(), true, 'tidligste publisering er valgt');
@@ -139,6 +142,13 @@ e2e('mens oppslaget pågår vises et skjelett, og det forsvinner når svaret kom
   await page.waitForSelector('#mh-app-list .mh-app-skel');
   assert.equal(await page.getAttribute('#mh-app-list', 'aria-busy'), 'true');
   assert.equal(await page.isDisabled('#btn-mh-app-ok'), true, 'knappen kan ikke trykkes to ganger');
+  // Tastaturfokus blir i dialogen mens oppslaget pågår, også etter Tab
+  const inDialog = () => page.evaluate((sel) => document.querySelector(sel).contains(document.activeElement), DIALOG);
+  assert.equal(await inDialog(), true, 'fokus i dialogen rett etter klikket');
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    assert.equal(await inDialog(), true, 'fokus i dialogen etter Tab ' + (i + 1));
+  }
   assert.equal(await page.locator('#mh-app-list input[type="radio"]').count(), 0);
   gate.resolve();
   await page.waitForSelector('#mh-app-list input[type="radio"]');

@@ -1131,6 +1131,8 @@ function mhAppOk() {
   if (!a.hits) {
     var app = opsAppNumber(a.ref);
     if (!app) { closeMhApp(); return; }
+    // Fokus til «Avbryt» før knappen slås av, ellers slipper Tab ut av dialogen
+    document.getElementById('btn-mh-app-cancel').focus();
     a.busy = true; ok.disabled = true;
     mhAppShowSkeleton();
     opsFetchApps(app).then(function(hits) {
