@@ -11,8 +11,7 @@ const F = loadFunctions([
   'absPubNumber', 'absStickerText', 'absExportableDocs', 'absExportFileName', 'buildAbsCrossfile',
   'docCategoryLabel', 'claimDocCategory', 'claimNoveltyDocId', 'buildSearchReport', 'effectiveClaimValue',
   'getClaimCascadeValue', 'formatClaimRanges', 'docMatchKey', 'opsPubNumber',
-  'normalizePubNumber', 'esc', 'absDocValue', 'docIsNpl', 'nplCitationText', 'citeSentence',
-  'formatCiteDate', 'partialDateFromInput', 'partialDateRange',
+  'normalizePubNumber', 'esc', 'docIsNpl',
 ]);
 
 function doc(id, over) {
@@ -124,26 +123,8 @@ test('buildAbsCrossfile: ingenting å eksportere gir null', () => {
   assert.strictEqual(F.buildAbsCrossfile(undefined, undefined, '1'), null);
 });
 
-// ── NPL (4.134.0): sitatlinjen står i stedet for publikasjonsnummeret ───────
-test('absDocValue: patent gir AbS-nummer, NPL gir sitatlinjen på én linje', () => {
-  assert.strictEqual(F.absDocValue(doc('D1', { ref: 'WO 2013/171333 A1' })), 'WO2013171333');
-  const n = doc('D2', { npl: true, ref: 'Smith J', title: 'A study', publisher: 'Nature',
-    pubDate: '2019-06-07', retrieved: '2024-01-02', url: 'https://x.org/a', passage: 'avsnitt 3' });
-  assert.strictEqual(F.absDocValue(n), F.nplCitationText(n));
-  assert.ok(F.absDocValue(n).startsWith('SMITH J. A study.'));
-  assert.ok(!/[\r\n]/.test(F.absDocValue(doc('D3', { npl: true, ref: 'A\nB', title: 'T\r\nU' }))));
-});
-
-test('absExportableDocs: NPL med innhold tas med, tom NPL og trukket NPL ikke', () => {
-  const docs = [doc('D1', { ref: 'EP 1234567 B1' }), doc('D2', { npl: true, ref: 'Smith J', title: 'T' }),
-    doc('D3', { npl: true }), doc('D4', { npl: true, ref: 'X', withdrawn: true })];
-  assert.deepStrictEqual(plain(F.absExportableDocs(docs).map((x) => x.doc.id)), ['D1', 'D2']);
-});
-
-test('buildAbsCrossfile: NPL står med sitatlinjen (escapet) og gul lapp', () => {
-  const docs = [doc('D1', { npl: true, ref: 'Smith & Co', title: 'A <b> study', noveltyDoc: null })];
-  const claims = [claim(1, { novelty: false, noveltyDoc: 'D1' })];
-  const out = F.buildAbsCrossfile(docs, claims, '2025');
-  assert.ok(out.xml.includes('<value>SMITH &amp; CO. A &lt;b&gt; study.'));
-  assert.ok(out.xml.includes('<yellow-sticker-content>X 1</yellow-sticker-content>'));
+// ── NPL tas ikke med: AbS og SANT godtar ikke sitatlinjen (4.134.2) ───────
+test('absExportableDocs: NPL tas ikke med', () => {
+  const docs = [doc('D1', { ref: 'EP 1234567 B1' }), doc('D2', { npl: true, ref: 'Smith J', title: 'T' })];
+  assert.deepStrictEqual(plain(F.absExportableDocs(docs).map((x) => x.doc.id)), ['D1']);
 });

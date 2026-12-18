@@ -67,8 +67,7 @@ const STUBS = { isNonWorkday: () => false, cpcTooltipHtml: () => '' };
 const F = load([
   'docIsNpl', 'safeDocUrl', 'docExtUrl', 'setDocKind', 'nplCitationText', 'nplDateWarning', 'migrateDocCiteFields',
   'ensureSakDocs', 'addCitedDoc', 'docHasDetails', 'suggestDocFlags', 'opsAutoAction',
-  'absExportableDocs', 'absDocValue', 'absPubNumber', 'docMatchKey', 'opsPubNumber', 'normalizePubNumber',
-  'citeSentence', 'formatCiteDate', 'partialDateFromInput', 'partialDateRange', 'buildCitationIndex', 'citedElsewhere', 'espacenetUrl',
+  'absExportableDocs', 'buildCitationIndex', 'citedElsewhere', 'espacenetUrl',
   'mhReadHtml', 'mhEditHtml', 'mhFlagsHtml', 'mhExtLinkHtml', 'mhKindHtml', 'mhReportHtml',
   'URL_MAX_LEN', 'SCHEMA_VERSION'
 ], { globals: STUBS });
@@ -269,10 +268,9 @@ test('OPS slår aldri opp et NPL-mothold', () => {
   assert.strictEqual(F.opsAutoAction('', 'EP1000023A1', patent({ pubDate: '', effDate: '', title: '', applicants: '', inventors: '', cpc: '' }), true), 'fill');
 });
 
-test('AC10 NPL kommer med i AbS-eksporten (4.134.0), med sitatlinjen som verdi', () => {
+test('AC10 NPL kommer ikke med i AbS-eksporten', () => {
   const docs = [patent(), npl({ id: 'D2', ref: 'EP1000023A1' })];
-  eq(F.absExportableDocs(docs).map((x) => x.doc.id), ['D1', 'D2']);
-  assert.strictEqual(F.absDocValue(docs[1]), F.nplCitationText(docs[1]));
+  eq(F.absExportableDocs(docs).map((x) => x.doc.id), ['D1']);
 });
 
 test('NPL indekseres ikke i «Sitert i andre saker»', () => {

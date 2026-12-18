@@ -84,7 +84,7 @@ field `npl`).
 | ↗ | Espacenet (`espacenetUrl`) | `url`, only if `http(s)://` (`safeDocUrl`) |
 | OPS ⤓ and auto lookup | yes | never (`opsAutoAction` → `'none'`; a reply that arrives after the switch is dropped, `opsResultApplies`) |
 | Flags | P, E, D | P, D. E is cleared on the switch and by `ensureSakDocs`, and never suggested |
-| AbS export (.xft) | yes, publication number | yes, the citation line (`nplCitationText`) as the id value (`absDocValue`); an NPL with nothing filled in is left out |
+| AbS export (.xft) | yes | no (`absExportableDocs`); tried in 4.134.0 with the citation line as value, but AbS and SANT do not accept it, rolled back in 4.134.2 |
 | «Sitert i andre saker» | yes | no (`buildCitationIndex`, `mhCitedFor`) |
 | Rapport view | Number, date, Søker | the whole citation as one field (`nplCitationText`, click copies); Søker kept in data |
 
