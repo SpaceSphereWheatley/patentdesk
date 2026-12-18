@@ -786,7 +786,7 @@ function buildTimelineDiv(opts) {
   // forfalt-pinnen og drag-håndteringen, så de regner likt med bjelkene.
   var overdue = allRanges.filter(function(r) { return r.isOverdue; });
   track._tl = {
-    now: now, past: PAST, horizon: HORIZON, pct: pct, pctW: pctW,
+    now: now, past: PAST, horizon: HORIZON, pct: pct, pctW: pctW, pctDay: pctDay,
     overdue: overdue,
     lead: timelineLeadDays(overdue, TL_OVERDUE_LEAD_MAX),
     ranges: busyRanges, bands: bands.length, lanes: null,
@@ -888,8 +888,38 @@ function _layoutTimelineLanes(scrollEl) {
 // Sporet er border-box, så rammen er med i høyden det får.
 function _timelineFillHeight(scrollEl, track) {
   var cs = getComputedStyle(scrollEl), ts = getComputedStyle(track);
+  // Stor visning: stripen «Belegg per dag» står under sporet i samme boks
+  var bk = scrollEl.querySelector('.tl-bk');
   return scrollEl.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) -
-    (parseFloat(ts.marginBottom) || 0);
+    (parseFloat(ts.marginBottom) || 0) - (bk ? bk.offsetHeight : 0);
+}
+
+// ── Stor visning: belegg per dag ────────────────────────────────────────────
+// Stripen under sporet: én søyle per arbeidsdag fra i dag, ut sporet (365
+// dager), fra beleggDailyCurve — de samme sakene og bryterne som Belegg-kortet,
+// uavhengig av sakstypevalget. Skala 0–200 %, stiplet linje ved 100 %, rød over
+// 100 %, ▲ når søylen er kuttet. Fridager har ingen søyle. Klebrig nederst i
+// scrollboksen, så den synes også når «Én per linje» ruller loddrett. Bare å se
+// på (aria-hidden): toppen står som tekst i oppsummeringen (_bigBkPeak).
+var _bigBkPeak = null;
+function bigTlRenderBelegg(tlDiv, track, horizon) {
+  var g = track._tl;
+  var today = new Date(g.now); today.setHours(0, 0, 0, 0);
+  var curve = beleggDailyCurve(g.horizon, medlLog, today);
+  _bigBkPeak = beleggCurvePeak(curve, horizon || g.horizon);
+  var strip = document.createElement('div');
+  strip.className = 'tl-bk';
+  strip.setAttribute('aria-hidden', 'true');
+  var h = '<div class="tl-bk-lbl">Belegg per dag <span class="tl-bk-key">· stiplet linje = 100 %</span></div>' +
+    '<div class="tl-bk-area"><div class="tl-bk-100"></div>';
+  beleggStripCols(curve).forEach(function(col) {
+    h += '<div class="tl-bk-col' + (col.over ? ' is-over' : '') + (col.capped ? ' is-capped' : '') +
+      '" style="left:' + g.pctDay(col.offset) + ';width:' + g.pctW(1) + ';height:' + (col.h * 100).toFixed(1) + '%"></div>';
+  });
+  strip.innerHTML = h + '</div>';
+  var old = tlDiv.querySelector('.tl-bk');
+  if (old) tlDiv.replaceChild(strip, old);
+  else tlDiv.appendChild(strip);
 }
 
 function _applyTimelineScroll(scrollEl, trackEl, horizon) {
@@ -1187,7 +1217,8 @@ function buildTimelineWidget(hostEl, opts) {
     { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
     { swatch: 'tl-legend-swatch tl-legend-swatch-holiday',  text: 'Fridag' },
     { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
-  ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : []);
+  ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : [])
+   .concat(opts.beleggLegend ? [{ swatch: 'tl-legend-swatch tl-legend-swatch-bk', text: 'Belegg per dag (rødt over 100 %)' }] : []);
   legend.innerHTML = items.map(function(it) {
     return '<span class="tl-legend-item"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
   }).join('');
@@ -1424,7 +1455,9 @@ function bigTlDetailRender() {
   var h;
   if (!inp) {
     var sumTxt = timelineSummaryText(timelineSummaryModel(bigTlSummaryItems()));
+    var peakTxt = beleggCurvePeakText(_bigBkPeak);
     h = '<div class="bt-head"><span class="bt-cn">Oppsummering</span><span class="bt-sum">' + esc(sumTxt) + '</span></div>' +
+        (peakTxt ? '<div class="bt-peak">' + esc(peakTxt) + '</div>' : '') +
         '<div class="bt-empty">Hold musen over en bjelke, eller velg den med Tab, for detaljer. Klikk på en bjelke åpner saken.</div>';
   } else {
     var m = timelineDetailModel(inp);
@@ -1507,6 +1540,8 @@ function renderTimeline(opts) {
     else          wrap.appendChild(track);
     var scrollEl = wrap.closest('.tl-scroll-wrap');
     if (scrollEl) scrollEl.classList.toggle('has-rows', !!track._tl.onePerLine);
+    // Før scroll-utsnittet: sporets høyde i «Pakket» trekker fra stripen
+    if (id === BIG_TL) bigTlRenderBelegg(wrap, track, cfg.horizon);
     if (scrollEl) _applyTimelineScroll(scrollEl, track, cfg.horizon || 365);
     if (id === PLAN_TL) planRenderStrip();
     if (id === BIG_TL) bigTlDetailRender();
