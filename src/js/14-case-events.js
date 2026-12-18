@@ -843,7 +843,7 @@ document.querySelectorAll('.sak-seg-btn[data-mh-view]').forEach(function(b) {
   });
 });
 
-// Last ned motholdene som AbS-fil (.xft)
+// Last ned motholdene som xft-fil (AbS og SANT)
 document.getElementById('btn-mh-abs-export').addEventListener('click', function() {
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
