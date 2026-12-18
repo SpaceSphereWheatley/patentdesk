@@ -50,6 +50,8 @@ const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrio
   'normalizeOpPlan', '_opPlusDays', '_opPlusMonths', 'addMonthsClamped', 'isoLocalDate', 'addDaysLocal', 'opPlanDue',
   // bufferDaysFor kapper Ny-bufferen: aldri påbegynt mer enn 3 måneder før fristen
   'maxBufferFor', 'planEarliestStart', 'workWindowDays',
+  // Sakene som teller i belegget: delt av computeBelegg og kurven per dag
+  'beleggCountedCases',
   // Mothold kan være NPL (schema 13): typepredikatet og de små URL-/dato-
   // hjelperne brukes av mange motholdsfunksjoner (ensureSakDocs, OPS, AbS …)
   'docIsNpl', 'safeDocUrl', 'docExtUrl', 'capUrlText', 'isoDateOrEmpty'];

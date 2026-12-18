@@ -417,6 +417,72 @@ function beleggCaseDays(c, today, startOffset, endOffset) {
   return { kind: 'window', days: n, planDue: planDue };
 }
 
+// beleggCountedCases: sakene som bokfører dager i belegget — de samme for
+// kortet (computeBelegg) og kurven per dag (beleggDailyCurve). OP-saker: den
+// anslåtte Avgjørelse-blokken er arbeid fra første dag. counts (valgfri)
+// erstatter countsInBelegg (tillegget for ikke-fordelte saker).
+function beleggCountedCases(log, counts) {
+  var list = cases || [];
+  return list.concat(opProvisionalCases(list)).filter(counts || function(c) { return countsInBelegg(c, log); });
+}
+
+// ── Belegg per dag (stripen under sporet i stor visning) ────────────────────
+// beleggDailyCurve: én post per dag i [0, days) fra today (lokal midnatt):
+// { offset, date, workday, busy, pct }. busy er summen av
+// beleggCaseDays(c, today, i, i+1) over de samme sakene som kortet, så summen
+// over [0, H) er computeBelegg(H).busy. En arbeidsdag har kapasitet 1, så
+// pct = busy · 100; fridager (helg, rød dag, ferie) har pct null.
+// Rene funksjoner — se test/beleggCurve.test.js.
+function beleggDailyCurve(days, log, today) {
+  if (log === undefined) log = typeof medlLog !== 'undefined' ? medlLog : [];
+  if (!today) { today = new Date(); today.setHours(0, 0, 0, 0); }
+  var out = [];
+  for (var i = 0; i < days; i++) {
+    var d = addDaysLocal(today, i);
+    out.push({ offset: i, date: isoLocalDate(d), workday: !isNonWorkday(d), busy: 0, pct: 0 });
+  }
+  beleggCountedCases(log).forEach(function(c) {
+    // En sak uten dager i perioden trenger ikke regnes dag for dag
+    if (!beleggCaseDays(c, today, 0, days).days) return;
+    out.forEach(function(o) {
+      if (o.workday) o.busy += beleggCaseDays(c, today, o.offset, o.offset + 1).days;
+    });
+  });
+  out.forEach(function(o) { o.pct = o.workday ? o.busy * 100 : null; });
+  return out;
+}
+
+// beleggCurvePeak: den høyeste arbeidsdagen i de første horizonDays dagene,
+// den tidligste ved likt. null uten arbeidsdager.
+function beleggCurvePeak(curve, horizonDays) {
+  var best = null;
+  (curve || []).forEach(function(o) {
+    if (!o.workday || o.offset >= horizonDays) return;
+    if (!best || o.pct > best.pct) best = { pct: o.pct, date: o.date };
+  });
+  return best;
+}
+
+var BELEGG_WEEKDAYS_SHORT = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
+// beleggCurvePeakText: «Høyest belegg: 300 % (man 21. des)», tom uten topp.
+function beleggCurvePeakText(peak) {
+  if (!peak) return '';
+  var d = new Date(peak.date + 'T00:00:00');
+  return 'Høyest belegg: ' + peak.pct + ' % (' + BELEGG_WEEKDAYS_SHORT[d.getDay()] + ' ' + d.getDate() + '. ' +
+    TL_MONTHS_SHORT[d.getMonth()] + ')';
+}
+
+// beleggStripCols: søylene i stripen, bare arbeidsdager. h er høyden som andel
+// av skalaen (0–BELEGG_CURVE_MAX_PCT); over: mer enn 100 % (rød); capped:
+// høyere enn skalaen (▲ på toppen).
+var BELEGG_CURVE_MAX_PCT = 200;
+function beleggStripCols(curve) {
+  return (curve || []).filter(function(o) { return o.workday; }).map(function(o) {
+    return { offset: o.offset, pct: o.pct, h: Math.min(o.pct, BELEGG_CURVE_MAX_PCT) / BELEGG_CURVE_MAX_PCT,
+      over: o.pct > 100, capped: o.pct > BELEGG_CURVE_MAX_PCT };
+  });
+}
+
 // today (valgfri, lokal midnatt): dagen det regnes fra. beleggBreakdown gir
 // sin, så tallet og delene regnes fra samme dag også rundt midnatt.
 function computeBelegg(horizonDays, log, today) {
@@ -448,8 +514,7 @@ function computeBelegg(horizonDays, log, today) {
   // prosenten passere 100, og skal gjøre det: det betyr overbooket.
   function busyWorkdays(startOffset, endOffset, counts) {
     var busyCount = 0;
-    // OP-saker: den anslåtte Avgjørelse-blokken er arbeid fra første dag
-    cases.concat(opProvisionalCases(cases)).filter(counts || function(c) { return countsInBelegg(c, log); }).forEach(function(c) {
+    beleggCountedCases(log, counts).forEach(function(c) {
       busyCount += beleggCaseDays(c, today, startOffset, endOffset).days;
     });
     return busyCount;
