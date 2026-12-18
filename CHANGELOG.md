@@ -7,6 +7,17 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.133.0] - 2026-12-18
+### Changed
+- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.
+- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.
+- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.
+
+### Added
+- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).
+- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.
+- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.
+
 ## [4.132.0] - 2026-12-18
 ### Changed
 - **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.

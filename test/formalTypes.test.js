@@ -213,8 +213,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC2 SCHEMA_VERSION er 13, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 13); // 13 fra 4.127.0 (NPL-mothold)
+test('AC2 SCHEMA_VERSION er 14, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
+  assert.strictEqual(F.SCHEMA_VERSION, 14); // 14 fra 4.133.0 (NPL-sitering)
   const a = { numClaims: 1, claims: [claim(1, { formal: true })], rounds: [round(1, [claim(1, { formal: true })])] };
   const b = { numClaims: 1, claims: [claim(1, { formal: false })], rounds: [] };
   const casesJson = JSON.stringify([{ id: 'a', caseNumber: '1', status: 'ny' }]);
@@ -245,7 +245,7 @@ test('AC3 migrateAll: feiler steg 9 blir versjonen stående på 9 og prøves igj
   assert.strictEqual(ls.getItem('pt_schema_version'), '9');
   fail = false;
   S.migrateAll();
-  assert.strictEqual(ls.getItem('pt_schema_version'), '13'); // steg 10 (medlesingsfrist), 11 (CPC I/A, ingen omskriving) og 12 (NPL-felt) kjører også
+  assert.strictEqual(ls.getItem('pt_schema_version'), '14'); // steg 10 (medlesingsfrist), 11 (CPC I/A, ingen omskriving), 12 (NPL-felt) og 13 (NPL-sitering) kjører også
   eq(JSON.parse(ls.getItem('pt_sak_a')).claims[0].formalTypes, []);
 });
 

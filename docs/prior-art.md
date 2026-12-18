@@ -6,7 +6,8 @@ Mothold list UI.
 ## Data
 `pt_sak_{id}.docs[]` holds `{ id: 'D1', ref, pubDate, effDate, title,
 applicants, inventors, cpc, ipc, p, e, d, withdrawn, npl, url, retrieved }`
-(`npl`/`url`/`retrieved` since schema 13, see below). The id is
+(`npl`/`url`/`retrieved` since schema 13, `publisher`/`passage` since
+schema 14, see below). The id is
 **positional**: `D` + (index + 1), restored by `ensureSakDocs`. Each claim
 points to docs by id: `noveltyDoc` (one) and `inventiveDocs` (up to
 `MAX_INVENTIVE_DOCS`). The X/Y/A categories per doc are derived from the
@@ -78,32 +79,52 @@ field `npl`).
 
 | | Patent | NPL |
 |---|---|---|
-| `ref` | publication number | «Kilde», free text |
-| Fields | Publisert, Prioritet/inng., Søker, Oppfinner, CPC/IPC, Tittel | Publisert, Hentet (`retrieved`), Tittel, URL (`url`) |
+| `ref` | publication number | «Forfatter/organisasjon», free text (was «Kilde») |
+| Fields | Publisert, Prioritet/inng., Søker, Oppfinner, CPC/IPC, Tittel | Utgiver (`publisher`), Publisert, Hentet (`retrieved`), Tittel, URL (`url`), Relevante deler (`passage`) |
 | ↗ | Espacenet (`espacenetUrl`) | `url`, only if `http(s)://` (`safeDocUrl`) |
 | OPS ⤓ and auto lookup | yes | never (`opsAutoAction` → `'none'`; a reply that arrives after the switch is dropped, `opsResultApplies`) |
 | Flags | P, E, D | P, D. E is cleared on the switch and by `ensureSakDocs`, and never suggested |
 | AbS export (.xft) | yes | no (`absExportableDocs`) |
 | «Sitert i andre saker» | yes | no (`buildCitationIndex`, `mhCitedFor`) |
-| Rapport view, Søker column | Søker | empty (kept in data) |
+| Rapport view | Number, date, Søker | the whole citation as one field (`nplCitationText`, click copies); Søker kept in data |
 
 - Patent fields on an NPL citation are hidden, not deleted, so switching
   back restores them. `url` and `retrieved` likewise stay on a patent.
 - `nplDateWarning`: Hentet before Publisert shows a warning; the date is
   still saved.
-- `nplCitationText` gives the line for the letter:
-  `Kilde, «Tittel», URL (hentet dd.mm.åååå)`. Empty parts are left out. It
-  appears as «Sitering» in the read view and is copied with a click.
+- `nplCitationText` gives the line for the letter, after Patentretningslinjene
+  del B kap. IV pkt. 4.2 (WIPO ST.14), 4.133.0:
+  `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`.
+  - The author is shown in capitals (`toLocaleUpperCase('nb')`); the stored
+    `ref` is unchanged. A part ends in «.» unless it already ends in `.`, `?`
+    or `!` (`citeSentence`). Empty parts are left out with their punctuation.
+  - Empty `retrieved` gives the placeholder `[Hentet ÅÅÅÅ.MM.DD fra internett]`
+    so it is not forgotten. A mothold with nothing filled in gives `''`.
+  - It appears as «Sitering» in the read view and as one field in Rapport;
+    both copy it with a click.
+- NPL `pubDate` may be a year (`2002`), a month (`2022-09`) or a full date
+  (`partialDateFromInput`). `formatCiteDate` writes «2002», «september 2022»
+  or `2019.06.07`. Flag suggestion P counts a partial date only when the whole
+  period (`partialDateRange`) lies in [priority, filing); `nplDateWarning`
+  compares Hentet with the first day of the period. Patents keep full dates.
+- A partial `pubDate` is kept when an NPL is switched back to patent (no field
+  is lost), but the patent field takes full dates only: it shows the value and
+  rejects it until a full date is typed. E counts it only when the whole period
+  is on or after filing.
+- `publisher` and `passage` are free text (`capCiteText`, `CITE_MAX_LEN`),
+  edited with `.mh-cite-inp`, hidden but kept on a patent.
 - `url` is rendered via `esc` and only becomes an `href` through
   `safeDocUrl`; stored `url` is capped at `URL_MAX_LEN` (`capUrlText`) and
   `retrieved` must be an ISO date (`isoDateOrEmpty`), so imported files
   can't carry other shapes. Import (`normalizeImportSakDetails`) cleans
   `npl`, `url` and `retrieved` the same way and clears `e` on NPL.
 - Migration 12 → 13 (`migrateDocNplFields`) adds `npl: false`, `url: ''`
-  and `retrieved: ''` where missing.
+  and `retrieved: ''` where missing. Migration 13 → 14 (`migrateDocCiteFields`)
+  adds `publisher: ''` and `passage: ''`. Old NPL text in «Kilde» stays in `ref`
+  (and is shown in capitals in the citation until the owner splits it).
 
 Not covered: Kravkart's «+ Legg til» adds patents only. Tests:
-`test/nplDocs.test.js`, `test/e2e/nplDocs.e2e.js`.
+`test/nplDocs.test.js`, `test/nplCitation.test.js`, `test/e2e/nplDocs.e2e.js`.
 
 ## Row layout in narrow lists (4.129.1)
 

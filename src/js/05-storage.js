@@ -229,6 +229,19 @@ var SCHEMA_MIGRATIONS = {
       try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
       if (migrateDocNplFields(data)) pdSetItem(key, JSON.stringify(data));
     }
+  },
+  // v13 → v14: NPL-sitering etter ST.14. Hvert mothold får publisher: '' og
+  // passage: '' når de mangler. Bare pt_sak_* som endres skrives. Idempotent.
+  13: function() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(SAK_KEY_PREFIX) !== 0) continue;
+      var raw = localStorage.getItem(key);
+      if (!raw) continue;
+      var data;
+      try { data = JSON.parse(raw); } catch(e) { continue; } // ugyldig JSON røres ikke
+      if (migrateDocCiteFields(data)) pdSetItem(key, JSON.stringify(data));
+    }
   }
 };
 

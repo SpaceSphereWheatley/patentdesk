@@ -44,7 +44,7 @@ async function toNpl(page, i) {
 e2e('migrering: gamle mothold er patent med tomme NPL-felt', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   const docs = await stored(page);
-  assert.equal(await page.evaluate(() => localStorage.getItem('pt_schema_version')), '13');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pt_schema_version')), '14');
   docs.forEach((d) => { assert.equal(d.npl, false); assert.equal(d.url, ''); assert.equal(d.retrieved, ''); });
   assert.equal(await page.getAttribute(ROW(0) + ' [data-mh-kind="patent"]', 'aria-pressed'), 'true');
   await close();
@@ -59,7 +59,7 @@ e2e('Patent → NPL: patentfeltene skjules, E fjernes, NPL-feltene lagres', asyn
   assert.equal(await page.locator(ROW(0) + ' [data-flag="e"]').count(), 0, 'ingen E');
   assert.equal(await page.locator(ROW(0) + ' [data-flag="p"]').count(), 1);
   assert.equal((await stored(page))[0].e, false, 'E fjernet');
-  assert.equal(await page.getAttribute(ROW(0) + ' .mh-ref-inp', 'placeholder'), 'Kilde, f.eks. example.com');
+  assert.equal(await page.getAttribute(ROW(0) + ' .mh-ref-inp', 'placeholder'), 'Forfatter eller organisasjon');
   // ↗ er grå til URL-en er gyldig
   assert.equal(await page.getAttribute(ROW(0) + ' .mh-ref .mh-ext', 'aria-disabled'), 'true');
   // Feltene står i redigering (eller etter «Rediger»)
@@ -82,6 +82,36 @@ e2e('Patent → NPL: patentfeltene skjules, E fjernes, NPL-feltene lagres', asyn
   assert.equal(d.pubDate, '2021-03-02');
   assert.equal(d.retrieved, '2020-01-15', 'lagres tross advarselen');
   assert.equal(d.ref, 'WO 2020/123456 A1', 'kilden er uendret');
+  await close();
+});
+
+e2e('NPL-sitering: delt dato, utgiver og relevante deler lagres, og Rapport viser hele linjen', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  await toNpl(page, 0);
+  if (await page.locator(ROW(0) + ' .mh-url-inp').count() === 0) await page.click(ROW(0) + ' [data-mh-edit]');
+  const set = async (sel, v) => { await page.fill(ROW(0) + ' ' + sel, v); await page.press(ROW(0) + ' ' + sel, 'Tab'); };
+  await page.fill(ROW(0) + ' .mh-ref-inp', 'Hansen, K.');
+  await page.press(ROW(0) + ' .mh-ref-inp', 'Tab');
+  await set('[data-field="publisher"]', 'Hook and Net Magazine');
+  await set('[data-field="pubDate"]', '2022.09');
+  await set('[data-field="retrieved"]', '2026.12.18');
+  await set('.mh-title-inp', 'Trawler-crabber combo');
+  await set('.mh-url-inp', 'https://mag.hookandnet.com/x');
+  await set('[data-field="passage"]', 'avsnittet «The crabbing side»');
+  const d = (await stored(page))[0];
+  assert.equal(d.pubDate, '2022-09', 'delvis dato lagres');
+  assert.equal(d.publisher, 'Hook and Net Magazine');
+  assert.equal(d.passage, 'avsnittet «The crabbing side»');
+  // ugyldig delvis dato lagres ikke
+  await page.fill(ROW(0) + ' [data-field="pubDate"]', '2022.13');
+  await page.press(ROW(0) + ' [data-field="pubDate"]', 'Tab');
+  assert.equal((await stored(page))[0].pubDate, '2022-09');
+  assert.equal(await page.getAttribute(ROW(0) + ' [data-field="pubDate"]', 'aria-invalid'), 'true');
+  await set('[data-field="pubDate"]', '2022.09');
+  const expected = 'HANSEN, K. Trawler-crabber combo. Hook and Net Magazine, september 2022 [Hentet 2026.12.18 fra internett]. (https://mag.hookandnet.com/x) Relevante deler: avsnittet «The crabbing side»';
+  await page.click('.sak-seg-btn[data-mh-view="report"]');
+  await page.waitForSelector('.mr-row-npl .mr-cite');
+  assert.equal((await page.textContent('.mr-row-npl .mr-cite')).trim(), expected);
   await close();
 });
 
