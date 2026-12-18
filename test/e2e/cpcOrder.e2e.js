@@ -86,6 +86,15 @@ e2e('sort, indent, keyboard move, drag and copy only the selected', async () => 
   await s.close();
 });
 
+e2e('copy buttons on a case with no classes say so', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+  await p.click('#btn-copy-rough-all');
+  await p.waitForFunction(() => /Ingen klasser å kopiere/.test(document.body.textContent));
+  await s.close();
+});
+
 e2e('I/A on ticked classes, notes, and sorting I before A', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;

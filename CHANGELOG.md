@@ -15,6 +15,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 ### Added
 - **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.
 - Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).
+- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.
 
 ## [4.134.2] - 2026-12-18
 ### Removed

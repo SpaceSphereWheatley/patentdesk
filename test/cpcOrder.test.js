@@ -101,11 +101,23 @@ test('cpcCopyList: «valgte» uten noen valgte gir tom liste (ingen reserve til 
   assert.strictEqual(F.cpcCopyList(null, 'selected').length, 0);
 });
 
+test('cpcCopyList: tomme oppføringer hoppes over', () => {
+  const arr = [null, { code: 'H04L9/00' }, undefined];
+  assert.strictEqual(F.cpcCopyList(arr, 'all').length, 1);
+  assert.strictEqual(F.cpcCopyList(arr, 'selected').length, 0);
+});
+
 test('cpcCopyList: enkeltvis — én rad etter indeks, ellers tom', () => {
   const arr = cls(['H04L9/00', 'G06F21/60']);
   assert.deepStrictEqual(codes(F.cpcCopyList(arr, 'one', 1)), ['G06F21/60']);
   assert.strictEqual(F.cpcCopyList(arr, 'one', 5).length, 0);
   assert.strictEqual(F.cpcCopyList(arr, 'one', -1).length, 0);
+});
+
+test('cpcRowHtml: radknappene viser begge verdiene som tekst, uten mellomrom', () => {
+  const html = F.cpcRowHtml({ code: 'B63B 35/00' }, 0, '', '');
+  assert.match(html, /data-kind="rough"[^>]*>B63B<\/button>/);
+  assert.match(html, /data-kind="low"[^>]*>B63B35\/low<\/button>/);
 });
 
 test('cpcCopyText: grovklasse og hovedgruppe uten mellomrom i alle tre valg', () => {

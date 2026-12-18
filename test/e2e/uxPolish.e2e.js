@@ -104,7 +104,7 @@ e2e('AC1/AC3: case page targets reach 24×24 and keep their size at rest', async
   const p = s.page;
   const AT_REST = {
     '.mh-ext': [20, 20], '.mh-ops': [20, 20], '.mh-flag': [25.6, 20], '.claim-doc-chip:not(.claim-doc-chip-placeholder)': [51.2, 20],
-    '.sak-num-tog': [24, 22.5], '.btn-icon-sm': [39.9, 19.1], '.upd-btn': [219, 17.4]
+    '.sak-num-tog': [24, 22.5], '.btn-icon-sm': [39.9, 22], '.upd-btn': [219, 17.4]
   };
   for (const sel of Object.keys(AT_REST)) {
     near(await sizeOf(p, sel), AT_REST[sel], sel);

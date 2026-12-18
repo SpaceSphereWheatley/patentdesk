@@ -12,4 +12,4 @@ dragging or Alt + ↑/↓ `CPC_MOVE`); the tree indent is computed
 (`cpcIndentLevels`). Copying: «Grovklasser» (`H04L`) and
 «Hovedgrupper» (`H04L9/low`), each with **Alle**, **Valgte** (`inUse` only;
 none ticked copies nothing) and per-row buttons (`cpcCopyList(arr, scope, idx)`,
-scope `all|selected|one`; `cpcCopyText`, never a space inside a code); sorting puts I, then A, then unticked classes.
+scope `all|selected|one`; `cpcCopyText`, never a space inside a code). The copied text is **always in CPC order** (`cpcCompare`), whatever the owner's list order or I/A marks. Only «Sorter etter hierarki» puts I, then A, then unticked classes.

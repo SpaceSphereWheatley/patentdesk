@@ -202,7 +202,7 @@ function cpcIndentLevels(list, hierFn, groups) {
 function cpcCopyList(arr, scope, idx) {
   arr = arr || [];
   if (scope === 'one') return arr[idx] ? [arr[idx]] : [];
-  var list = scope === 'selected' ? arr.filter(function(c) { return c && c.inUse; }) : arr.slice();
+  var list = arr.filter(function(c) { return c && (scope !== 'selected' || c.inUse); });
   // Alltid i CPC-rekkefølge, uansett hvordan eieren har sortert listen eller satt I/A.
   return list.map(function(c, i) { return { c: c, i: i }; })
     .sort(function(x, y) { return cpcCompare(x.c.code, y.c.code) || (x.i - y.i); })
@@ -320,12 +320,12 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
       ' placeholder="Notat" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '"' +
       ' value="' + esc(note) + '" title="' + esc(note) + '"' + (opts.readOnly ? ' readonly' : '') + '/>' +
     '<span class="sak-class-actions">' +
-      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="rough" data-feature="cpc-copy-one"' +
+      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="rough" data-feature="cpc-copy-one-rough"' +
         ' title="Kopier grovklasse ' + esc(cpcCopyText([cls], 'rough')) + '" aria-label="Kopier grovklasse for ' + esc(cpcDisplayCode(cls.code)) + '">' +
         esc(cpcCopyText([cls], 'rough')) + '</button>' +
-      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="low" data-feature="cpc-copy-one"' +
+      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="low" data-feature="cpc-copy-one-low"' +
         ' title="Kopier hovedgruppe ' + esc(cpcCopyText([cls], 'low')) + '" aria-label="Kopier hovedgruppe for ' + esc(cpcDisplayCode(cls.code)) + '">' +
-        '<svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg></button>' +
+        esc(cpcCopyText([cls], 'low')) + '</button>' +
       '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
     '</span>' +
   '</div>';
