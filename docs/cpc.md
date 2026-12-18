@@ -9,5 +9,7 @@ Only `{code, inUse, role?, note?}` is persisted per case (`cpcKeepClassFields`;
 descriptions are looked up live from `_cpcDb` and never stored. The order of
 `classes[]` is the owner's order («Sorter etter hierarki» `CPC_SORT`, one undo;
 dragging or Alt + ↑/↓ `CPC_MOVE`); the tree indent is computed
-(`cpcIndentLevels`). The copy buttons take only the `inUse` classes, or all when
-none are ticked (`cpcCopyList`); sorting puts I, then A, then unticked classes.
+(`cpcIndentLevels`). Copying: «Grovklasser» (`H04L`) and
+«Hovedgrupper» (`H04L9/low`), each with **Alle**, **Valgte** (`inUse` only;
+none ticked copies nothing) and per-row buttons (`cpcCopyList(arr, scope, idx)`,
+scope `all|selected|one`; `cpcCopyText`, never a space inside a code); sorting puts I, then A, then unticked classes.

@@ -104,7 +104,7 @@ e2e('AC1/AC3: case page targets reach 24×24 and keep their size at rest', async
   const p = s.page;
   const AT_REST = {
     '.mh-ext': [20, 20], '.mh-ops': [20, 20], '.mh-flag': [25.6, 20], '.claim-doc-chip:not(.claim-doc-chip-placeholder)': [51.2, 20],
-    '.sak-num-tog': [24, 22.5], '.btn-icon-sm': [109.9, 22], '.upd-btn': [219, 17.4]
+    '.sak-num-tog': [24, 22.5], '.btn-icon-sm': [39.9, 19.1], '.upd-btn': [219, 17.4]
   };
   for (const sel of Object.keys(AT_REST)) {
     near(await sizeOf(p, sel), AT_REST[sel], sel);
@@ -373,9 +373,9 @@ e2e('AC11: with «reduce motion», nothing moves and focus still lands right', a
   }
   await p.evaluate(() => showToast('test'));
   assert.equal((await anim(p, '.save-toast')).name, 'none', 'toast');
-  await p.evaluate(() => { const b = document.getElementById('btn-copy-classes'); pulseConfirm(b); });
-  assert.equal((await anim(p, '#btn-copy-classes')).name, 'none', 'pulse');
-  assert.equal(await p.evaluate(() => document.getElementById('btn-copy-classes').classList.contains('pulse-ok')), true, 'ring still shows');
+  await p.evaluate(() => { const b = document.getElementById('btn-copy-main-sel'); pulseConfirm(b); });
+  assert.equal((await anim(p, '#btn-copy-main-sel')).name, 'none', 'pulse');
+  assert.equal(await p.evaluate(() => document.getElementById('btn-copy-main-sel').classList.contains('pulse-ok')), true, 'ring still shows');
   assert.deepEqual(await checkFocusOnOpen(p), []);
   await s.close();
 });
@@ -396,7 +396,7 @@ e2e('AC12: both copy-classes buttons pulse, and the toast still shows', async ()
   const s = await open();
   const p = s.page;
   await withClasses(p);
-  for (const [id, toast] of [['btn-copy-classes', 'Klasser \\(valgte\\) kopiert'], ['btn-copy-classes-rough', 'Grovklasser \\(valgte\\) kopiert']]) {
+  for (const [id, toast] of [['btn-copy-main-sel', 'Hovedgrupper \\(valgte\\) kopiert'], ['btn-copy-rough-sel', 'Grovklasser \\(valgte\\) kopiert']]) {
     await p.evaluate((id) => document.getElementById(id).click(), id);
     await p.waitForTimeout(80);
     assert.equal(await pulsing(p, '#' + id), true, id);
@@ -510,16 +510,16 @@ e2e('AC12: the ✓ does not change the button size, so its neighbour stays put',
   const s = await open();
   const p = s.page;
   await withClasses(p);
-  const rects = () => p.evaluate(() => ['btn-copy-classes', 'btn-copy-classes-rough'].map((id) => {
+  const rects = () => p.evaluate(() => ['btn-copy-main-sel', 'btn-copy-rough-sel'].map((id) => {
     const r = document.getElementById(id).getBoundingClientRect();
     return [Math.round(r.left * 10) / 10, Math.round(r.width * 10) / 10];
   }));
-  await p.evaluate(() => document.getElementById('btn-copy-classes').scrollIntoView({ block: 'center' }));
+  await p.evaluate(() => document.getElementById('btn-copy-main-sel').scrollIntoView({ block: 'center' }));
   const before = await rects();
-  await p.evaluate(() => document.getElementById('btn-copy-classes').click());
+  await p.evaluate(() => document.getElementById('btn-copy-main-sel').click());
   await p.waitForTimeout(500);   // after the squeeze, while the ring and ✓ show
-  assert.equal(await pulsing(p, '#btn-copy-classes'), true);
-  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('btn-copy-classes'), '::before').content), '"✓"', '✓ shows');
+  assert.equal(await pulsing(p, '#btn-copy-main-sel'), true);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('btn-copy-main-sel'), '::before').content), '"✓"', '✓ shows');
   assert.deepEqual(await rects(), before, 'buttons moved or resized while pulsing');
   await s.close();
 });
@@ -550,15 +550,15 @@ e2e('AC13: a second click restarts the pulse; back to normal 1.2 s after the las
   const s = await open();
   const p = s.page;
   await withClasses(p);
-  const before = await p.evaluate(() => document.getElementById('btn-copy-classes').innerHTML);
-  await p.evaluate(() => document.getElementById('btn-copy-classes').click());
+  const before = await p.evaluate(() => document.getElementById('btn-copy-main-sel').innerHTML);
+  await p.evaluate(() => document.getElementById('btn-copy-main-sel').click());
   await p.waitForTimeout(700);
-  await p.evaluate(() => document.getElementById('btn-copy-classes').click());
+  await p.evaluate(() => document.getElementById('btn-copy-main-sel').click());
   await p.waitForTimeout(800);   // 1.5 s after the first click, 0.8 s after the second
-  assert.equal(await pulsing(p, '#btn-copy-classes'), true, 'restarted');
+  assert.equal(await pulsing(p, '#btn-copy-main-sel'), true, 'restarted');
   await p.waitForTimeout(600);   // 1.4 s after the second click
-  assert.equal(await pulsing(p, '#btn-copy-classes'), false, 'ended');
-  assert.equal(await p.evaluate(() => document.getElementById('btn-copy-classes').innerHTML), before, 'button restored');
+  assert.equal(await pulsing(p, '#btn-copy-main-sel'), false, 'ended');
+  assert.equal(await p.evaluate(() => document.getElementById('btn-copy-main-sel').innerHTML), before, 'button restored');
   await s.close();
 });
 

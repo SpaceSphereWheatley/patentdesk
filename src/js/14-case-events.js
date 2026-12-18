@@ -507,23 +507,32 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
   dispatch('CPC_INUSE_TOGGLE', { id: id, idx: parseInt(cb.dataset.idx, 10), checked: cb.checked });
 });
 
-// CPC-klasser: kopier — de valgte («I bruk»), eller alle når ingen er valgt
-function copyCpcClasses(btn, kind) {
+// CPC-klasser: kopier grovklasser (kind 'rough') eller hovedgrupper (kind 'low').
+// scope: 'all', 'selected' («I bruk») eller 'one' (rad idx). Aldri mellomrom i teksten.
+function copyCpcClasses(btn, kind, scope, idx) {
   var id = activeSakId; if (!id) return;
   var data = loadSakData(id) || defaultSakData(0);
   var arr = data.classes || [];
   if (!arr.length) { showToast('Ingen klasser å kopiere.'); return; }
-  var pick = cpcCopyList(arr);
-  var str = cpcCopyText(pick.list, kind);
+  var list = cpcCopyList(arr, scope, idx);
+  if (!list.length) { showToast(scope === 'selected' ? 'Ingen valgte klasser.' : 'Ingen klasser å kopiere.'); return; }
+  var str = cpcCopyText(list, kind);
   if (!str) { showToast('Ingen gyldige klasser.'); return; }
-  var what = (kind === 'rough' ? 'Grovklasser' : 'Klasser') + (pick.selected ? ' (valgte)' : '');
+  var what = scope === 'one' ? (kind === 'rough' ? 'Grovklasse' : 'Hovedgruppe')
+    : (kind === 'rough' ? 'Grovklasser' : 'Hovedgrupper') + (scope === 'selected' ? ' (valgte)' : ' (alle)');
   navigator.clipboard.writeText(str).then(function() {
     showToast(what + ' kopiert: ' + str);
     pulseConfirm(btn);
   }).catch(function() { showToast('Kunne ikke kopiere til utklippstavle.'); });
 }
-document.getElementById('btn-copy-classes-rough').addEventListener('click', function() { copyCpcClasses(this, 'rough'); });
-document.getElementById('btn-copy-classes').addEventListener('click', function() { copyCpcClasses(this, 'low'); });
+['btn-copy-rough-all', 'btn-copy-rough-sel', 'btn-copy-main-all', 'btn-copy-main-sel'].forEach(function(bid) {
+  var b = document.getElementById(bid);
+  b.addEventListener('click', function() { copyCpcClasses(this, this.dataset.kind, this.dataset.scope); });
+});
+document.getElementById('sak-classes-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('.btn-sak-class-copy'); if (!btn) return;
+  copyCpcClasses(btn, btn.dataset.kind, 'one', parseInt(btn.dataset.idx, 10));
+});
 
 // CPC-klasser: sorter etter hierarki (ett angresteg)
 document.getElementById('btn-sort-classes').addEventListener('click', function() {

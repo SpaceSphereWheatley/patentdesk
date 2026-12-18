@@ -197,11 +197,16 @@ function cpcIndentLevels(list, hierFn, groups) {
   });
 }
 
-// Det kopiknappene tar med: de valgte («I bruk»), eller alle når ingen er valgt.
-function cpcCopyList(arr) {
+// Det kopiknappene tar med. scope: 'all' (alle klasser), 'selected' (bare de
+// «I bruk»; ingen valgte gir tom liste) eller 'one' (raden med indeks idx).
+function cpcCopyList(arr, scope, idx) {
   arr = arr || [];
-  var sel = arr.filter(function(c) { return c && c.inUse; });
-  return { list: sel.length ? sel : arr.slice(), selected: sel.length > 0 };
+  if (scope === 'one') return arr[idx] ? [arr[idx]] : [];
+  var list = scope === 'selected' ? arr.filter(function(c) { return c && c.inUse; }) : arr.slice();
+  // Alltid i CPC-rekkefølge, uansett hvordan eieren har sortert listen eller satt I/A.
+  return list.map(function(c, i) { return { c: c, i: i }; })
+    .sort(function(x, y) { return cpcCompare(x.c.code, y.c.code) || (x.i - y.i); })
+    .map(function(x) { return x.c; });
 }
 
 // kind 'rough': fire tegn (H04L); 'low': hovedgruppe + /low. Deduplisert.
@@ -314,7 +319,15 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     '<input type="text" class="sak-class-note-input" data-idx="' + i + '" maxlength="500"' +
       ' placeholder="Notat" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '"' +
       ' value="' + esc(note) + '" title="' + esc(note) + '"' + (opts.readOnly ? ' readonly' : '') + '/>' +
-    '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
+    '<span class="sak-class-actions">' +
+      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="rough" data-feature="cpc-copy-one"' +
+        ' title="Kopier grovklasse ' + esc(cpcCopyText([cls], 'rough')) + '" aria-label="Kopier grovklasse for ' + esc(cpcDisplayCode(cls.code)) + '">' +
+        esc(cpcCopyText([cls], 'rough')) + '</button>' +
+      '<button type="button" class="btn-icon btn-sak-class-copy" data-idx="' + i + '" data-kind="low" data-feature="cpc-copy-one"' +
+        ' title="Kopier hovedgruppe ' + esc(cpcCopyText([cls], 'low')) + '" aria-label="Kopier hovedgruppe for ' + esc(cpcDisplayCode(cls.code)) + '">' +
+        '<svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg></button>' +
+      '<button class="btn-icon btn-sak-class-del" data-idx="' + i + '" title="Fjern" aria-label="Fjern klasse"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
+    '</span>' +
   '</div>';
 }
 

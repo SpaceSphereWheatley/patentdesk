@@ -6,7 +6,7 @@ const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
   'cpcClassRole', 'cpcCleanNote', 'cpcParse', '_cpcSubgCompare', 'cpcCompare', 'cpcSortClasses',
-  'cpcDisplayCode', 'cpcRowHtml', 'esc', '_stripClassDesc', 'cpcKeepClassFields', 'undoInvalidatedBy', '_detailsMatch',
+  'cpcDisplayCode', 'cpcRowHtml', 'cpcCopyText', 'cpcCompare', 'cpcParse', '_cpcSubgCompare', 'esc', '_stripClassDesc', 'cpcKeepClassFields', 'undoInvalidatedBy', '_detailsMatch',
   'normalizePubNumber'
 ]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
