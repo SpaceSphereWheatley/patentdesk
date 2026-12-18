@@ -7,7 +7,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const { docMatchKey, buildCitationIndex, citedElsewhere } = loadFunctions([
   'normalizePubNumber', 'opsPubNumber', 'docMatchKey', 'buildCitationIndex', 'citedElsewhere',
-  'buildSearchReport', 'claimDocCategory', 'docCategoryLabel', 'effectiveClaimValue', 'getClaimCascadeValue',
+  'buildSearchReport', 'claimDocCategory', 'claimNoveltyDocId', 'docCategoryLabel', 'effectiveClaimValue', 'getClaimCascadeValue',
 ]);
 
 // Kravsvurdering der D1 tar nyheten for krav 1 (X) og D2 er bakgrunn (A).

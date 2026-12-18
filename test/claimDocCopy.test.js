@@ -6,7 +6,7 @@ const { loadFunctions } = require('./extractFunctions');
 
 const { claimDocCopySource, copyClaimDocsFromAbove, claimKeyAction, claimDocPopHtml, claimDocsShown, canCopyClaimDocs } = loadFunctions(
   ['claimDocCopySource', 'copyClaimDocsFromAbove', 'claimKeyAction', 'claimDocPopHtml', 'claimDocSelectable', 'esc',
-   'claimDocsShown', 'canCopyClaimDocs', 'effectiveClaimValue', 'getClaimCascadeValue'],
+   'claimDocsShown', 'claimNoveltyDocId', 'canCopyClaimDocs', 'effectiveClaimValue', 'getClaimCascadeValue'],
   { vars: ['MAX_INVENTIVE_DOCS'] }
 );
 
@@ -99,10 +99,9 @@ test('claimDocPopHtml: ingen kopieringsknapp på krav 1', () => {
 
 // ── Det som vises på kravet over, ikke det som er lagret ──
 
-test('claimDocCopySource: et gammelt, skjult nyhetsmothold kopieres ikke', () => {
-  // Krav 1 var ✗ D1, men har fått nyhet tilbake — D1 ligger lagret, men vises ikke.
+test('claimDocCopySource: nyhetsmothold ved ✓ på kravet over kopieres (vises uansett utfall)', () => {
   const cs = [claim(1, { novelty: true, noveltyDoc: 'D1' }), claim(2, { novelty: false })];
-  assert.strictEqual(claimDocCopySource(cs, 2, 'novelty', DOCS), null);
+  assert.deepStrictEqual(arr(claimDocCopySource(cs, 2, 'novelty', DOCS)), ['D1']);
 });
 
 test('claimDocCopySource: kravet over uten nyhet viser nyhetsmotholdet under oppfinnelseshøyde', () => {
@@ -122,24 +121,25 @@ test('claimDocCopySource: inventiveDocs ut over grensen kuttes til MAX_INVENTIVE
   assert.deepStrictEqual(arr(claimDocCopySource(cs, 2, 'inventive', docs)), ['D1', 'D2']);
 });
 
-test('claimDocsShown: ingenting når feltet ikke er ✗', () => {
+test('claimDocsShown: vises uansett ✓/✗ (dokumentene vurderingen ble gjort mot)', () => {
   const cs = [claim(1, { novelty: true, inventive: true, noveltyDoc: 'D1', inventiveDocs: ['D2'] })];
-  assert.deepStrictEqual(arr(claimDocsShown(cs, cs[0], 'novelty')), []);
-  assert.deepStrictEqual(arr(claimDocsShown(cs, cs[0], 'inventive')), []);
+  assert.deepStrictEqual(arr(claimDocsShown(cs, cs[0], 'novelty')), ['D1']);
+  assert.deepStrictEqual(arr(claimDocsShown(cs, cs[0], 'inventive')), ['D2']);
 });
 
-test('canCopyClaimDocs: bare når feltet er ✗ og ikke låst', () => {
+test('canCopyClaimDocs: nyhet bare på selvstendige krav; oppfinnelseshøyde ikke når den er låst', () => {
   const cs = [
     claim(1, { novelty: true, inventive: true }),     // ✓
-    claim(2, { dep: 1, novelty: null }),              // arvet ✓
-    claim(3, { novelty: null, inventive: null }),     // ? (selvstendig, ingen arv)
+    claim(2, { dep: 1, novelty: null }),              // uselvstendig: følger kravet over
+    claim(3, { novelty: null, inventive: null }),     // ? selvstendig
     claim(4, { novelty: false }),                     // mangler nyhet → OH låst
     claim(5, { novelty: true, inventive: false }),    // OH ✗
   ];
-  assert.strictEqual(canCopyClaimDocs(cs, cs[0], 'novelty'), false);
+  assert.strictEqual(canCopyClaimDocs(cs, cs[0], 'novelty'), true);
   assert.strictEqual(canCopyClaimDocs(cs, cs[1], 'novelty'), false);
-  assert.strictEqual(canCopyClaimDocs(cs, cs[2], 'novelty'), false);
+  assert.strictEqual(canCopyClaimDocs(cs, cs[2], 'novelty'), true);
   assert.strictEqual(canCopyClaimDocs(cs, cs[3], 'novelty'), true);
+  assert.strictEqual(canCopyClaimDocs(cs, cs[0], 'inventive'), true);
   assert.strictEqual(canCopyClaimDocs(cs, cs[3], 'inventive'), false, 'låst oppfinnelseshøyde');
   assert.strictEqual(canCopyClaimDocs(cs, cs[4], 'inventive'), true);
   assert.strictEqual(canCopyClaimDocs(cs, cs[4], 'formal'), false);

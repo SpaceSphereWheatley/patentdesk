@@ -15,7 +15,7 @@ const {
   'effectiveClaimValue',
   'getClaimCascadeValue',
   'formatClaimRanges',
-  'claimDocCategory',
+  'claimDocCategory', 'claimNoveltyDocId',
   'buildSearchReport',
   'docCategoryLabel',
   'removeDocAt',

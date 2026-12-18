@@ -30,6 +30,30 @@ pointing at the same document; the assessments are unchanged. One undo step
 (`mhEditingAfterMove`, `docIndexAfterMove`), also for the row whose field has focus. Free text that mentions «D2» is not rewritten. Not in
 the Rapport view.
 
+## Mothold per krav, uansett utfall (4.132.0)
+The chips in Vurdering show which docs the assessment was made against,
+also when the claim has novelty / inventive step. Pure functions in
+`src/js/11-case-helpers-ops.js`, tests in `test/claimDocBasis.test.js`.
+
+- **Nyhet.** `noveltyDoc` is one doc per **independent** claim, shown and
+  pickable at ✓, ✗ and not assessed. A dependent claim follows the independent
+  claim it depends on (`claimNoveltyDocId`, read-only chip, nothing stored).
+  Old data: if the independent claim has no pick, a dependent's own stored
+  `noveltyDoc` still counts. No migration.
+- **Default.** The first novelty pick (`act_CLAIM_DOC_TOGGLE`) is copied to the
+  other independent claims without a pick (`fillEmptyNoveltyDocs`); a pick
+  already there is never overwritten.
+- **Oppfinnelseshøyde.** `inventiveDocs` is seeded with the novelty doc
+  (`toggleClaimDoc`). The seed follows a changed or removed novelty doc only
+  while it is untouched (empty, or exactly the previous novelty doc). An E doc
+  is not seeded. Up to `MAX_INVENTIVE_DOCS`; pickable at ✓ too. A claim without
+  novelty still inherits the novelty doc (locked).
+- **Categories unchanged.** X/Y/A (`claimDocCategory`) count only when the
+  field is ✗, so a doc on a claim that holds gives «A», never «X». For a
+  dependent claim without novelty, X follows `claimNoveltyDocId`.
+- «Som krav n» / key `C` copies novelty only onto independent claims;
+  inventive copy is allowed unless the claim lacks novelty.
+
 ## Patent and NPL (4.128.0)
 `npl: true` (schema 13) marks non-patent literature: an article, a web
 page and the like (`docIsNpl`). The «Patent | NPL» switch in front of the

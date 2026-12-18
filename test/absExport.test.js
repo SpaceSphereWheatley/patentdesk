@@ -9,7 +9,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
   'absPubNumber', 'absStickerText', 'absExportableDocs', 'absExportFileName', 'buildAbsCrossfile',
-  'docCategoryLabel', 'claimDocCategory', 'buildSearchReport', 'effectiveClaimValue',
+  'docCategoryLabel', 'claimDocCategory', 'claimNoveltyDocId', 'buildSearchReport', 'effectiveClaimValue',
   'getClaimCascadeValue', 'formatClaimRanges', 'docMatchKey', 'opsPubNumber',
   'normalizePubNumber', 'esc',
 ]);

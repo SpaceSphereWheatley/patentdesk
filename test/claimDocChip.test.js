@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const { claimDocChipHtml } = loadFunctions(
-  ['claimDocChipHtml', 'claimDocPopHtml', 'claimDocCopySource', 'claimDocsShown', 'claimDocSelectable', 'effectiveClaimValue', 'getClaimCascadeValue', 'esc'],
+  ['claimDocChipHtml', 'claimDocPopHtml', 'claimDocCopySource', 'claimDocsShown', 'claimNoveltyDocId', 'claimDocSelectable', 'effectiveClaimValue', 'getClaimCascadeValue', 'esc'],
   { vars: ['MAX_INVENTIVE_DOCS'], globals: { _sakOpenDocPop: null } }
 );
 
@@ -15,18 +15,25 @@ function claim(num, overrides) {
   }, overrides);
 }
 
-test('renders a hidden placeholder (not nothing) when novelty has not failed', () => {
+test('renders the real chip on an independent claim also when novelty holds', () => {
   const c = claim(1, { novelty: true });
   const html = claimDocChipHtml({ claims: [c] }, c, 'novelty', true);
-  assert.match(html, /claim-doc-chip-placeholder/);
+  assert.match(html, /data-doc-pop="1"/);
   assert.match(html, />velg</);
-  assert.doesNotMatch(html, /data-doc-pop/);
+  assert.doesNotMatch(html, /claim-doc-chip-placeholder/);
 });
 
-test('renders a placeholder when the claim is not yet assessed (novelty null)', () => {
+test('renders the real chip when the claim is not yet assessed (novelty null)', () => {
   const c = claim(1, { novelty: null });
   const html = claimDocChipHtml({ claims: [c] }, c, 'novelty', null);
+  assert.match(html, /data-doc-pop="1"/);
+});
+
+test('a dependent claim without a followed mothold keeps a hidden placeholder', () => {
+  const cs = [claim(1), claim(2, { dep: 1 })];
+  const html = claimDocChipHtml({ claims: cs }, cs[1], 'novelty', null);
   assert.match(html, /claim-doc-chip-placeholder/);
+  assert.doesNotMatch(html, /data-doc-pop/);
 });
 
 test('renders the real empty chip ("velg") once novelty fails, matching placeholder text', () => {
@@ -52,8 +59,9 @@ test('renders the inherited chip on the inventive column when novelty fails', ()
   assert.doesNotMatch(html, /claim-doc-chip-placeholder/);
 });
 
-test('renders a placeholder on the inventive column when inventive step still holds', () => {
+test('renders the real chip on the inventive column also when inventive step holds', () => {
   const c = claim(1, { novelty: true, inventive: true });
   const html = claimDocChipHtml({ claims: [c] }, c, 'inventive', true);
-  assert.match(html, /claim-doc-chip-placeholder/);
+  assert.match(html, /data-doc-pop="1"/);
+  assert.doesNotMatch(html, /claim-doc-chip-placeholder/);
 });

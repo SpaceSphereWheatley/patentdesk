@@ -707,36 +707,62 @@ function toggleClaimDoc(claim, field, docId, docs) {
     var ok = claimDocSelectable(docs, field).some(function(d) { return d.id === docId; });
     if (!ok && !current) return claim;
   }
+  if (!Array.isArray(claim.inventiveDocs)) claim.inventiveDocs = [];
   if (field === 'novelty') {
-    claim.noveltyDoc = (claim.noveltyDoc === docId) ? null : docId;
+    var prev = claim.noveltyDoc;
+    claim.noveltyDoc = (prev === docId) ? null : docId;
+    // Oppfinnelseshøyden starter med nyhetsmotholdet. Et utgangspunkt som ikke
+    // er rørt (tomt, eller bare det forrige nyhetsmotholdet) følger med; et
+    // eget valg overskrives aldri. E-dokumenter kan ikke brukes mot OH.
+    var untouched = !claim.inventiveDocs.length ||
+      (claim.inventiveDocs.length === 1 && claim.inventiveDocs[0] === prev);
+    if (untouched) {
+      var seedOk = claim.noveltyDoc && (!docs || claimDocSelectable(docs, 'inventive').some(function(d) { return d.id === claim.noveltyDoc; }));
+      claim.inventiveDocs = seedOk ? [claim.noveltyDoc] : [];
+    }
     return claim;
   }
-  if (!Array.isArray(claim.inventiveDocs)) claim.inventiveDocs = [];
   var i = claim.inventiveDocs.indexOf(docId);
   if (i !== -1) claim.inventiveDocs.splice(i, 1);
   else if (claim.inventiveDocs.length < MAX_INVENTIVE_DOCS) claim.inventiveDocs.push(docId);
   return claim;
 }
 
-// Motholdene et krav viser for field — det velgeren og chipen viser, ikke
-// det som tilfeldigvis ligger lagret. Ingenting når feltet ikke er ✗. Et
-// krav uten nyhet viser nyhetsmotholdet også under oppfinnelseshøyde.
+// Motholdet nyhetsvurderingen ble gjort mot. Et selvstendig krav har sitt
+// eget valg; et uselvstendig følger kravet det avhenger av (transitivt), også
+// når nyheten er ✓. Gamle data: har det selvstendige kravet intet valg, står
+// det uselvstendiges eget lagrede valg. Ren funksjon — test/claimDocBasis.test.js.
+function claimNoveltyDocId(claims, claim) {
+  var cur = claim, seen = {};
+  while (cur && cur.dep && !seen[cur.num]) {
+    seen[cur.num] = true;
+    var parent = (claims || []).find(function(c) { return c && c.num === cur.dep; });
+    if (!parent) break;
+    cur = parent;
+  }
+  if (cur && cur !== claim && cur.noveltyDoc) return cur.noveltyDoc;
+  return claim && claim.noveltyDoc ? claim.noveltyDoc : null;
+}
+
+// Motholdene et krav viser for field — det velgeren og chipen viser. Vises
+// uansett om kravet har nyhet/oppfinnelseshøyde: det er dokumentene vurderingen
+// ble gjort mot. Et krav uten nyhet viser nyhetsmotholdet også under
+// oppfinnelseshøyde (låst, arvet).
 function claimDocsShown(claims, claim, field) {
-  var effNov = effectiveClaimValue(claims, claim, 'novelty');
-  if (field === 'novelty') return effNov === false && claim.noveltyDoc ? [claim.noveltyDoc] : [];
+  var novDoc = claimNoveltyDocId(claims, claim);
+  if (field === 'novelty') return novDoc ? [novDoc] : [];
   if (field !== 'inventive') return [];
-  if (effNov === false) return claim.noveltyDoc ? [claim.noveltyDoc] : [];
-  if (effectiveClaimValue(claims, claim, 'inventive') !== false) return [];
+  if (effectiveClaimValue(claims, claim, 'novelty') === false) return novDoc ? [novDoc] : [];
   return Array.isArray(claim.inventiveDocs) ? claim.inventiveDocs : [];
 }
 
-// Om kravets valg for field kan endres: feltet må være ✗, og oppfinnelses-
-// høyden er låst (arver nyhetsmotholdet) når kravet mangler nyhet.
+// Om kravets valg for field kan endres: nyhetsmotholdet bare på selvstendige
+// krav (uselvstendige følger), og oppfinnelseshøyden er låst (arver
+// nyhetsmotholdet) når kravet mangler nyhet.
 function canCopyClaimDocs(claims, claim, field) {
-  if (field !== 'novelty' && field !== 'inventive') return false;
-  var effNov = effectiveClaimValue(claims, claim, 'novelty');
-  if (field === 'inventive' && effNov === false) return false;
-  return effectiveClaimValue(claims, claim, field) === false;
+  if (field === 'novelty') return !claim.dep;
+  if (field !== 'inventive') return false;
+  return effectiveClaimValue(claims, claim, 'novelty') !== false;
 }
 
 // Motholdene som vises for field på kravet rett over (num − 1), filtrert til
@@ -769,6 +795,20 @@ function copyClaimDocsFromAbove(claims, claimNum, field, docs) {
   return true;
 }
 
+// Første nyhetsvalg er utgangspunkt for hele kravsettet: de andre selvstendige
+// kravene uten valg får samme mothold (og oppfinnelseshøyde-utgangspunktet).
+// Et valg som allerede står overskrives aldri.
+function fillEmptyNoveltyDocs(claims, fromClaim, docs) {
+  if (!fromClaim || !fromClaim.noveltyDoc) return false;
+  var changed = false;
+  (claims || []).forEach(function(c) {
+    if (!c || c === fromClaim || c.dep || c.noveltyDoc) return;
+    toggleClaimDoc(c, 'novelty', fromClaim.noveltyDoc, docs);
+    changed = true;
+  });
+  return changed;
+}
+
 // Kategorien ett mothold får for ett krav: X, Y, A — eller null når kravet
 // ikke er ferdig vurdert og derfor holdes utenfor rapporten.
 function claimDocCategory(claims, claim, doc) {
@@ -779,7 +819,7 @@ function claimDocCategory(claims, claim, doc) {
   // Krav uten nyhet: bare nyhetsmotholdet er relevant. Oppfinnelseshøyden er
   // låst av for slike krav og arver nyhetsmotholdet, så øvrige mothold — og
   // en eventuell gammel OH-referanse — er bare bakgrunn for dette kravet.
-  if (effNovelty === false) return claim.noveltyDoc === doc.id ? 'X' : 'A';
+  if (effNovelty === false) return claimNoveltyDocId(claims, claim) === doc.id ? 'X' : 'A';
   // Motsatt: et krav som har fått nyhet/OH tilbake beholder det lagrede
   // motholdet, men det skal ikke telle før vurderingen igjen er ✗.
   if (effInventive !== false) return 'A';

@@ -8,7 +8,7 @@ const { loadFunctions } = require('./extractFunctions');
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
-  'docCategoryLabel', 'claimDocSelectable', 'claimDocCategory', 'buildSearchReport',
+  'docCategoryLabel', 'claimDocSelectable', 'claimDocCategory', 'claimNoveltyDocId', 'buildSearchReport',
   'effectiveClaimValue', 'getClaimCascadeValue', 'formatClaimRanges', 'toggleClaimDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'mhViewMode', 'mhReportHtml', 'mhCatsHtml', 'mhReadValueHtml', 'mhRoundBadgeHtml', 'docFirstRound',
