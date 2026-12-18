@@ -289,6 +289,56 @@ function opsPubNumber(ref) {
   return { epodoc: cc + num, kind: m[3] || '' };
 }
 
+// Ser referansen ut som et søknadsnummer? US: serieår-kode (2 sifre) + 6 sifre,
+// «US 14/647,780». EP: 8 sifre, «EP 99203729» (publikasjonene har 7). Kind-kode
+// bak nummeret ignoreres. null ellers. WO støttes ikke: PCT-nummeret har et eget
+// format. Nummeret kan også være et utstedt US-patent (8 sifre) — derfor slås det
+// først opp som publikasjon og bare etter et 404 som søknad.
+function opsAppNumber(ref) {
+  var m = /^(US|EP)(\d+)([A-Z]\d?)?$/.exec(normalizePubNumber(ref));
+  if (!m) return null;
+  if (m[2].length !== 8) return null;
+  return { cc: m[1], num: m[2] };
+}
+
+// Publikasjonene i et published-data/search/biblio-svar, tidligste først:
+// [{ ref: 'US9123456 B2', pubDate, title }]. Går gjennom svaret etter alle
+// exchange-document, så formen rundt dem spiller ingen rolle. Uten nummer eller
+// med samme referanse to ganger tas oppføringen ikke med.
+function parseOpsAppHits(json) {
+  var out = [], seen = {};
+  function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    Object.keys(x).forEach(function(k) {
+      if (k === 'exchange-document') {
+        opsAsArray(x[k]).forEach(function(d) {
+          if (!d || typeof d !== 'object') return;
+          var cc = String(d['@country'] || ''), num = String(d['@doc-number'] || ''), kind = String(d['@kind'] || '');
+          if (!cc || !num) return;
+          var ref = cc + num + (kind ? ' ' + kind : '');
+          if (seen[ref]) return;
+          seen[ref] = true;
+          var bib = d['bibliographic-data'] || {};
+          out.push({ ref: ref, pubDate: opsDocIdDate(bib['publication-reference']), title: opsTitle(bib) });
+        });
+      } else walk(x[k]);
+    });
+  }
+  walk(json);
+  // Uten dato sist, så det første treffet (valgt som standard) alltid har en dato når noen har det
+  return out.sort(function(a, b) {
+    if (!a.pubDate !== !b.pubDate) return a.pubDate ? -1 : 1;
+    return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0;
+  });
+}
+
+// Skal «Slå opp som søknadsnummer» tilbys etter en feil? Bare etter notfound,
+// for et patent (ikke NPL) hvis nummer kan være et søknadsnummer.
+function opsOffersAppLookup(errKind, ref, doc) {
+  return errKind === 'notfound' && !!doc && !docIsNpl(doc) && !!opsAppNumber(ref);
+}
+
 // OPS-dato «20161027» → «2016-10-27»; alt annet → ''.
 function opsDate(s) {
   return /^\d{8}$/.test(s || '') ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : '';
@@ -502,6 +552,7 @@ function opsErrorMessage(kind) {
     case 'badref':   return 'Referansen ser ikke ut som et publikasjonsnummer, f.eks. WO 2020/123456 A1.';
     case 'auth':     return 'OPS avviste nøklene. Sjekk consumer key og secret i Innstillinger.';
     case 'notfound': return 'OPS fant ikke dokumentet. Sjekk publikasjonsnummeret.';
+    case 'appnone':  return 'Fant ingen publikasjon for dette søknadsnummeret.';
     case 'quota':    return 'OPS avviste forespørselen (kvote eller fair use). Prøv igjen senere.';
     case 'network':  return 'Fikk ikke kontakt med OPS. Sjekk nettforbindelsen.';
     case 'parse':    return 'OPS svarte, men svaret manglet publiseringsdato.';

@@ -7,9 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.130.1] - 2026-12-18
+## [4.131.1] - 2026-12-18
 ### Fixed
 - **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.
+
+## [4.131.0] - 2026-12-18
+### Added
+- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.
 
 ## [4.130.0] - 2026-12-18
 ### Added

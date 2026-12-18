@@ -910,3 +910,13 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
 .op-task-key-ms { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--border2); vertical-align: -1px; margin-right: 4px; }
 .op-task-key-box { border-radius: 3px; }
 .op-task-key-ms { border-radius: 50%; }
+
+/* Mothold: velg publikasjon for et søknadsnummer */
+.mh-app-list { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); max-height: 16rem; overflow-y: auto; }
+.mh-app-opt  { display: block; cursor: pointer; overflow-wrap: anywhere; }
+.mh-app-skel { height: 1.25rem; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); }
+.mh-app-skel:nth-child(2) { width: 85%; }
+.mh-app-skel:nth-child(3) { width: 70%; }
+@media (prefers-reduced-motion: no-preference) {
+  .mh-app-skel { animation: mh-ops-pulse 1.2s ease-in-out infinite; }
+}

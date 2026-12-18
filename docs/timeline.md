@@ -103,7 +103,7 @@ detail panel (`bigTlDetailShow`).
   `beleggCountedCases` — the same cases and belegg switches as the Belegg card
   (`beleggCaseDays` is the length of the same offsets), so the days 0..H-1 add up to
   `computeBelegg(H).busy`. Each case is computed **once**, not once per day: the old
-  per-day loop froze the opening of the big view (≈ 240 ms at 400 cases, 4.130.1). The type
+  per-day loop froze the opening of the big view (≈ 240 ms at 400 cases, 4.131.1). The type
   filters do not change it: it is total belegg. A workday has capacity 1, so
   `pct = busy · 100`.
 - Columns: `beleggStripCols` — scale 0–`BELEGG_CURVE_MAX_PCT` (200 %), dashed line
