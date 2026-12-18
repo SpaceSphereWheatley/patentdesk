@@ -59,7 +59,7 @@ test('beleggColor keeps the existing thresholds', () => {
 // ── Endepunktet er tallet computeBelegg gir ───────────
 // isNonWorkday er stubbet til «alle dager er arbeidsdager», og datoene er
 // relative til i dag, så tallene ikke driver med kalenderen.
-const BELEGG_FNS = ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'];
+const BELEGG_FNS = ['computeBelegg', 'beleggCaseDays', 'beleggCaseOffsets', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'];
 function belegg(list, counts) {
   return loadFunctions(BELEGG_FNS, { globals: {
     cases: list, workWindows: { ny: 14, viderebehandling: 3, oppdrag: 2 }, vacations: [],

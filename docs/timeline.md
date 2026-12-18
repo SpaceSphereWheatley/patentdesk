@@ -99,9 +99,11 @@ detail panel (`bigTlDetailShow`).
   today to the end of the track (365 days), whatever the horizon; weekends,
   holidays and vacation have no column (a gap, not 0 %). Nothing before today.
 - Data: `beleggDailyCurve(days, log, today)` (pure, `src/js/10-ui-import-export-belegg.js`):
-  per day the sum of `beleggCaseDays(c, today, i, i+1)` over `beleggCountedCases`
-  — the same cases and belegg switches as the Belegg card (`computeBelegg` uses the
-  same helper), so the days 0..H-1 add up to `computeBelegg(H).busy`. The type
+  per day the days that `beleggCaseOffsets(c, today, 0, days)` books, over
+  `beleggCountedCases` — the same cases and belegg switches as the Belegg card
+  (`beleggCaseDays` is the length of the same offsets), so the days 0..H-1 add up to
+  `computeBelegg(H).busy`. Each case is computed **once**, not once per day: the old
+  per-day loop froze the opening of the big view (≈ 240 ms at 400 cases, 4.131.1). The type
   filters do not change it: it is total belegg. A workday has capacity 1, so
   `pct = busy · 100`.
 - Columns: `beleggStripCols` — scale 0–`BELEGG_CURVE_MAX_PCT` (200 %), dashed line

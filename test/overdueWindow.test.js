@@ -19,7 +19,7 @@ function inDays(days) {
 
 const WW = { ny: 10, viderebehandling: 3, oppdrag: 2, op_formalia: 1, op_oppstart: 1, op_avgjorelse: 10 };
 
-const FNS = ['beleggBreakdown', 'beleggBreakdownHtml', 'beleggCaseDays', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
+const FNS = ['beleggBreakdown', 'beleggBreakdownHtml', 'beleggCaseDays', 'beleggCaseOffsets', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
   'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'addDaysLocal',
   'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor',
   'canPostpone', 'deadlineFor', 'postponedDaysFor', 'isoLocalDate',

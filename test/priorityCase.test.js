@@ -120,7 +120,7 @@ function inDays(days) {
 
 function loadBelegg(cases) {
   return loadFunctions(
-    ['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays',
+    ['computeBelegg', 'beleggCaseDays', 'beleggCaseOffsets', 'countsInBelegg', 'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays',
       'workWindowStart', 'addDaysLocal', 'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'isoLocalDate', 'canPostpone',
       'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue'],
     {
@@ -242,7 +242,7 @@ test('planSchedule: no cases gives no changes', () => {
 });
 
 test('beleggCaseDays: an overdue Ny case with priority is «prio_overdue» with 0 days', () => {
-  const f = loadFunctions(['beleggCaseDays', 'overduePenaltyOffsets', 'workWindowDays', 'workWindowStart', 'effDueFor',
+  const f = loadFunctions(['beleggCaseDays', 'beleggCaseOffsets', 'overduePenaltyOffsets', 'workWindowDays', 'workWindowStart', 'effDueFor',
     'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor', 'hasPriorityClaim', 'isPrioritySoft', 'isPriorityPastDue', 'isoLocalDate'], {
     vars: ['BELEGG_EXCLUSION_ORDER', 'BELEGG_EXCLUSION_LABELS'],
     globals: { workWindows: { ny: 10 }, typeBuffers: { ny: 0 }, isNonWorkday: () => false },
@@ -344,7 +344,7 @@ test('timelineDragChip: no postponement warning for a prio case, still warns for
 });
 
 test('beleggBreakdown: a prio_overdue case is listed there, not under «later», and the total matches computeBelegg', () => {
-  const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
+  const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggCaseOffsets', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
     'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart',
     'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor',
     'canPostpone', 'deadlineFor', 'postponedDaysFor', 'isMedlDone', 'medlPhaseStart', 'canSendToMedleser',

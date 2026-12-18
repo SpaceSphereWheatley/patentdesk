@@ -19,7 +19,7 @@ function inDays(days) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
+const FNS = ['beleggBreakdown', 'beleggCaseDays', 'beleggCaseOffsets', 'beleggExclusionReason', 'computeBelegg', 'countsInBelegg',
   'countsAsPotentialBelegg', 'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart',
   'overduePenaltyOffsets', 'effDueFor', 'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor',
   'canPostpone', 'deadlineFor', 'postponedDaysFor', 'beleggBreakdownHtml', 'esc',

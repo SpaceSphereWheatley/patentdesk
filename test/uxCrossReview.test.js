@@ -49,7 +49,7 @@ test('C1: a blocked toggle/edit redraws the list so the control shows the stored
 // ── 3. one «today» for the figure and the breakdown ────────────────────────
 test('C3: computeBelegg uses the day it is given', () => {
   const day = new Date(2026, 11, 10);
-  const { computeBelegg } = loadFunctions(['computeBelegg', 'beleggCaseDays', 'countsInBelegg', 'countsAsPotentialBelegg',
+  const { computeBelegg } = loadFunctions(['computeBelegg', 'beleggCaseDays', 'beleggCaseOffsets', 'countsInBelegg', 'countsAsPotentialBelegg',
     'isUnassigned', 'canBeUnassigned', 'workWindowDays', 'workWindowStart', 'overduePenaltyOffsets', 'effDueFor',
     'getEffectiveDueDate', 'bufferAppliesTo', 'typeBufferFor', 'bufferDaysFor'], {
     

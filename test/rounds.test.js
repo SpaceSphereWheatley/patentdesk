@@ -630,7 +630,7 @@ test('AC8 defaultSakData starts with rounds: []', () => {
 
 // ── AC14 no workload change ────────────────────────────────────────────────
 test('AC14 workload logic does not read rounds', () => {
-  ['computeBelegg', 'beleggCaseDays', 'deadlineFor', 'effDueFor', 'workWindowStart', 'lettersSent', 'examinationRound'].forEach((fn) => {
+  ['computeBelegg', 'beleggCaseDays', 'beleggCaseOffsets', 'deadlineFor', 'effDueFor', 'workWindowStart', 'lettersSent', 'examinationRound'].forEach((fn) => {
     assert.ok(!/\brounds\b/.test(extractFunctionSource(HTML, fn)), fn + ' must not depend on rounds');
   });
 });
