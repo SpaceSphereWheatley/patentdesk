@@ -114,6 +114,8 @@ test('opsFetchApps makes one search call with the application query', async () =
   assert.strictEqual(calls.length, 1);
   assert.match(decodeURIComponent(calls[0].url), /published-data\/search\/biblio\?q=ap=US14647780$/);
   assert.strictEqual(calls[0].headers.Authorization, 'Bearer tok');
+  // Bare Authorization og Accept: en ekstra header (X-OPS-Range) gir CORS-preflight som OPS ikke svarer på
+  assert.deepStrictEqual(Object.keys(calls[0].headers).sort(), ['Accept', 'Authorization']);
   assert.deepStrictEqual([...hits.map((h) => h.ref)], ['US9123456 B2']);
 });
 

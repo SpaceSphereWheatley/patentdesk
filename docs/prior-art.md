@@ -94,7 +94,9 @@ only, so an application number such as `US14647780A` (US 14/647,780) gives 404.
   normal fill (`mhOpsFetch`, mode `fill`). Nothing is saved before «Bruk»; a
   changed number drops the result. No hits: `opsErrorMessage('appnone')`.
 - `opsFetchApps` calls `published-data/search/biblio?q=ap=<CC><number>`
-  (CQL). **Not verified against live OPS** at release: check the query form
+  (CQL), with only the `Authorization` and `Accept` headers (a custom header such
+  as `X-OPS-Range` caused a CORS preflight and a «no contact» error, 4.131.2).
+  **Not verified against live OPS** at release: check the query form
   and that the year-less number matches (docdb application numbers may carry a
   filing year).
 
