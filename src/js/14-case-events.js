@@ -671,6 +671,29 @@ function opsFetchDates(ref) {
   });
 }
 
+// Publikasjonene som har et søknadsnummer (app = opsAppNumber()), som
+// [{ ref, pubDate, title }]. Tom liste når OPS ikke finner noe (søket gir 404).
+// Feil som opsFetchDates.
+function opsFetchApps(app) {
+  function get(retry) {
+    return opsAccessToken(retry).then(function(token) {
+      return fetch(OPS_BASE + '/rest-services/published-data/search/biblio?q=' +
+                   encodeURIComponent('ap=' + app.cc + app.num),
+                   { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
+                                'X-OPS-Range': '1-25' } });
+    }).then(function(r) {
+      if (r.status === 401 && !retry) return get(true);
+      if (r.status === 404) return [];
+      if (r.status === 403) throw new OpsError('quota');
+      if (!r.ok) throw new OpsError('http');
+      return r.json().catch(function() { throw new OpsError('parse'); }).then(parseOpsAppHits);
+    });
+  }
+  return get(false).catch(function(e) {
+    throw e instanceof OpsError ? e : new OpsError('network');
+  });
+}
+
 // ── Mothold ────────────────────────────────────────
 var MH_PARTY_FIELDS = ['applicants', 'inventors', 'cpc', 'ipc'];
 
@@ -901,7 +924,9 @@ function mhOpsFetch(id, idx, mode) {
     showToast(mode === 'replace' ? '✓ Opplysningene er byttet ut med data fra OPS (' + dates.kind + ')'
                                  : opsFillMessage(plan, dates));
   }).catch(function(err) {
-    showToast(opsErrorMessage(err && err.kind));
+    var cur = (loadSakData(id) || defaultSakData(0)).docs;
+    if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id) openMhApp(id, idx, ref);
+    else showToast(opsErrorMessage(err && err.kind));
   }).then(function() {
     if (!opsBusyEnd(_mhOpsBusy, key, token)) return;
     delete _mhOpsBusyRef[key];
@@ -1035,6 +1060,82 @@ function closeMhReplace(replace) {
 document.getElementById('btn-mh-replace-keep').addEventListener('click', function() { closeMhReplace(false); });
 document.getElementById('btn-mh-replace-ok').addEventListener('click', function() { closeMhReplace(true); });
 document.getElementById('mh-replace-backdrop').addEventListener('click', function(e) { if (e.target === this) closeMhReplace(false); });
+
+// «Slå opp som søknadsnummer»: etter 404 på et nummer som kan være et
+// søknadsnummer. Trinn 1 spør, trinn 2 lar deg velge blant publikasjonene.
+// Ingenting lagres før du trykker «Bruk».
+var _mhApp = null; // { id, idx, ref, hits, busy }
+function openMhApp(id, idx, ref) {
+  _mhApp = { id: id, idx: idx, ref: ref, hits: null, busy: false };
+  document.getElementById('mh-app-text').textContent =
+    'OPS fant ingen publikasjon med nummeret ' + ref + '. Det kan være et søknadsnummer. Slå opp som søknadsnummer?';
+  document.getElementById('mh-app-list').textContent = '';
+  document.getElementById('mh-app-list').hidden = true;
+  var ok = document.getElementById('btn-mh-app-ok');
+  ok.textContent = 'Slå opp'; ok.disabled = false;
+  openBackdrop('mh-app-backdrop');
+  ok.focus();
+}
+function closeMhApp() {
+  var a = _mhApp;
+  _mhApp = null;
+  closeBackdrop('mh-app-backdrop');
+  if (!a || activeSakId !== a.id) return;
+  var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + a.idx + '"]');
+  if (inp) inp.focus();
+}
+function mhAppShowHits(a) {
+  var list = document.getElementById('mh-app-list');
+  list.textContent = '';
+  a.hits.forEach(function(h, i) {
+    var lbl = document.createElement('label');
+    lbl.className = 'mh-app-opt';
+    var r = document.createElement('input');
+    r.type = 'radio'; r.name = 'mh-app-pick'; r.value = String(i); r.checked = i === 0;
+    r.dataset.feature = 'mh-app-pick';
+    lbl.appendChild(r);
+    lbl.appendChild(document.createTextNode(' ' + h.ref + (h.pubDate ? ' · ' + h.pubDate : '') + (h.title ? ' · ' + h.title : '')));
+    list.appendChild(lbl);
+  });
+  list.hidden = false;
+  document.getElementById('mh-app-text').textContent =
+    'Publikasjoner for søknadsnummeret ' + a.ref + '. Velg den som skal brukes som mothold:';
+  var ok = document.getElementById('btn-mh-app-ok');
+  ok.textContent = 'Bruk'; ok.disabled = false;
+  var first = list.querySelector('input');
+  if (first) first.focus();
+}
+function mhAppOk() {
+  var a = _mhApp; if (!a || a.busy) return;
+  var ok = document.getElementById('btn-mh-app-ok');
+  if (!a.hits) {
+    var app = opsAppNumber(a.ref);
+    if (!app) { closeMhApp(); return; }
+    a.busy = true; ok.disabled = true;
+    opsFetchApps(app).then(function(hits) {
+      if (_mhApp !== a) return;
+      if (!hits.length) { closeMhApp(); showToast(opsErrorMessage('appnone')); return; }
+      a.hits = hits; a.busy = false;
+      mhAppShowHits(a);
+    }).catch(function(err) {
+      if (_mhApp !== a) return;
+      closeMhApp();
+      showToast(opsErrorMessage(err && err.kind));
+    });
+    return;
+  }
+  var pick = document.querySelector('#mh-app-list input:checked');
+  var hit = pick && a.hits[parseInt(pick.value, 10)];
+  closeMhApp();
+  if (!hit || activeSakId !== a.id) return;
+  var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + a.idx + '"]');
+  if (!inp || inp.value.trim() !== a.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
+  inp.value = hit.ref;
+  mhOpsFetch(a.id, a.idx, 'fill');
+}
+document.getElementById('btn-mh-app-cancel').addEventListener('click', closeMhApp);
+document.getElementById('btn-mh-app-ok').addEventListener('click', mhAppOk);
+document.getElementById('mh-app-backdrop').addEventListener('click', function(e) { if (e.target === this) closeMhApp(); });
 
 document.getElementById('sak-docs-mothold').addEventListener('input', function(e) {
   var id = activeSakId; if (!id) return;

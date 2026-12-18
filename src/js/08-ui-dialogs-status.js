@@ -48,7 +48,7 @@ function _removeFocusTrap() {
 var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-backdrop',
   'videre-choice-backdrop', 'tag-backdrop', 'frist-backdrop', 'medl-send-backdrop',
   'search-backdrop', 'history-backdrop', 'confirm-backdrop',
-  'claims-reduce-backdrop', 'mh-replace-backdrop'];
+  'claims-reduce-backdrop', 'mh-replace-backdrop', 'mh-app-backdrop'];
 var STAGED_DIALOGS = ['about-backdrop', 'changelog-backdrop', 'onboarding-backdrop', 'import-backdrop',
   'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
   'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
@@ -99,7 +99,7 @@ var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','co
    'videre-choice-backdrop','reset-backdrop','import-backdrop','tag-backdrop','frist-backdrop',
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',
-   'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop',
+   'shortcuts-backdrop','medl-send-backdrop','claims-reduce-backdrop','mh-replace-backdrop','mh-app-backdrop',
    'big-tl-backdrop','sant-backdrop','changelog-backdrop','fd-backdrop'];
 
 function closeAllBackdrops() {
