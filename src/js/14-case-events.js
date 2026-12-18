@@ -673,14 +673,15 @@ function opsFetchDates(ref) {
 
 // Publikasjonene som har et søknadsnummer (app = opsAppNumber()), som
 // [{ ref, pubDate, title }]. Tom liste når OPS ikke finner noe (søket gir 404).
-// Feil som opsFetchDates.
+// Feil som opsFetchDates. Bare Authorization og Accept sendes, som i opsFetchDates:
+// en ekstra header (X-OPS-Range) utløste CORS-preflight som OPS ikke godtar, og
+// oppslaget endte som «ingen kontakt». Standard Range er de 25 første treffene.
 function opsFetchApps(app) {
   function get(retry) {
     return opsAccessToken(retry).then(function(token) {
       return fetch(OPS_BASE + '/rest-services/published-data/search/biblio?q=' +
                    encodeURIComponent('ap=' + app.cc + app.num),
-                   { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
-                                'X-OPS-Range': '1-25' } });
+                   { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
     }).then(function(r) {
       if (r.status === 401 && !retry) return get(true);
       if (r.status === 404) return [];
