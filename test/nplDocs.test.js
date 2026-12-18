@@ -432,7 +432,7 @@ test('feltverdien etter et oppslag: Hentet vises som åååå.mm.dd', () => {
 });
 
 test('«✎ Rediger» nevner NPL-feltene for NPL', () => {
-  assert.match(G.mhEditBtnHtml(npl(), 0, false), /title="Rediger datoer, tittel og URL"/);
+  assert.match(G.mhEditBtnHtml(npl(), 0, false), /title="Rediger utgiver, datoer, tittel, URL og relevante deler"/);
   assert.match(G.mhEditBtnHtml(patent(), 0, false), /title="Rediger datoer, søker, oppfinner og tittel"/);
 });
 
@@ -568,4 +568,30 @@ test('AC schema14 mhDetailInputValue: utgiver og relevante deler som skrevet', (
 
 test('AC schema14 delvis publiseringsdato vises som åååå.mm i lesevisningen', () => {
   assert.ok(F.mhReadHtml(npl({ pubDate: '2022-09' }), 0).includes('2022.09'));
+});
+
+// ── Etter review: escaping i alle felt, delvis dato på patent ─
+
+const HOSTILE = '<img src=x onerror=alert(1)> "q" & \'s\'';
+const hostileNpl = () => npl({ ref: HOSTILE, title: HOSTILE, publisher: HOSTILE, passage: HOSTILE, url: HOSTILE, pubDate: '2022-09' });
+
+test('AC11 hostil tekst (< " & \') i alle NPL-felt blir aldri markup, i Rapport, lesing og redigering', () => {
+  [
+    F.mhReportHtml([hostileNpl()], [{ X: [], Y: [], A: [] }], []),
+    F.mhReportHtml([Object.assign(hostileNpl(), { withdrawn: true })], [{ X: [], Y: [], A: [] }], []),
+    F.mhReadHtml(hostileNpl(), 0),
+    F.mhEditHtml(hostileNpl(), 0)
+  ].forEach((html) => {
+    assert.ok(!/<img/i.test(html), html);
+    assert.ok(!/ onerror=/.test(html.replace(/&lt;img[^>]*/g, '')), 'ingen løs attributt: ' + html);
+    assert.ok(/&amp;/.test(html), '& er escapet');
+  });
+});
+
+test('AC8 en delvis dato som blir igjen på et patent gir E bare når hele perioden er på/etter inngivelsen', () => {
+  const app = { filingDate: '2020-01-10', priorityDate: '2019-06-01' };
+  const e = (pub) => F.suggestDocFlags(patent({ pubDate: pub, effDate: '2018-01-01' }), app).e;
+  assert.strictEqual(e('2020-02'), true);
+  assert.strictEqual(e('2020-01'), false, 'januar begynner før inngivelsen');
+  assert.strictEqual(e('2020-03-01'), true, 'full dato som før');
 });

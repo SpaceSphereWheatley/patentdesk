@@ -657,7 +657,9 @@ function suggestDocFlags(doc, app) {
   var pr = partialDateRange(pub);
   var p = !!(pr && priority && filing && pr.start >= priority && pr.end < filing);
   // NPL er aldri E (§ 2 tredje ledd gjelder eldre patentsøknader)
-  var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pub >= filing);
+  // Står en delvis dato igjen på et patent (etter bytte fra NPL), teller E bare når hele perioden er på/etter inngivelsen
+  var pubStart = pr ? pr.start : pub;
+  var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pubStart >= filing);
   return {
     p: p, e: e,
     pReason: p ? 'Publisert ' + toDisplay(pub) + ', mellom prioritet og inngivelse' : '',

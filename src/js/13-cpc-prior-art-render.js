@@ -890,7 +890,7 @@ function mhIsEditing(d, explicit) {
 
 function mhEditBtnHtml(d, i, editing) {
   return '<button type="button" class="mh-edit" data-mh-edit="' + i + '" aria-pressed="' + (editing ? 'true' : 'false') + '"' +
-    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : docIsNpl(d) ? 'Rediger datoer, tittel og URL' : 'Rediger datoer, søker, oppfinner og tittel') + '"' +
+    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : docIsNpl(d) ? 'Rediger utgiver, datoer, tittel, URL og relevante deler' : 'Rediger datoer, søker, oppfinner og tittel') + '"' +
     ' aria-label="' + esc((editing ? 'Ferdig med ' : 'Rediger ') + d.id) + '" data-feature="priorart-edit">' +
     (editing ? '✓ Ferdig' : '✎ Rediger') + '</button>';
 }

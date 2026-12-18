@@ -214,7 +214,7 @@ function fakeStorage(init) {
 }
 
 test('AC2 SCHEMA_VERSION er 14, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 14); // 13 fra 4.127.0 (NPL-mothold)
+  assert.strictEqual(F.SCHEMA_VERSION, 14); // 14 fra 4.133.0 (NPL-sitering)
   const a = { numClaims: 1, claims: [claim(1, { formal: true })], rounds: [round(1, [claim(1, { formal: true })])] };
   const b = { numClaims: 1, claims: [claim(1, { formal: false })], rounds: [] };
   const casesJson = JSON.stringify([{ id: 'a', caseNumber: '1', status: 'ny' }]);

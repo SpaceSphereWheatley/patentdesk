@@ -107,6 +107,10 @@ field `npl`).
   or `2019.06.07`. Flag suggestion P counts a partial date only when the whole
   period (`partialDateRange`) lies in [priority, filing); `nplDateWarning`
   compares Hentet with the first day of the period. Patents keep full dates.
+- A partial `pubDate` is kept when an NPL is switched back to patent (no field
+  is lost), but the patent field takes full dates only: it shows the value and
+  rejects it until a full date is typed. E counts it only when the whole period
+  is on or after filing.
 - `publisher` and `passage` are free text (`capCiteText`, `CITE_MAX_LEN`),
   edited with `.mh-cite-inp`, hidden but kept on a patent.
 - `url` is rendered via `esc` and only becomes an `href` through
