@@ -77,3 +77,29 @@ Not covered: Kravkart's «+ Legg til» adds patents only. Tests:
 - Tests: `test/e2e/nplDocs.e2e.js` (1400, 1024 and 960 px: no overflow, number not
   cut, «×» on the first line) and `test/e2e/claimMapping2b.e2e.js` (no horizontal
   overflow in Vurdering at 960 px).
+
+## Application numbers in OPS (4.131.0)
+
+A mothold `ref` is always a **publication** number. OPS looks up publications
+only, so an application number such as `US14647780A` (US 14/647,780) gives 404.
+
+- `opsAppNumber(ref)`: US with 8 digits (series + serial) or EP with 8 digits,
+  kind code ignored; otherwise `null` (WO is not supported). An 8-digit US
+  number can also be a granted patent, so the app never guesses: it looks up
+  the publication first and only after a `notfound` offers the application
+  lookup (`opsOffersAppLookup`; never for NPL).
+- Dialog `#mh-app-backdrop` (`openMhApp`, `mhAppOk`): step 1 asks, step 2 lists
+  the publications (`opsFetchApps` → `parseOpsAppHits`, earliest first, default
+  selection). «Bruk» sets the field to the chosen publication and runs the
+  normal fill (`mhOpsFetch`, mode `fill`). Nothing is saved before «Bruk»; a
+  changed number drops the result. No hits: `opsErrorMessage('appnone')`.
+- `opsFetchApps` calls `published-data/search/biblio?q=ap=<CC><number>`
+  (CQL). **Not verified against live OPS** at release: check the query form
+  and that the year-less number matches (docdb application numbers may carry a
+  filing year).
+
+The dialog is not offered in a read-only tab, when a newer lookup is pending, or when the field no longer holds the looked-up number. Esc closes it (`closeAllBackdrops`). Undated hits sort last.
+
+While OPS answers, the list shows three grey placeholder rows (`.mh-app-skel`, `aria-busy`, pulse only without `prefers-reduced-motion`), the text says «Slår opp …» and the button is disabled.
+
+Tests: `test/opsAppLookup.test.js` (helpers, `opsFetchApps`) and `test/e2e/opsAppLookup.e2e.js` (dialog, skeleton, Esc during lookup, no hits, escaping, stale 404). The read-only guard has no browser test.
