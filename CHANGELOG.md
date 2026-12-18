@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.134.2] - 2026-12-18
+### Removed
+- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».
+
 ## [4.134.1] - 2026-12-18
 ### Changed
 - Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.

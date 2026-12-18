@@ -960,15 +960,6 @@ function absPubNumber(ref) {
   return docMatchKey(ref) || normalizePubNumber(ref);
 }
 
-// Verdien AbS får: publikasjonsnummer for patent, sitatlinjen (nplCitationText)
-// for NPL. Linjeskift og kontrolltegn fjernes (ugyldige/uønskede i XML-verdien).
-function absDocValue(doc) {
-  if (!doc) return '';
-  if (!docIsNpl(doc)) return absPubNumber(doc.ref);
-  // eslint-disable-next-line no-control-regex
-  return nplCitationText(doc).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/ {2,}/g, ' ').trim();
-}
-
 // Den gule lappen: «X 1-4; Y 5-6», eller '' når ingen krav er vurdert.
 function absStickerText(doc, row) {
   row = row || {};
@@ -982,7 +973,7 @@ function absStickerText(doc, row) {
 function absExportableDocs(docs) {
   var out = [];
   (docs || []).forEach(function(d, i) {
-    if (d && !d.withdrawn && absDocValue(d)) out.push({ doc: d, idx: i });
+    if (d && !d.withdrawn && !docIsNpl(d) && absPubNumber(d.ref)) out.push({ doc: d, idx: i });
   });
   return out;
 }
@@ -1001,7 +992,7 @@ function buildAbsCrossfile(docs, claims, caseNumber) {
   var fileName = absExportFileName(caseNumber);
   var ids = list.map(function(x) {
     var sticker = absStickerText(x.doc, rows[x.idx]);
-    return '<id hi-ref-id=""><value>' + esc(absDocValue(x.doc)) + '</value>' +
+    return '<id hi-ref-id=""><value>' + esc(absPubNumber(x.doc.ref)) + '</value>' +
       (sticker ? '<yellow-sticker-content>' + esc(sticker) + '</yellow-sticker-content>' : '') + '</id>\n';
   }).join('');
   return {
