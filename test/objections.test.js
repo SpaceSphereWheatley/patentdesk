@@ -104,7 +104,7 @@ function load(names, opts) {
 const plain = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expected, msg);
 
-const FNS = ['objectionsOf', 'objectionStatesOf', 'objectionRound', 'deriveObjections',
+const FNS = ['objectionsOf', 'objectionStatesOf', 'objectionRound', 'deriveObjections', 'claimNoveltyDocId',
   'normalizeObjections', 'normalizeObjectionStates', 'objectionStatesAfterSet',
   'makeManualObjection', 'objectionsAfterDelete', 'manualObjectionsShown', 'mappingComplete',
   'objectionTargets', 'shownObjections', 'groupObjections', 'objectionRowText',

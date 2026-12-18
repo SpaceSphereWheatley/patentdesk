@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const { claimDocCopySource, copyClaimDocsFromAbove, claimKeyAction, claimDocPopHtml, claimDocsShown, canCopyClaimDocs } = loadFunctions(
-  ['claimDocCopySource', 'copyClaimDocsFromAbove', 'claimKeyAction', 'claimDocPopHtml', 'claimDocSelectable', 'esc',
+  ['claimDocCopySource', 'copyClaimDocsFromAbove', 'setClaimNoveltyDoc', 'claimKeyAction', 'claimDocPopHtml', 'claimDocSelectable', 'esc',
    'claimDocsShown', 'claimNoveltyDocId', 'canCopyClaimDocs', 'effectiveClaimValue', 'getClaimCascadeValue'],
   { vars: ['MAX_INVENTIVE_DOCS'] }
 );

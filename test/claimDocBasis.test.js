@@ -7,7 +7,7 @@ const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions(
   ['claimNoveltyDocId', 'claimDocsShown', 'canCopyClaimDocs', 'claimDocCopySource', 'copyClaimDocsFromAbove',
-   'toggleClaimDoc', 'fillEmptyNoveltyDocs', 'claimDocCategory', 'buildSearchReport', 'claimDocSelectable',
+   'toggleClaimDoc', 'setClaimNoveltyDoc', 'fillEmptyNoveltyDocs', 'claimDocCategory', 'buildSearchReport', 'claimDocSelectable',
    'claimDocChipHtml', 'claimDocPopHtml', 'effectiveClaimValue', 'getClaimCascadeValue', 'esc'],
   { vars: ['MAX_INVENTIVE_DOCS'], globals: { _sakOpenDocPop: null } }
 );
@@ -200,4 +200,29 @@ test('claimDocChipHtml: oppfinnelseshøyde arver fortsatt nyhetsmotholdet når n
   const html = F.claimDocChipHtml({ claims: [c], docs: DOCS }, c, 'inventive', false);
   assert.match(html, /claim-doc-chip-inherit/);
   assert.doesNotMatch(html, /data-doc-pop/);
+});
+
+// ── review: kopiering sår OH, første valg, runder ────
+test('copyClaimDocsFromAbove: nyhetskopi sår oppfinnelseshøyden på et selvstendig krav', () => {
+  const cs = [claim(1, { novelty: true, noveltyDoc: 'D1' }), claim(2)];
+  assert.strictEqual(F.copyClaimDocsFromAbove(cs, 2, 'novelty', DOCS), true);
+  assert.strictEqual(cs[1].noveltyDoc, 'D1');
+  assert.deepStrictEqual(arr(cs[1].inventiveDocs), ['D1']);
+});
+
+test('copyClaimDocsFromAbove: urørt utgangspunkt følger med ved kopiering; eget OH-valg står', () => {
+  const a = [claim(1, { noveltyDoc: 'D1' }), claim(2, { noveltyDoc: 'D2', inventiveDocs: ['D2'] })];
+  F.copyClaimDocsFromAbove(a, 2, 'novelty', DOCS);
+  assert.deepStrictEqual(arr(a[1].inventiveDocs), ['D1']);
+  const b = [claim(1, { noveltyDoc: 'D1' }), claim(2, { noveltyDoc: 'D2', inventiveDocs: ['D2', 'D3'] })];
+  F.copyClaimDocsFromAbove(b, 2, 'novelty', DOCS);
+  assert.deepStrictEqual(arr(b[1].inventiveDocs), ['D2', 'D3']);
+});
+
+// ── første valg, runder, låst OH ─────────────────────
+test('anyIndependentNoveltyDoc: bare selvstendige krav teller', () => {
+  const { anyIndependentNoveltyDoc } = loadFunctions(['anyIndependentNoveltyDoc'], {});
+  assert.strictEqual(anyIndependentNoveltyDoc([claim(1), claim(2, { dep: 1, noveltyDoc: 'D1' })]), false);
+  assert.strictEqual(anyIndependentNoveltyDoc([claim(1, { noveltyDoc: 'D1' })]), true);
+  assert.strictEqual(anyIndependentNoveltyDoc([]), false);
 });

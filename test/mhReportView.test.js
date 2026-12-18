@@ -9,7 +9,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const F = loadFunctions([
   'docCategoryLabel', 'claimDocSelectable', 'claimDocCategory', 'claimNoveltyDocId', 'buildSearchReport',
-  'effectiveClaimValue', 'getClaimCascadeValue', 'formatClaimRanges', 'toggleClaimDoc',
+  'effectiveClaimValue', 'getClaimCascadeValue', 'formatClaimRanges', 'toggleClaimDoc', 'setClaimNoveltyDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'mhViewMode', 'mhReportHtml', 'mhCatsHtml', 'mhReadValueHtml', 'mhRoundBadgeHtml', 'docFirstRound',
   'mhFlagsHtml', 'mhFlagHtml', 'suggestDocFlags',

@@ -737,9 +737,13 @@ function act_CLAIM_DOC_TOGGLE(payload) {
   if (!claim) return;
   // Uselvstendige krav følger kravet de avhenger av: ingen eget nyhetsvalg
   if (payload.field === 'novelty' && claim.dep) return;
+  // Oppfinnelseshøyden er låst (arver nyhetsmotholdet) når kravet mangler nyhet
+  if (payload.field === 'inventive' && !canCopyClaimDocs(data.claims, claim, 'inventive')) return;
+  var firstPick = payload.field === 'novelty' && !anyIndependentNoveltyDoc(data.claims);
   toggleClaimDoc(claim, payload.field, payload.docId, data.docs);
-  // Første nyhetsvalg gjelder resten av kravsettet inntil de overstyres
-  if (payload.field === 'novelty') fillEmptyNoveltyDocs(data.claims, claim, data.docs);
+  // Bare det aller første nyhetsvalget gjelder resten av kravsettet; et
+  // senere valg eller en bevisst tømming på et annet krav står
+  if (firstPick) fillEmptyNoveltyDocs(data.claims, claim, data.docs);
   // Nyhet tar nøyaktig ett mothold, så velgeren lukkes etter valget
   if (payload.field === 'novelty') _sakOpenDocPop = null;
   saveSakData(payload.id, data);

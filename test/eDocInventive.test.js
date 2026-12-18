@@ -20,7 +20,7 @@ const {
   'getClaimCascadeValue',
   'claimDocCategory',
   'buildSearchReport',
-  'toggleClaimDoc',
+  'toggleClaimDoc', 'setClaimNoveltyDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'claimDocSelectable',
   'claimDocPopHtml', 'claimDocCopySource', 'claimDocsShown', 'claimNoveltyDocId',

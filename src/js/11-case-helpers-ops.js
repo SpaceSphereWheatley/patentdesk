@@ -698,6 +698,24 @@ function docMoveAllowed(c) {
 // Velger/fravelger et mothold på et krav. Nyhet tar nøyaktig ett; klikk på
 // et annet erstatter, klikk på samme fjerner. Oppfinnelseshøyde tar inntil
 // MAX_INVENTIVE_DOCS — valg utover grensen ignoreres.
+// Setter (eller fjerner, når docId er det samme) nyhetsmotholdet og lar et
+// urørt oppfinnelseshøyde-utgangspunkt følge med. Brukes av valg og kopiering.
+function setClaimNoveltyDoc(claim, docId, docs) {
+  if (!Array.isArray(claim.inventiveDocs)) claim.inventiveDocs = [];
+  var prev = claim.noveltyDoc;
+  claim.noveltyDoc = (prev === docId) ? null : docId;
+  // Oppfinnelseshøyden starter med nyhetsmotholdet. Et utgangspunkt som ikke
+  // er rørt (tomt, eller bare det forrige nyhetsmotholdet) følger med; et
+  // eget valg overskrives aldri. E-dokumenter kan ikke brukes mot OH.
+  var untouched = !claim.inventiveDocs.length ||
+    (claim.inventiveDocs.length === 1 && claim.inventiveDocs[0] === prev);
+  if (untouched) {
+    var seedOk = claim.noveltyDoc && (!docs || claimDocSelectable(docs, 'inventive').some(function(d) { return d.id === claim.noveltyDoc; }));
+    claim.inventiveDocs = seedOk ? [claim.noveltyDoc] : [];
+  }
+  return claim;
+}
+
 function toggleClaimDoc(claim, field, docId, docs) {
   if (docs) {
     // Samme regel som velgerne (claimDocSelectable). Et valg som allerede
@@ -707,21 +725,8 @@ function toggleClaimDoc(claim, field, docId, docs) {
     var ok = claimDocSelectable(docs, field).some(function(d) { return d.id === docId; });
     if (!ok && !current) return claim;
   }
+  if (field === 'novelty') return setClaimNoveltyDoc(claim, docId, docs);
   if (!Array.isArray(claim.inventiveDocs)) claim.inventiveDocs = [];
-  if (field === 'novelty') {
-    var prev = claim.noveltyDoc;
-    claim.noveltyDoc = (prev === docId) ? null : docId;
-    // Oppfinnelseshøyden starter med nyhetsmotholdet. Et utgangspunkt som ikke
-    // er rørt (tomt, eller bare det forrige nyhetsmotholdet) følger med; et
-    // eget valg overskrives aldri. E-dokumenter kan ikke brukes mot OH.
-    var untouched = !claim.inventiveDocs.length ||
-      (claim.inventiveDocs.length === 1 && claim.inventiveDocs[0] === prev);
-    if (untouched) {
-      var seedOk = claim.noveltyDoc && (!docs || claimDocSelectable(docs, 'inventive').some(function(d) { return d.id === claim.noveltyDoc; }));
-      claim.inventiveDocs = seedOk ? [claim.noveltyDoc] : [];
-    }
-    return claim;
-  }
   var i = claim.inventiveDocs.indexOf(docId);
   if (i !== -1) claim.inventiveDocs.splice(i, 1);
   else if (claim.inventiveDocs.length < MAX_INVENTIVE_DOCS) claim.inventiveDocs.push(docId);
@@ -790,9 +795,17 @@ function copyClaimDocsFromAbove(claims, claimNum, field, docs) {
   var ids = claimDocCopySource(claims, claimNum, field, docs);
   if (!ids) return false;
   var self = claims.find(function(c) { return c && c.num === claimNum; });
-  if (field === 'novelty') self.noveltyDoc = ids[0];
-  else self.inventiveDocs = ids.slice();
+  if (field === 'novelty') {
+    // ids[0] er alltid et annet mothold enn kravets eget (claimDocCopySource)
+    setClaimNoveltyDoc(self, ids[0], docs);
+  } else self.inventiveDocs = ids.slice();
   return true;
+}
+
+// Har noen selvstendig krav et nyhetsmothold ennå? Brukes til å fylle ut
+// kravsettet bare ved det aller første valget.
+function anyIndependentNoveltyDoc(claims) {
+  return (claims || []).some(function(c) { return c && !c.dep && !!c.noveltyDoc; });
 }
 
 // Første nyhetsvalg er utgangspunkt for hele kravsettet: de andre selvstendige

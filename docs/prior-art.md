@@ -51,6 +51,22 @@ also when the claim has novelty / inventive step. Pure functions in
 - **Categories unchanged.** X/Y/A (`claimDocCategory`) count only when the
   field is ✗, so a doc on a claim that holds gives «A», never «X». For a
   dependent claim without novelty, X follows `claimNoveltyDocId`.
+- **Only the very first pick fills.** `act_CLAIM_DOC_TOGGLE` fills the other
+  independent claims only when no independent claim had a novelty doc before
+  (`anyIndependentNoveltyDoc`), so a later pick, or a deliberate clear on one
+  claim, is never overwritten. «Som krav n» / `C` (`copyClaimDocsFromAbove`)
+  goes through `setClaimNoveltyDoc` like a pick, so it seeds inventive too.
+- **Inventive on a claim without novelty is locked**; the action refuses a pick
+  there (`canCopyClaimDocs`), not just the UI.
+- **Dependent claims** get no novelty pick and no seed: their novelty chip
+  follows the independent claim, and their `inventiveDocs` stay their own
+  (empty until picked). Switching a claim from dependent to independent does
+  not fill it; pick or copy a doc. A dependent's stale stored `noveltyDoc`
+  (old data) shows only while its independent claim has no pick.
+- **Rounds.** Snapshots keep each claim's stored `noveltyDoc`
+  (`roundClaimVerdicts` copies it as before). Where a round is *read* (the
+  drawer lines, objection docs, the letter check) a dependent claim follows its
+  independent claim (`claimNoveltyDocId`).
 - «Som krav n» / key `C` copies novelty only onto independent claims;
   inventive copy is allowed unless the claim lacks novelty.
 

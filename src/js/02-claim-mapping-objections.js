@@ -273,7 +273,7 @@ function deriveObjections(round, rounds) {
       out.push(o);
     };
     if (c.novelty === false) {
-      add('nyhet', isRoundDocId(c.noveltyDoc) ? [c.noveltyDoc] : []);
+      add('nyhet', isRoundDocId(claimNoveltyDocId(round.claims, c)) ? [claimNoveltyDocId(round.claims, c)] : []);
     } else if (c.inventive === false) {
       var docs = [];
       (Array.isArray(c.inventiveDocs) ? c.inventiveDocs : []).forEach(function(id) {
@@ -572,7 +572,7 @@ function refusalWarnings(c, data, rounds) {
           if (notRaised.length) out.push('Krav ' + cl.num + ': formelle feil (' + formalTypesText(notRaised) + ') er ikke reist i brev ' + L.n);
           return;
         }
-        var ids = kind === 'nyhet' ? [cl.noveltyDoc] : (Array.isArray(cl.inventiveDocs) ? cl.inventiveDocs : []);
+        var ids = kind === 'nyhet' ? [claimNoveltyDocId(claims, cl)] : (Array.isArray(cl.inventiveDocs) ? cl.inventiveDocs : []);
         var seen = [];
         ids.forEach(function(id) {
           if (!isRoundDocId(id) || seen.indexOf(id) !== -1 || !live(id)) return;
@@ -774,9 +774,10 @@ function roundMark(v, letter) {
 // Én linje per frosset krav i rundeskuffen, regnet ut fra runden alene.
 function roundDrawerLines(round) {
   if (!round || typeof round !== 'object') return [];
-  return normalizeRoundClaims(round.claims).map(function(c) {
+  var rcs = normalizeRoundClaims(round.claims);
+  return rcs.map(function(c) {
     var docs = [];
-    [c.noveltyDoc].concat(c.inventiveDocs).forEach(function(id) {
+    [claimNoveltyDocId(rcs, c)].concat(c.inventiveDocs).forEach(function(id) {
       if (id && docs.indexOf(id) === -1) docs.push(id);
     });
     return { num: c.num, novelty: roundMark(c.novelty, 'N'), inventive: roundMark(c.inventive, 'O'),

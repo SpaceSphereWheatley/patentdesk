@@ -19,7 +19,7 @@ const {
   'buildSearchReport',
   'docCategoryLabel',
   'removeDocAt',
-  'toggleClaimDoc',
+  'toggleClaimDoc', 'setClaimNoveltyDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'claimDocSelectable',
 ], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES'] });
