@@ -326,7 +326,11 @@ function parseOpsAppHits(json) {
     });
   }
   walk(json);
-  return out.sort(function(a, b) { return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0; });
+  // Uten dato sist, så det første treffet (valgt som standard) alltid har en dato når noen har det
+  return out.sort(function(a, b) {
+    if (!a.pubDate !== !b.pubDate) return a.pubDate ? -1 : 1;
+    return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0;
+  });
 }
 
 // Skal «Slå opp som søknadsnummer» tilbys etter en feil? Bare etter notfound,

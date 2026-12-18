@@ -8,6 +8,20 @@ const { opsAppNumber, parseOpsAppHits, opsOffersAppLookup, opsErrorMessage } = l
   'parseOpsAppHits', 'opsOffersAppLookup', 'docIsNpl', 'opsErrorMessage',
 ]);
 
+// opsFetchApps med falsk fetch og falskt token. calls samler url + headers.
+function loadFetch(responses) {
+  const calls = [];
+  const queue = responses.slice();
+  const g = {
+    fetch: (url, init) => { calls.push({ url, headers: init.headers }); return Promise.resolve(queue.shift()); },
+    opsAccessToken: () => Promise.resolve('tok'),
+  };
+  const f = loadFunctions(['opsFetchApps', 'OpsError', 'parseOpsAppHits', 'opsAsArray', 'opsDate', 'opsDocIdDate', 'opsTitle'],
+    { vars: ['OPS_BASE'], globals: g });
+  return { opsFetchApps: f.opsFetchApps, calls };
+}
+const resp = (status, body) => ({ status, ok: status >= 200 && status < 300, json: () => Promise.resolve(body) });
+
 // ── opsAppNumber ──
 
 test('opsAppNumber reads a US serial number with series code', () => {
@@ -82,4 +96,41 @@ test('opsOffersAppLookup only offers after notfound, for a patent that looks lik
 
 test('opsErrorMessage explains an application number lookup without hits', () => {
   assert.match(opsErrorMessage('appnone'), /søknadsnummer/i);
+});
+
+test('parseOpsAppHits puts a hit without a date last, so the default is a dated one', () => {
+  const hits = parseOpsAppHits(search([
+    hit('US', '1111111', 'B1', '', 'Undated'),
+    hit('US', '9123456', 'B2', '20150901', 'Dated'),
+  ]));
+  assert.deepStrictEqual([...hits.map((h) => h.ref)], ['US9123456 B2', 'US1111111 B1']);
+});
+
+// ── opsFetchApps ──
+
+test('opsFetchApps makes one search call with the application query', async () => {
+  const { opsFetchApps, calls } = loadFetch([resp(200, search([hit('US', '9123456', 'B2', '20150901', 'W')]))]);
+  const hits = await opsFetchApps({ cc: 'US', num: '14647780' });
+  assert.strictEqual(calls.length, 1);
+  assert.match(decodeURIComponent(calls[0].url), /published-data\/search\/biblio\?q=ap=US14647780$/);
+  assert.strictEqual(calls[0].headers.Authorization, 'Bearer tok');
+  assert.deepStrictEqual([...hits.map((h) => h.ref)], ['US9123456 B2']);
+});
+
+test('opsFetchApps gives an empty list on 404 and a quota error on 403', async () => {
+  const a = loadFetch([resp(404, {})]);
+  assert.deepStrictEqual([...(await a.opsFetchApps({ cc: 'US', num: '14647780' }))], []);
+  const b = loadFetch([resp(403, {})]);
+  await assert.rejects(b.opsFetchApps({ cc: 'US', num: '14647780' }), (e) => e.kind === 'quota');
+});
+
+test('opsFetchApps retries once on 401 and reports a network failure', async () => {
+  const a = loadFetch([resp(401, {}), resp(200, search([hit('EP', '2000001', 'A1', '20010105', 'T')]))]);
+  assert.strictEqual((await a.opsFetchApps({ cc: 'EP', num: '99203729' })).length, 1);
+  assert.strictEqual(a.calls.length, 2);
+  const b = loadFetch([]);
+  b.calls.length = 0;
+  const g = { fetch: () => Promise.reject(new TypeError('x')), opsAccessToken: () => Promise.resolve('t') };
+  const f = loadFunctions(['opsFetchApps', 'OpsError', 'parseOpsAppHits', 'opsAsArray', 'opsDate', 'opsDocIdDate', 'opsTitle'], { vars: ['OPS_BASE'], globals: g });
+  await assert.rejects(f.opsFetchApps({ cc: 'US', num: '14647780' }), (e) => e.kind === 'network');
 });

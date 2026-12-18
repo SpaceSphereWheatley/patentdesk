@@ -98,4 +98,6 @@ only, so an application number such as `US14647780A` (US 14/647,780) gives 404.
   and that the year-less number matches (docdb application numbers may carry a
   filing year).
 
-Tests: `test/opsAppLookup.test.js`.
+The dialog is not offered in a read-only tab, when a newer lookup is pending, or when the field no longer holds the looked-up number. Esc closes it (`closeAllBackdrops`). Undated hits sort last.
+
+Tests: `test/opsAppLookup.test.js` (helpers and `opsFetchApps`). The dialog flow itself has no browser test yet.

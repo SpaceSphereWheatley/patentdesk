@@ -925,7 +925,10 @@ function mhOpsFetch(id, idx, mode) {
                                  : opsFillMessage(plan, dates));
   }).catch(function(err) {
     var cur = (loadSakData(id) || defaultSakData(0)).docs;
-    if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id) openMhApp(id, idx, ref);
+    var curInp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + idx + '"]');
+    // Bare når feltet fortsatt har nummeret vi slo opp, ingen nytt oppslag venter, og fanen kan lagre
+    if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id &&
+        !_mhOpsPending[key] && curInp && curInp.value.trim() === ref && !isReadOnlyTab()) openMhApp(id, idx, ref);
     else showToast(opsErrorMessage(err && err.kind));
   }).then(function() {
     if (!opsBusyEnd(_mhOpsBusy, key, token)) return;

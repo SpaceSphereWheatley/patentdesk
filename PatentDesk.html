@@ -18912,6 +18912,8 @@ function closeAllBackdrops() {
   if (_claimsReduce) closeClaimsReduce(false);
   // Esc på «Nummeret er endret» betyr behold, og fokus går tilbake til nummeret
   if (_mhReplace) closeMhReplace(false);
+  // Esc på «Søknadsnummer?» avbryter; et svar som kommer etterpå skal ikke åpne noe
+  if (_mhApp) closeMhApp();
   // Esc lukker «Sjekk mot SANT»: en ventende oppdatering skal ikke kjøre
   if (typeof santCancelPending === 'function') santCancelPending();
   CLOSABLE_BACKDROPS.forEach(function(id) {
@@ -22900,7 +22902,11 @@ function parseOpsAppHits(json) {
     });
   }
   walk(json);
-  return out.sort(function(a, b) { return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0; });
+  // Uten dato sist, så det første treffet (valgt som standard) alltid har en dato når noen har det
+  return out.sort(function(a, b) {
+    if (!a.pubDate !== !b.pubDate) return a.pubDate ? -1 : 1;
+    return a.pubDate < b.pubDate ? -1 : a.pubDate > b.pubDate ? 1 : 0;
+  });
 }
 
 // Skal «Slå opp som søknadsnummer» tilbys etter en feil? Bare etter notfound,
@@ -27266,7 +27272,10 @@ function mhOpsFetch(id, idx, mode) {
                                  : opsFillMessage(plan, dates));
   }).catch(function(err) {
     var cur = (loadSakData(id) || defaultSakData(0)).docs;
-    if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id) openMhApp(id, idx, ref);
+    var curInp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + idx + '"]');
+    // Bare når feltet fortsatt har nummeret vi slo opp, ingen nytt oppslag venter, og fanen kan lagre
+    if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id &&
+        !_mhOpsPending[key] && curInp && curInp.value.trim() === ref && !isReadOnlyTab()) openMhApp(id, idx, ref);
     else showToast(opsErrorMessage(err && err.kind));
   }).then(function() {
     if (!opsBusyEnd(_mhOpsBusy, key, token)) return;
