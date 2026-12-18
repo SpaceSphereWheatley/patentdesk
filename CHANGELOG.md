@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.134.1] - 2026-12-18
+### Changed
+- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.
+
 ## [4.134.0] - 2026-12-18
 ### Changed
 - **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.
