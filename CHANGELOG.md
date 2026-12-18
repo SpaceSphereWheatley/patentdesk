@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.134.0] - 2026-12-18
+### Changed
+- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.
+
 ## [4.133.0] - 2026-12-18
 ### Changed
 - **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.
