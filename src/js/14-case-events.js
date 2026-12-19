@@ -653,17 +653,23 @@ function opsAccessToken(force) {
 }
 
 // Henter { pubDate, effDate, kind } for en referanse. Ved 401 er tokenet
-// gått ut på serversiden — da hentes et nytt én gang.
+// gått ut på serversiden — da hentes et nytt én gang. Gir epodoc-nummeret uten
+// kind-kode 404 (kinesiske bruksmodeller, CN…U), prøves nummeret med kind-kode,
+// så docdb-formatet (CN.202789304.U), før feilen meldes.
 function opsFetchDates(ref) {
   var pn = opsPubNumber(ref);
   if (!pn) return Promise.reject(new OpsError('badref'));
-  function get(retry) {
+  var paths = ['epodoc/' + pn.epodoc];
+  if (pn.kind) {
+    paths.push('epodoc/' + pn.epodoc + pn.kind);
+    paths.push('docdb/' + pn.epodoc.slice(0, 2) + '.' + pn.epodoc.slice(2) + '.' + pn.kind);
+  }
+  function get(path, retry) {
     return opsAccessToken(retry).then(function(token) {
-      return fetch(OPS_BASE + '/rest-services/published-data/publication/epodoc/' +
-                   encodeURIComponent(pn.epodoc) + '/biblio',
+      return fetch(OPS_BASE + '/rest-services/published-data/publication/' + path + '/biblio',
                    { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
     }).then(function(r) {
-      if (r.status === 401 && !retry) return get(true);
+      if (r.status === 401 && !retry) return get(path, true);
       if (r.status === 404) throw new OpsError('notfound');
       if (r.status === 403) throw new OpsError('quota');
       if (!r.ok) throw new OpsError('http');
@@ -674,7 +680,13 @@ function opsFetchDates(ref) {
       });
     });
   }
-  return get(false).catch(function(e) {
+  function tryPath(i) {
+    return get(paths[i], false).catch(function(e) {
+      if (e instanceof OpsError && e.kind === 'notfound' && i + 1 < paths.length) return tryPath(i + 1);
+      throw e;
+    });
+  }
+  return tryPath(0).catch(function(e) {
     // fetch() kaster TypeError når nettet eller brannmuren stopper kallet
     throw e instanceof OpsError ? e : new OpsError('network');
   });
