@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.135.1] - 2026-12-19
+### Fixed
+- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.
+
 ## [4.135.0] - 2026-12-18
 ### Changed
 - **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.
