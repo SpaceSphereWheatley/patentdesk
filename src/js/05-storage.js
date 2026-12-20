@@ -1239,29 +1239,25 @@ function fristOwnerLabel(c) {
 // og en forfalt frist er forfalt i kalenderdager uansett hvem den tilhørte.
 // Ren funksjon — se test/sakFristCountdown.test.js.
 function fristCountdownLabel(c, days, workDays) {
+  var p = fristCountdownParts(c, days, workDays);
+  return (p.num ? p.num + ' ' : '') + p.unit;
+}
+
+// Samme nedtelling delt i tall og enhet, så fristblokken kan vise tallet stort.
+// num er tom når det ikke finnes noe tall å vise («i dag», «Avsluttet», «Utført»).
+// Ren funksjon — se test/sakFristCountdown.test.js.
+function fristCountdownParts(c, days, workDays) {
   // Avsluttet: arbeidet er gjort, så en passert frist er ikke overtid.
-  if (c && c.status === 'avsluttet') return c.type === 'oppdrag' ? 'Utført' : 'Avsluttet';
-  if (days === 0) return 'i dag';
+  if (c && c.status === 'avsluttet') return { num: '', unit: c.type === 'oppdrag' ? 'Utført' : 'Avsluttet' };
+  if (days === 0) return { num: '', unit: 'i dag' };
   if (days < 0) {
     var over = Math.abs(days);
-    return over + (over === 1 ? ' dag' : ' dager') + ' på overtid';
+    return { num: String(over), unit: over === 1 ? 'dag på overtid' : 'dager på overtid' };
   }
   var ownDeadline = isOpWorkPhase(c) || (isApplication(c) &&
                     (c.status === 'ny' || c.status === 'viderebehandling'));
-  if (ownDeadline) return workDays + (workDays === 1 ? ' arbeidsdag' : ' arbeidsdager') + ' igjen';
-  return days + (days === 1 ? ' dag' : ' dager') + ' igjen';
-}
-
-// CSS-modifikator for nedtellingen. Avsluttet farges aldri, og søkerens frist
-// (fristarkiv, ikke oppdrag) er ikke vårt etterslep, så den farges heller ikke.
-// Ren funksjon — se test/sakFristCountdown.test.js.
-function fristCountdownTone(c, days) {
-  if (c && c.status === 'avsluttet') return '';
-  if (c && c.type !== 'oppdrag' && c.status === 'fristarkiv') return '';
-  if (isOpWaitPhase(c)) return '';
-  if (days < 0) return 'overdue';
-  if (days <= 14) return 'urgent';
-  return '';
+  if (ownDeadline) return { num: String(workDays), unit: workDays === 1 ? 'arbeidsdag igjen' : 'arbeidsdager igjen' };
+  return { num: String(days), unit: days === 1 ? 'dag igjen' : 'dager igjen' };
 }
 
 function fristOwnerNote(c) {

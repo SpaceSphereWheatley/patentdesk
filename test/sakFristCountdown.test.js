@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const { fristCountdownLabel, claimFieldAriaLabel } = loadFunctions(
-  ['fristCountdownLabel', 'claimFieldAriaLabel']
+const { fristCountdownLabel, fristCountdownParts, claimFieldAriaLabel } = loadFunctions(
+  ['fristCountdownLabel', 'fristCountdownParts', 'claimFieldAriaLabel']
 );
 
 function sak(status, type) {
@@ -60,51 +60,44 @@ test('fristCountdownLabel: avsluttet sak (ikke oppdrag) er «Avsluttet», uanset
   assert.strictEqual(fristCountdownLabel(sak('avsluttet', 'annet'), -1, 0), 'Avsluttet');
 });
 
-// ── fristCountdownTone ─────────────────────────────
-// CSS-modifikatoren for nedtellingen. Lastes per test, slik at en manglende
-// funksjon bare feiler disse testene og ikke hele filen.
+// ── fristCountdownParts ────────────────────────────
+// Funksjonen lastes i en egen VM-kontekst, så objektene kopieres via JSON før sammenligning.
+function parts(c, days, wd) { return JSON.parse(JSON.stringify(fristCountdownParts(c, days, wd))); }
 
-function tone(c, days) {
-  const { fristCountdownTone } = loadFunctions(['fristCountdownTone']);
-  return fristCountdownTone(c, days);
-}
+// Fristblokken viser tallet stort og enheten ved siden av. Delene må alltid
+// gi samme tekst som fristCountdownLabel når de settes sammen.
 
-test('fristCountdownTone: avsluttet farges aldri, uansett type og dager', () => {
-  for (const type of ['case', 'oppdrag']) {
-    assert.strictEqual(tone(sak('avsluttet', type), -257), '');
-    assert.strictEqual(tone(sak('avsluttet', type), 0), '');
-    assert.strictEqual(tone(sak('avsluttet', type), 5), '');
-    assert.strictEqual(tone(sak('avsluttet', type), 100), '');
+test('fristCountdownParts: arbeidsdager for egen frist, med entall', () => {
+  assert.deepStrictEqual(parts(sak('ny'), 70, 50), { num: '50', unit: 'arbeidsdager igjen' });
+  assert.deepStrictEqual(parts(sak('viderebehandling'), 3, 3), { num: '3', unit: 'arbeidsdager igjen' });
+  assert.deepStrictEqual(parts(sak('ny'), 1, 1), { num: '1', unit: 'arbeidsdag igjen' });
+});
+
+test('fristCountdownParts: søkers frist og oppdrag i kalenderdager', () => {
+  assert.deepStrictEqual(parts(sak('fristarkiv'), 90, 60), { num: '90', unit: 'dager igjen' });
+  assert.deepStrictEqual(parts(sak('fristarkiv'), 1, 1), { num: '1', unit: 'dag igjen' });
+  assert.deepStrictEqual(parts(sak('ny', 'oppdrag'), 10, 8), { num: '10', unit: 'dager igjen' });
+});
+
+test('fristCountdownParts: overtid i kalenderdager', () => {
+  assert.deepStrictEqual(parts(sak('ny'), -7, 0), { num: '7', unit: 'dager på overtid' });
+  assert.deepStrictEqual(parts(sak('ny'), -1, 0), { num: '1', unit: 'dag på overtid' });
+});
+
+test('fristCountdownParts: «i dag», «Avsluttet» og «Utført» har ikke noe tall', () => {
+  assert.deepStrictEqual(parts(sak('ny'), 0, 0), { num: '', unit: 'i dag' });
+  assert.deepStrictEqual(parts(sak('avsluttet'), -5, 0), { num: '', unit: 'Avsluttet' });
+  assert.deepStrictEqual(parts(sak('avsluttet', 'oppdrag'), 3, 3), { num: '', unit: 'Utført' });
+});
+
+test('fristCountdownParts: delene gir samme tekst som fristCountdownLabel', () => {
+  const cases = [sak('ny'), sak('viderebehandling'), sak('fristarkiv'), sak('ny', 'oppdrag'), sak('avsluttet')];
+  for (const c of cases) {
+    for (const [days, wd] of [[-9, 0], [-1, 0], [0, 0], [1, 1], [2, 1], [40, 28]]) {
+      const p = parts(c, days, wd);
+      assert.strictEqual((p.num ? p.num + ' ' : '') + p.unit, fristCountdownLabel(c, days, wd));
+    }
   }
-});
-
-test('fristCountdownTone: søkers frist (fristarkiv, ikke oppdrag) farges aldri', () => {
-  assert.strictEqual(tone(sak('fristarkiv'), -3), '');
-  assert.strictEqual(tone(sak('fristarkiv'), 0), '');
-  assert.strictEqual(tone(sak('fristarkiv'), 14), '');
-  assert.strictEqual(tone(sak('fristarkiv'), 100), '');
-});
-
-test('fristCountdownTone: egen frist — overdue < 0, urgent <= 14, ellers tom', () => {
-  for (const status of ['ny', 'viderebehandling']) {
-    assert.strictEqual(tone(sak(status), -1), 'overdue');
-    assert.strictEqual(tone(sak(status), -257), 'overdue');
-    assert.strictEqual(tone(sak(status), 0), 'urgent');
-    assert.strictEqual(tone(sak(status), 14), 'urgent');
-    assert.strictEqual(tone(sak(status), 15), '');
-  }
-});
-
-test('fristCountdownTone: aktivt oppdrag farges etter dager', () => {
-  assert.strictEqual(tone(sak('ny', 'oppdrag'), -1), 'overdue');
-  assert.strictEqual(tone(sak('ny', 'oppdrag'), 14), 'urgent');
-  assert.strictEqual(tone(sak('ny', 'oppdrag'), 15), '');
-});
-
-test('fristCountdownTone: fristarkiv-unntaket gjelder ikke oppdrag', () => {
-  assert.strictEqual(tone(sak('fristarkiv', 'oppdrag'), -1), 'overdue');
-  assert.strictEqual(tone(sak('fristarkiv', 'oppdrag'), 14), 'urgent');
-  assert.strictEqual(tone(sak('fristarkiv', 'oppdrag'), 15), '');
 });
 
 // ── claimFieldAriaLabel ────────────────────────────
