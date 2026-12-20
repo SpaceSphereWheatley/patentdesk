@@ -100,6 +100,6 @@ e2e('deadline strip: the countdown number is bigger than the date and sits on th
   assert.ok(r, 'expected .sak-frist-num and .sak-frist-unit in the strip');
   assert.ok(r.numSize > r.dateSize, 'number ' + r.numSize + 'px should be bigger than date ' + r.dateSize + 'px');
   assert.match(r.unit, /^arbeidsdag(er)? igjen$/);
-  assert.match(r.label, /^\d+arbeidsdag/);
+  assert.match(r.label, /^\d+ arbeidsdag/);
   await close();
 });

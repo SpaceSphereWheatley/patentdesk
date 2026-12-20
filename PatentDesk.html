@@ -24268,6 +24268,7 @@ function renderSakFrist(cas) {
     numEl.className = 'sak-frist-num';
     numEl.textContent = parts.num;
     left.appendChild(numEl);
+    left.appendChild(document.createTextNode(' ')); // mellomrom for skjermleser og kopiering; avstanden i layouten kommer fra CSS gap
   }
   var unitEl = document.createElement('span');
   unitEl.className = 'sak-frist-unit';
