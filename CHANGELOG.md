@@ -7,6 +7,11 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.136.0] - 2026-12-20
+### Changed
+- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.
+- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).
+
 ## [4.135.1] - 2026-12-19
 ### Fixed
 - **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.

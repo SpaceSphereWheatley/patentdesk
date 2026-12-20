@@ -78,7 +78,28 @@ e2e('deadline strip: owner pill, date, countdown, meta and note share one baseli
 
 e2e('deadline strip: still one line of text per part at 1440 (nothing wrapped)', async () => {
   const { page, close } = await openStrip(1440);
-  const h = await page.evaluate(() => document.getElementById('sak-frist').getBoundingClientRect().height);
-  assert.ok(h < 70, 'strip height ' + h);
+  // The big countdown pill is the tallest part; wrapping anything would add a whole line on top of it.
+  const r = await page.evaluate(() => ({
+    strip: document.getElementById('sak-frist').getBoundingClientRect().height,
+    pill: document.getElementById('sak-frist-left').getBoundingClientRect().height,
+  }));
+  assert.ok(r.strip < r.pill + 40, 'strip height ' + r.strip + ' vs countdown ' + r.pill);
+  await close();
+});
+
+e2e('deadline strip: the countdown number is bigger than the date and sits on the same baseline', async () => {
+  const { page, close } = await openStrip(1440);
+  const r = await page.evaluate(() => {
+    const num = document.querySelector('#sak-frist-left .sak-frist-num');
+    const unit = document.querySelector('#sak-frist-left .sak-frist-unit');
+    const date = document.getElementById('sak-frist-date');
+    if (!num || !unit) return null;
+    return { numSize: parseFloat(getComputedStyle(num).fontSize), dateSize: parseFloat(getComputedStyle(date).fontSize),
+             unit: unit.textContent, label: document.getElementById('sak-frist-left').textContent };
+  });
+  assert.ok(r, 'expected .sak-frist-num and .sak-frist-unit in the strip');
+  assert.ok(r.numSize > r.dateSize, 'number ' + r.numSize + 'px should be bigger than date ' + r.dateSize + 'px');
+  assert.match(r.unit, /^arbeidsdag(er)? igjen$/);
+  assert.match(r.label, /^\d+ arbeidsdag/);
   await close();
 });

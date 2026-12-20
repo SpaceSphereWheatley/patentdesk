@@ -459,9 +459,22 @@ function renderSakFrist(cas) {
   dueEl.title = 'Klikk for å kopiere den faktiske fristen (' + dueEl.dataset.copyText + ')';
 
   var left = document.getElementById('sak-frist-left');
-  left.textContent = fristCountdownLabel(cas, days, workDaysUntil(effDue));
-  var tone = fristCountdownTone(cas, days);
-  left.className = 'sak-frist-left' + (tone ? ' ' + tone : '');
+  // Tallet står stort og enheten ved siden av; uten tall (i dag, Avsluttet) bare teksten.
+  var parts = fristCountdownParts(cas, days, workDaysUntil(effDue));
+  left.textContent = '';
+  if (parts.num) {
+    var numEl = document.createElement('b');
+    numEl.className = 'sak-frist-num';
+    numEl.textContent = parts.num;
+    left.appendChild(numEl);
+    left.appendChild(document.createTextNode(' ')); // mellomrom for skjermleser og kopiering; avstanden i layouten kommer fra CSS gap
+  }
+  var unitEl = document.createElement('span');
+  unitEl.className = 'sak-frist-unit';
+  unitEl.textContent = parts.unit;
+  left.appendChild(unitEl);
+  left.className = 'sak-frist-left' + (parts.num ? ' has-num' : '');
+  left.title = fristCountdownLabel(cas, days, workDaysUntil(effDue));
 
   var meta = document.getElementById('sak-frist-meta');
   var metaMode = fristMetaMode(cas);

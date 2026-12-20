@@ -14,7 +14,7 @@ function load(extra) {
     'opPlanDates', 'opPlanDue', 'opResync', 'opSuggestedDue', 'opDueIsEstimate', 'opProvisionalCase', 'normalizeOpPlan', 'opSyncDue', 'opStatusPatch', 'opApplyUpdate', 'opConfirmChanges', 'opModalPayload', 'opTrack', 'opCaseTitle', 'opPanelHtml', 'opControlText', 'esc', 'toDisplay', 'opForwardAction', 'opPhaseLabel', 'opPhaseIndex',
     'isValidDate', 'parseDate', 'sanitizeText', 'addMonthsClamped', 'isoLocalDate', 'addDaysLocal',
     'workWindowDays', 'countsInBelegg', 'timelineSpanDays', 'workWindowStart', 'canBeUnassigned', 'isUnassigned',
-    'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor', 'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'postponedDaysFor', 'canPostpone', 'normalizeWorkWindows', 'fristOwnerLabel', 'fristCountdownTone',
+    'bufferAppliesTo', 'bufferDaysFor', 'typeBufferFor', 'deadlineFor', 'effDueFor', 'getEffectiveDueDate', 'postponedDaysFor', 'canPostpone', 'normalizeWorkWindows', 'fristOwnerLabel', 'fristCountdownParts',
     'fristCountdownLabel', 'statusTransition', 'forwardAction', 'sakStatusChip',
   ], Object.assign({
     vars: ['OP_PHASES', 'OP_OUTCOMES', 'OP_DATE_LABELS', 'OP_TEXT_LABELS', 'OP_DATE_FIELDS', 'OP_TEXT_FIELDS', 'OP_TEXT_MAX', 'OP_MAX_OPPONENTS', 'OP_MEETING_DAYS', 'OP_CONTROL_MONTHS', 'OP_PLAN_DEFAULTS', 'OP_PLAN_MAX',
@@ -298,11 +298,9 @@ test('AC4: Avgjørelse is a provisional block from the first day until the case 
 });
 
 test('frist labels: patenthaver\'s deadline is not yours, work phases count in workdays', () => {
-  const { fristOwnerLabel, fristCountdownTone, fristCountdownLabel } = load();
+  const { fristOwnerLabel, fristCountdownLabel } = load();
   assert.strictEqual(fristOwnerLabel(opCase('op_svar')), 'Patenthavers frist');
   assert.strictEqual(fristOwnerLabel(opCase('op_avgjorelse')), 'Din frist');
-  assert.strictEqual(fristCountdownTone(opCase('op_svar'), -3), '');
-  assert.strictEqual(fristCountdownTone(opCase('op_avgjorelse'), -3), 'overdue');
   assert.strictEqual(fristCountdownLabel(opCase('op_avgjorelse'), 10, 8), '8 arbeidsdager igjen');
   assert.strictEqual(fristCountdownLabel(opCase('op_svar'), 10, 8), '10 dager igjen');
   assert.strictEqual(fristCountdownLabel(opCase('avsluttet'), 10, 8), 'Avsluttet');
