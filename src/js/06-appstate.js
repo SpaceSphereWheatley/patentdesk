@@ -504,7 +504,7 @@ function act_CLAIM_MAPPING_SAME_REST(payload) {
     renderSakAssessment(srData);
     renderSakResponse(srCase, srData);
   }
-  showUndoToast(srRes.count + ' krav satt til samme nummer');
+  showUndoToast(srRes.count + ' krav satt til samme nummer' + (srRes.lost ? '. Vurderingene er tømt' : ''));
   return;
 }
 

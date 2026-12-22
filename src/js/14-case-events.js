@@ -1753,7 +1753,11 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   }
   var quick = e.target.closest('[data-claim-quick]');
   if (quick) {
-    var qctx = kmContext(parseInt(quick.dataset.claimQuick, 10));
+    var qnumber = parseInt(quick.dataset.claimQuick, 10);
+    // Et åpent opphavsfelt på en annen rad lagres først
+    var openInp = document.querySelector('#sak-claims-tbody .km-origin-inp');
+    if (openInp) kmCommitOrigin(openInp, true);
+    var qctx = kmContext(qnumber);
     if (!qctx) return;
     var qnum = qctx.claim.num;
     dispatch('CLAIM_MAPPING_CHANGE', { id: qctx.id, claimNum: qnum,
@@ -1786,8 +1790,21 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   }
 });
 
+// Hurtigvalget må ikke ta fokus fra et åpent felt: blur tegner tabellen på
+// nytt, og da forsvinner knappen før klikket treffer.
+document.getElementById('sak-claims-tbody').addEventListener('mousedown', function(e) {
+  if (e.target.closest('[data-claim-quick]')) e.preventDefault();
+});
+
 document.getElementById('btn-km-same-rest').addEventListener('click', function() {
-  if (activeSakId) dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
+  var data = activeSakId && loadSakData(activeSakId);
+  if (!data) return;
+  var round = claimMappingRoundFor(data);
+  var first = (data.claims || []).find(function(c) { return !claimMapping(c, round); });
+  dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
+  // Knappen skjules når alt er fylt ut: fokus til første utfylte krav
+  var btn = first && document.querySelector('#sak-claims-tbody [data-claim-origin="' + claimSelVal(first.num) + '"]');
+  if (btn) btn.focus();
 });
 
 document.getElementById('sak-claims-tbody').addEventListener('keydown', function(e) {

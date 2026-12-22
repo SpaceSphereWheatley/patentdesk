@@ -545,7 +545,7 @@ function claimMappingRowHtml(data, c, round, m, stateCls, verdictCls) {
     html += '<span class="km-ask">Fra hvilket krav i brev ' + rn + '?</span>' +
       (sameExists ? '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="same" data-feature="claim-origin-same">Krav ' + nh + '</button>' : '') +
       '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="ny" data-feature="claim-origin-new">Nytt krav</button>' +
-      '<button type="button" class="km-origin km-origin-unset" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
+      '<button type="button" class="km-origin" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
   } else {
     html += '<button class="km-origin" data-claim-origin="' + nh + '" title="' + esc(claimOriginHint(c, round, data.docs || [])) + ' — klikk for å endre opphav" data-feature="claim-origin">' + esc(claimOriginLabel(m)) + '</button>';
   }

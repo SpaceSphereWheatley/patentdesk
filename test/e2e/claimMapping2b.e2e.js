@@ -9,13 +9,13 @@
 //   #sak-claims-tbody tr[data-claim="N"]           the existing claim row
 //   tr[data-claim="N"] + tr.km-row                 sub-row for claim N (td colspan 7),
 //                                                  only when mapping is active
-//   .km-row .km-origin[data-claim-origin="N"]      origin button: «←1+4» / «← ?» / «Ny»
+//   .km-row .km-origin[data-claim-origin="N"]      origin button: «Fra krav 1+4» / «Annet…» / «Ny»
 //   .km-row .km-origin-inp                         origin text field (opened by the button;
 //                                                  committed on Enter or blur)
 //   .km-row .km-err                                origin error, e.g. «Krav 12 finnes ikke i brev 1»
 //   .km-row .km-seg button[aria-pressed]           Endret / Uendret segment (single origin only)
 //   .km-row .km-chip-endret                        static «Endret» chip (merged origin)
-//   .km-row .km-prev                               verdict hint text (after «←… ·»)
+//   .km-row .km-prev                               verdict hint text (after «Fra krav … ·»)
 //   .km-row .km-p13-btn[data-claim-p13="N"]        § 13 tri-state: «§13 —» / «§13 ✓» / «§13 ✗ mangler grunnlag»
 //   .km-row .km-basis                              basis input (saved on change/blur)
 //   #btn-undo-action                               «Angre» in the undo toast (existing)
@@ -105,7 +105,7 @@ function mappedClaims() {
   c[1].mapping = map(1, [2, 3, 4, 5], { p13: true, basis: 'Beskr. s. 12' });
   c[2].mapping = map(1, [5], { change: 'uendret' });
   c[3].mapping = map(1, [], { change: 'ny', p13: true, basis: 'Beskr. s. 9 l. 1–4' });
-  // claim 5 unmapped -> «← ?»
+  // claim 5 unmapped -> the question
   return c;
 }
 
@@ -251,7 +251,7 @@ e2e('AC4 the origin question on each unmapped claim; click opens the origin fiel
 });
 
 // ── AC6/AC7/AC8: «1+4» -> Endret, cleared, Angre ───────────────────────────
-e2e('AC7 typing «1+4» shows «←1+4» + Endret, clears verdicts, and «Angre» restores exactly', async () => {
+e2e('AC7 typing «1+4» shows «Fra krav 1+4» + Endret, clears verdicts, and «Angre» restores exactly', async () => {
   const { page, errors, close } = await openCase(1280, ACTIVE);
   const before = (await stored(page)).claims[0];
   await setOrigin(page, 1, '1+4');
@@ -496,6 +496,7 @@ e2e('quick choices: «Krav N», «Nytt krav» and «Samme nummer for resten» wi
   const after = (await stored(page)).claims;
   assert.deepEqual(after[0].mapping, before[0].mapping, 'mapped claim untouched');
   assert.deepEqual(after[2].mapping.origin, [3]);
+  assert.match(await page.locator('#undo-toast span').textContent(), /Vurderingene er tømt/);
   assert.equal(await page.locator('#km-tools').isVisible(), false, 'nothing left to fill');
   await page.locator('#btn-undo-action').click();
   await page.waitForTimeout(150);
@@ -511,3 +512,19 @@ e2e('quick choices: no «Samme nummer» button outside a mapping round', async (
   await close();
 });
 
+
+e2e('quick choice on another row while an origin field is open keeps both; focus after «resten»', async () => {
+  const { page, errors, close } = await openCase(1280, ACTIVE);
+  await originBtn(page, 1).click();
+  await kmRow(page, 1).locator('.km-origin-inp').fill('1+4');
+  await kmRow(page, 3).locator('[data-quick="same"]').click();
+  await page.waitForTimeout(150);
+  const sd = await stored(page);
+  assert.deepEqual(sd.claims[0].mapping.origin, [1, 4]);
+  assert.deepEqual(sd.claims[2].mapping.origin, [3]);
+  await page.locator('#btn-km-same-rest').press('Enter');
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-claim-origin')), '2');
+  assert.deepEqual(errors, []);
+  await close();
+});

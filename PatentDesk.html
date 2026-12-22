@@ -3422,7 +3422,6 @@ div.bw-excl-row   { padding-left: 1.1em; }
                       background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
                       padding: 1px 7px; cursor: pointer; line-height: 1.5; }
 .km-origin:hover, .km-quick:hover { border-color: var(--primary-dim); }
-.km-origin-unset    { color: var(--accent-text); border: 1px dashed var(--accent); background: var(--notice-warn-bg); }
 .km-tools           { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
 .km-tools[hidden]   { display: none; }
 .km-origin-inp      { font: inherit; font-size: var(--text-xs); width: 7.5rem; max-width: 100%; padding: 1px 6px;
@@ -6511,7 +6510,7 @@ button.pulse-ok::before {
                 <button type="button" class="btn-secondary btn-sm" id="btn-claims-empty-set">Angi antall krav</button>
               </div>
               <div class="km-tools" id="km-tools" hidden>
-                <button type="button" class="btn-secondary btn-sm" id="btn-km-same-rest" title="Krav uten opphav kobles til kravet med samme nummer i forrige brev, som «Endret»" data-feature="claim-origin-same-rest">Samme nummer for resten</button>
+                <button type="button" class="btn-secondary btn-sm" id="btn-km-same-rest" title="Krav uten opphav kobles til kravet med samme nummer i forrige brev, som «Endret». Vurderingene på disse kravene tømmes" data-feature="claim-origin-same-rest">Samme nummer for resten</button>
               </div>
               <div class="krav-wrap">
               <div class="krav-layout">
@@ -16565,7 +16564,7 @@ function act_CLAIM_MAPPING_SAME_REST(payload) {
     renderSakAssessment(srData);
     renderSakResponse(srCase, srData);
   }
-  showUndoToast(srRes.count + ' krav satt til samme nummer');
+  showUndoToast(srRes.count + ' krav satt til samme nummer' + (srRes.lost ? '. Vurderingene er tømt' : ''));
   return;
 }
 
@@ -25683,7 +25682,7 @@ function claimMappingRowHtml(data, c, round, m, stateCls, verdictCls) {
     html += '<span class="km-ask">Fra hvilket krav i brev ' + rn + '?</span>' +
       (sameExists ? '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="same" data-feature="claim-origin-same">Krav ' + nh + '</button>' : '') +
       '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="ny" data-feature="claim-origin-new">Nytt krav</button>' +
-      '<button type="button" class="km-origin km-origin-unset" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
+      '<button type="button" class="km-origin" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
   } else {
     html += '<button class="km-origin" data-claim-origin="' + nh + '" title="' + esc(claimOriginHint(c, round, data.docs || [])) + ' — klikk for å endre opphav" data-feature="claim-origin">' + esc(claimOriginLabel(m)) + '</button>';
   }
@@ -28508,7 +28507,11 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   }
   var quick = e.target.closest('[data-claim-quick]');
   if (quick) {
-    var qctx = kmContext(parseInt(quick.dataset.claimQuick, 10));
+    var qnumber = parseInt(quick.dataset.claimQuick, 10);
+    // Et åpent opphavsfelt på en annen rad lagres først
+    var openInp = document.querySelector('#sak-claims-tbody .km-origin-inp');
+    if (openInp) kmCommitOrigin(openInp, true);
+    var qctx = kmContext(qnumber);
     if (!qctx) return;
     var qnum = qctx.claim.num;
     dispatch('CLAIM_MAPPING_CHANGE', { id: qctx.id, claimNum: qnum,
@@ -28541,8 +28544,21 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   }
 });
 
+// Hurtigvalget må ikke ta fokus fra et åpent felt: blur tegner tabellen på
+// nytt, og da forsvinner knappen før klikket treffer.
+document.getElementById('sak-claims-tbody').addEventListener('mousedown', function(e) {
+  if (e.target.closest('[data-claim-quick]')) e.preventDefault();
+});
+
 document.getElementById('btn-km-same-rest').addEventListener('click', function() {
-  if (activeSakId) dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
+  var data = activeSakId && loadSakData(activeSakId);
+  if (!data) return;
+  var round = claimMappingRoundFor(data);
+  var first = (data.claims || []).find(function(c) { return !claimMapping(c, round); });
+  dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
+  // Knappen skjules når alt er fylt ut: fokus til første utfylte krav
+  var btn = first && document.querySelector('#sak-claims-tbody [data-claim-origin="' + claimSelVal(first.num) + '"]');
+  if (btn) btn.focus();
 });
 
 document.getElementById('sak-claims-tbody').addEventListener('keydown', function(e) {

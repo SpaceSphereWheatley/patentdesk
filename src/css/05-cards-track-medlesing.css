@@ -595,7 +595,6 @@
                       background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
                       padding: 1px 7px; cursor: pointer; line-height: 1.5; }
 .km-origin:hover, .km-quick:hover { border-color: var(--primary-dim); }
-.km-origin-unset    { color: var(--accent-text); border: 1px dashed var(--accent); background: var(--notice-warn-bg); }
 .km-tools           { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
 .km-tools[hidden]   { display: none; }
 .km-origin-inp      { font: inherit; font-size: var(--text-xs); width: 7.5rem; max-width: 100%; padding: 1px 6px;
