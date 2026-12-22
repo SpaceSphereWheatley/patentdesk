@@ -38,8 +38,8 @@
 //   only -> verdicts unchanged. num/dep/depManual/label/notes/independent never
 //   touched. lost = any of the five was non-null/non-empty and changed.
 // claimOriginHint(claim, round, docs) -> string (plain text)
-//   «← ?» | «Ny» | «←5 Uendret · R1 N✓ O✓» |
-//   «←1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓»; effective values within the
+//   «← ?» | «Ny» | «Fra krav 5 Uendret · R1 N✓ O✓» |
+//   «Fra krav 1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓»; effective values within the
 //   round; docs = noveltyDoc then inventiveDocs, deduped, joined with '+'
 //   (mockup: «D1+D2»); withdrawn/missing doc «D3 (trukket)».
 // deletedClaims(round, claims) -> asc R(n) claim numbers that no valid origin
@@ -120,7 +120,7 @@ const eq = (actual, expected, msg) => assert.deepStrictEqual(plain(actual), expe
 function need(fn, name) { assert.strictEqual(typeof fn, 'function', name + ' is not implemented'); }
 
 const FNS = ['mappingRound', 'normalizeClaimMapping', 'parseOrigin', 'claimMapping', 'applyClaimChange',
-  'claimOriginHint', 'deletedClaims', 'normalizeClaim', 'normalizeRounds', 'normalizeImportSakDetails',
+  'claimOriginHint', 'deletedClaims', 'applySameNumberRest', 'normalizeClaim', 'normalizeRounds', 'normalizeImportSakDetails',
   'makeRoundSnapshot', 'roundsAfterTransition', 'ensureClaims', 'prepareImportData'];
 const M = load(FNS, { globals: { isNonWorkday: () => false } });
 
@@ -542,31 +542,31 @@ test('AC8 new -> «Ny»', () => {
   assert.strictEqual(hint(map(1, [])), 'Ny');
 });
 
-test('AC8 one origin: «←5 Uendret · R1 N✓ O✓» (effective values)', () => {
-  assert.strictEqual(hint(map(1, [5], { change: 'uendret' })), '←5 Uendret · R1 N✓ O✓');
-  assert.strictEqual(hint(map(1, [5])), '←5 Endret · R1 N✓ O✓');
-  assert.strictEqual(hint(map(1, [4], { change: 'endret' })), '←4 Endret · R1 N✓ O✓');
+test('AC8 one origin: «Fra krav 5 Uendret · R1 N✓ O✓» (effective values)', () => {
+  assert.strictEqual(hint(map(1, [5], { change: 'uendret' })), 'Fra krav 5 Uendret · R1 N✓ O✓');
+  assert.strictEqual(hint(map(1, [5])), 'Fra krav 5 Endret · R1 N✓ O✓');
+  assert.strictEqual(hint(map(1, [4], { change: 'endret' })), 'Fra krav 4 Endret · R1 N✓ O✓');
 });
 
-test('AC8 merged: «←1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓»', () => {
-  assert.strictEqual(hint(map(1, [1, 4])), '←1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓');
-  assert.strictEqual(hint(map(1, [4, 1], { change: 'uendret' })), '←1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓');
+test('AC8 merged: «Fra krav 1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓»', () => {
+  assert.strictEqual(hint(map(1, [1, 4])), 'Fra krav 1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓');
+  assert.strictEqual(hint(map(1, [4, 1], { change: 'uendret' })), 'Fra krav 1+4 Endret · R1: 1 N✗ O✗ D1 · 4 N✓ O✓');
 });
 
 test('AC8 docs joined with «+»; novelty lock shown as O✗', () => {
-  assert.strictEqual(hint(map(1, [2])), '←2 Endret · R1 N✓ O✗ D1+D2');
+  assert.strictEqual(hint(map(1, [2])), 'Fra krav 2 Endret · R1 N✓ O✗ D1+D2');
 });
 
 test('AC8 withdrawn doc -> «D3 (trukket)»', () => {
-  assert.strictEqual(hint(map(1, [3])), '←3 Endret · R1 N✗ O✗ D3 (trukket)');
+  assert.strictEqual(hint(map(1, [3])), 'Fra krav 3 Endret · R1 N✗ O✗ D3 (trukket)');
   const docs = DOCS().filter((d) => d.id !== 'D2');
-  assert.strictEqual(hint(map(1, [2]), null, docs), '←2 Endret · R1 N✓ O✗ D1+D2 (trukket)', 'missing doc too');
+  assert.strictEqual(hint(map(1, [2]), null, docs), 'Fra krav 2 Endret · R1 N✓ O✗ D1+D2 (trukket)', 'missing doc too');
 });
 
 test('AC8 unassessed claim shows – and round number follows R(n)', () => {
   const r2 = round(2, [claim(1), claim(2, { dep: null, novelty: true })]);
-  assert.strictEqual(hint(map(2, [1]), r2), '←1 Endret · R2 – –');
-  assert.strictEqual(hint(map(2, [1, 2]), r2), '←1+2 Endret · R2: 1 – – · 2 N✓ –');
+  assert.strictEqual(hint(map(2, [1]), r2), 'Fra krav 1 Endret · R2 – –');
+  assert.strictEqual(hint(map(2, [1, 2]), r2), 'Fra krav 1+2 Endret · R2: 1 – – · 2 N✓ –');
 });
 
 test('AC8 hint is plain text and does not mutate inputs', () => {
@@ -733,3 +733,32 @@ test('wiring: the reducer (_dispatch, wrapped by dispatch) handles CLAIM_MAPPING
   assert.match(body, /applyClaimChange\s*\(/);
   assert.match(body, /mappingRound\s*\(/);
 });
+
+// ── Hurtigvalg for opphav (v4.138.0) ───────────────────────────────────────
+function restRun(claims, r) {
+  need(M.applySameNumberRest, 'applySameNumberRest');
+  return M.applySameNumberRest(claims, r || R1(), DOCS());
+}
+
+test('same-number rest: fills only unmapped claims with that number in R(n), as «endret»', () => {
+  const own = map(1, [1, 4]);
+  const claims = [claim(1, { mapping: own }), claim(2), claim(3, { mapping: map(2, [1]) }), claim(9)];
+  const before = JSON.stringify(claims);
+  const res = restRun(claims);
+  assert.strictEqual(res.count, 2);
+  eq(res.claims[0].mapping, own);
+  eq(res.claims[1].mapping.origin, [2]);
+  assert.strictEqual(res.claims[1].mapping.change, 'endret');
+  eq(res.claims[2].mapping.origin, [3], 'mapping from an older round counts as unmapped');
+  assert.ok(!('mapping' in res.claims[3]), 'no claim 9 in the letter');
+  assert.strictEqual(JSON.stringify(claims), before, 'input untouched');
+});
+
+test('same-number rest: verdicts are cleared and reported as lost; nothing to do -> count 0', () => {
+  const res = restRun([claim(2, { novelty: true })]);
+  assert.strictEqual(res.lost, true);
+  assert.strictEqual(res.claims[0].novelty, null);
+  assert.strictEqual(restRun([claim(9)]).count, 0);
+  assert.strictEqual(restRun([]).count, 0);
+});
+

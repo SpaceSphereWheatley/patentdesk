@@ -612,11 +612,12 @@
                       font-size: var(--text-xs); color: var(--muted-text); }
 .km-has-sub td      { padding-bottom: 2px; }
 .km-line            { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.km-origin          { font: inherit; font-weight: var(--weight-semibold); font-size: var(--text-xs); color: var(--text);
+.km-origin, .km-quick { font: inherit; font-weight: var(--weight-semibold); font-size: var(--text-xs); color: var(--text);
                       background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius);
                       padding: 1px 7px; cursor: pointer; line-height: 1.5; }
-.km-origin:hover    { border-color: var(--primary-dim); }
-.km-origin-unset    { color: var(--accent-text); border: 1px dashed var(--accent); background: var(--notice-warn-bg); }
+.km-origin:hover, .km-quick:hover { border-color: var(--primary-dim); }
+.km-tools           { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
+.km-tools[hidden]   { display: none; }
 .km-origin-inp      { font: inherit; font-size: var(--text-xs); width: 7.5rem; max-width: 100%; padding: 1px 6px;
                       border: 1px solid var(--primary-dim); border-radius: var(--radius); background: var(--surface);
                       color: var(--text); line-height: 1.5; }

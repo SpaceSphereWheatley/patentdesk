@@ -199,7 +199,7 @@ e2e('B2 Esc after an invalid origin closes the field without saving and restores
   const { page, errors, close } = await openCase(claims);
   const before = await stored(page);
   const label = (await originBtn(page, 3).textContent()).trim();
-  assert.equal(label, '←5');
+  assert.equal(label, 'Fra krav 5');
   const inp = await invalidOrigin(page, 3, '99');
   assert.ok(await kmRow(page, 3).locator('.km-err').isVisible(), 'error state first');
   await inp.press('Escape');
@@ -212,7 +212,7 @@ e2e('B2 Esc after an invalid origin closes the field without saving and restores
   await close();
 });
 
-e2e('B2 Esc on an unmapped claim restores «← ?» and saves nothing', async () => {
+e2e('B2 Esc on an unmapped claim restores the question and saves nothing', async () => {
   const { page, close } = await openCase();
   const before = await stored(page);
   const inp = await openOrigin(page, 1);
@@ -220,7 +220,7 @@ e2e('B2 Esc on an unmapped claim restores «← ?» and saves nothing', async ()
   await inp.press('Escape');
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#sak-claims-tbody .km-origin-inp').count(), 0);
-  assert.match((await originBtn(page, 1).textContent()).trim(), /^←\s?\?$/);
+  assert.match((await originBtn(page, 1).textContent()).trim(), /^Annet…$/);
   assert.deepEqual(await stored(page), before);
   await close();
 });
@@ -237,7 +237,7 @@ e2e('B2 blur with an invalid value closes the field without saving', async () =>
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#sak-claims-tbody .km-origin-inp').count(), 0, 'field closed on blur');
   assert.equal(await page.locator('#sak-claims-tbody .km-err').count(), 0, 'no error left');
-  assert.equal((await originBtn(page, 3).textContent()).trim(), '←5', 'previous display');
+  assert.equal((await originBtn(page, 3).textContent()).trim(), 'Fra krav 5', 'previous display');
   assert.deepEqual(await stored(page), before, 'nothing saved');
   // Invalid value committed with Enter (error state), then blur
   const inp2 = await invalidOrigin(page, 3, '12');
@@ -246,7 +246,7 @@ e2e('B2 blur with an invalid value closes the field without saving', async () =>
   await page.waitForTimeout(150);
   assert.equal(await page.locator('#sak-claims-tbody .km-origin-inp').count(), 0, 'field closed after error + blur');
   assert.equal(await page.locator('#sak-claims-tbody .km-err').count(), 0);
-  assert.equal((await originBtn(page, 3).textContent()).trim(), '←5');
+  assert.equal((await originBtn(page, 3).textContent()).trim(), 'Fra krav 5');
   assert.deepEqual(await stored(page), before, 'nothing saved');
   assert.deepEqual(errors, []);
   await close();
@@ -259,7 +259,7 @@ e2e('B2 a valid value still commits on blur', async () => {
   await inp.evaluate((el) => el.blur());
   await page.waitForTimeout(150);
   assert.deepEqual((await stored(page)).claims[0].mapping.origin, [1, 4]);
-  assert.equal((await originBtn(page, 1).textContent()).trim(), '←1+4');
+  assert.equal((await originBtn(page, 1).textContent()).trim(), 'Fra krav 1+4');
   await close();
 });
 
@@ -327,7 +327,7 @@ e2e('B5 opening another row\'s origin field leaves no stale open input or error 
   assert.equal(await kmRow(page, 1).locator('.km-origin-inp').count(), 0, 'row 1 field closed');
   assert.equal(await page.locator('#sak-claims-tbody .km-err').count(), 0, 'no stale error');
   assert.equal(await page.locator('#sak-claims-tbody .km-origin-inp').count(), 1, 'exactly one open field');
-  assert.equal((await originBtn(page, 1).textContent()).trim(), '←2', 'row 1 shows its stored origin');
+  assert.equal((await originBtn(page, 1).textContent()).trim(), 'Fra krav 2', 'row 1 shows its stored origin');
   assert.deepEqual(await stored(page), before, 'nothing saved');
   assert.deepEqual(errors, []);
   await close();

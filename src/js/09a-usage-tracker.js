@@ -96,6 +96,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-novelty': 'Krav: Nyhet',
   'claim-novelty-inherited': 'Krav: Nyhet (arvet)',
   'claim-origin': 'Krav: Opphav i brev',
+  'claim-origin-new': 'Krav: Opphav – nytt krav',
+  'claim-origin-same': 'Krav: Opphav – samme nummer',
   'claim-p13': 'Krav: § 13-grunnlag',
   'class:btn-active-toggle': 'Meny: Marker som pågående / fjern markering',
   'class:btn-card-hist': 'Sakskort: Historikk',
