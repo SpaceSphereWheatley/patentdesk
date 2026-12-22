@@ -715,10 +715,6 @@ function caseEvents(c, data, medlLog) {
   var letters = [];
   var lastClosed = null;
   var added = false;
-  // En sak lagt inn i Fristarkiv eller Viderebehandling har allerede fått ett
-  // brev, som historikken ikke har (som examinationRound)
-  var first = (Array.isArray(c.history) && c.history[0]) || {};
-  var before = !first.from && (first.to === 'viderebehandling' || first.to === 'fristarkiv') ? 1 : 0;
   (Array.isArray(c.history) ? c.history : []).forEach(function(h, i) {
     if (!h || typeof h !== 'object') return;
     var at = { histIdx: i };
@@ -733,7 +729,7 @@ function caseEvents(c, data, medlLog) {
       var cfg = STATUS_CONFIG[to] || {};
       add(date, 2, 'Lagt inn' + (cfg.label ? ' som ' + cfg.label : ''), app, at);
     } else if (app && to === 'fristarkiv' && (h.from === 'ny' || h.from === 'viderebehandling')) {
-      add(date, 7, (before + letters.length + 1) + '. brev sendt', true,
+      add(date, 7, (letters.length + 1) + '. brev sendt', true,
         { histIdx: i, letter: true });
       letters.push(out[out.length - 1]);
     } else if (app && h.from === 'fristarkiv' && to === 'viderebehandling') {

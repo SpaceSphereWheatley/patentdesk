@@ -93,16 +93,27 @@ test('deadline changes are in the history window only', () => {
   assert.strictEqual(ev[0].histIdx, 0);
 });
 
-test('a case added in Viderebehandling has had one letter already', () => {
+// Brevene telles som resten av appen (lettersSent): bare de i historikken.
+// Viderebehandling er likevel minst runde 2 (examinationRound).
+test('letters are counted from the history, as the round line does', () => {
   const { caseTimeline } = fns();
   const added = [st('2026-03-01', null, 'viderebehandling')];
   const t = caseTimeline(c({ status: 'viderebehandling', history: added }), {}, [], TODAY);
   assert.strictEqual(t.rows[t.rows.length - 1].label, 'Din frist for 2. brev');
   const sent = added.concat(st('2026-04-01', 'viderebehandling', 'fristarkiv'));
   const u = caseTimeline(c({ status: 'fristarkiv', history: sent }), {}, [], TODAY);
-  assert.strictEqual(u.rows[1].label, '2. brev sendt');
-  const noHistory = caseTimeline(c({ status: 'viderebehandling', history: [] }), {}, [], TODAY);
-  assert.strictEqual(noHistory.rows[0].label, 'Din frist for 2. brev');
+  assert.strictEqual(u.rows[1].label, '1. brev sendt');
+  const answered = sent.concat(st('2026-05-01', 'fristarkiv', 'viderebehandling'));
+  const v = caseTimeline(c({ status: 'viderebehandling', history: answered }), {}, [], TODAY);
+  assert.strictEqual(v.rows[v.rows.length - 1].label, 'Din frist for 2. brev');
+});
+
+test('added as Fristarkiv by mistake, corrected to Ny, then sent: it is the 1st letter', () => {
+  const { caseTimeline } = fns();
+  const history = [st('2026-02-01', null, 'fristarkiv'), st('2026-02-02', 'fristarkiv', 'ny'),
+    st('2026-03-01', 'ny', 'fristarkiv')];
+  const t = caseTimeline(c({ status: 'fristarkiv', history }), {}, [], TODAY);
+  assert.strictEqual(t.rows[t.rows.length - 2].label, '1. brev sendt');
 });
 
 test('history rows on the same day keep the order they were recorded in', () => {
