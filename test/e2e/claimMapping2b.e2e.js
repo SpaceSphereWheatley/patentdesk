@@ -528,3 +528,19 @@ e2e('quick choice on another row while an origin field is open keeps both; focus
   assert.deepEqual(errors, []);
   await close();
 });
+
+e2e('quick choice while a note is being typed saves the note and «Angre» still works', async () => {
+  const { page, errors, close } = await openCase(1280, ACTIVE);
+  const before = (await stored(page)).claims[0];
+  await page.locator('#sak-claims-tbody input.sak-claim-note[data-claim="2"]').fill('halvferdig');
+  await kmRow(page, 1).locator('[data-quick="same"]').click();
+  await page.waitForTimeout(150);
+  assert.equal((await stored(page)).claims[1].notes, 'halvferdig');
+  await page.locator('#btn-undo-action').click();
+  await page.waitForTimeout(150);
+  const sd = await stored(page);
+  assert.deepEqual(sd.claims[0], before);
+  assert.equal(sd.claims[1].notes, 'halvferdig');
+  assert.deepEqual(errors, []);
+  await close();
+});

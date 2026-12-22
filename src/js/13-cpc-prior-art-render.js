@@ -543,9 +543,9 @@ function claimMappingRowHtml(data, c, round, m, stateCls, verdictCls) {
   } else if (!m) {
     var sameExists = Array.isArray(round.claims) && round.claims.some(function(x) { return x && x.num === n; });
     html += '<span class="km-ask">Fra hvilket krav i brev ' + rn + '?</span>' +
-      (sameExists ? '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="same" data-feature="claim-origin-same">Krav ' + nh + '</button>' : '') +
-      '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="ny" data-feature="claim-origin-new">Nytt krav</button>' +
-      '<button type="button" class="km-origin" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
+      (sameExists ? '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="same" aria-label="Fra krav ' + nh + ' i brev ' + rn + ', krav ' + nh + '" data-feature="claim-origin-same">Krav ' + nh + '</button>' : '') +
+      '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="ny" aria-label="Nytt krav, krav ' + nh + '" data-feature="claim-origin-new">Nytt krav</button>' +
+      '<button type="button" class="km-origin" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" aria-label="Annet opphav, krav ' + nh + '" data-feature="claim-origin">Annet…</button>';
   } else {
     html += '<button class="km-origin" data-claim-origin="' + nh + '" title="' + esc(claimOriginHint(c, round, data.docs || [])) + ' — klikk for å endre opphav" data-feature="claim-origin">' + esc(claimOriginLabel(m)) + '</button>';
   }

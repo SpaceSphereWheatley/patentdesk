@@ -1754,9 +1754,10 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   var quick = e.target.closest('[data-claim-quick]');
   if (quick) {
     var qnumber = parseInt(quick.dataset.claimQuick, 10);
-    // Et åpent opphavsfelt på en annen rad lagres først
-    var openInp = document.querySelector('#sak-claims-tbody .km-origin-inp');
-    if (openInp) kmCommitOrigin(openInp, true);
+    // Et felt i tabellen med ulagret tekst lagres først. Skjer det etterpå
+    // (når raden tegnes på nytt), forkaster den handlingen «Angre»
+    var editing = document.activeElement;
+    if (editing && editing.matches('#sak-claims-tbody input')) editing.blur();
     var qctx = kmContext(qnumber);
     if (!qctx) return;
     var qnum = qctx.claim.num;
