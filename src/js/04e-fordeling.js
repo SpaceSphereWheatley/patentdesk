@@ -31,6 +31,14 @@ function fdAppOrigin(loc) {
   return typeof loc.origin === 'string' && /^https?:\/\/[^\/]+$/.test(loc.origin) ? loc.origin : null;
 }
 
+// Knappen ved «Legg til saker». Åpnet som fil (uten app-opphav) kan appen
+// ikke hente fra SharePoint: da er knappen en direktelenke til siden.
+function fdOpenButton(src, appOrigin) {
+  if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling', title: '' };
+  if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗', title: 'Åpne siden i en ny fane' };
+  return { hidden: false, direct: false, text: 'Til fordeling', title: 'Se sakene som er til fordeling på SharePoint-siden' };
+}
+
 // Opphavet til siden i «Lenke til nye saker» (bare https).
 function fdSourceOrigin(url) {
   var m = /^https:\/\/([^\/?#\s]+)/i.exec(String(url == null ? '' : url).trim());

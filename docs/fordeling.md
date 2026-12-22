@@ -20,3 +20,8 @@ the bookmarklet closes the window, and keeps the table in memory only (no
 bookmarklet then gets «utdatert». «Opprett sak» only prefills «Legg til sak»
 (`fdRowPrefill`: «yyyy nnnn», Saksbeskrivelse, Leveringsfrist, Ny, Ikke
 tildelt). Needs an http(s) origin (Start-Apper), not `file://`.
+
+The button by «Legg til saker» follows `fdOpenButton`: under `file://` it is a
+direct link (label from the settings, `noopener`, no popup); with an http(s)
+origin it is «Til fordeling» and opens the popup, which has no separate link to
+the page.

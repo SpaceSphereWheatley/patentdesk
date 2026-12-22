@@ -82,10 +82,6 @@ function fdRender() {
   var table = p && idxs.length ? fdTableHtml(p, idxs, existing, { readOnly: isReadOnlyTab(),
     dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
   document.getElementById('fd-result').innerHTML = status + table;
-  var link = document.getElementById('fd-open-sp');
-  if (url) link.href = url; else link.removeAttribute('href');
-  link.textContent = caseSourceTitle(loadCaseSource()) + ' ↗';
-  link.hidden = !url;
   var fetchBtn = document.getElementById('btn-fd-fetch');
   fetchBtn.disabled = !fdSourceOrigin(url) || !app;
   var bm = document.getElementById('fd-bm');
@@ -123,6 +119,12 @@ function fdFetch() {
     }, FD_WAIT_MS);
   }
   fdRender();
+}
+
+function fdOpenClick() {
+  var src = loadCaseSource();
+  if (fdOpenButton(src, fdAppOrigin(location)).direct) window.open(src.url, '_blank', 'noopener,noreferrer');
+  else openFordeling();
 }
 
 function fdOnMessage(ev) {
@@ -170,7 +172,7 @@ function fdCreateCase(i) {
 
 window.addEventListener('message', fdOnMessage);
 ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
-  document.getElementById(id).addEventListener('click', openFordeling);
+  document.getElementById(id).addEventListener('click', fdOpenClick);
 });
 document.getElementById('btn-fd-close').addEventListener('click', closeFordeling);
 document.getElementById('fd-backdrop').addEventListener('click', function(e) { if (e.target === this) closeFordeling(); });

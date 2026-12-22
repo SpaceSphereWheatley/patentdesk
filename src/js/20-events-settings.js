@@ -53,10 +53,13 @@
 
 // ── Lenke til nye saker ────────────────────────────
 function renderCaseSourceLinks() {
-  var src = loadCaseSource();
+  var st = fdOpenButton(loadCaseSource(), fdAppOrigin(location));
   ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
     var b = document.getElementById(id);
-    if (b) b.hidden = !src.url;
+    if (!b) return;
+    b.hidden = st.hidden;
+    b.textContent = st.text;
+    b.title = st.title;
   });
 }
 function _caseSourceFillInputs() {
