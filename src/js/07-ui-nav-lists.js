@@ -178,12 +178,11 @@ function openHistoryModal(id) {
         if (h.from && ev.label) subHtml = '<div class="hist-modal-sub">' + pills + '</div>';
       } else {
         icon = '📅';
-        mainHtml = 'Frist endret <span class="hist-modal-arrow">' + esc(toDisplay(h.from || '')) + ' → ' + esc(toDisplay(h.to || '')) + '</span>';
+        mainHtml = 'Frist endret <span class="hist-modal-arrow">' + _histDate(h.from) + ' → ' + _histDate(h.to) + '</span>';
       }
       var dt = h && !ev.received && h.date ? new Date(h.date) : null;
-      var displayDate = dt ? toDisplay(ev.date) + '  ' +
-        String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0')
-        : (ev.date ? toDisplay(ev.date) : '—');
+      var displayDate = !ev.date ? '—' : _histDate(ev.date) + (dt ? '  ' +
+        String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0') : '');
       // Datoer fra «Rediger sak» og medlesing rettes der; bare historikken her
       var edit = !h ? '' :
         ' <button class="hist-date-edit-btn" data-idx="' + origIdx + '" title="Endre dato" data-feature="history-edit-date">✎</button>' +
@@ -241,6 +240,12 @@ function openHistoryModal(id) {
 
   renderHistBody();
   openBackdrop('history-backdrop');
+}
+
+// En dato i Historikk-vinduet; klikk kopierer den (som i sakshodet)
+function _histDate(iso) {
+  var shown = toDisplay(iso || '');
+  return !shown ? '' : '<span class="sak-hf-copy" role="button" tabindex="0" title="Klikk for å kopiere datoen" data-hist-copy data-feature="sak-head-copy">' + esc(shown) + '</span>';
 }
 
 function _histPill(status) {

@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const fns = () => loadFunctions(['caseEvents', 'caseTimeline', 'historyEntryDate', 'responseChangesLabel', 'isApplication', 'isOpCase'], {
+const fns = () => loadFunctions(['caseEvents', 'caseTimeline', 'caseMedlFor', 'historyEntryDate', 'responseChangesLabel', 'isApplication', 'isOpCase'], {
   vars: ['OUTCOMES'],
   globals: { STATUS_CONFIG: { ny: { label: 'Ny' }, fristarkiv: { label: 'Fristarkiv' }, viderebehandling: { label: 'Viderebehandling' }, avsluttet: { label: 'Avsluttet' } } }
 });
@@ -139,4 +139,13 @@ test('old migrated data (every status row without «from»): «Lagt inn» only o
   const t = caseTimeline(c({ status: 'fristarkiv', history }), {}, [], TODAY);
   assert.deepStrictEqual(labels(t.rows), ['2025-01-01 Lagt inn som Ny', '2027-01-29 Søkers svarfrist']);
   assert.strictEqual(caseEvents(c({ history }), {}, []).length, 2);
+});
+
+test('rows the pencil can edit carry their field: priority, filing and the latest medlesing', () => {
+  const { caseEvents } = loadFunctions(['caseEvents', 'caseMedlFor', 'historyEntryDate', 'responseChangesLabel', 'isApplication', 'isOpCase'], {
+    vars: ['OUTCOMES'], globals: { STATUS_CONFIG: {} } });
+  const ev = caseEvents(c({ history: [] }), { filingDate: '2026-06-12', priorityDate: '2025-06-12' },
+    [medl({ id: 'old', sent: '2026-07-01', returned: '2026-07-05' }), medl({ id: 'new', sent: '2026-12-10', returned: '2026-12-18' })]);
+  assert.deepStrictEqual(plain(ev.map((e) => e.date + ' ' + (e.key || '-'))), ['2025-06-12 priority', '2026-06-12 filing',
+    '2026-07-01 -', '2026-07-05 -', '2026-12-10 medl', '2026-12-18 -']);
 });

@@ -194,6 +194,7 @@ function renderSakMeta(cas) {
   var medlEntry = !isApplication(cas) ? null : caseMedlFor(medlLog, cas.id);
   var parts = sakMetaParts({
     title: isOpCase(cas) ? opCaseTitle(cas) : (cas.title || ''), isOppdrag: isOppdrag,
+    isApplication: isApplication(cas),
     durationLabel: cas.duration ? cas.duration + ' arb.dager' : workWindowDays(cas) + ' arb.dager (standard)',
     filing: data.filingDate, priority: data.priorityDate,
     bufferLabel: metaBufferLabel(cas),
@@ -221,7 +222,7 @@ function renderSakMeta(cas) {
 
 // Navnet på hvert felt i sakshodet, til verktøytips og skjermleser.
 var SAK_HEAD_NAMES = { caseNumber: 'saksnummer', title: 'tittel', filing: 'innleveringsdato',
-  priority: 'prioritetsdato', buffer: 'buffer', medl: 'medlesing', duration: 'varighet', due: 'frist' };
+  priority: 'prioritetsdato', buffer: 'buffer', medl: 'medlesing', duration: 'varighet', due: 'frist', date: 'datoen' };
 
 // En verdi i sakshodet som kopieres ved klikk (eller Enter/mellomrom).
 function sakHeadMakeCopyable(el, key) {
@@ -539,9 +540,14 @@ function renderSakTimeline(cas) {
     li.className = r.next ? 'sak-tl-next' + (r.overdue ? ' is-overdue' : '') : '';
     var time = document.createElement('time');
     time.dateTime = r.date;
+    sakHeadMakeCopyable(time, 'date');
     time.textContent = toDisplay(r.date);
     var text = document.createElement('span');
     text.textContent = r.label;
+    if (r.key) {
+      text.className = 'sak-hf';
+      text.appendChild(sakHeadEditButton(r.key));
+    }
     li.appendChild(time);
     li.appendChild(text);
     ol.appendChild(li);
@@ -688,6 +694,8 @@ function sakMetaParts(o) {
   var parts = [];
   function add(key, label, value) { if (value) parts.push({ key: key, label: label, value: value }); }
   add('title', '', String(o.title == null ? '' : o.title).trim());
+  // Søknadens datoer og medlesing står i tidslinjen i fristblokken
+  if (o.isApplication) return parts;
   if (o.isOppdrag) {
     add('duration', 'Varighet', o.durationLabel);
     return parts;

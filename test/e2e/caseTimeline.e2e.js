@@ -90,3 +90,16 @@ e2e('re-dating «Svar mottatt» in the dialog moves that row, its received date,
   await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('sak-tl-more'));
   await close();
 });
+
+e2e('a date in the Historikk dialog is copied with one click', async () => {
+  const { page, close } = await open(1440);
+  await page.evaluate(() => {
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } });
+  });
+  await page.click('.sak-tl-more');
+  await page.locator('.hist-modal-item', { hasText: '1. brev sendt' }).locator('[data-hist-copy]').click();
+  assert.deepEqual(await page.evaluate(() => window.__copied), ['2026.02.05']);
+  await close();
+});

@@ -709,8 +709,8 @@ function caseEvents(c, data, medlLog) {
     out.push(Object.assign({ date: date || '', rank: rank, label: label, major: major }, extra));
   }
   if (app && data) {
-    if (data.priorityDate) add(data.priorityDate, 0, 'Prioritet', true);
-    if (data.filingDate) add(data.filingDate, 1, 'Innlevert', true);
+    if (data.priorityDate) add(data.priorityDate, 0, 'Prioritet', true, { key: 'priority' });
+    if (data.filingDate) add(data.filingDate, 1, 'Innlevert', true, { key: 'filing' });
   }
   var letters = [];
   var lastClosed = null;
@@ -754,11 +754,14 @@ function caseEvents(c, data, medlLog) {
   });
   if (lastClosed && c.status === 'avsluttet' && OUTCOMES[c.outcome]) lastClosed.label += ' · ' + OUTCOMES[c.outcome].label;
   if (app) {
+    // «Rediger sak» retter bare den siste medlesingen, så bare den får blyant
+    var latest = caseMedlFor(Array.isArray(medlLog) ? medlLog : [], c.id);
     (Array.isArray(medlLog) ? medlLog : []).forEach(function(m) {
+      var edit = m === latest ? { key: 'medl' } : {};
       if (m.caseId !== c.id) return;
       // Ført inn i ettertid («Rediger sak») er sendt = tilbake: én rad
-      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true); return; }
-      add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true);
+      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true, edit); return; }
+      add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true, edit);
       if (m.returned) add(m.returned, 5, 'Medlest', true);
     });
   }

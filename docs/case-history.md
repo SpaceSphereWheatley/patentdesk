@@ -11,6 +11,9 @@ No `SCHEMA_VERSION` impact: everything is derived from stored data.
 - Without a `dueDate` the timeline stands alone in the block.
 - **Order:** history rows keep their recorded order; filing/priority go first on
   their day, medlesing before that day's letter or closing.
+- Dates copy on click (timeline and dialog). The pencil on «Prioritet»,
+  «Innlevert» and the latest medlesing opens «Rediger sak»; the title line of an
+  application therefore shows only the title.
 - **Dialog:** all events, newest first, including deadline changes and corrections.
   Only history rows can be re-dated; filing, priority and medlesing are edited in
   «Rediger sak».
