@@ -803,8 +803,13 @@ function caseTimeline(c, data, medlLog, today) {
     next = { date: c.dueDate, label: label + (overdue ? ' (passert)' : ''), next: true, overdue: overdue };
   }
   var room = maxRows - (next ? 1 : 0);
-  var hidden = Math.max(0, past.length - room);
-  var rows = past.slice(hidden);
+  // De eldste faller ut først, men aldri en rad med blyant (key)
+  var hidden = 0;
+  var excess = past.length - room;
+  var rows = past.filter(function(e) {
+    if (hidden < excess && !e.key) { hidden++; return false; }
+    return true;
+  });
   if (next) rows.push(next);
   return { rows: rows, hidden: hidden };
 }

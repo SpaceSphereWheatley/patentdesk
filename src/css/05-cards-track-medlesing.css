@@ -246,10 +246,9 @@
                       background: var(--s-ny-text); align-self: start; margin-top: 0.4em; }
 .sak-tl li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 1em; bottom: -0.45em;
                       width: 1px; background: var(--s-ny-border); }
-.sak-tl time        { color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.sak-tl time        { justify-self: start; color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .sak-tl .sak-hf     { justify-self: start; padding-right: 22px; }
 .sak-tl li:hover .sak-hf-edit { opacity: 1; }
-.sak-tl time        { justify-self: start; }
 .sak-tl li.sak-tl-next { color: var(--muted-text); }
 .sak-tl li.sak-tl-next::before { background: var(--surface); border: 2px solid var(--s-ny-text); }
 .sak-tl li.is-overdue, .sak-tl li.is-overdue time { color: var(--danger); }

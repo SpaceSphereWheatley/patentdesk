@@ -73,7 +73,9 @@ test('at most 6 rows: the latest, and the number left out', () => {
   const t = caseTimeline(c(), { filingDate: '2026-06-12', priorityDate: '2025-06-12' }, log, TODAY);
   assert.strictEqual(t.rows.length, 6);
   assert.strictEqual(t.hidden, 2);
-  assert.strictEqual(t.rows[0].date, '2026-11-03');
+  // prioritet og innlevering har blyant og blir stående; «Lagt inn» og den eldste medlesingen faller ut
+  assert.deepStrictEqual(plain(t.rows.map((r) => r.date)),
+    ['2025-06-12', '2026-06-12', '2026-12-02', '2026-12-03', '2026-12-04', '2027-01-29']);
 });
 
 test('oppdrag and OP cases have no timeline; their history rows are unchanged', () => {
@@ -148,4 +150,15 @@ test('rows the pencil can edit carry their field: priority, filing and the lates
     [medl({ id: 'old', sent: '2026-07-01', returned: '2026-07-05' }), medl({ id: 'new', sent: '2026-12-10', returned: '2026-12-18' })]);
   assert.deepStrictEqual(plain(ev.map((e) => e.date + ' ' + (e.key || '-'))), ['2025-06-12 priority', '2026-06-12 filing',
     '2026-07-01 -', '2026-07-05 -', '2026-12-10 medl', '2026-12-18 -']);
+});
+
+test('the 6-row limit never drops a row with a pencil (priority, filing, medlesing)', () => {
+  const { caseTimeline } = fns();
+  const history = [st('2026-02-01', null, 'ny'), st('2026-03-01', 'ny', 'fristarkiv'),
+    st('2026-04-01', 'fristarkiv', 'viderebehandling'), st('2026-05-01', 'viderebehandling', 'fristarkiv')];
+  const t = caseTimeline(c({ status: 'fristarkiv', history }), { filingDate: '2026-01-01', priorityDate: '2025-01-01' },
+    [medl({ sent: '2026-02-10', returned: '2026-02-12' })], TODAY);
+  assert.deepStrictEqual(labels(t.rows), ['2025-01-01 Prioritet', '2026-01-01 Innlevert', '2026-02-10 Sendt til medlesing (Kari)',
+    '2026-04-01 Svar mottatt', '2026-05-01 2. brev sendt', '2027-01-29 Søkers svarfrist']);
+  assert.strictEqual(t.hidden, 3);
 });

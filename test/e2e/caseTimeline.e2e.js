@@ -103,3 +103,43 @@ e2e('a date in the Historikk dialog is copied with one click', async () => {
   assert.deepEqual(await page.evaluate(() => window.__copied), ['2026.02.05']);
   await close();
 });
+
+e2e('pencils: shown on row hover, open the right field, hidden in a read-only tab', async () => {
+  const { page, close } = await open(1440);
+  await page.evaluate(() => {
+    const d = defaultSakData(0); d.priorityDate = '2025-01-05'; d.filingDate = '2026-01-02'; saveSakData('tl', d);
+    medlLog = [{ id: 'm', caseId: 'tl', caseNumber: '20261298', reader: 'Kari', sent: '2026-02-01', returned: '2026-02-02' }];
+    renderSak('tl');
+  });
+  for (const [label, key, field] of [['Prioritet', 'priority', 'f-priority-date'], ['Sendt til medlesing', 'medl', 'f-medl-reader']]) {
+    const row = page.locator('#sak-tl li', { hasText: label });
+    const pen = row.locator('[data-sak-edit="' + key + '"]');
+    await page.mouse.move(0, 0);
+    await page.waitForFunction((k) => getComputedStyle(document.querySelector('#sak-tl [data-sak-edit="' + k + '"]')).opacity === '0', key);
+    await row.locator('time').hover();
+    await page.waitForFunction((k) => getComputedStyle(document.querySelector('#sak-tl [data-sak-edit="' + k + '"]')).opacity === '1', key);
+    await pen.click();
+    await page.waitForFunction((want) => document.activeElement && document.activeElement.id === want, field);
+    await page.evaluate(() => closeModal());
+  }
+  await page.evaluate(() => document.body.classList.add('pd-readonly'));
+  assert.equal(await page.locator('#sak-tl [data-sak-edit]').first().isVisible(), false);
+  await close();
+});
+
+e2e('selecting part of a date in the dialog does not copy it', async () => {
+  const { page, close } = await open(1440);
+  await page.evaluate(() => {
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: (t) => { window.__copied.push(t); return Promise.resolve(); } } });
+  });
+  await page.click('.sak-tl-more');
+  const box = await page.locator('[data-hist-copy]').first().boundingBox();
+  await page.mouse.move(box.x + 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => window.__copied), []);
+  await close();
+});

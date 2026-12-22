@@ -372,6 +372,9 @@ document.getElementById('history-backdrop').addEventListener('click', function(e
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
     }
+    // Et dra for å markere tekst i datoen skal ikke kopiere hele datoen
+    var sel = window.getSelection && window.getSelection();
+    if (e.type === 'click' && sel && !sel.isCollapsed && v.contains(sel.anchorNode)) return;
     mhCopyValue(v, v.textContent);
   }
   body.addEventListener('click', copy);

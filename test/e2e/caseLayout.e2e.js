@@ -201,6 +201,7 @@ e2e('meta line: only the title is styled as a title; empty fields are hidden', a
   assert.ok(sizes.noTitle.length >= 1, 'need a field: ' + JSON.stringify(sizes.noTitle));
   const small = sizes.noTitle[0].fs;
   assert.ok(sizes.noTitle.every((x) => x.fs === small), 'no span is title-sized without a title: ' + JSON.stringify(sizes.noTitle));
+  assert.equal(small, sizes.withTitle[1].fs, 'the first field without a title has the size of a field, not of a title');
   assert.ok(sizes.noTitle.every((x) => !x.t.includes('—')), 'no placeholders: ' + JSON.stringify(sizes.noTitle));
   assert.notEqual(sizes.withTitle[0].fs, sizes.withTitle[1].fs, 'title is larger than the other fields');
   await s.close();
