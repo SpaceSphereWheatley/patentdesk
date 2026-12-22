@@ -267,6 +267,12 @@
 .tl-list li.tl-next::before { background: var(--surface); border: 2px solid var(--s-ny-text); }
 .tl-list li.is-overdue, .tl-list li.is-overdue time { color: var(--danger); }
 .tl-list li.is-overdue::before { border-color: var(--danger); }
+/* Blyant på rader som redigeres i «Rediger sak». */
+.tl-list time       { justify-self: start; }
+.sak-tl .sak-hf     { justify-self: start; padding-right: 22px; }
+.sak-tl li:hover .sak-hf-edit { opacity: 1; }
+/* Teksten blir i sin kolonne også når datoen skjules under redigering. */
+.tl-list li > span  { grid-column: 3; }
 .sak-tl-more        { margin: var(--space-2) 0 0; padding: 0; border: 0; background: none; cursor: pointer;
                       font: inherit; font-size: var(--text-xs); color: var(--s-ny-text); text-decoration: underline; }
 .sak-frist .sak-frist-owner { margin-bottom: 0; }

@@ -174,9 +174,13 @@ function openHistoryModal(id) {
           '<button class="hist-date-save-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-save-date">Lagre</button>' +
           '<button class="hist-date-cancel-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-cancel-date">Avbryt</button>' +
         '</span>';
+      // Fristendringer: begge datoene kan kopieres, som datoen til venstre
+      var h = origIdx == null ? null : cas.history[origIdx];
+      var text = h && h.type && h.type !== 'status'
+        ? 'Frist endret ' + _histDate(h.from) + ' → ' + _histDate(h.to) : esc(ev.label);
       return '<li class="' + cls + '">' +
-        '<time class="hist-date-display">' + esc(ev.date ? toDisplay(ev.date) : '—') + '</time>' +
-        '<span>' + esc(ev.label) + edit + '</span></li>';
+        '<time class="hist-date-display">' + (_histDate(ev.date) || '—') + '</time>' +
+        '<span>' + text + edit + '</span></li>';
     }).join('') + '</ol>';
 
     // Wire up edit/save/cancel
@@ -218,6 +222,12 @@ function openHistoryModal(id) {
   all.onchange = renderHistBody;
   renderHistBody();
   openBackdrop('history-backdrop');
+}
+
+// En dato i Historikk-vinduet; klikk kopierer den (som i sakshodet)
+function _histDate(iso) {
+  var shown = toDisplay(iso || '');
+  return !shown ? '' : '<span class="sak-hf-copy" role="button" tabindex="0" title="Klikk for å kopiere datoen" data-hist-copy data-feature="sak-head-copy">' + esc(shown) + '</span>';
 }
 
 // ════════════════════════════════════════════════════════════════════════════

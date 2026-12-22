@@ -9,7 +9,8 @@ No `SCHEMA_VERSION` impact: everything is derived from stored data.
   block, vertical, oldest first, the coming deadline last (`caseNextEvent`, real
   `dueDate`, not the planned date). Only `major` events (case events): priority,
   filing, sent to medlesing, statements sent, response received, closed,
-  reopened. «Lagt inn» and «Medlest» are not case events. At most 6 rows.
+  reopened. «Lagt inn» and «Medlest» are not case events. At most 6 rows
+  (`caseTimeline`); the oldest go first, but never a row with a pencil.
 - **Key dates** (`#sak-keys`, `caseKeyDates`): public date (18 months after
   priority, else filing; patentloven § 22) and case age (from filing). Hidden
   without dates, for closed cases, oppdrag and OP.
@@ -17,6 +18,9 @@ No `SCHEMA_VERSION` impact: everything is derived from stored data.
 - Without a `dueDate` the key dates and timeline stand alone in the block.
 - **Order:** history rows keep their recorded order; filing/priority go first on
   their day, medlesing before that day's letter or closing.
+- Dates copy on click (timeline and dialog). The pencil on «Prioritet»,
+  «Innlevert» and the latest medlesing opens «Rediger sak»; the title line of an
+  application therefore shows only the title.
 - **Dialog** (`caseHistoryRows`): same list and order as the timeline, all rows
   (no cap). «Vis alle endringer» adds the non-major rows (also deadline changes
   and corrections); it is off on each opening. Oppdrag and OP show everything.

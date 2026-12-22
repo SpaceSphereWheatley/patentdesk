@@ -17,7 +17,12 @@ const SRC = path.join(__dirname, '..', 'src');
 const read = (p) => fs.readFileSync(path.join(SRC, p), 'utf8');
 
 // ── sakMetaParts: feltene i metalinjen med nøkkel, etikett og verdi ──
-test('sakMetaParts: søknad gir nøkler, etiketter og verdier i fast rekkefølge', () => {
+test('sakMetaParts: en søknad viser bare tittelen (resten står i tidslinjen)', () => {
+  assert.deepStrictEqual(J(sakMetaParts({ isApplication: true, title: 'Anordning', filing: '2024-03-12',
+    priority: '2023-03-14', bufferLabel: '3 dager', medl: 'Kari · 01.11.2026' })),
+  [{ key: 'title', label: '', value: 'Anordning' }]);
+});
+test('sakMetaParts: OP-sak gir nøkler, etiketter og verdier i fast rekkefølge', () => {
   const p = sakMetaParts({ title: 'Anordning', filing: '2024-03-12', priority: '2023-03-14',
     bufferLabel: '3 dager · egen', medl: 'Kari · 01.11.2026' });
   assert.deepStrictEqual(J(p), [
