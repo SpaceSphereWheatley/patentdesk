@@ -480,7 +480,7 @@ e2e('AC14 mapping edits leave cases[] (dueDate, status, belegg inputs) byte-iden
   await close();
 });
 
-// ── Hurtigvalg for opphav (v4.137.0) ───────────────────────────────────────
+// ── Hurtigvalg for opphav (v4.138.0) ───────────────────────────────────────
 e2e('quick choices: «Krav N», «Nytt krav» and «Samme nummer for resten» with «Angre»', async () => {
   const { page, errors, close } = await openCase(1280, ACTIVE);
   await kmRow(page, 1).locator('[data-quick="same"]').click();

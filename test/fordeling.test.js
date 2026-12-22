@@ -9,7 +9,7 @@ const vm = require('vm');
 const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions(
-  ['fdAppOrigin', 'fdSourceOrigin', 'fdAcceptMessage', 'fdCellText', 'fdParsePayload',
+  ['fdAppOrigin', 'fdOpenButton', 'caseSourceTitle', 'fdSourceOrigin', 'fdAcceptMessage', 'fdCellText', 'fdParsePayload',
    'fdDateIso', 'fdCaseKey', 'fdCaseNumberForApp', 'fdColumnIndex', 'fdRowPrefill',
    '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref'],
   { vars: ['FD_VERSION', 'FD_MAX_ROWS', 'FD_MAX_FIELDS', 'FD_TEXT_MAX', 'FD_COLS'] }
@@ -55,6 +55,27 @@ test('fdAppOrigin: http(s) origins only; file:// has no usable origin', () => {
   assert.strictEqual(F.fdAppOrigin({ protocol: 'https:', origin: 'https://x.no' }), 'https://x.no');
   assert.strictEqual(F.fdAppOrigin({ protocol: 'file:', origin: 'null' }), null);
   assert.strictEqual(F.fdAppOrigin(null), null);
+});
+
+test('fdOpenButton: opened as a file, the button is a direct link to the page', () => {
+  const src = { url: SP + '/x.aspx', label: 'Oppgavefordeling' };
+  const b = F.fdOpenButton(src, null);
+  assert.strictEqual(b.hidden, false);
+  assert.strictEqual(b.direct, true);
+  assert.strictEqual(b.text, 'Åpne Oppgavefordeling ↗');
+  assert.strictEqual(F.fdOpenButton({ url: src.url, label: '' }, null).text, 'Åpne siden med nye saker ↗');
+});
+
+test('fdOpenButton: with an app origin, «Til fordeling» opens the popup', () => {
+  const b = F.fdOpenButton({ url: SP + '/x.aspx', label: 'Oppgavefordeling' }, APP);
+  assert.strictEqual(b.hidden, false);
+  assert.strictEqual(b.direct, false);
+  assert.strictEqual(b.text, 'Til fordeling');
+});
+
+test('fdOpenButton: no link configured, no button', () => {
+  assert.strictEqual(F.fdOpenButton({ url: '', label: '' }, null).hidden, true);
+  assert.strictEqual(F.fdOpenButton({ url: '', label: '' }, APP).hidden, true);
 });
 
 test('fdSourceOrigin: the https origin of the configured page, lower-cased', () => {

@@ -6,6 +6,8 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { APP_URL, serveApp } = require('./appOrigin');
 
 let chromium = null, browser = null, skipReason = null;
@@ -211,11 +213,35 @@ e2e('an answer while another dialog is open does not cover it; the table waits i
   await close();
 });
 
-e2e('only «Til fordeling» by «Legg til saker»; the SharePoint link sits in the popup, named by the label', async () => {
+e2e('served over http: the popup has no separate SharePoint link', async () => {
   const { page, close } = await openApp();
-  assert.equal(await page.locator('#case-source-link-home, #case-source-link-cases, .top-bar-actions .btn-add-link').count(), 0);
+  assert.equal(await page.isVisible('#fd-link-home'), false);
   await page.click('#fd-open-home');
-  assert.equal((await page.textContent('#fd-open-sp')).trim(), 'Åpne Oppgavefordeling ↗');
-  assert.equal(await page.getAttribute('#fd-open-sp', 'href'), PAGE);
+  assert.equal(await page.locator('#fd-open-sp').count(), 0);
   await close();
+});
+
+e2e('opened as a file: both buttons are a direct link to the page, no popup', async () => {
+  const ctx = await browser.newContext();
+  await fakeSharePoint(ctx, ROWS);
+  const page = await ctx.newPage();
+  await page.addInitScript((src) => {
+    localStorage.setItem('pt_onboarding_completed', '1');
+    localStorage.setItem('pt_case_source', src);
+  }, JSON.stringify({ url: PAGE, label: 'Oppgavefordeling' }));
+  await page.goto(pathToFileURL(path.join(__dirname, '../../PatentDesk.html')).href);
+  await page.waitForFunction(() => typeof openFordeling === 'function');
+  for (const [nav, id] of [['home', '#fd-link-home'], ['ny', '#fd-link-cases']]) {
+    await page.evaluate((p) => navigateTo(p), nav);
+    assert.equal((await page.textContent(id)).trim(), 'Åpne Oppgavefordeling ↗');
+    assert.equal(await page.getAttribute(id, 'href'), PAGE);
+    assert.equal(await page.isVisible(id.replace('link', 'open')), false);
+    const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click(id)]);
+    await sp.waitForLoadState('domcontentloaded');
+    assert.equal(sp.url(), PAGE);
+    assert.equal(await sp.evaluate(() => window.opener), null);
+    assert.equal(await page.isVisible('#fd-backdrop.open'), false);
+    await sp.close();
+  }
+  await ctx.close();
 });

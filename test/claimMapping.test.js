@@ -734,7 +734,7 @@ test('wiring: the reducer (_dispatch, wrapped by dispatch) handles CLAIM_MAPPING
   assert.match(body, /mappingRound\s*\(/);
 });
 
-// ── Hurtigvalg for opphav (v4.137.0) ───────────────────────────────────────
+// ── Hurtigvalg for opphav (v4.138.0) ───────────────────────────────────────
 function restRun(claims, r) {
   need(M.applySameNumberRest, 'applySameNumberRest');
   return M.applySameNumberRest(claims, r || R1(), DOCS());

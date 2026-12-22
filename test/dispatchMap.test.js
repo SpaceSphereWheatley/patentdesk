@@ -105,7 +105,7 @@ const OLD_ACTION_TYPES = [
   'CPC_NOTE_SET',
   // Added after the refactor (4.127.0): endre rekkefølgen på mothold
   'DOC_MOVE',
-  // Added after the refactor (4.137.0): «Samme nummer for resten»
+  // Added after the refactor (4.138.0): «Samme nummer for resten»
   'CLAIM_MAPPING_SAME_REST'
 ];
 
