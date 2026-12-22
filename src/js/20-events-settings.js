@@ -54,9 +54,15 @@
 // ── Lenke til nye saker ────────────────────────────
 function renderCaseSourceLinks() {
   var src = loadCaseSource();
-  ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
-    var b = document.getElementById(id);
-    if (b) b.hidden = !src.url;
+  var st = fdOpenButton(src, fdAppOrigin(location));
+  ['home', 'cases'].forEach(function(k) {
+    var b = document.getElementById('fd-open-' + k);
+    var a = document.getElementById('fd-link-' + k);
+    if (b) b.hidden = st.hidden || st.direct;
+    if (!a) return;
+    a.hidden = st.hidden || !st.direct;
+    a.textContent = st.text;
+    if (a.hidden) a.removeAttribute('href'); else a.href = src.url;
   });
 }
 function _caseSourceFillInputs() {

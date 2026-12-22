@@ -1,5 +1,6 @@
 /* ── «Til fordeling» (20c-fordeling.js) ───────────── */
 .fd-open-btn[hidden] { display: none; }
+.fd-open-link { text-decoration: none; line-height: normal; }
 .fd-modal { position: relative; width: min(1240px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
 .fd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
 .fd-sub { margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
@@ -39,5 +40,3 @@
 .fd-table th.fd-act { background: var(--surface2); z-index: 1; }
 .fd-create { padding: var(--space-1) var(--space-4); font-size: var(--text-xs); }
 .fd-foot-hint { margin-right: auto; align-self: center; font-size: var(--text-xs); color: var(--muted-text); }
-.fd-foot-link { text-decoration: none; }
-.fd-foot-link[hidden] { display: none; }

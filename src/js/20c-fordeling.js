@@ -82,10 +82,6 @@ function fdRender() {
   var table = p && idxs.length ? fdTableHtml(p, idxs, existing, { readOnly: isReadOnlyTab(),
     dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
   document.getElementById('fd-result').innerHTML = status + table;
-  var link = document.getElementById('fd-open-sp');
-  if (url) link.href = url; else link.removeAttribute('href');
-  link.textContent = caseSourceTitle(loadCaseSource()) + ' ↗';
-  link.hidden = !url;
   var fetchBtn = document.getElementById('btn-fd-fetch');
   fetchBtn.disabled = !fdSourceOrigin(url) || !app;
   var bm = document.getElementById('fd-bm');
