@@ -153,44 +153,51 @@ function openHistoryModal(id) {
   document.getElementById('history-modal-cn').textContent = cas.caseNumber;
   var body = document.getElementById('history-modal-body');
   function renderHistBody() {
-    var hist2 = Array.isArray(cas.history) ? cas.history.slice().reverse() : [];
-    if (!hist2.length) {
+    // Samme hendelser som tidslinjen, nyeste først
+    var events = caseEvents(cas, loadSakData(id), medlLog).reverse();
+    if (!events.length) {
       body.innerHTML = '<p class="hist-modal-empty">Ingen historikk registrert.</p>';
       return;
     }
-    body.innerHTML = hist2.map(function(h, ri) {
-      var origIdx = hist2.length - 1 - ri;
-      var isStatus = !h.type || h.type === 'status';
-      var iconCls  = isStatus ? 'hist-modal-icon' : 'hist-modal-icon hist-modal-icon-frist';
-      var icon, mainHtml;
-      if (isStatus) {
+    body.innerHTML = events.map(function(ev) {
+      var origIdx = ev.histIdx;
+      var h = origIdx == null ? null : cas.history[origIdx];
+      var isStatus = h && (!h.type || h.type === 'status');
+      var iconCls  = !h || isStatus ? 'hist-modal-icon' : 'hist-modal-icon hist-modal-icon-frist';
+      var icon, mainHtml, subHtml = '';
+      if (!h) {
+        icon = '•';
+        mainHtml = esc(ev.label);
+      } else if (isStatus) {
         var cfgTo = STATUS_CONFIG[h.to || h.status] || {};
         icon = cfgTo.histIcon || '•';
-        mainHtml = !h.from
+        var pills = !h.from
           ? 'Opprettet som ' + _histPill(h.to || h.status)
           : _histPill(h.from) + ' <span class="hist-modal-arrow">→</span> ' + _histPill(h.to);
+        mainHtml = h.from && ev.label ? esc(ev.label) : pills;
+        if (h.from && ev.label) subHtml = '<div class="hist-modal-sub">' + pills + '</div>';
       } else {
         icon = '📅';
         mainHtml = 'Frist endret <span class="hist-modal-arrow">' + esc(toDisplay(h.from || '')) + ' → ' + esc(toDisplay(h.to || '')) + '</span>';
       }
-      var dt = h.date ? new Date(h.date) : null;
-      var displayDate = dt ? (
-        dt.getFullYear() + '.' + String(dt.getMonth()+1).padStart(2,'0') + '.' + String(dt.getDate()).padStart(2,'0') +
-        '  ' + String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0')
-      ) : '—';
-      var isoDate = dt ? (dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0')) : '';
+      var dt = h && !ev.received && h.date ? new Date(h.date) : null;
+      var displayDate = dt ? toDisplay(ev.date) + '  ' +
+        String(dt.getHours()).padStart(2,'0') + ':' + String(dt.getMinutes()).padStart(2,'0')
+        : (ev.date ? toDisplay(ev.date) : '—');
+      // Datoer fra «Rediger sak» og medlesing rettes der; bare historikken her
+      var edit = !h ? '' :
+        ' <button class="hist-date-edit-btn" data-idx="' + origIdx + '" title="Endre dato" data-feature="history-edit-date">✎</button>' +
+        '<span class="hist-date-input-wrap" style="display:none;">' +
+          '<input class="field-input hist-date-input" type="text" placeholder="åååå.mm.dd" maxlength="10" value="' + esc(toDisplay(ev.date)) + '" data-idx="' + origIdx + '" />' +
+          '<button class="hist-date-save-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-save-date">Lagre</button>' +
+          '<button class="hist-date-cancel-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-cancel-date">Avbryt</button>' +
+        '</span>';
       return '<div class="hist-modal-item">' +
         '<div class="' + iconCls + '">' + icon + '</div>' +
         '<div class="hist-modal-text">' +
-          '<div class="hist-modal-main">' + mainHtml + '</div>' +
+          '<div class="hist-modal-main">' + mainHtml + '</div>' + subHtml +
           '<div class="hist-modal-date">' +
-            '<span class="hist-date-display">' + displayDate + '</span>' +
-            ' <button class="hist-date-edit-btn" data-idx="' + origIdx + '" title="Endre dato" data-feature="history-edit-date">✎</button>' +
-            '<span class="hist-date-input-wrap" style="display:none;">' +
-              '<input class="field-input hist-date-input" type="text" placeholder="åååå.mm.dd" maxlength="10" value="' + (isoDate ? toDisplay(isoDate) : '') + '" data-idx="' + origIdx + '" />' +
-              '<button class="hist-date-save-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-save-date">Lagre</button>' +
-              '<button class="hist-date-cancel-btn btn-secondary btn-sm" data-idx="' + origIdx + '" data-feature="history-cancel-date">Avbryt</button>' +
-            '</span>' +
+            '<span class="hist-date-display">' + displayDate + '</span>' + edit +
           '</div>' +
         '</div>' +
       '</div>';
@@ -227,6 +234,7 @@ function openHistoryModal(id) {
         dispatch('HIST_DATE_EDIT', { caseId: id, histIdx: idx, newDate: newIso, originalDate: origDate });
         cas = cases.find(function(c) { return c.id === id; });
         renderHistBody();
+        if (activeSakId === id) renderSakFrist(cas);
       });
     });
   }

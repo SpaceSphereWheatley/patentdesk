@@ -1190,13 +1190,16 @@
 
         <!-- Fristblokk: hvem fristen tilhører avhenger av status -->
         <div class="sak-frist" id="sak-frist" style="display:none;">
-          <span class="sak-frist-owner" id="sak-frist-owner"></span>
-          <div class="sak-frist-main">
-            <span class="sak-hf"><span class="sak-frist-date sak-hf-copy" id="sak-frist-date" data-sak-copy="due" data-feature="sak-head-copy" role="button" tabindex="0" title="Klikk for å kopiere frist"></span><button type="button" class="sak-hf-edit" data-feature="sak-head-edit" data-sak-edit="due" title="Rediger frist" aria-label="Rediger frist"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button></span>
-            <span class="sak-frist-left" id="sak-frist-left"></span>
+          <div class="sak-frist-info">
+            <span class="sak-frist-owner" id="sak-frist-owner"></span>
+            <div class="sak-frist-main">
+              <span class="sak-hf"><span class="sak-frist-date sak-hf-copy" id="sak-frist-date" data-sak-copy="due" data-feature="sak-head-copy" role="button" tabindex="0" title="Klikk for å kopiere frist"></span><button type="button" class="sak-hf-edit" data-feature="sak-head-edit" data-sak-edit="due" title="Rediger frist" aria-label="Rediger frist"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button></span>
+              <span class="sak-frist-left" id="sak-frist-left"></span>
+            </div>
+            <div class="sak-frist-meta" id="sak-frist-meta"></div>
+            <div class="sak-frist-note" id="sak-frist-note"></div>
           </div>
-          <div class="sak-frist-meta" id="sak-frist-meta"></div>
-          <div class="sak-frist-note" id="sak-frist-note"></div>
+          <div class="sak-tl" id="sak-tl" hidden></div>
         </div>
 
         <!-- OP-sak: parter, utvalg, saksdatoer og kontrollfrister (renderSakOp) -->

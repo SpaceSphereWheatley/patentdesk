@@ -66,9 +66,20 @@ function baselines(page, selectors) {
 
 const PARTS = ['#sak-frist-owner', '#sak-frist-date', '#sak-frist-left', '#sak-frist-meta', '#sak-frist-note'];
 
-e2e('deadline strip: owner pill, date, countdown, meta and note share one baseline (wide)', async () => {
+e2e('deadline strip: an application has the note below the date, and the timeline to the right', async () => {
   const { page, close } = await openStrip(1440);
-  const b = await baselines(page, PARTS);
+  const r = await page.evaluate(() => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    return { note: box('sak-frist-note'), date: box('sak-frist-date'), pill: box('sak-frist-left'), tl: box('sak-tl') };
+  });
+  assert.ok(r.note.top >= r.date.bottom, 'note should be below the date');
+  assert.ok(r.tl.left >= Math.max(r.pill.right, r.note.right) - 1, 'timeline should be to the right');
+  await close();
+});
+
+e2e('deadline strip: owner pill, date, countdown and meta share one baseline (wide)', async () => {
+  const { page, close } = await openStrip(1440);
+  const b = await baselines(page, PARTS.slice(0, 4));
   const present = Object.entries(b).filter(([, v]) => v !== null);
   assert.ok(present.length >= 4, 'expected the strip to show at least 4 parts, got ' + JSON.stringify(b));
   const ys = present.map(([, v]) => v);
@@ -76,8 +87,12 @@ e2e('deadline strip: owner pill, date, countdown, meta and note share one baseli
   await close();
 });
 
+// Oppdrag har ingen tidslinje, så blokken er fortsatt én linje med alle delene.
 e2e('deadline strip: still one line of text per part at 1440 (nothing wrapped)', async () => {
-  const { page, close } = await openStrip(1440);
+  const { page, close } = await openStrip(1440, { type: 'oppdrag', duration: 3 });
+  const b = await baselines(page, PARTS);
+  const ys = Object.values(b).filter((v) => v !== null);
+  assert.ok(Math.max(...ys) - Math.min(...ys) <= 1, 'baselines differ: ' + JSON.stringify(b));
   // The big countdown pill is the tallest part; wrapping anything would add a whole line on top of it.
   const r = await page.evaluate(() => ({
     strip: document.getElementById('sak-frist').getBoundingClientRect().height,

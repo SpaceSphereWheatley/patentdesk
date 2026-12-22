@@ -670,6 +670,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-modal-icon-frist { background:color-mix(in srgb, var(--color-warn) 15%, transparent); }
 .hist-modal-text { flex:1; min-width:0; }
 .hist-modal-main { font-size: var(--text-sm); font-weight: var(--weight-medium); color:var(--text); line-height: var(--line-snug); }
+.hist-modal-sub { margin-top: 2px; font-size: var(--text-xs); }
 .hist-modal-arrow { color:var(--muted-text); font-weight: var(--weight-regular); }
 .hist-modal-date { font-size:var(--text-xs); color:var(--muted-text); margin-top: 2px; display:flex; align-items:center; gap: var(--space-2); flex-wrap:wrap; }
 .hist-date-edit-btn { background:none; border:none; cursor:pointer; color:var(--muted-text); font-size: var(--text-xs); padding: 0 2px; opacity:0.5; }

@@ -696,6 +696,116 @@ function addMedleser(list, name) {
   return list.concat([{ name: n, active: true }]);
 }
 
+// ── Sakens hendelser ───────────────────────────────
+// Én kilde for tidslinjen i fristblokken og Historikk-vinduet: historikken,
+// pluss (bare søknader) datoene fra sakdetaljene og medlesingene. major =
+// vises også på tidslinjen. histIdx peker inn i c.history (bare de radene kan
+// få endret dato). Sortert eldst først; samme dag i den rekkefølgen arbeidet
+// går. Rene funksjoner — se test/caseTimeline.test.js.
+function caseEvents(c, data, medlLog) {
+  var app = isApplication(c);
+  var out = [];
+  function add(date, rank, label, major, extra) {
+    out.push(Object.assign({ date: date || '', rank: rank, label: label, major: major }, extra));
+  }
+  if (app && data) {
+    if (data.priorityDate) add(data.priorityDate, 0, 'Prioritet', true);
+    if (data.filingDate) add(data.filingDate, 1, 'Innlevert', true);
+  }
+  var letters = [];
+  var lastClosed = null;
+  var added = false;
+  (Array.isArray(c.history) ? c.history : []).forEach(function(h, i) {
+    if (!h || typeof h !== 'object') return;
+    var at = { histIdx: i };
+    var date = historyEntryDate(h);
+    if (h.type && h.type !== 'status') { add(date, 6, '', false, at); return; }
+    var to = h.to || h.status;
+    // Eldre data (før v4) har ikke «from» på noen rad: bare den første er «Lagt inn»
+    if (!h.from && added) {
+      add(date, 7, '', false, at);
+    } else if (!h.from) {
+      added = true;
+      var cfg = STATUS_CONFIG[to] || {};
+      add(date, 2, 'Lagt inn' + (cfg.label ? ' som ' + cfg.label : ''), app, at);
+    } else if (app && to === 'fristarkiv' && (h.from === 'ny' || h.from === 'viderebehandling')) {
+      add(date, 7, (letters.length + 1) + '. brev sendt', true,
+        { histIdx: i, letter: true });
+      letters.push(out[out.length - 1]);
+    } else if (app && h.from === 'fristarkiv' && to === 'viderebehandling') {
+      var received = /^\d{4}-\d{2}-\d{2}$/.test(h.received) && isValidDate(h.received) ? h.received : null;
+      var what = responseChangesLabel(h.changes);
+      add(received || date, 3, 'Svar mottatt' + (what ? ' (' + what + ')' : ''), true,
+        { histIdx: i, received: received });
+    } else if (app && to === 'avsluttet') {
+      add(date, 7, 'Avsluttet', true, at);
+      lastClosed = out[out.length - 1];
+    } else if (app && h.from === 'avsluttet') {
+      add(date, 7, 'Gjenåpnet', true, at);
+    } else {
+      // En retting tilbake til Ny trekker det siste brevet, som lettersSent
+      if (h.from === 'fristarkiv' && to === 'ny' && letters.length) {
+        var undone = letters.pop();
+        undone.label = '';
+        undone.major = false;
+      }
+      add(date, 7, '', false, at);
+    }
+  });
+  if (lastClosed && c.status === 'avsluttet' && OUTCOMES[c.outcome]) lastClosed.label += ' · ' + OUTCOMES[c.outcome].label;
+  if (app) {
+    (Array.isArray(medlLog) ? medlLog : []).forEach(function(m) {
+      if (m.caseId !== c.id) return;
+      // Ført inn i ettertid («Rediger sak») er sendt = tilbake: én rad
+      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true); return; }
+      add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true);
+      if (m.returned) add(m.returned, 5, 'Medlest', true);
+    });
+  }
+  // Historikken har sin egen rekkefølge samme dag (den ble ført slik). De
+  // andre hendelsene settes inn: prioritet/innlevering først på dagen,
+  // medlesing før dagens brev eller avslutning.
+  function byDate(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }
+  var merged = out.filter(function(e) { return e.histIdx != null; })
+    .sort(function(a, b) { return byDate(a, b) || a.histIdx - b.histIdx; });
+  out.filter(function(e) { return e.histIdx == null; })
+    .sort(function(a, b) { return byDate(a, b) || a.rank - b.rank; })
+    .forEach(function(x) {
+      var at = 0;
+      while (at < merged.length) {
+        var m = merged[at];
+        if (m.date > x.date) break;
+        if (m.date === x.date && (x.rank < 2 ? m.histIdx != null : m.histIdx != null && m.rank === 7)) break;
+        at++;
+      }
+      merged.splice(at, 0, x);
+    });
+  return merged;
+}
+
+// Tidslinjen: de viktige hendelsene og neste frist nederst, høyst
+// maxRows rader (de siste); hidden er antallet eldre som er utelatt.
+function caseTimeline(c, data, medlLog, today) {
+  var maxRows = 6;
+  if (!isApplication(c)) return { rows: [], hidden: 0 };
+  var events = caseEvents(c, data, medlLog);
+  var past = events.filter(function(e) { return e.major && e.date; });
+  var next = null;
+  if (c.status !== 'avsluttet' && c.dueDate) {
+    var overdue = c.dueDate < today;
+    // Neste brevnummer: etter det siste på lista; Viderebehandling er minst 2
+    var sent = events.reduce(function(n, e) { return e.letter && e.label ? parseInt(e.label, 10) : n; }, 0);
+    var round = Math.max(sent + 1, c.status === 'viderebehandling' ? 2 : 1);
+    var label = c.status === 'fristarkiv' ? 'Søkers svarfrist' : 'Din frist for ' + round + '. brev';
+    next = { date: c.dueDate, label: label + (overdue ? ' (passert)' : ''), next: true, overdue: overdue };
+  }
+  var room = maxRows - (next ? 1 : 0);
+  var hidden = Math.max(0, past.length - room);
+  var rows = past.slice(hidden);
+  if (next) rows.push(next);
+  return { rows: rows, hidden: hidden };
+}
+
 function normalizeMedlLog(raw) {
   if (!Array.isArray(raw)) return [];
   var iso = /^\d{4}-\d{2}-\d{2}$/;

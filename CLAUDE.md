@@ -90,6 +90,7 @@ Read the doc before changing its area.
 | OP-saker | `docs/op-cases.md` |
 | Case list (rows as keyboard targets, `renderCaseList`) | `docs/case-list.md` |
 | Arbeidsplan timeline: popup, big view (⤢), detail panel | `docs/timeline.md` |
+| Sakstidslinje in the deadline block, Historikk dialog | `docs/case-history.md` |
 
 ### CSS conventions
 - Component-scoped prefixes: `kt-` for the claims tree, etc.
