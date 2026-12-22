@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.138.0] - 2026-12-22
+### Added
+- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.
+
+### Changed
+- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».
+
 ## [4.137.0] - 2026-12-22
 ### Changed
 - **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.

@@ -13,3 +13,14 @@ vurdert gives ja with only that type; frozen rounds keep it only for ja.
 Old `formal: true` data migrates to `[]` (schema 10, `migrateFormalTypes`),
 never guessed. Sub-types never cascade to dependent claims
 (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
+
+## Claim origin (kravkobling) quick choices
+
+The sub-row of an unmapped claim (`claimMappingRowHtml`) asks «Fra hvilket krav
+i brev N?»: «Krav n» (only if R(n) has that number), «Nytt krav» (`origin: []`)
+and «Annet…» (free text, `parseOrigin`). All set the mapping through
+`applyClaimChange`, so verdicts are cleared for «endret»/«ny»; «Angre» is offered
+when something was cleared.
+«Samme nummer for resten» (`applySameNumberRest`, `#km-tools`) maps every
+unmapped claim with a same-numbered claim in R(n) as «endret»; one «Angre»
+restores all. It is hidden when there is nothing to fill.

@@ -1751,6 +1751,22 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
     if (inp) { inp.focus(); inp.select(); }
     return;
   }
+  var quick = e.target.closest('[data-claim-quick]');
+  if (quick) {
+    var qnumber = parseInt(quick.dataset.claimQuick, 10);
+    // Et felt med ulagret tekst (også utenfor tabellen) lagres først. Skjer
+    // det etterpå, forkaster den handlingen «Angre»
+    var editing = document.activeElement;
+    if (editing && editing.matches('input, textarea, select')) editing.blur();
+    var qctx = kmContext(qnumber);
+    if (!qctx) return;
+    var qnum = qctx.claim.num;
+    dispatch('CLAIM_MAPPING_CHANGE', { id: qctx.id, claimNum: qnum,
+      mapping: kmNextMapping(qctx, { origin: quick.dataset.quick === 'same' ? [qnum] : [] }) });
+    var qAgain = document.querySelector('#sak-claims-tbody [data-claim-origin="' + claimSelVal(qnum) + '"]');
+    if (qAgain) qAgain.focus();
+    return;
+  }
   var seg = e.target.closest('[data-claim-change]');
   if (seg) {
     var sctx = kmContext(parseInt(seg.dataset.claimChange, 10));
@@ -1773,6 +1789,23 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
     var again = document.querySelector('#sak-claims-tbody [data-claim-p13="' + claimSelVal(pctx.claim.num) + '"]');
     if (again) again.focus();
   }
+});
+
+// Hurtigvalget må ikke ta fokus fra et åpent felt: blur tegner tabellen på
+// nytt, og da forsvinner knappen før klikket treffer.
+document.getElementById('sak-claims-tbody').addEventListener('mousedown', function(e) {
+  if (e.target.closest('[data-claim-quick]')) e.preventDefault();
+});
+
+document.getElementById('btn-km-same-rest').addEventListener('click', function() {
+  var data = activeSakId && loadSakData(activeSakId);
+  if (!data) return;
+  var round = claimMappingRoundFor(data);
+  var first = (data.claims || []).find(function(c) { return !claimMapping(c, round); });
+  dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
+  // Knappen skjules når alt er fylt ut: fokus til første utfylte krav
+  var btn = first && document.querySelector('#sak-claims-tbody [data-claim-origin="' + claimSelVal(first.num) + '"]');
+  if (btn) btn.focus();
 });
 
 document.getElementById('sak-claims-tbody').addEventListener('keydown', function(e) {
