@@ -1191,14 +1191,17 @@
         <!-- Fristblokk: hvem fristen tilhører avhenger av status -->
         <div class="sak-frist" id="sak-frist" style="display:none;">
           <div class="sak-frist-info">
-            <span class="sak-frist-owner" id="sak-frist-owner"></span>
+            <span class="sak-frist-head"><span class="sak-frist-owner" id="sak-frist-owner"></span><span class="sak-frist-note" id="sak-frist-note" role="note" tabindex="0">i</span></span>
             <div class="sak-frist-main">
               <span class="sak-hf"><span class="sak-frist-date sak-hf-copy" id="sak-frist-date" data-sak-copy="due" data-feature="sak-head-copy" role="button" tabindex="0" title="Klikk for å kopiere frist"></span><button type="button" class="sak-hf-edit" data-feature="sak-head-edit" data-sak-edit="due" title="Rediger frist" aria-label="Rediger frist"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg></button></span>
               <span class="sak-frist-left" id="sak-frist-left"></span>
             </div>
             <div class="sak-frist-meta" id="sak-frist-meta"></div>
-            <div class="sak-frist-note" id="sak-frist-note"></div>
           </div>
+          <dl class="sak-keys" id="sak-keys" hidden>
+            <div><dt>Offentlig tilgjengelig</dt><dd><span id="sak-key-public"></span> <small id="sak-key-public-from"></small></dd></div>
+            <div id="sak-key-age-row"><dt>Saksalder</dt><dd><span id="sak-key-age"></span> <small>siden innlevering</small></dd></div>
+          </dl>
           <div class="sak-tl" id="sak-tl" hidden></div>
         </div>
 
@@ -1862,12 +1865,13 @@
   <!-- Slett sak -->
   <!-- Historikk-modal -->
   <div class="modal-backdrop" id="history-backdrop" aria-hidden="true">
-    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="modal modal-sm modal-history" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
       <div class="modal-header">
         <h2 class="modal-title" id="history-modal-title"><svg class="ti" aria-hidden="true"><use href="#ti-clock"/></svg> Historikk — <span id="history-modal-cn"></span></h2>
         <button class="modal-close" id="btn-history-close" aria-label="Lukk">✕</button>
       </div>
       <div class="modal-body" id="history-modal-body"></div>
+      <label class="hist-all" id="history-all-row"><input type="checkbox" id="history-all" data-feature="history-all"> Vis alle endringer</label>
     </div>
   </div>
 

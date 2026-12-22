@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.140.0] - 2026-12-22
+### Added
+- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.
+
+### Changed
+- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.
+- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.
+- Forklaringen til fristen ligger bak ⓘ ved «Din frist».
+
 ## [4.139.0] - 2026-12-22
 ### Added
 - **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.

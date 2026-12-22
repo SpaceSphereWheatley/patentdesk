@@ -48,7 +48,7 @@ const histButton = (page) => page.locator('#btn-sak-history').isVisible();
 
 e2e('an application shows the timeline instead of the Historikk button', async () => {
   const { page, close } = await open(1440);
-  assert.equal(await page.locator('#sak-tl li').count(), 4);
+  assert.equal(await page.locator('#sak-tl li').count(), 3);
   assert.equal(await histButton(page), false);
   await close();
 });
@@ -62,31 +62,43 @@ e2e('an oppdrag keeps the Historikk button and has no timeline', async () => {
 
 e2e('an application without a deadline still shows the timeline', async () => {
   const { page, close } = await open(1440, { dueDate: '' });
-  assert.equal(await page.locator('#sak-tl li').count(), 3);
+  assert.equal(await page.locator('#sak-tl li').count(), 2);
   assert.equal(await page.locator('#sak-frist-date').isVisible(), false);
   await close();
 });
 
 e2e('narrow screen: the timeline is below the deadline', async () => {
   const { page, close } = await open(600);
-  const note = await page.locator('#sak-frist-note').boundingBox();
+  const note = await page.locator('.sak-frist-info').boundingBox();
   const tl = await page.locator('#sak-tl').boundingBox();
   assert.ok(tl.y >= note.y + note.height);
   await close();
 });
 
-e2e('re-dating «Svar mottatt» in the dialog moves that row, its received date, and keeps focus', async () => {
+e2e('re-dating «Mottatt svar» in the dialog moves that row, its received date, and keeps focus', async () => {
   const { page, close } = await open(1440);
   await page.click('.sak-tl-more');
-  const row = page.locator('.hist-modal-item', { hasText: 'Svar mottatt' });
+  const row = page.locator('.hist-modal-item', { hasText: 'Mottatt svar' });
   await row.locator('.hist-date-edit-btn').click();
   await row.locator('.hist-date-input').fill('2026.04.20');
   await row.locator('.hist-date-save-btn').click();
   const h = await page.evaluate(() => cases[0].history);
   assert.equal(h[2].received, '2026-04-20');
   assert.equal(h[1].date, '2026-02-05T09:00:00.000Z');
-  assert.match(await page.locator('#sak-tl li', { hasText: 'Svar mottatt' }).textContent(), /2026\.04\.20/);
+  assert.match(await page.locator('#sak-tl li', { hasText: 'Mottatt svar' }).textContent(), /2026\.04\.20/);
   await page.click('#btn-history-close');
   await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('sak-tl-more'));
+  await close();
+});
+
+e2e('«Vis alle endringer» adds the other rows and is off again next time', async () => {
+  const { page, close } = await open(1440);
+  await page.click('.sak-tl-more');
+  assert.equal(await page.locator('.hist-modal-item').count(), 3);
+  await page.check('#history-all');
+  assert.equal(await page.locator('.hist-modal-item').count(), 4);
+  await page.click('#btn-history-close');
+  await page.click('.sak-tl-more');
+  assert.equal(await page.locator('#history-all').isChecked(), false);
   await close();
 });

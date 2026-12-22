@@ -64,33 +64,32 @@ function baselines(page, selectors) {
   }, selectors);
 }
 
-const PARTS = ['#sak-frist-owner', '#sak-frist-date', '#sak-frist-left', '#sak-frist-meta', '#sak-frist-note'];
+const PARTS = ['#sak-frist-owner', '#sak-frist-date', '#sak-frist-left', '#sak-frist-meta'];
 
-e2e('deadline strip: an application has the note below the date, and the timeline to the right', async () => {
+e2e('deadline strip: an application stacks owner, date and countdown, then key dates and timeline', async () => {
   const { page, close } = await openStrip(1440);
+  await page.evaluate(() => {
+    const data = loadSakData('fb');
+    data.filingDate = '2026-03-02';
+    saveSakData('fb', data);
+    render();
+  });
   const r = await page.evaluate(() => {
     const box = (id) => document.getElementById(id).getBoundingClientRect();
-    return { note: box('sak-frist-note'), date: box('sak-frist-date'), pill: box('sak-frist-left'), tl: box('sak-tl') };
+    return { owner: box('sak-frist-owner'), note: box('sak-frist-note'), date: box('sak-frist-date'),
+             pill: box('sak-frist-left'), keys: box('sak-keys'), tl: box('sak-tl') };
   });
-  assert.ok(r.note.top >= r.date.bottom, 'note should be below the date');
-  assert.ok(r.tl.left >= Math.max(r.pill.right, r.note.right) - 1, 'timeline should be to the right');
-  await close();
-});
-
-e2e('deadline strip: owner pill, date, countdown and meta share one baseline (wide)', async () => {
-  const { page, close } = await openStrip(1440);
-  const b = await baselines(page, PARTS.slice(0, 4));
-  const present = Object.entries(b).filter(([, v]) => v !== null);
-  assert.ok(present.length >= 4, 'expected the strip to show at least 4 parts, got ' + JSON.stringify(b));
-  const ys = present.map(([, v]) => v);
-  assert.ok(Math.max(...ys) - Math.min(...ys) <= 1, 'baselines differ: ' + JSON.stringify(b));
+  assert.ok(r.date.top >= r.owner.bottom - 1, 'date should be below the owner pill');
+  assert.ok(r.pill.top >= r.date.bottom - 1, 'countdown should be below the date');
+  assert.ok(r.note.left >= r.owner.right && r.note.top < r.owner.bottom, 'ⓘ should sit beside the owner pill');
+  assert.ok(r.keys.left >= r.pill.right - 1 && r.tl.left >= r.keys.right - 1, 'columns: deadline, key dates, timeline');
   await close();
 });
 
 // Oppdrag har ingen tidslinje, så blokken er fortsatt én linje med alle delene.
 e2e('deadline strip: still one line of text per part at 1440 (nothing wrapped)', async () => {
   const { page, close } = await openStrip(1440, { type: 'oppdrag', duration: 3 });
-  const b = await baselines(page, PARTS);
+  const b = await baselines(page, PARTS.slice(0, 4));
   const ys = Object.values(b).filter((v) => v !== null);
   assert.ok(Math.max(...ys) - Math.min(...ys) <= 1, 'baselines differ: ' + JSON.stringify(b));
   // The big countdown pill is the tallest part; wrapping anything would add a whole line on top of it.
