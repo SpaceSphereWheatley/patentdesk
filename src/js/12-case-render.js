@@ -562,7 +562,7 @@ function renderSakTimeline(cas) {
     el.appendChild(more);
   }
   el.insertBefore(ol, more);
-  more.textContent = 'Vis hele historikken' + (t.hidden ? ' (' + t.hidden + ' eldre)' : '');
+  more.textContent = 'Vis hele historikken' + (t.hidden ? ' (' + t.hidden + ' til)' : '');
   return true;
 }
 

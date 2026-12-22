@@ -787,7 +787,8 @@ function caseEvents(c, data, medlLog) {
 }
 
 // Tidslinjen: de viktige hendelsene og neste frist nederst, høyst
-// maxRows rader (de siste); hidden er antallet eldre som er utelatt.
+// maxRows rader; de eldste faller ut først, men ikke rader med blyant. hidden
+// er antallet som er utelatt.
 function caseTimeline(c, data, medlLog, today) {
   var maxRows = 6;
   if (!isApplication(c)) return { rows: [], hidden: 0 };
