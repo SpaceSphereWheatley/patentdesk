@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.138.0] - 2026-12-22
+### Added
+- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.
+
+### Changed
+- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.
+- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag, OP-saker og saker uten frist). Historikk ligger også i ⋯-menyen.
+
 ## [4.137.0] - 2026-12-22
 ### Changed
 - **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.

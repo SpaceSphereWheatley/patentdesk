@@ -441,6 +441,9 @@ document.getElementById('sak-frist').addEventListener('click', function(e) {
 function renderSakFrist(cas) {
   var box = document.getElementById('sak-frist');
   if (!box) return;
+  // Tidslinjen står i blokken; uten den er «Historikk»-knappen veien inn
+  var histBtn = document.getElementById('btn-sak-history');
+  if (histBtn) histBtn.style.display = '';
   if (!cas.dueDate) { box.style.display = 'none'; return; }
 
   // En utsatt sak måles mot den faktiske fristen; planen står under.
@@ -504,6 +507,43 @@ function renderSakFrist(cas) {
   note.textContent = noteText;
   note.style.display = noteText ? '' : 'none';
   box.style.display = '';
+  if (renderSakTimeline(cas) && histBtn) histBtn.style.display = 'none';
+}
+
+// Tidslinjen til høyre i fristblokken (kortversjonen av Historikk). Bygges med
+// textContent: medleserens navn er fri tekst. true = den vises.
+function renderSakTimeline(cas) {
+  var el = document.getElementById('sak-tl');
+  var box = document.getElementById('sak-frist');
+  if (!el) return false;
+  var t = caseTimeline(cas, loadSakData(cas.id), medlLog, todayStr());
+  var shown = isApplication(cas);
+  el.hidden = !shown;
+  box.classList.toggle('has-tl', shown);
+  el.textContent = '';
+  if (!shown) return false;
+  var ol = document.createElement('ol');
+  ol.setAttribute('aria-label', 'Tidslinje for saken');
+  t.rows.forEach(function(r) {
+    var li = document.createElement('li');
+    li.className = r.next ? 'sak-tl-next' + (r.overdue ? ' is-overdue' : '') : '';
+    var time = document.createElement('time');
+    time.dateTime = r.date;
+    time.textContent = toDisplay(r.date);
+    var text = document.createElement('span');
+    text.textContent = r.label;
+    li.appendChild(time);
+    li.appendChild(text);
+    ol.appendChild(li);
+  });
+  el.appendChild(ol);
+  var more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'sak-tl-more';
+  more.dataset.feature = 'sak-tl-history';
+  more.textContent = 'Vis hele historikken' + (t.hidden ? ' (' + t.hidden + ' eldre)' : '');
+  el.appendChild(more);
+  return true;
 }
 
 

@@ -1504,6 +1504,8 @@ function act_HIST_DATE_EDIT(payload) {
     var hist = (c.history || []).slice();
     if (!hist[hIdx]) return c;
     hist[hIdx] = Object.assign({}, hist[hIdx], { date: newIso });
+    // «Svar mottatt» vises med mottaksdatoen, så den følger rettingen
+    if (hist[hIdx].received) hist[hIdx].received = isoLocalDate(new Date(newIso));
     return Object.assign({}, c, { history: hist });
   });
   saveCases();

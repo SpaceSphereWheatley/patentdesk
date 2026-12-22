@@ -363,6 +363,9 @@ document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
 // ── Historikk-modal ────────────────────────────────
 document.getElementById('btn-history-close').addEventListener('click', function() { closeBackdrop('history-backdrop'); });
 document.getElementById('history-backdrop').addEventListener('click', function(e) { if (e.target === this) closeBackdrop('history-backdrop'); });
+document.getElementById('sak-tl').addEventListener('click', function(e) {
+  if (e.target.closest('.sak-tl-more') && activeSakId) openHistoryModal(activeSakId);
+});
 document.getElementById('btn-sak-history').addEventListener('click', function() {
   if (activeSakId) openHistoryModal(activeSakId);
 });
@@ -389,6 +392,7 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
   var dropdown = document.createElement('div');
   dropdown.className = 'card-dropdown';
   dropdown.innerHTML =
+    '<button class="card-dropdown-item btn-sak-hist"><svg class="ti" aria-hidden="true"><use href="#ti-clock"/></svg> Historikk</button>' +
     '<button class="card-dropdown-item btn-sak-edit"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg> Rediger sak</button>' +
     activeCaseMenuItemHtml(c) +
     unassignedMenuItemsHtml(c) +
@@ -409,6 +413,8 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
       // håndtert
     } else if (handleMedlMenuClick(btn)) {
       // håndtert
+    } else if (btn.classList.contains('btn-sak-hist')) {
+      openHistoryModal(id);
     } else if (btn.classList.contains('btn-sak-edit')) {
       openModal(c);
     } else if (btn.classList.contains('btn-active-toggle')) {

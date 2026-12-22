@@ -230,7 +230,28 @@
 .sak-frist          { background: var(--surface); border: 1px solid var(--border);
                       border-left: 3px solid var(--s-ny-text); border-radius: var(--radius-lg);
                       padding: var(--space-4) var(--space-7); margin: var(--space-5) 0 var(--space-6);
-                      display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-7); row-gap: var(--space-2); }
+                      display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-7); row-gap: var(--space-4); }
+.sak-frist-info     { flex: 1 1 22rem; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap;
+                      column-gap: var(--space-7); row-gap: var(--space-2); }
+/* Med tidslinje til høyre står forklaringen under datoen. */
+.sak-frist.has-tl .sak-frist-note { flex-basis: 100%; text-align: left; }
+.sak-tl             { flex: 0 1 auto; max-width: 26rem; min-width: 0; border-left: 1px solid var(--border);
+                      padding-left: var(--space-7); font-size: var(--text-sm); }
+.sak-tl[hidden]     { display: none; }
+.sak-tl ol          { list-style: none; margin: 0; padding: 0; }
+.sak-tl li          { display: grid; grid-template-columns: 9px 6em minmax(0, 1fr); column-gap: var(--space-4);
+                      align-items: baseline; position: relative; padding: 2px 0; }
+.sak-tl li::before  { content: ''; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%;
+                      background: var(--s-ny-text); align-self: start; margin-top: 0.4em; }
+.sak-tl li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 1em; bottom: -0.45em;
+                      width: 1px; background: var(--s-ny-border); }
+.sak-tl time        { color: var(--muted-text); font-variant-numeric: tabular-nums; }
+.sak-tl li.sak-tl-next { color: var(--muted-text); }
+.sak-tl li.sak-tl-next::before { background: var(--surface); border: 2px solid var(--s-ny-text); }
+.sak-tl li.is-overdue, .sak-tl li.is-overdue time { color: var(--danger); }
+.sak-tl li.is-overdue::before { border-color: var(--danger); }
+.sak-tl-more        { margin: var(--space-2) 0 0; padding: 0; border: 0; background: none; cursor: pointer;
+                      font: inherit; font-size: var(--text-xs); color: var(--s-ny-text); text-decoration: underline; }
 .sak-frist .sak-frist-owner { margin-bottom: 0; }
 .sak-frist .sak-frist-meta  { margin-top: 0; flex: 1 1 0; min-width: 10em; }
 .sak-frist .sak-frist-meta:empty { display: none; }
