@@ -484,6 +484,30 @@ function act_CLAIM_MAPPING_CHANGE(payload) {
   return;
 }
 
+function act_CLAIM_MAPPING_SAME_REST(payload) {
+  // «Samme nummer for resten»: mange krav på én gang, så det kan alltid angres
+  var srCase = cases.find(function(c) { return c.id === payload.id; });
+  var srData = loadSakData(payload.id);
+  if (!srCase || !srData || !Array.isArray(srData.claims)) return;
+  var srRound = mappingRound(srCase, roundsOf(srData));
+  if (!srRound) return;
+  var srRes = applySameNumberRest(srData.claims, srRound, srData.docs || []);
+  if (!srRes.count) return;
+  AppState.undoSnapshot = {
+    mode: 'claims', caseId: payload.id, logIds: [], label: srCase.caseNumber || '',
+    before: { numClaims: srData.numClaims, claims: JSON.parse(JSON.stringify(srData.claims)) },
+    activeCase: activeCase, medlLog: medlLog
+  };
+  srData.claims = srRes.claims;
+  saveSakData(payload.id, srData);
+  if (activeSakId === payload.id) {
+    renderSakAssessment(srData);
+    renderSakResponse(srCase, srData);
+  }
+  showUndoToast(srRes.count + ' krav satt til samme nummer');
+  return;
+}
+
 function act_OBJECTION_STATE_SET(payload) {
   // Vurdering av én (gruppert) innvending i runden saken er i nå
   var osCase = cases.find(function(c) { return c.id === payload.id; });
@@ -1583,6 +1607,7 @@ var ACTION_HANDLERS = {
   'SAK_DURATION_CHANGE': act_SAK_DURATION_CHANGE,
   'SAK_CLAIM_COUNT_CHANGE': act_SAK_CLAIM_COUNT_CHANGE,
   'CLAIM_MAPPING_CHANGE': act_CLAIM_MAPPING_CHANGE,
+  'CLAIM_MAPPING_SAME_REST': act_CLAIM_MAPPING_SAME_REST,
   'OBJECTION_STATE_SET': act_OBJECTION_STATE_SET,
   'OBJECTION_ADD': act_OBJECTION_ADD,
   'OBJECTION_DELETE': act_OBJECTION_DELETE,

@@ -541,8 +541,11 @@ function claimMappingRowHtml(data, c, round, m, stateCls, verdictCls) {
       ' aria-label="Opphav i brev ' + rn + ', krav ' + nh + '"' + (err ? ' aria-invalid="true"' : '') + ' />' +
       (err ? '<span class="km-err" role="alert">' + esc(err) + '</span>' : '');
   } else if (!m) {
-    html += '<button class="km-origin km-origin-unset" data-claim-origin="' + nh + '" title="Angi hvilket krav i brev ' + rn + ' dette kom fra" data-feature="claim-origin">← ?</button>' +
-      '<span class="km-prev">angi opphav</span>';
+    var sameExists = Array.isArray(round.claims) && round.claims.some(function(x) { return x && x.num === n; });
+    html += '<span class="km-ask">Fra hvilket krav i brev ' + rn + '?</span>' +
+      (sameExists ? '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="same" data-feature="claim-origin-same">Krav ' + nh + '</button>' : '') +
+      '<button type="button" class="km-quick" data-claim-quick="' + nh + '" data-quick="ny" data-feature="claim-origin-new">Nytt krav</button>' +
+      '<button type="button" class="km-origin km-origin-unset" data-claim-origin="' + nh + '" title="Skriv kravnumre, f.eks. 1+4 eller 2-3" data-feature="claim-origin">Annet…</button>';
   } else {
     html += '<button class="km-origin" data-claim-origin="' + nh + '" title="' + esc(claimOriginHint(c, round, data.docs || [])) + ' — klikk for å endre opphav" data-feature="claim-origin">' + esc(claimOriginLabel(m)) + '</button>';
   }
@@ -598,12 +601,22 @@ function renderSakClaimsTable(data) {
   if (empty) empty.hidden = shown;
   if (!shown) {
     tbody.innerHTML = '';
+    renderKmTools(data);
     renderSakClaimsTree(data, null);
     return;
   }
   tbody.innerHTML = data.claims.map(function(c) { return claimRowHtml(data, c); }).join('');
+  renderKmTools(data);
   renderSakClaimsTree(data, _sakActiveClaimNum);
   positionDocPop();
+}
+
+// «Samme nummer for resten»: vises bare når minst ett krav kan fylles ut.
+function renderKmTools(data) {
+  var el = document.getElementById('km-tools');
+  if (!el) return;
+  var round = claimsTableShown(data) ? claimMappingRoundFor(data) : null;
+  el.hidden = !round || !applySameNumberRest(data.claims, round, data.docs || []).count;
 }
 
 // Bytter ut de oppgitte radene uten å røre resten av tabellen. Feltet som har
@@ -645,6 +658,7 @@ function renderClaimRows(data, claimNums) {
     }
   }
 
+  renderKmTools(data);
   renderSakClaimsTree(data, _sakActiveClaimNum);
   positionDocPop();
 }

@@ -1751,6 +1751,17 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
     if (inp) { inp.focus(); inp.select(); }
     return;
   }
+  var quick = e.target.closest('[data-claim-quick]');
+  if (quick) {
+    var qctx = kmContext(parseInt(quick.dataset.claimQuick, 10));
+    if (!qctx) return;
+    var qnum = qctx.claim.num;
+    dispatch('CLAIM_MAPPING_CHANGE', { id: qctx.id, claimNum: qnum,
+      mapping: kmNextMapping(qctx, { origin: quick.dataset.quick === 'same' ? [qnum] : [] }) });
+    var qAgain = document.querySelector('#sak-claims-tbody [data-claim-origin="' + claimSelVal(qnum) + '"]');
+    if (qAgain) qAgain.focus();
+    return;
+  }
   var seg = e.target.closest('[data-claim-change]');
   if (seg) {
     var sctx = kmContext(parseInt(seg.dataset.claimChange, 10));
@@ -1773,6 +1784,10 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
     var again = document.querySelector('#sak-claims-tbody [data-claim-p13="' + claimSelVal(pctx.claim.num) + '"]');
     if (again) again.focus();
   }
+});
+
+document.getElementById('btn-km-same-rest').addEventListener('click', function() {
+  if (activeSakId) dispatch('CLAIM_MAPPING_SAME_REST', { id: activeSakId });
 });
 
 document.getElementById('sak-claims-tbody').addEventListener('keydown', function(e) {

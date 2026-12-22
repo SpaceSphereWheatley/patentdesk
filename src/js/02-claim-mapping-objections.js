@@ -173,7 +173,7 @@ function claimPrevVerdictText(m, round, docs) {
 function claimOriginLabel(m) {
   if (!m) return '← ?';
   if (!m.origin.length) return 'Ny';
-  return '←' + m.origin.join('+');
+  return 'Fra krav ' + m.origin.join('+');
 }
 
 function claimOriginHint(claim, round, docs) {
@@ -182,6 +182,25 @@ function claimOriginHint(claim, round, docs) {
   if (!m.origin.length) return 'Ny';
   return claimOriginLabel(m) + ' ' + (m.change === 'uendret' ? 'Uendret' : 'Endret') + ' · ' +
     claimPrevVerdictText(m, round, docs);
+}
+
+// «Samme nummer for resten»: hvert krav uten gyldig kobling, der brev R(n)
+// har et krav med samme nummer, kobles til det som «endret». Kravene ellers
+// er urørt. count = antall koblet; lost = en satt vurdering ble tømt.
+function applySameNumberRest(claims, round, docs) {
+  var inLetter = {};
+  (round && Array.isArray(round.claims) ? round.claims : []).forEach(function(c) {
+    if (c) inLetter[c.num] = true;
+  });
+  var count = 0, lost = false;
+  var out = (Array.isArray(claims) ? claims : []).map(function(c) {
+    if (!c || !inLetter[c.num] || claimMapping(c, round)) return c;
+    var res = applyClaimChange(c, { round: round.n, origin: [c.num], change: 'endret', p13: null, basis: '' }, round, docs);
+    count++;
+    if (res.lost) lost = true;
+    return res.claim;
+  });
+  return { claims: out, count: count, lost: lost };
 }
 
 // Kravene i R(n) som ingen gyldig kobling bruker — strøket av søkeren.

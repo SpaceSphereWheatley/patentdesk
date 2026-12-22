@@ -104,16 +104,18 @@ const OLD_ACTION_TYPES = [
   'CPC_ROLE_SET',
   'CPC_NOTE_SET',
   // Added after the refactor (4.127.0): endre rekkefølgen på mothold
-  'DOC_MOVE'
+  'DOC_MOVE',
+  // Added after the refactor (4.137.0): «Samme nummer for resten»
+  'CLAIM_MAPPING_SAME_REST'
 ];
 
 const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE' : t);
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the map has 84 old action types plus 7 added later', () => {
+test('the map has 84 old action types plus 8 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 91);
+  assert.equal(OLD_ACTION_TYPES.length, 92);
 });
 
 test('every old action type has a handler function in the map', () => {

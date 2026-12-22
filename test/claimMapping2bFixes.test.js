@@ -167,5 +167,8 @@ test('B1 claimMappingRowHtml still renders plain numbers unchanged', () => {
   assert.match(html, /data-claim-p13="3"/);
   assert.match(html, /data-claim-basis="3"/);
   const unset = rowHtml(claim(3), R(1), null);
-  assert.match(unset, /brev 1 dette kom fra/);
+  assert.match(unset, /Fra hvilket krav i brev 1\?/);
+  assert.match(unset, /data-claim-quick="3" data-quick="ny"/);
+  assert.ok(!/data-quick="same"/.test(unset), 'the letter has no claim 3');
+  assert.match(rowHtml(claim(2), R(1), null), /data-claim-quick="2" data-quick="same"[^>]*>Krav 2</);
 });
