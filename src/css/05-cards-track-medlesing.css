@@ -258,7 +258,7 @@
   .has-tl .sak-frist-info[hidden] + .sak-keys[hidden] + .sak-tl { grid-column: 1 / -1; }
 }
 /* Smalt: alt under hverandre, uten skillestreker. */
-@container (max-width: 34rem) {
+@container (max-width: 38rem) {
   .has-tl .sak-frist-cols { display: flex; flex-direction: column; align-items: stretch; }
   .sak-frist.has-tl .sak-frist-info { min-width: 0; max-width: none; }
   .has-tl .sak-tl { flex: none; }

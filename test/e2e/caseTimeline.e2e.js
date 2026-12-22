@@ -156,7 +156,7 @@ e2e('selecting part of a date in the dialog does not copy it', async () => {
   await close();
 });
 
-for (const width of [1280, 1200, 1024, 900, 820, 600]) {
+for (const width of [1280, 1200, 1024, 960, 900, 820, 700, 600]) {
   e2e('deadline block at ' + width + ' px: the columns do not overlap or leave a stray divider', async () => {
     const { page, close } = await open(width);
     await page.evaluate(() => {
