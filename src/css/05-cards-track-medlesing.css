@@ -237,7 +237,8 @@
 .sak-frist.has-tl .sak-frist-note { flex-basis: 100%; text-align: left; }
 .sak-tl             { flex: 0 1 auto; max-width: 26rem; min-width: 0; border-left: 1px solid var(--border);
                       padding-left: var(--space-7); font-size: var(--text-sm); }
-.sak-tl[hidden]     { display: none; }
+.sak-tl[hidden], .sak-frist-info[hidden] { display: none; }
+.sak-frist-info[hidden] + .sak-tl { border-left: none; padding-left: 0; }
 .sak-tl ol          { list-style: none; margin: 0; padding: 0; }
 .sak-tl li          { display: grid; grid-template-columns: 9px 6em minmax(0, 1fr); column-gap: var(--space-4);
                       align-items: baseline; position: relative; padding: 2px 0; }

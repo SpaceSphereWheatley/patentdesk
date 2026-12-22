@@ -13,7 +13,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ### Changed
 - **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.
-- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag, OP-saker og saker uten frist). Historikk ligger også i ⋯-menyen.
+- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.
 
 ## [4.138.0] - 2026-12-22
 ### Added

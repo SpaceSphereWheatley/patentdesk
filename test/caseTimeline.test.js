@@ -92,3 +92,40 @@ test('deadline changes are in the history window only', () => {
   assert.strictEqual(ev.length, 1);
   assert.strictEqual(ev[0].histIdx, 0);
 });
+
+test('a case added in Viderebehandling has had one letter already', () => {
+  const { caseTimeline } = fns();
+  const added = [st('2026-03-01', null, 'viderebehandling')];
+  const t = caseTimeline(c({ status: 'viderebehandling', history: added }), {}, [], TODAY);
+  assert.strictEqual(t.rows[t.rows.length - 1].label, 'Din frist for 2. brev');
+  const sent = added.concat(st('2026-04-01', 'viderebehandling', 'fristarkiv'));
+  const u = caseTimeline(c({ status: 'fristarkiv', history: sent }), {}, [], TODAY);
+  assert.strictEqual(u.rows[1].label, '2. brev sendt');
+  const noHistory = caseTimeline(c({ status: 'viderebehandling', history: [] }), {}, [], TODAY);
+  assert.strictEqual(noHistory.rows[0].label, 'Din frist for 2. brev');
+});
+
+test('history rows on the same day keep the order they were recorded in', () => {
+  const { caseEvents } = fns();
+  const history = [st('2026-02-01', 'ny', 'fristarkiv'),
+    st('2026-02-01', 'fristarkiv', 'viderebehandling'),
+    { type: 'frist', date: '2026-02-01T14:00:00.000Z', from: '2027-01-01', to: '2027-01-29' }];
+  const ev = caseEvents(c({ status: 'viderebehandling', history }), {}, []);
+  assert.deepStrictEqual(plain(ev.map((e) => e.histIdx)), [0, 1, 2]);
+});
+
+test('medlesing on the day of the letter comes before the letter; filing comes first that day', () => {
+  const { caseEvents } = fns();
+  const history = [st('2026-02-01', null, 'ny'), st('2026-02-01', 'ny', 'fristarkiv')];
+  const ev = caseEvents(c({ status: 'fristarkiv', history }), { filingDate: '2026-02-01' },
+    [medl({ sent: '2026-02-01', returned: '2026-02-01' })]);
+  assert.deepStrictEqual(plain(ev.map((e) => e.label)), ['Innlevert', 'Lagt inn som Ny', 'Medlest (Kari)', '1. brev sendt']);
+});
+
+test('old migrated data (every status row without «from»): «Lagt inn» only once', () => {
+  const { caseTimeline, caseEvents } = fns();
+  const history = [st('2025-01-01', null, 'ny'), st('2025-02-01', null, 'fristarkiv')];
+  const t = caseTimeline(c({ status: 'fristarkiv', history }), {}, [], TODAY);
+  assert.deepStrictEqual(labels(t.rows), ['2025-01-01 Lagt inn som Ny', '2027-01-29 Søkers svarfrist']);
+  assert.strictEqual(caseEvents(c({ history }), {}, []).length, 2);
+});

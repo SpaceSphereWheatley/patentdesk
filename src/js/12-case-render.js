@@ -444,7 +444,16 @@ function renderSakFrist(cas) {
   // Tidslinjen står i blokken; uten den er «Historikk»-knappen veien inn
   var histBtn = document.getElementById('btn-sak-history');
   if (histBtn) histBtn.style.display = '';
-  if (!cas.dueDate) { box.style.display = 'none'; return; }
+  var info = box.querySelector('.sak-frist-info');
+  info.hidden = !cas.dueDate;
+  if (!cas.dueDate) {
+    // Uten frist står tidslinjen alene i blokken
+    box.className = 'sak-frist';
+    var alone = renderSakTimeline(cas);
+    box.style.display = alone ? '' : 'none';
+    if (alone && histBtn) histBtn.style.display = 'none';
+    return;
+  }
 
   // En utsatt sak måles mot den faktiske fristen; planen står under.
   // En avsluttet sak viser alltid den faktiske fristen.
@@ -520,7 +529,8 @@ function renderSakTimeline(cas) {
   var shown = isApplication(cas);
   el.hidden = !shown;
   box.classList.toggle('has-tl', shown);
-  el.textContent = '';
+  var old = el.querySelector('ol');
+  if (old) el.removeChild(old);
   if (!shown) return false;
   var ol = document.createElement('ol');
   ol.setAttribute('aria-label', 'Tidslinje for saken');
@@ -536,13 +546,17 @@ function renderSakTimeline(cas) {
     li.appendChild(text);
     ol.appendChild(li);
   });
-  el.appendChild(ol);
-  var more = document.createElement('button');
-  more.type = 'button';
-  more.className = 'sak-tl-more';
-  more.dataset.feature = 'sak-tl-history';
+  // Knappen gjenbrukes: den har fokus å få tilbake etter Historikk-dialogen
+  var more = el.querySelector('.sak-tl-more');
+  if (!more) {
+    more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'sak-tl-more';
+    more.dataset.feature = 'sak-tl-history';
+    el.appendChild(more);
+  }
+  el.insertBefore(ol, more);
   more.textContent = 'Vis hele historikken' + (t.hidden ? ' (' + t.hidden + ' eldre)' : '');
-  el.appendChild(more);
   return true;
 }
 
