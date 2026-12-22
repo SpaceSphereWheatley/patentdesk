@@ -179,7 +179,9 @@ for (const width of [1280, 1200, 1024, 900, 820, 600]) {
       }
     }
     if (width >= 1024) assert.ok(r.tl.left >= r.info.right - 1, 'timeline beside the deadline');
-    if (width >= 1200) assert.ok(r.keys.left >= r.info.right - 1 && r.tl.left >= r.keys.right - 1, 'three columns');
+    // Bred nok til at «1. uttalelse sendt til søker» ikke brytes
+    assert.ok(r.tl.right - r.tl.left >= 280, 'timeline is squeezed: ' + (r.tl.right - r.tl.left));
+    if (width >= 1280) assert.ok(r.keys.left >= r.info.right - 1 && r.tl.left >= r.keys.right - 1, 'three columns');
     await close();
   });
 }
@@ -212,3 +214,51 @@ e2e('a long Historikk stays inside the window and scrolls', async () => {
   assert.ok(r.scrolls);
   await close();
 });
+
+// Høyden på en del skal være høyden på innholdet, ikke en kolonnebredde brukt som høyde.
+for (const [width, status] of [[600, 'viderebehandling'], [820, 'ny'], [900, 'avsluttet'], [900, 'viderebehandling']]) {
+  e2e('stacked deadline block at ' + width + ' px (' + status + '): no blank space under a part', async () => {
+    const { page, close } = await open(width, { status });
+    await page.evaluate(() => {
+      const d = defaultSakData(0); d.filingDate = '2026-01-02'; saveSakData('tl', d); renderSak('tl');
+    });
+    const blanks = await page.evaluate(() => ['.sak-frist-info', '.sak-keys', '.sak-tl'].map((s) => {
+      const el = document.querySelector('#sak-frist ' + s);
+      if (!el.offsetParent) return 0;
+      const bottoms = [...el.children].filter((c) => c.offsetParent).map((c) => c.getBoundingClientRect().bottom);
+      return el.getBoundingClientRect().bottom - Math.max(...bottoms);
+    }));
+    assert.ok(Math.max(...blanks) <= 4, 'blank px under info/keys/timeline: ' + blanks);
+    await close();
+  });
+}
+
+for (const width of [700, 1024, 1150, 1440]) {
+  e2e('no deadline and no key dates at ' + width + ' px: the timeline starts at the left edge', async () => {
+    const { page, close } = await open(width, { dueDate: '' });
+    const r = await page.evaluate(() => {
+      const box = document.getElementById('sak-frist'), tl = document.getElementById('sak-tl');
+      return { indent: tl.getBoundingClientRect().left - box.getBoundingClientRect().left - parseFloat(getComputedStyle(box).paddingLeft),
+               border: parseFloat(getComputedStyle(tl).borderLeftWidth) };
+    });
+    assert.ok(r.indent <= 4, 'indent ' + r.indent);
+    assert.equal(r.border, 0);
+    await close();
+  });
+}
+
+for (const width of [1440, 1560, 1920]) {
+  e2e('key dates at ' + width + ' px stay on one line', async () => {
+    const { page, close } = await open(width);
+    await page.evaluate(() => {
+      const d = defaultSakData(0); d.filingDate = '2026-01-02'; saveSakData('tl', d); renderSak('tl');
+    });
+    const lines = await page.evaluate(() => {
+      const from = document.getElementById('sak-key-public-from');
+      return { rects: from.getClientRects().length,
+               same: Math.abs(from.getBoundingClientRect().bottom - document.getElementById('sak-key-public').getBoundingClientRect().bottom) < 8 };
+    });
+    assert.deepEqual(lines, { rects: 1, same: true });
+    await close();
+  });
+}
