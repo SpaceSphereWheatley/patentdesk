@@ -1619,7 +1619,8 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-date  { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap; }
 
 /* ── Historikk-modal ───────────────────────────────── */
-.modal-history      { width: min(520px, 92vw); }
+.modal-history      { width: min(520px, 92vw); max-height: 90vh; display: flex; flex-direction: column; }
+.modal-history .modal-body { overflow-y: auto; min-height: 0; }
 .modal-history .tl-list { font-size: var(--text-sm); }
 .hist-all           { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-7) var(--space-6);
                       font-size: var(--text-xs); color: var(--muted-text); cursor: pointer; }
@@ -3052,24 +3053,35 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .sak-frist          { background: var(--surface); border: 1px solid var(--border);
                       border-left: 3px solid var(--s-ny-text); border-radius: var(--radius-lg);
                       padding: var(--space-4) var(--space-7); margin: var(--space-5) 0 var(--space-6);
-                      display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-7); row-gap: var(--space-4); }
+                      container-type: inline-size; }
+/* Kolonnene ligger i en egen boks, så de kan følge bredden på blokken (@container). */
+.sak-frist-cols     { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-7); row-gap: var(--space-4); }
 .sak-frist-info     { flex: 1 1 22rem; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap;
                       column-gap: var(--space-7); row-gap: var(--space-2); }
 /* Med tidslinje: frist, nøkkeldatoer og tidslinje i hver sin kolonne. */
-.sak-frist.has-tl .sak-frist-info { flex: 0 1 18rem; flex-direction: column; align-items: flex-start; }
+.sak-frist.has-tl .sak-frist-info { flex: 0 1 15rem; flex-direction: column; align-items: flex-start; }
 .sak-frist.has-tl .sak-frist-meta { flex: none; min-width: 0; }
-.sak-keys           { flex: 0 1 18rem; margin: 0; border-left: 1px solid var(--border); padding-left: var(--space-7);
+.sak-keys           { flex: 0 1 14rem; margin: 0; border-left: 1px solid var(--border); padding-left: var(--space-7);
                       display: flex; flex-direction: column; justify-content: center; gap: var(--space-5); }
 .sak-keys dt        { font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--muted-text); }
 .sak-keys dd        { margin: 2px 0 0; font-size: var(--text-base); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .sak-keys small     { margin-left: var(--space-3); font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--muted-text); }
-.sak-tl             { flex: 1 1 20rem; min-width: 0; border-left: 1px solid var(--border);
+.sak-tl             { flex: 1 1 17rem; min-width: 0; border-left: 1px solid var(--border);
                       padding-left: var(--space-7); font-size: var(--text-sm); }
 .sak-tl[hidden], .sak-keys[hidden], .sak-keys > div[hidden], .sak-frist-info[hidden] { display: none; }
 .sak-frist-info[hidden] + .sak-keys, .sak-frist-info[hidden] + .sak-keys[hidden] + .sak-tl { border-left: none; padding-left: 0; }
-@media (max-width: 800px) {
-  .sak-frist.has-tl .sak-frist-info, .sak-keys, .sak-tl { flex: 1 1 100%; }
-  .sak-keys, .sak-tl { border-left: none; padding-left: 0; }
+/* Trangere: nøkkeldatoene under fristen, tidslinjen fortsatt til høyre. */
+@container (max-width: 50rem) {
+  .has-tl .sak-frist-cols { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-areas: "info tl" "keys tl"; }
+  .has-tl .sak-frist-info { grid-area: info; }
+  .has-tl .sak-keys { grid-area: keys; border-left: none; padding-left: 0; }
+  .has-tl .sak-tl   { grid-area: tl; }
+}
+/* Smalt: alt under hverandre, uten skillestreker. */
+@container (max-width: 34rem) {
+  .has-tl .sak-frist-cols { display: flex; flex-direction: column; align-items: stretch; }
+  .has-tl .sak-frist-info, .has-tl .sak-keys, .has-tl .sak-tl { flex: none; }
+  .has-tl .sak-tl { border-left: none; padding-left: 0; }
 }
 /* Loddrett tidslinje, felles for fristblokken og Historikk. */
 .tl-list            { list-style: none; margin: 0; padding: 0; }
@@ -6483,6 +6495,7 @@ button.pulse-ok::before {
 
         <!-- Fristblokk: hvem fristen tilhører avhenger av status -->
         <div class="sak-frist" id="sak-frist" style="display:none;">
+          <div class="sak-frist-cols">
           <div class="sak-frist-info">
             <span class="sak-frist-head"><span class="sak-frist-owner" id="sak-frist-owner"></span><span class="sak-frist-note" id="sak-frist-note" role="note" tabindex="0">i</span></span>
             <div class="sak-frist-main">
@@ -6496,6 +6509,7 @@ button.pulse-ok::before {
             <div id="sak-key-age-row"><dt>Saksalder</dt><dd><span id="sak-key-age"></span> <small>siden innlevering</small></dd></div>
           </dl>
           <div class="sak-tl" id="sak-tl" hidden></div>
+          </div>
         </div>
 
         <!-- OP-sak: parter, utvalg, saksdatoer og kontrollfrister (renderSakOp) -->
@@ -10341,17 +10355,20 @@ function caseHistoryRows(c, data, medlLog, today, showAll) {
 // (den kan være henlagt før den ble offentlig).
 function caseKeyDates(c, data, today) {
   if (!isApplication(c) || c.status === 'avsluttet' || !data) return null;
-  var base = data.priorityDate || data.filingDate;
+  // Importerte data er ikke validert: en ugyldig dato regnes som ikke utfylt
+  function iso(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && isValidDate(d) ? d : ''; }
+  var priority = iso(data.priorityDate);
+  var filed = iso(data.filingDate);
+  var base = priority || filed;
   if (!base) return null;
   function plusMonths(iso, n) { return addMonthsClamped(new Date(iso + 'T12:00:00'), n); }
   var age = null;
-  var filed = data.filingDate;
   if (filed && filed <= today) {
     age = (Number(today.slice(0, 4)) - Number(filed.slice(0, 4))) * 12 +
           Number(today.slice(5, 7)) - Number(filed.slice(5, 7));
     if (plusMonths(filed, age) > today) age--;
   }
-  return { publicDate: plusMonths(base, 18), from: data.priorityDate ? 'prioritet' : 'innlevering', ageMonths: age };
+  return { publicDate: plusMonths(base, 18), from: priority ? 'prioritet' : 'innlevering', ageMonths: age };
 }
 
 function normalizeMedlLog(raw) {

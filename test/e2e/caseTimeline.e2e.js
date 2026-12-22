@@ -155,3 +155,60 @@ e2e('selecting part of a date in the dialog does not copy it', async () => {
   assert.deepEqual(await page.evaluate(() => window.__copied), []);
   await close();
 });
+
+for (const width of [1280, 1200, 1024, 900, 820, 600]) {
+  e2e('deadline block at ' + width + ' px: the columns do not overlap or leave a stray divider', async () => {
+    const { page, close } = await open(width);
+    await page.evaluate(() => {
+      const d = defaultSakData(0); d.filingDate = '2026-01-02'; saveSakData('tl', d); renderSak('tl');
+    });
+    const r = await page.evaluate(() => {
+      const get = (s) => {
+        const el = document.querySelector('#sak-frist ' + s), b = el.getBoundingClientRect();
+        return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, border: parseFloat(getComputedStyle(el).borderLeftWidth) };
+      };
+      return { info: get('.sak-frist-info'), keys: get('.sak-keys'), tl: get('.sak-tl') };
+    });
+    // En del står enten til høyre for fristen (med skillestrek) eller i venstre kant (uten).
+    for (const part of ['keys', 'tl']) {
+      const p = r[part];
+      if (p.left >= r.info.right - 1) assert.equal(p.border, 1, part + ' beside the deadline');
+      else {
+        assert.ok(Math.abs(p.left - r.info.left) <= 1, part + ' should be flush left, not indented');
+        assert.equal(p.border, 0, part + ' stacked: no divider');
+      }
+    }
+    if (width >= 1024) assert.ok(r.tl.left >= r.info.right - 1, 'timeline beside the deadline');
+    if (width >= 1200) assert.ok(r.keys.left >= r.info.right - 1 && r.tl.left >= r.keys.right - 1, 'three columns');
+    await close();
+  });
+}
+
+e2e('the ⓘ carries the explanation, and is hidden for a closed case', async () => {
+  const open1 = await open(1440, { status: 'ny' });
+  const tip = open1.page.locator('#sak-frist-note');
+  const text = 'Din frist til å behandle søknaden. Teller i belegget.';
+  assert.equal(await tip.getAttribute('title'), text);
+  assert.equal(await tip.getAttribute('aria-label'), text);
+  await open1.close();
+  const closed = await open(1440, { status: 'avsluttet' });
+  assert.equal(await closed.page.locator('#sak-frist-note').isVisible(), false);
+  await closed.close();
+});
+
+e2e('a long Historikk stays inside the window and scrolls', async () => {
+  const history = [];
+  for (let i = 1; i <= 28; i++) history.push({ type: 'frist', date: '2026-03-' + String(i).padStart(2, '0') + 'T10:00:00.000Z', from: '2027-01-01', to: '2027-01-29' });
+  const { page, close } = await open(1440, { history });
+  await page.click('.sak-tl-more');
+  await page.check('#history-all');
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => {
+    const m = document.querySelector('#history-backdrop .modal').getBoundingClientRect();
+    const b = document.getElementById('history-modal-body');
+    return { top: m.top, bottom: m.bottom, h: innerHeight, scrolls: b.scrollHeight > b.clientHeight };
+  });
+  assert.ok(r.top >= 0 && r.bottom <= r.h, JSON.stringify(r));
+  assert.ok(r.scrolls);
+  await close();
+});

@@ -664,7 +664,8 @@ body.mr-dragging *        { cursor: inherit !important; }
 .hist-date  { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap; }
 
 /* ── Historikk-modal ───────────────────────────────── */
-.modal-history      { width: min(520px, 92vw); }
+.modal-history      { width: min(520px, 92vw); max-height: 90vh; display: flex; flex-direction: column; }
+.modal-history .modal-body { overflow-y: auto; min-height: 0; }
 .modal-history .tl-list { font-size: var(--text-sm); }
 .hist-all           { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-7) var(--space-6);
                       font-size: var(--text-xs); color: var(--muted-text); cursor: pointer; }

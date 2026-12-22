@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const fns = () => loadFunctions(['caseEvents', 'caseTimeline', 'caseNextEvent', 'caseMedlFor', 'caseKeyDates', 'caseHistoryRows', 'addMonthsClamped', 'isoLocalDate', 'toDisplay', 'historyEntryDate', 'responseChangesLabel', 'isApplication', 'isOpCase'], {
+const fns = () => loadFunctions(['caseEvents', 'caseTimeline', 'caseNextEvent', 'caseMedlFor', 'caseKeyDates', 'caseHistoryRows', 'addMonthsClamped', 'isoLocalDate', 'toDisplay', 'isValidDate', 'parseDate', 'historyEntryDate', 'responseChangesLabel', 'isApplication', 'isOpCase'], {
   vars: ['OUTCOMES'],
   globals: { STATUS_CONFIG: { ny: { label: 'Ny' }, fristarkiv: { label: 'Fristarkiv' }, viderebehandling: { label: 'Viderebehandling' }, avsluttet: { label: 'Avsluttet' } } }
 });
@@ -220,4 +220,10 @@ test('the 6-row limit never drops a row with a pencil (priority, filing, medlesi
   assert.deepStrictEqual(labels(t.rows), ['2025-01-01 Prioritet', '2026-01-01 Innlevert', '2026-02-10 Sendt til medlesing (Kari)',
     '2026-04-01 Mottatt svar', '2026-05-01 2. uttalelse sendt til søker', '2027-01-29 Søkers svarfrist']);
   assert.strictEqual(t.hidden, 1);
+});
+
+test('key dates: a malformed imported date counts as missing', () => {
+  assert.strictEqual(keys({}, { filingDate: '2026.06.12' }), null);
+  assert.deepStrictEqual(keys({}, { filingDate: '2026-03-02', priorityDate: 'ukjent' }),
+    { publicDate: '2027-09-02', from: 'innlevering', ageMonths: 9 });
 });

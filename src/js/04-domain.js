@@ -844,17 +844,20 @@ function caseHistoryRows(c, data, medlLog, today, showAll) {
 // (den kan være henlagt før den ble offentlig).
 function caseKeyDates(c, data, today) {
   if (!isApplication(c) || c.status === 'avsluttet' || !data) return null;
-  var base = data.priorityDate || data.filingDate;
+  // Importerte data er ikke validert: en ugyldig dato regnes som ikke utfylt
+  function iso(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && isValidDate(d) ? d : ''; }
+  var priority = iso(data.priorityDate);
+  var filed = iso(data.filingDate);
+  var base = priority || filed;
   if (!base) return null;
   function plusMonths(iso, n) { return addMonthsClamped(new Date(iso + 'T12:00:00'), n); }
   var age = null;
-  var filed = data.filingDate;
   if (filed && filed <= today) {
     age = (Number(today.slice(0, 4)) - Number(filed.slice(0, 4))) * 12 +
           Number(today.slice(5, 7)) - Number(filed.slice(5, 7));
     if (plusMonths(filed, age) > today) age--;
   }
-  return { publicDate: plusMonths(base, 18), from: data.priorityDate ? 'prioritet' : 'innlevering', ageMonths: age };
+  return { publicDate: plusMonths(base, 18), from: priority ? 'prioritet' : 'innlevering', ageMonths: age };
 }
 
 function normalizeMedlLog(raw) {
