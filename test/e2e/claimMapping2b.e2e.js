@@ -544,3 +544,17 @@ e2e('quick choice while a note is being typed saves the note and «Angre» still
   assert.deepEqual(errors, []);
   await close();
 });
+
+e2e('quick choice while «Antall krav» is being typed keeps «Angre»', async () => {
+  const { page, errors, close } = await openCase(1280, ACTIVE);
+  const before = (await stored(page)).claims[0];
+  await page.locator('#sak-num-claims').fill('6');
+  await kmRow(page, 1).locator('[data-quick="same"]').click();
+  await page.waitForTimeout(150);
+  assert.equal((await stored(page)).claims.length, 6);
+  await page.locator('#btn-undo-action').click();
+  await page.waitForTimeout(150);
+  assert.deepEqual((await stored(page)).claims[0], before);
+  assert.deepEqual(errors, []);
+  await close();
+});

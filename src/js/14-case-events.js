@@ -1754,10 +1754,10 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
   var quick = e.target.closest('[data-claim-quick]');
   if (quick) {
     var qnumber = parseInt(quick.dataset.claimQuick, 10);
-    // Et felt i tabellen med ulagret tekst lagres først. Skjer det etterpå
-    // (når raden tegnes på nytt), forkaster den handlingen «Angre»
+    // Et felt med ulagret tekst (også utenfor tabellen) lagres først. Skjer
+    // det etterpå, forkaster den handlingen «Angre»
     var editing = document.activeElement;
-    if (editing && editing.matches('#sak-claims-tbody input')) editing.blur();
+    if (editing && editing.matches('input, textarea, select')) editing.blur();
     var qctx = kmContext(qnumber);
     if (!qctx) return;
     var qnum = qctx.claim.num;
