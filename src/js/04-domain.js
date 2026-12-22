@@ -709,8 +709,8 @@ function caseEvents(c, data, medlLog) {
     out.push(Object.assign({ date: date || '', rank: rank, label: label, major: major }, extra));
   }
   if (app && data) {
-    if (data.priorityDate) add(data.priorityDate, 0, 'Prioritet', true);
-    if (data.filingDate) add(data.filingDate, 1, 'Innlevert', true);
+    if (data.priorityDate) add(data.priorityDate, 0, 'Prioritet', true, { key: 'priority' });
+    if (data.filingDate) add(data.filingDate, 1, 'Innlevert', true, { key: 'filing' });
   }
   var letters = [];
   var lastClosed = null;
@@ -754,11 +754,14 @@ function caseEvents(c, data, medlLog) {
   });
   if (lastClosed && c.status === 'avsluttet' && OUTCOMES[c.outcome]) lastClosed.label += ' · ' + OUTCOMES[c.outcome].label;
   if (app) {
+    // «Rediger sak» retter bare den siste medlesingen, så bare den får blyant
+    var latest = caseMedlFor(Array.isArray(medlLog) ? medlLog : [], c.id);
     (Array.isArray(medlLog) ? medlLog : []).forEach(function(m) {
+      var edit = m === latest ? { key: 'medl' } : {};
       if (m.caseId !== c.id) return;
       // Ført inn i ettertid («Rediger sak») er sendt = tilbake: én rad
-      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true); return; }
-      add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true);
+      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true, edit); return; }
+      add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true, edit);
       if (m.returned) add(m.returned, 5, 'Medlest', true);
     });
   }
@@ -784,7 +787,8 @@ function caseEvents(c, data, medlLog) {
 }
 
 // Tidslinjen: de viktige hendelsene og neste frist nederst, høyst
-// maxRows rader (de siste); hidden er antallet eldre som er utelatt.
+// maxRows rader; de eldste faller ut først, men ikke rader med blyant. hidden
+// er antallet som er utelatt.
 function caseTimeline(c, data, medlLog, today) {
   var maxRows = 6;
   if (!isApplication(c)) return { rows: [], hidden: 0 };
@@ -800,8 +804,13 @@ function caseTimeline(c, data, medlLog, today) {
     next = { date: c.dueDate, label: label + (overdue ? ' (passert)' : ''), next: true, overdue: overdue };
   }
   var room = maxRows - (next ? 1 : 0);
-  var hidden = Math.max(0, past.length - room);
-  var rows = past.slice(hidden);
+  // De eldste faller ut først, men aldri en rad med blyant (key)
+  var hidden = 0;
+  var excess = past.length - room;
+  var rows = past.filter(function(e) {
+    if (hidden < excess && !e.key) { hidden++; return false; }
+    return true;
+  });
   if (next) rows.push(next);
   return { rows: rows, hidden: hidden };
 }

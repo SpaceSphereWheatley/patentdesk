@@ -363,6 +363,23 @@ document.querySelectorAll('.nav-tab[data-page]').forEach(function(tab) {
 // ── Historikk-modal ────────────────────────────────
 document.getElementById('btn-history-close').addEventListener('click', function() { closeBackdrop('history-backdrop'); });
 document.getElementById('history-backdrop').addEventListener('click', function(e) { if (e.target === this) closeBackdrop('history-backdrop'); });
+(function() {
+  var body = document.getElementById('history-modal-body');
+  function copy(e) {
+    var v = e.target.closest('[data-hist-copy]');
+    if (!v) return;
+    if (e.type === 'keydown') {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+    }
+    // Et dra for å markere tekst i datoen skal ikke kopiere hele datoen
+    var sel = window.getSelection && window.getSelection();
+    if (e.type === 'click' && sel && !sel.isCollapsed && v.contains(sel.anchorNode)) return;
+    mhCopyValue(v, v.textContent);
+  }
+  body.addEventListener('click', copy);
+  body.addEventListener('keydown', copy);
+})();
 document.getElementById('sak-tl').addEventListener('click', function(e) {
   if (e.target.closest('.sak-tl-more') && activeSakId) openHistoryModal(activeSakId);
 });
