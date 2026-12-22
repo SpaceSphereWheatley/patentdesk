@@ -34,9 +34,9 @@ function fdAppOrigin(loc) {
 // Knappen ved «Legg til saker». Åpnet som fil (uten app-opphav) kan appen
 // ikke hente fra SharePoint: da er knappen en direktelenke til siden.
 function fdOpenButton(src, appOrigin) {
-  if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling', title: '' };
-  if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗', title: 'Åpne siden i en ny fane' };
-  return { hidden: false, direct: false, text: 'Til fordeling', title: 'Se sakene som er til fordeling på SharePoint-siden' };
+  if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling' };
+  if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗' };
+  return { hidden: false, direct: false, text: 'Til fordeling' };
 }
 
 // Opphavet til siden i «Lenke til nye saker» (bare https).

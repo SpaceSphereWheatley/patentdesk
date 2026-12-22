@@ -2784,6 +2784,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .op-next-line.op-next-wait { color: var(--muted-text); }
 /* ── «Til fordeling» (20c-fordeling.js) ───────────── */
 .fd-open-btn[hidden] { display: none; }
+.fd-open-link { text-decoration: none; line-height: normal; }
 .fd-modal { position: relative; width: min(1240px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
 .fd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
 .fd-sub { margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
@@ -5487,6 +5488,7 @@ button.pulse-ok::before {
           <h1 class="page-title">Oversikt</h1>
           <div class="top-bar-actions">
             <button type="button" class="btn-secondary fd-open-btn" id="fd-open-home" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
+            <a class="btn-secondary fd-open-btn fd-open-link" id="fd-link-home" target="_blank" rel="noopener noreferrer" title="Åpne siden i en ny fane" hidden></a>
             <button class="btn-add" id="btn-home-add">+ Legg til saker</button>
           </div>
         </section>
@@ -5629,6 +5631,7 @@ button.pulse-ok::before {
           </div>
           <div class="top-bar-actions">
             <button type="button" class="btn-secondary fd-open-btn" id="fd-open-cases" hidden title="Se sakene som er til fordeling på SharePoint-siden">Til fordeling</button>
+            <a class="btn-secondary fd-open-btn fd-open-link" id="fd-link-cases" target="_blank" rel="noopener noreferrer" title="Åpne siden i en ny fane" hidden></a>
             <button type="button" class="btn-secondary sd-open-btn" id="btn-sant-check" hidden title="Lim inn saksoversikten fra SANT og se forskjellene">Sjekk mot SANT<span class="sd-wip-badge" data-sant-wip aria-hidden="true">Under arbeid</span></button>
             <div class="btn-add-split" id="btn-add-split-wrap">
               <button class="btn-add" id="btn-open-modal">+ Legg til saker</button>
@@ -12975,9 +12978,9 @@ function fdAppOrigin(loc) {
 // Knappen ved «Legg til saker». Åpnet som fil (uten app-opphav) kan appen
 // ikke hente fra SharePoint: da er knappen en direktelenke til siden.
 function fdOpenButton(src, appOrigin) {
-  if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling', title: '' };
-  if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗', title: 'Åpne siden i en ny fane' };
-  return { hidden: false, direct: false, text: 'Til fordeling', title: 'Se sakene som er til fordeling på SharePoint-siden' };
+  if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling' };
+  if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗' };
+  return { hidden: false, direct: false, text: 'Til fordeling' };
 }
 
 // Opphavet til siden i «Lenke til nye saker» (bare https).
@@ -35160,13 +35163,16 @@ document.getElementById('sd-result').addEventListener('click', function(e) {
 
 // ── Lenke til nye saker ────────────────────────────
 function renderCaseSourceLinks() {
-  var st = fdOpenButton(loadCaseSource(), fdAppOrigin(location));
-  ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
-    var b = document.getElementById(id);
-    if (!b) return;
-    b.hidden = st.hidden;
-    b.textContent = st.text;
-    b.title = st.title;
+  var src = loadCaseSource();
+  var st = fdOpenButton(src, fdAppOrigin(location));
+  ['home', 'cases'].forEach(function(k) {
+    var b = document.getElementById('fd-open-' + k);
+    var a = document.getElementById('fd-link-' + k);
+    if (b) b.hidden = st.hidden || st.direct;
+    if (!a) return;
+    a.hidden = st.hidden || !st.direct;
+    a.textContent = st.text;
+    if (a.hidden) a.removeAttribute('href'); else a.href = src.url;
   });
 }
 function _caseSourceFillInputs() {
@@ -37107,12 +37113,6 @@ function fdFetch() {
   fdRender();
 }
 
-function fdOpenClick() {
-  var src = loadCaseSource();
-  if (fdOpenButton(src, fdAppOrigin(location)).direct) window.open(src.url, '_blank', 'noopener,noreferrer');
-  else openFordeling();
-}
-
 function fdOnMessage(ev) {
   if (!fdAcceptMessage(ev, fdSourceOrigin(_fdSourceUrl()), _fd.win)) return;
   // Kvittering: da lukker bokmerket SharePoint-vinduet
@@ -37158,7 +37158,7 @@ function fdCreateCase(i) {
 
 window.addEventListener('message', fdOnMessage);
 ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
-  document.getElementById(id).addEventListener('click', fdOpenClick);
+  document.getElementById(id).addEventListener('click', openFordeling);
 });
 document.getElementById('btn-fd-close').addEventListener('click', closeFordeling);
 document.getElementById('fd-backdrop').addEventListener('click', function(e) { if (e.target === this) closeFordeling(); });

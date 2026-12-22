@@ -121,12 +121,6 @@ function fdFetch() {
   fdRender();
 }
 
-function fdOpenClick() {
-  var src = loadCaseSource();
-  if (fdOpenButton(src, fdAppOrigin(location)).direct) window.open(src.url, '_blank', 'noopener,noreferrer');
-  else openFordeling();
-}
-
 function fdOnMessage(ev) {
   if (!fdAcceptMessage(ev, fdSourceOrigin(_fdSourceUrl()), _fd.win)) return;
   // Kvittering: da lukker bokmerket SharePoint-vinduet
@@ -172,7 +166,7 @@ function fdCreateCase(i) {
 
 window.addEventListener('message', fdOnMessage);
 ['fd-open-home', 'fd-open-cases'].forEach(function(id) {
-  document.getElementById(id).addEventListener('click', fdOpenClick);
+  document.getElementById(id).addEventListener('click', openFordeling);
 });
 document.getElementById('btn-fd-close').addEventListener('click', closeFordeling);
 document.getElementById('fd-backdrop').addEventListener('click', function(e) { if (e.target === this) closeFordeling(); });

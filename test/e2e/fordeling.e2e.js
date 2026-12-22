@@ -215,6 +215,7 @@ e2e('an answer while another dialog is open does not cover it; the table waits i
 
 e2e('served over http: the popup has no separate SharePoint link', async () => {
   const { page, close } = await openApp();
+  assert.equal(await page.isVisible('#fd-link-home'), false);
   await page.click('#fd-open-home');
   assert.equal(await page.locator('#fd-open-sp').count(), 0);
   await close();
@@ -230,9 +231,11 @@ e2e('opened as a file: both buttons are a direct link to the page, no popup', as
   }, JSON.stringify({ url: PAGE, label: 'Oppgavefordeling' }));
   await page.goto(pathToFileURL(path.join(__dirname, '../../PatentDesk.html')).href);
   await page.waitForFunction(() => typeof openFordeling === 'function');
-  for (const [nav, id] of [['home', '#fd-open-home'], ['ny', '#fd-open-cases']]) {
+  for (const [nav, id] of [['home', '#fd-link-home'], ['ny', '#fd-link-cases']]) {
     await page.evaluate((p) => navigateTo(p), nav);
     assert.equal((await page.textContent(id)).trim(), 'Åpne Oppgavefordeling ↗');
+    assert.equal(await page.getAttribute(id, 'href'), PAGE);
+    assert.equal(await page.isVisible(id.replace('link', 'open')), false);
     const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click(id)]);
     await sp.waitForLoadState('domcontentloaded');
     assert.equal(sp.url(), PAGE);
