@@ -10,3 +10,5 @@ The pick in the tab is «Valg 1»/«Valg 2» (`_kk.d1`/`_kk.d2` in the code), ne
 «D1»/«D2»: those numbers mean the case's `docs[]` only. `kkMothold` matches on
 `docMatchKey` (no kind code) and drives the `.kk-mot` chips, the copy text
 (`kkDocLabel`) and the «never hide a mothold» rule in `kkTableDocs`.
+If both picks match the same mothold (A1 and B1), the copied text adds
+«(Valg 1)»/«(Valg 2)» to the number.
