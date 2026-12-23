@@ -5,7 +5,15 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { serveApp } = require('./appOrigin');
+
+// The released versions, newest first. The app embeds only the newest 25
+// (scripts/build.js), so the tests pick their versions from here.
+const VERSIONS = Array.from(fs.readFileSync(path.join(__dirname, '..', '..', 'CHANGELOG.md'), 'utf8')
+  .matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)).map((m) => m[1]);
+const EMBEDDED = 25;
 
 const APP_URL = 'http://127.0.0.1:9/PatentDesk.html';
 
@@ -49,7 +57,8 @@ const dialogOpen = (p) => p.evaluate(() => {
 const stored = (p) => p.evaluate(() => localStorage.getItem('pt_last_seen_version'));
 
 e2e('AC1: after an update the dialog shows every version since the last one, newest first', async () => {
-  const s = await start('v4.112.0'); const p = s.page;
+  const from = 'v' + VERSIONS[5];
+  const s = await start(from); const p = s.page;
   await p.waitForFunction(() => document.getElementById('changelog-title').textContent === 'Hva er nytt');
   assert.equal(await dialogOpen(p), true);
   const info = await p.evaluate(() => ({
@@ -58,11 +67,22 @@ e2e('AC1: after an update the dialog shows every version since the last one, new
     open: Array.from(document.querySelectorAll('#changelog-list details')).map((d) => d.open),
     app: APP_VERSION
   }));
-  assert.equal(info.sub, 'v4.112.0 → ' + info.app);
+  assert.equal(info.sub, from + ' → ' + info.app);
   assert.equal(info.vers[0], info.app.replace(/^v/, ''));
-  assert.ok(info.vers.includes('4.113.0') && !info.vers.includes('4.112.0'), info.vers.join(','));
+  assert.deepEqual(info.vers, VERSIONS.slice(0, 5), 'exactly the versions after the last one seen');
   assert.deepEqual(info.open.map((o, i) => o === (i === 0)), info.open.map(() => true), 'only the newest is open');
   assert.equal(await stored(p), info.app);
+  await s.close();
+});
+
+e2e('AC1: last seen before the embedded changelog starts: all embedded versions, and a link to the older ones', async () => {
+  assert.ok(VERSIONS.indexOf('4.112.0') > EMBEDDED);
+  const s = await start('v4.112.0'); const p = s.page;
+  await p.waitForFunction(() => document.getElementById('changelog-title').textContent === 'Hva er nytt');
+  const vers = await p.evaluate(() => Array.from(document.querySelectorAll('#changelog-list .cl-v')).map((e) => e.textContent));
+  assert.deepEqual(vers, VERSIONS.slice(0, EMBEDDED));
+  assert.match(await p.textContent('#changelog-foot'), /Eldre versjoner/);
+  assert.equal(await p.locator('#changelog-foot a').isVisible(), true);
   await s.close();
 });
 

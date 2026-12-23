@@ -47,6 +47,10 @@ const biblioBody = (kind, pub, title) => ({ 'ops:world-patent-data': { 'exchange
   'exchange-document': { '@kind': kind, 'bibliographic-data': {
     'publication-reference': { 'document-id': did(pub) }, 'invention-title': { '@lang': 'en', $: title } } } } } });
 
+// Numbers OPS doesn't know as publications, in every format the app tries:
+// epodoc/US14647780, epodoc/US14647780A and docdb/US.14647780.A (4.135.1).
+const UNKNOWN = /\/(epodoc\/(US14647780|EP1000000)([A-Z]\d?)?|docdb\/(US\.14647780|EP\.1000000)\.[A-Z]\d?)\//;
+
 // Stubs OPS. opts.search: array of exchange-documents (200) or null (404).
 // opts.holdSearch / opts.holdBiblio: a promise the answer waits for.
 async function openWithOps(opts) {
@@ -63,7 +67,7 @@ async function openWithOps(opts) {
       return opts.search ? route.fulfill(json(searchBody(opts.search))) : route.fulfill({ status: 404, body: '' });
     }
     seen.biblio.push(decodeURIComponent(url));
-    if (url.includes('/epodoc/US14647780/') || url.includes('/epodoc/EP1000000/')) {
+    if (UNKNOWN.test(url)) {
       if (opts.holdBiblio && url.includes('/epodoc/US14647780/')) await opts.holdBiblio;
       return route.fulfill({ status: 404, body: '' });
     }
@@ -96,6 +100,8 @@ e2e('404 på et søknadsnummer åpner dialogen; ingenting er endret før «Bruk�
   await page.waitForFunction((sel) => document.querySelector(sel).classList.contains('open'), DIALOG, { timeout: 5000 });
   await page.waitForTimeout(300);
   assert.equal(seen.search, 0, 'aldri et søknadsoppslag uten klikk');
+  assert.deepEqual(seen.biblio.map((u) => u.match(/publication\/(.*)\/biblio/)[1]),
+    ['epodoc/US14647780', 'epodoc/US14647780A', 'docdb/US.14647780.A'], 'alle formatene er prøvd før dialogen');
   assert.match(await page.textContent('#mh-app-text'), /US14647780A.*søknadsnummer/s);
   assert.equal(await page.isHidden('#mh-app-list'), true, 'ingen liste før du har bedt om oppslaget');
   await page.click('#btn-mh-app-ok');
