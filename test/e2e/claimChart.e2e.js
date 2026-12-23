@@ -160,7 +160,7 @@ e2e('one click adds the next best document; boxes add and remove; rows never mov
   assert.match(await s.page.locator('#kk-next-h').innerText(), /Beste neste dokument til de valgte/);
   await s.page.click('.kk-opt >> nth=0');
   assert.equal((await chosen(s.page)).length, 3, 'a third document, the others stay');
-  assert.match(await selBlock(s.page).innerText(), /Valgte \(3\)[\s\S]*Sammen · 3\/3 i krav 1/);
+  assert.match(await selBlock(s.page).innerText(), /Valgte \(3\)[\s\S]*Sammen[\s\S]*3\/3 i krav 1/);
   await s.page.locator('#kk-sel [aria-label="Velg C3"]').click();
   assert.equal((await chosen(s.page)).includes('C3'), false);
   assert.equal(await box(s.page, 'C3').isChecked(), false);
@@ -743,10 +743,12 @@ e2e('the feature marks sit close to the number, and the claim labels line up wit
     const x = (sel) => document.querySelector(sel).getBoundingClientRect();
     return { gap: x('#kk-dd-list .kk-row').left - x('#kk-dd-list .kk-pn').right,
       list: x('#kk-labels .kk-klab').left - x('#kk-dd-list .kk-mini').left,
-      sel: x('#kk-sel .kk-klab').left - x('#kk-sel .kk-mini').left };
+      sel: x('#kk-sel .kk-klab').left - x('#kk-sel .kk-mini').left,
+      sum: x('.kk-line-sum').height };
   });
   assert.ok(m.gap <= 30, 'gap ' + m.gap);
   assert.ok(Math.abs(m.list) <= 1, 'list labels off by ' + m.list);
   assert.ok(Math.abs(m.sel) <= 1, 'chosen labels off by ' + m.sel);
+  assert.ok(m.sum <= 30, '«Sammen» stays on one line: ' + m.sum);
   await s.close();
 });

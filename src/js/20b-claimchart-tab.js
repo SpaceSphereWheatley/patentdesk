@@ -210,12 +210,12 @@ function _kkRenderSel(docs) {
       var di = c.docs.indexOf(d);
       return _kkDocLine(d, docs, '<input type="checkbox" checked data-kk-chk="' + di + '" data-feature="kk-select" aria-label="Velg ' + esc(d.pn) + '">');
     }).join('') +
-    '<div class="kk-line kk-line-sum"><span></span><span>Sammen · ' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span><span class="kk-row">' +
+    '<div class="kk-line kk-line-sum"><span></span><span>Sammen</span><span class="kk-row">' +
     _kkGroups().map(function(g, gi) {
       return (gi ? '<span class="kk-gsep"></span>' : '') + g.idx.map(function(i) {
         return '<i class="kk-mini ' + _kkCls(u, i) + '" role="img" aria-label="' + esc(c.features[i].id + ': ' + _kkStateText(u, i)) + '"></i>';
       }).join('');
-    }).join('') + '</span></div></div>';
+    }).join('') + '<span class="kk-sum-n">' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span></span></div></div>';
 }
 
 function _kkRenderPick() {
