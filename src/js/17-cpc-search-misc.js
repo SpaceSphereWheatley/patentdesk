@@ -311,6 +311,7 @@ function claimKeyAction(key) {
     case 's': case 'S': return { type: 'toggleDep' };
     case 'Escape': return { type: 'exit' };
     case '4': case '5': case '6': case '7': return { type: 'formalType', formalType: FORMAL_TYPE_KEYS[key] };
+    case '8': return { type: 'skip' };
     default: return null;
   }
 }
@@ -336,7 +337,7 @@ document.addEventListener('keydown', function(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (_isTypingTarget(e.target)) return;
   if (_anyBackdropOpen()) return;
-  // Står markøren i kravtabellen, eier den 1–7 og ? (8 gjør ingenting der);
+  // Står markøren i kravtabellen, eier den 1–8 og ?;
   // sidenavigasjonen viker.
   if (sakClaimCursorActive()) return;
   var page = navShortcutPage(e.key);

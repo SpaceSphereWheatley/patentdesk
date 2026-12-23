@@ -331,6 +331,7 @@
 /* Tasten for en type formelle feil i velgeren */
 .doc-pop-kbd        { margin-left: auto; font-family: var(--font-body); font-size: var(--text-2xs); color: var(--muted-text);
                       border: 1px solid var(--border2); border-radius: 3px; padding: 0 4px; }
+.doc-pop-skip       { border-top: 1px solid var(--border); margin-top: var(--space-2); padding-top: var(--space-2); }
 .res-formal-type    { padding-left: var(--space-3); }
 .doc-pop-hint       { font-size: var(--text-2xs); color: var(--muted-text); padding: var(--space-2) var(--space-3) 0;
                       border-top: 1px solid var(--border); margin-top: var(--space-2); }
@@ -386,6 +387,9 @@
 .res-patent             { color: var(--color-ok); background: var(--tone-ok-faint); }
 .res-patent-formal      { color: var(--color-formal); background: var(--tone-formal-faint); }
 .res-unassessed         { color: var(--muted-text); }
+/* Lang etikett: kravnumrene går til neste linje i stedet for å klemmes */
+.res-skipped            { flex-wrap: wrap; }
+.res-skipped .res-nums  { margin-left: auto; white-space: nowrap; }
 .res-footnote           { font-size: var(--text-xs); color: var(--muted-text); margin-top: var(--space-3); padding-left: var(--space-3); }
 
 /* Resultatoversikt: kolonner */

@@ -3449,6 +3449,11 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .sak-tri-btn-cascade  { background: var(--tone-ok-soft); color: var(--color-ok) !important;
                          border-color: var(--color-ok); border-style: dashed; opacity: 0.75; }
 
+/* Ikke vurdert pga. formelle feil (i.v.); stiplet og dempet når det følger et annet krav */
+.sak-tri-btn-skip     { background: var(--tone-formal-faint); color: var(--text) !important;
+                         border-color: var(--border2); white-space: nowrap; }
+.sak-tri-btn-skip-inherit { background: transparent; color: var(--muted-text) !important; border-style: dashed; }
+
 /* Radfarger basert på samlet vurdering */
 .claim-row-ok         { background: var(--tone-ok-faint); }
 .claim-row-no         { background: var(--tone-no-faint); }
@@ -3862,6 +3867,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
 /* Tasten for en type formelle feil i velgeren */
 .doc-pop-kbd        { margin-left: auto; font-family: var(--font-body); font-size: var(--text-2xs); color: var(--muted-text);
                       border: 1px solid var(--border2); border-radius: 3px; padding: 0 4px; }
+.doc-pop-skip       { border-top: 1px solid var(--border); margin-top: var(--space-2); padding-top: var(--space-2); }
 .res-formal-type    { padding-left: var(--space-3); }
 .doc-pop-hint       { font-size: var(--text-2xs); color: var(--muted-text); padding: var(--space-2) var(--space-3) 0;
                       border-top: 1px solid var(--border); margin-top: var(--space-2); }
@@ -3917,6 +3923,9 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .res-patent             { color: var(--color-ok); background: var(--tone-ok-faint); }
 .res-patent-formal      { color: var(--color-formal); background: var(--tone-formal-faint); }
 .res-unassessed         { color: var(--muted-text); }
+/* Lang etikett: kravnumrene går til neste linje i stedet for å klemmes */
+.res-skipped            { flex-wrap: wrap; }
+.res-skipped .res-nums  { margin-left: auto; white-space: nowrap; }
 .res-footnote           { font-size: var(--text-xs); color: var(--muted-text); margin-top: var(--space-3); padding-left: var(--space-3); }
 
 /* Resultatoversikt: kolonner */
@@ -7685,11 +7694,12 @@ button.pulse-ok::before {
           <tr><td><kbd>M</kbd></td><td>Åpne ⋯-menyen (Historikk, neste steg m.m.); Esc lukker</td></tr>
         </table>
         <h3 class="shortcuts-subhead">I kravtabellen</h3>
-        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp. Der betyr 1–7 dette, ikke sidene over.</p>
+        <p class="shortcuts-note">Gjelder når markøren står i tabellen — tabb inn i den eller klikk en ja/nei-knapp. Der betyr 1–8 dette, ikke sidene over.</p>
         <table class="shortcuts-table">
           <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Neste / forrige krav</td></tr>
           <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Nyhet / oppfinnelseshøyde / formelle feil</td></tr>
           <tr><td><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></td><td>Formelle feil: klarhet / støtte / enhetlighet / annet (av/på)</td></tr>
+          <tr><td><kbd>8</kbd></td><td>Nyhet og oppfinnelseshøyde ikke vurdert pga. formelle feil (av/på)</td></tr>
           <tr><td><kbd>Y</kbd> / <kbd>N</kbd> / <kbd>?</kbd></td><td>Ja / nei / ikke vurdert</td></tr>
           <tr><td><kbd>Mellomrom</kbd></td><td>Veksle verdien</td></tr>
           <tr><td><kbd>C</kbd></td><td>Kopier mothold fra kravet over (nyhet / oppfinnelseshøyde)</td></tr>
@@ -7729,8 +7739,8 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.142.0';
-var SCHEMA_VERSION = 14;
+var APP_VERSION    = 'v4.143.0';
+var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -8271,6 +8281,8 @@ function setClaimFormal(c, value) {
 function toggleFormalType(c, type) {
   if (FORMAL_TYPES.indexOf(type) === -1) return c;
   var cur = activeFormalTypes(c);
+  // Et merke «ikke vurdert» i ro skal ikke skjule vurderingen igjen
+  if (c.formal !== true && c.skipped === true) delete c.skipped;
   c.formal = true;
   var i = cur.indexOf(type);
   if (i === -1) cur.push(type); else cur.splice(i, 1);
@@ -8281,6 +8293,18 @@ function toggleFormalType(c, type) {
 // «klarhet, støtte i beskrivelsen» — til innvendinger og merknader
 function formalTypesText(types) {
   return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
+}
+
+// ── Ikke vurdert pga. formelle feil (schema 15) ────
+// claim.skipped: true = nyhet og oppfinnelseshøyde er ikke vurdert fordi
+// kravet har formelle feil (gjelder bare når formal === true, ellers i ro);
+// false = vurderes selv om kravet det avhenger av er merket; mangler = følger
+// det kravet. Hva som gjelder: claimSkipSource. Muterer; bare true/false står.
+function normalizeClaimSkip(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  if (!Object.prototype.hasOwnProperty.call(c, 'skipped') || typeof c.skipped === 'boolean') return false;
+  delete c.skipped;
+  return true;
 }
 
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
@@ -8304,6 +8328,7 @@ function normalizeClaim(raw, i) {
   if (mapping) out.mapping = mapping;
   // Undertypene bare når kravet har formelle feil (schema 10)
   if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
+  if (raw.skipped === false || (raw.skipped === true && out.formal === true)) out.skipped = raw.skipped;
   return out;
 }
 
@@ -8388,7 +8413,7 @@ function claimMapping(claim, round) {
   return m;
 }
 
-var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'noveltyDoc', 'inventiveDocs'];
+var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'skipped', 'noveltyDoc', 'inventiveDocs'];
 
 function claimVerdictsEqual(a, b) {
   return CLAIM_VERDICT_KEYS.every(function(k) { return JSON.stringify(a[k]) === JSON.stringify(b[k]); });
@@ -8409,12 +8434,14 @@ function roundClaimVerdicts(round, k, docs) {
   (Array.isArray(src.inventiveDocs) ? src.inventiveDocs : []).forEach(function(id) {
     if (live(id) && invDocs.indexOf(id) === -1) invDocs.push(id);
   });
-  return {
+  var out = {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
     formalTypes: activeFormalTypes(src),
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
+  if (typeof src.skipped === 'boolean') out.skipped = src.skipped;
+  return out;
 }
 
 // Ny kobling på ett krav. Til endret/ny fra ingen/uendret tømmes vurderingen;
@@ -8449,8 +8476,10 @@ function applyClaimChange(claim, next, round, docs) {
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
       out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
-    // Rydd formalTypes (tom liste står bare på krav med formelle feil)
+    // Rydd formalTypes (tom liste står bare på krav med formelle feil) og et
+    // merke «ikke vurdert» som ikke ble med
     normalizeClaimFormal(out);
+    normalizeClaimSkip(out);
   }
   return { claim: out, lost: lost };
 }
@@ -8463,6 +8492,7 @@ function claimPrevVerdictText(m, round, docs) {
   var part = function(k) {
     var src = list.find(function(x) { return x && x.num === k; });
     if (!src) return '– –';
+    if (claimSkipSource(list, src) !== null) return CLAIM_SKIP_MARK;
     var novelty = effectiveClaimValue(list, src, 'novelty');
     var inventive = novelty === false ? false : effectiveClaimValue(list, src, 'inventive');
     var ids = [];
@@ -8879,7 +8909,7 @@ function refusalWarnings(c, data, rounds) {
     out.push('Kravene er endret i svaret – søker har ikke uttalt seg om kravene slik de nå lyder');
   } else {
     claims.forEach(function(cl) {
-      var ground = cl.novelty === false ? 'nyhet' : cl.inventive === false ? 'oh' : null;
+      var ground = claimSkipSource(claims, cl) !== null ? null : cl.novelty === false ? 'nyhet' : cl.inventive === false ? 'oh' : null;
       var kinds = (ground ? [ground] : []).concat(cl.formal === true ? ['formelt'] : []);
       if (!kinds.length) return;
       var oldNum = cl.num;
@@ -8917,7 +8947,9 @@ function refusalWarnings(c, data, rounds) {
   var groups = groupObjections(shownObjections(c, Object.assign({}, data, { rounds: rounds })));
   var open = groups.filter(function(g) { return !(g.manual && g.isNew) && g.state === 'open'; }).length;
   if (open) out.push(open + (open === 1 ? ' innvending er' : ' innvendinger er') + ' ikke vurdert');
-  var ground = claims.some(function(cl) { return cl.novelty === false || cl.inventive === false || cl.formal === true; }) ||
+  var ground = claims.some(function(cl) {
+    return cl.formal === true || (claimSkipSource(claims, cl) === null && (cl.novelty === false || cl.inventive === false));
+  }) ||
     manual.some(function(o) { return o.raisedIn < k && objectionStateIn(st, o.id) === 'maintained'; });
   if (!ground) out.push('Ingen gjenstående innvendinger – avslag mangler grunnlag');
   return out;
@@ -8927,6 +8959,11 @@ function normalizeRoundClaims(list) {
   if (!Array.isArray(list)) return [];
   var out = [];
   list.forEach(function(c, i) { var n = normalizeClaim(c, i); if (n) out.push(n); });
+  // Krav som ikke er vurdert pga. formelle feil: skjulte verdier og mothold
+  // var ikke med i brevet og fryses ikke. Alle avgjøres før noen tømmes.
+  out.filter(function(c) { return claimSkipSource(out, c) !== null; }).forEach(function(c) {
+    c.novelty = null; c.inventive = null; c.noveltyDoc = null; c.inventiveDocs = [];
+  });
   return out;
 }
 
@@ -9048,6 +9085,7 @@ function normalizeImportSakDetails(sd) {
       }
       // Formelle feil: gammel eksport (uten typer) blir uspesifisert
       normalizeClaimFormal(copy);
+      normalizeClaimSkip(copy);
       return copy;
     });
   }
@@ -9109,6 +9147,9 @@ function roundDrawerLines(round) {
   var rcs = normalizeRoundClaims(round.claims);
   return rcs.map(function(c) {
     var docs = [];
+    if (claimSkipSource(rcs, c) !== null) {
+      return { num: c.num, novelty: CLAIM_SKIP_MARK, inventive: CLAIM_SKIP_MARK, docs: docs, label: c.label };
+    }
     [claimNoveltyDocId(rcs, c)].concat(c.inventiveDocs).forEach(function(id) {
       if (id && docs.indexOf(id) === -1) docs.push(id);
     });
@@ -10041,7 +10082,7 @@ function undoInvalidatedBy(snapshot, actionType, payload) {
   }
   if (!snapshot || (snapshot.mode !== 'docs' && snapshot.mode !== 'claims')) return false;
   if (!payload || payload.id !== snapshot.caseId) return false;
-  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_FORMAL_TYPE_TOGGLE', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
+  return ['CLAIM_TOGGLE', 'CLAIM_SET', 'CLAIM_SKIP_TOGGLE', 'CLAIM_FORMAL_TYPE_TOGGLE', 'CLAIM_DOC_TOGGLE', 'CLAIM_DEP_CHANGE',
     'CLAIM_LABEL_CHANGE', 'CLAIM_NOTE_CHANGE',
     'DOC_ADD', 'DOC_ADD_FROM_CHART', 'DOC_REMOVE', 'DOC_MOVE', 'DOC_RESTORE', 'DOC_FIELD_CHANGE',
     'SAK_CLAIM_COUNT_CHANGE', 'CLAIM_MAPPING_CHANGE'].indexOf(actionType) !== -1;
@@ -13730,6 +13771,8 @@ var SCHEMA_MIGRATIONS = {
       if (migrateDocCiteFields(data)) pdSetItem(key, JSON.stringify(data));
     }
   }
+  // (v14 → v15 har ingen omskriving: «ikke vurdert pga. formelle feil»,
+  // claim.skipped, er et valgfritt felt og gjettes aldri for eldre krav.)
 };
 
 // Legger 'op' til sakstypene i en lagret tidslinjevisning på Hjem.
@@ -16921,10 +16964,8 @@ function act_CLAIM_TOGGLE(payload) {
   if (field === 'formal') {
     setClaimFormal(claim, triToggleFormal(claim.formal));
   } else {
-    var isCascade = claim[field] === null && getClaimCascadeValue(data.claims, claimNum, field) === true;
-    claim[field] = isCascade ? false : triToggle(claim[field]);
-    if (field === 'novelty' && claim.novelty === false) claim.inventive = false;
-    if (field === 'novelty' && claim.novelty !== false) claim.inventive = null;
+    // Det som vises (arvet ✓ gir ✗; «i.v.» gir ✓) er utgangspunktet
+    if (!setClaimAssessment(data.claims, claim, field, triToggle(effectiveClaimValue(data.claims, claim, field)))) return;
   }
   saveSakData(id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
@@ -16939,6 +16980,17 @@ function act_CLAIM_FORMAL_TYPE_TOGGLE(payload) {
   toggleFormalType(ftClaim, payload.formalType);
   saveSakData(payload.id, ftData);
   renderSakAssessmentRows(ftData, [payload.claimNum]);
+  return;
+}
+
+function act_CLAIM_SKIP_TOGGLE(payload) {
+  // «Nyhet og OH ikke vurdert» (tast 8 eller velgeren for formelle feil)
+  var skData = loadSakData(payload.id) || defaultSakData(0);
+  var skClaim = (skData.claims || []).find(function(c) { return c.num === payload.claimNum; });
+  if (!skClaim) return;
+  toggleClaimSkip(skData.claims, skClaim);
+  saveSakData(payload.id, skData);
+  renderSakAssessmentRows(skData, claimsAffectedBy(skData.claims, payload.claimNum));
   return;
 }
 
@@ -17099,7 +17151,7 @@ function act_CLAIM_DOC_TOGGLE(payload) {
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
   // Uselvstendige krav følger kravet de avhenger av: ingen eget nyhetsvalg
-  if (payload.field === 'novelty' && claim.dep) return;
+  if (payload.field === 'novelty' && !claimOwnsNoveltyDoc(data.claims, claim)) return;
   // Oppfinnelseshøyden er låst (arver nyhetsmotholdet) når kravet mangler nyhet
   if (payload.field === 'inventive' && !canCopyClaimDocs(data.claims, claim, 'inventive')) return;
   var firstPick = payload.field === 'novelty' && !anyIndependentNoveltyDoc(data.claims);
@@ -17143,15 +17195,8 @@ function act_CLAIM_SET(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
-  // Oppfinnelseshøyde er låst når kravet mangler nyhet — samme regel som
-  // knappen håndhever.
-  if (payload.field === 'inventive' &&
-      effectiveClaimValue(data.claims, claim, 'novelty') === false) return;
   if (payload.field === 'formal') setClaimFormal(claim, payload.value);
-  else claim[payload.field] = payload.value;
-  if (payload.field === 'novelty') {
-    claim.inventive = payload.value === false ? false : null;
-  }
+  else if (!setClaimAssessment(data.claims, claim, payload.field, payload.value)) return;
   saveSakData(payload.id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, payload.claimNum));
   return;
@@ -17954,6 +17999,7 @@ var ACTION_HANDLERS = {
   'SAK_FILING_DATE_CHANGE': act_SAK_FILING_DATE_CHANGE,
   'CLAIM_TOGGLE': act_CLAIM_TOGGLE,
   'CLAIM_FORMAL_TYPE_TOGGLE': act_CLAIM_FORMAL_TYPE_TOGGLE,
+  'CLAIM_SKIP_TOGGLE': act_CLAIM_SKIP_TOGGLE,
   'DOC_ADD': act_DOC_ADD,
   'DOC_ADD_FROM_CHART': act_DOC_ADD_FROM_CHART,
   'DOC_REMOVE': act_DOC_REMOVE,
@@ -20453,6 +20499,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-inventive-inherited': 'Krav: Oppfinnelseshøyde (arvet)',
   'claim-novelty': 'Krav: Nyhet',
   'claim-novelty-inherited': 'Krav: Nyhet (arvet)',
+  'claim-not-assessed': 'Krav: Nyhet/OH ikke vurdert (i.v.)',
+  'claim-skip-option': 'Krav: Nyhet og OH ikke vurdert, i listen',
   'claim-origin': 'Krav: Opphav i brev',
   'claim-origin-new': 'Krav: Opphav – nytt krav',
   'claim-origin-same': 'Krav: Opphav – samme nummer',
@@ -23104,13 +23152,98 @@ function triToggleFormal(current) {
   return null;
 }
 
+// ── Ikke vurdert pga. formelle feil ────────────────
+// Se normalizeClaimSkip for feltet. Rene funksjoner — test/claimSkip.test.js.
+var CLAIM_SKIP_MARK = 'i.v.';
+
+// Kravet merket kommer fra: kravets eget nummer, eller nummeret til det
+// nærmeste overordnede som er merket. null = kravet vurderes som vanlig.
+function claimSkipSource(claims, claim) {
+  var cur = claim, seen = {};
+  while (cur && !seen[cur.num]) {
+    seen[cur.num] = true;
+    if (cur.skipped === true && cur.formal === true) return cur.num;
+    if (cur.skipped === false || !cur.dep) return null;
+    var dep = cur.dep;
+    cur = (claims || []).find(function(c) { return c && c.num === dep; });
+  }
+  return null;
+}
+
+// Merker kravet, eller fjerner merket. Verdier og mothold blir liggende.
+// Et krav som følger et merket krav trenger ingen egen formell feil.
+function toggleClaimSkip(claims, claim) {
+  var on = claimSkipSource(claims, claim) !== null;
+  delete claim.skipped;
+  var inherited = claimSkipSource(claims, claim) !== null;
+  if (on) {
+    if (inherited) claim.skipped = false;
+  } else if (!inherited) {
+    claim.skipped = true;
+    setClaimFormal(claim, true);
+  }
+  return claim;
+}
+
+// Setter nyhet eller oppfinnelseshøyde (ja/nei/null). På et krav som ikke er
+// vurdert, betyr ja/nei at det vurderes likevel; tømmes begge, følger det
+// igjen kravet det avhenger av. Returnerer false når ingenting kan endres.
+function setClaimAssessment(claims, claim, field, value) {
+  var skipped = claimSkipSource(claims, claim) !== null;
+  if (skipped) {
+    if (value === null) return false;
+    // En skjult nyhet = nei skal ikke låse høyden du nettopp satte
+    if (field === 'inventive' && claim.novelty === false) claim.novelty = null;
+  } else if (field === 'inventive' && effectiveClaimValue(claims, claim, 'novelty') === false) {
+    return false; // låst: kravet mangler nyhet
+  }
+  claim[field] = value;
+  if (field === 'novelty') claim.inventive = value === false ? false : null;
+  if (skipped) {
+    delete claim.skipped;
+    if (claimSkipSource(claims, claim) !== null) claim.skipped = false;
+  } else if (claim.skipped === true || (claim.skipped === false && claim.novelty === null && claim.inventive === null)) {
+    delete claim.skipped; // hvilende merke, eller en overstyring som er tømt
+  }
+  return true;
+}
+
+// Ferdig vurdert: begge verdiene er satt, eller kravet er ikke vurdert med vilje.
+function claimAssessed(claims, claim) {
+  return claimSkipSource(claims, claim) !== null ||
+    (effectiveClaimValue(claims, claim, 'novelty') !== null && effectiveClaimValue(claims, claim, 'inventive') !== null);
+}
+
+// Kravnumrene per svar, til sammendraget og den faste linjen øverst.
+function claimResultGroups(claims) {
+  var g = { noveltyYes: [], noveltyNo: [], noveltyNull: [], inventiveYes: [], inventiveNo: [], inventiveNull: [],
+            formalYes: [], formalNo: [], patentable: [], patentableFormal: [], notPatentable: [], notAssessed: [], skipped: [] };
+  (claims || []).forEach(function(c) {
+    var skipped = claimSkipSource(claims, c) !== null;
+    var n = effectiveClaimValue(claims, c, 'novelty');
+    var i = effectiveClaimValue(claims, c, 'inventive');
+    (n === true ? g.noveltyYes : n === false ? g.noveltyNo : g.noveltyNull).push(c.num);
+    if (n === false) g.inventiveNo.push(c.num);
+    else if (n === true) (i === true ? g.inventiveYes : i === false ? g.inventiveNo : g.inventiveNull).push(c.num);
+    else if (skipped) g.inventiveNull.push(c.num);
+    // Feil vises på alle krav; «Nei» bare på vurderte krav
+    if (c.formal === true) g.formalYes.push(c.num);
+    else if (n !== null && i !== null) g.formalNo.push(c.num);
+    if (skipped)                        g.skipped.push(c.num);
+    else if (n === null || i === null)  g.notAssessed.push(c.num);
+    else if (n !== true || i !== true)  g.notPatentable.push(c.num);
+    else (c.formal ? g.patentableFormal : g.patentable).push(c.num);
+  });
+  return g;
+}
+
 // ── Kravs-cascade: arv nyhet/OH fra overordnet krav ──
 // Returnerer true hvis alle forfedre (transitivt) har field === true, ellers null.
 function getClaimCascadeValue(claims, claimNum, field) {
   var claim = claims.find(function(c) { return c.num === claimNum; });
   if (!claim || !claim.dep) return null;
   var parent = claims.find(function(c) { return c.num === claim.dep; });
-  if (!parent) return null;
+  if (!parent || claimSkipSource(claims, parent) !== null) return null;
   // Effektiv verdi på forelder (lagret eller arvet)
   var parentVal = parent[field] !== null ? parent[field] : getClaimCascadeValue(claims, parent.num, field);
   if (parentVal !== true) return null;
@@ -23126,6 +23259,7 @@ function getClaimCascadeValue(claims, claimNum, field) {
 // Et krav uten nyhet er alltid låst til ingen oppfinnelseshøyde — regelen
 // bor her, så ingen kaller trenger å lappe rundt inkonsistent lagret data.
 function effectiveClaimValue(claims, claim, field) {
+  if (claimSkipSource(claims, claim) !== null) return null; // ikke vurdert pga. formelle feil
   if (field === 'inventive' && effectiveClaimValue(claims, claim, 'novelty') === false) return false;
   if (claim[field] !== null) return claim[field];
   return getClaimCascadeValue(claims, claim.num, field);
@@ -23867,6 +24001,16 @@ function toggleClaimDoc(claim, field, docId, docs) {
   return claim;
 }
 
+// Velger kravet nyhetsmothold selv? Selvstendige krav, og et uselvstendig som
+// vurderes selv om kravet det avhenger av ikke er vurdert (da er det ikke noe
+// motholdsvalg å følge der).
+function claimOwnsNoveltyDoc(claims, claim) {
+  if (!claim.dep) return true;
+  if (claimSkipSource(claims, claim) !== null) return false;
+  var parent = (claims || []).find(function(c) { return c && c.num === claim.dep; });
+  return !!parent && claimSkipSource(claims, parent) !== null;
+}
+
 // Motholdet nyhetsvurderingen ble gjort mot. Et selvstendig krav har sitt
 // eget valg; et uselvstendig følger kravet det avhenger av (transitivt), også
 // når nyheten er ✓. Gamle data: har det selvstendige kravet intet valg, står
@@ -23874,6 +24018,7 @@ function toggleClaimDoc(claim, field, docId, docs) {
 function claimNoveltyDocId(claims, claim) {
   var cur = claim, seen = {};
   while (cur && cur.dep && !seen[cur.num]) {
+    if (claimOwnsNoveltyDoc(claims, cur)) break;
     seen[cur.num] = true;
     var parent = (claims || []).find(function(c) { return c && c.num === cur.dep; });
     if (!parent) break;
@@ -23888,6 +24033,7 @@ function claimNoveltyDocId(claims, claim) {
 // ble gjort mot. Et krav uten nyhet viser nyhetsmotholdet også under
 // oppfinnelseshøyde (låst, arvet).
 function claimDocsShown(claims, claim, field) {
+  if (claimSkipSource(claims, claim) !== null) return [];
   var novDoc = claimNoveltyDocId(claims, claim);
   if (field === 'novelty') return novDoc ? [novDoc] : [];
   if (field !== 'inventive') return [];
@@ -23899,7 +24045,8 @@ function claimDocsShown(claims, claim, field) {
 // krav (uselvstendige følger), og oppfinnelseshøyden er låst (arver
 // nyhetsmotholdet) når kravet mangler nyhet.
 function canCopyClaimDocs(claims, claim, field) {
-  if (field === 'novelty') return !claim.dep;
+  if (claimSkipSource(claims, claim) !== null) return false;
+  if (field === 'novelty') return claimOwnsNoveltyDoc(claims, claim);
   if (field !== 'inventive') return false;
   return effectiveClaimValue(claims, claim, 'novelty') !== false;
 }
@@ -23946,10 +24093,12 @@ function anyIndependentNoveltyDoc(claims) {
 // kravene uten valg får samme mothold (og oppfinnelseshøyde-utgangspunktet).
 // Et valg som allerede står overskrives aldri.
 function fillEmptyNoveltyDocs(claims, fromClaim, docs) {
-  if (!fromClaim || !fromClaim.noveltyDoc) return false;
+  // Et uselvstendig krav som velger selv (claimOwnsNoveltyDoc) er et unntak,
+  // ikke et utgangspunkt; krav som ikke er vurdert får ingen skjulte valg.
+  if (!fromClaim || !fromClaim.noveltyDoc || fromClaim.dep) return false;
   var changed = false;
   (claims || []).forEach(function(c) {
-    if (!c || c === fromClaim || c.dep || c.noveltyDoc) return;
+    if (!c || c === fromClaim || c.dep || c.noveltyDoc || claimSkipSource(claims, c) !== null) return;
     toggleClaimDoc(c, 'novelty', fromClaim.noveltyDoc, docs);
     changed = true;
   });
@@ -24901,7 +25050,9 @@ function roundPinAllowed(winWidth, sidebarWidth) {
 // oppfinnelseshøyde er uvurdert på alle. Ren funksjon — se test/roundsFixes.test.js.
 function roundIsUnassessed(round) {
   var claims = round && Array.isArray(round.claims) ? round.claims : [];
-  return claims.every(function(c) { return !c || (c.novelty == null && c.inventive == null); });
+  return claims.every(function(c) {
+    return !c || (c.novelty == null && c.inventive == null && claimSkipSource(claims, c) === null);
+  });
 }
 
 function rdEl(tag, cls, text) {
@@ -25035,7 +25186,8 @@ function renderRoundDrawer() {
       line.appendChild(rdEl('span', 'rd-d', [d, l.label].filter(Boolean).join(' · ')));
       body.appendChild(line);
     });
-    body.appendChild(rdEl('div', 'rd-legend', 'N = nyhet, O = oppfinnelseshøyde'));
+    body.appendChild(rdEl('div', 'rd-legend', 'N = nyhet, O = oppfinnelseshøyde' +
+      (lines.some(function(l) { return l.novelty === CLAIM_SKIP_MARK; }) ? ', i.v. = ikke vurdert pga. formelle feil' : '')));
   }
   body.appendChild(rdEl('div', 'rd-sec', 'Dokumenter i runden'));
   var ids = Array.isArray(round.docIds) ? round.docIds : [];
@@ -25862,6 +26014,21 @@ function claimTriButtons(claims, c) {
     return ' aria-label="' + esc(triAriaLabel(c.num, field, val, isCascade, isLocked)) + '"';
   }
 
+  // Ikke vurdert pga. formelle feil: begge viser «i.v.», og et klikk vurderer
+  // kravet likevel (setClaimAssessment).
+  var skipSrc = claimSkipSource(claims, c);
+  if (skipSrc !== null) {
+    var inh = skipSrc !== c.num;
+    var why = inh ? 'Følger krav ' + skipSrc + ', som ikke er vurdert pga. formelle feil — klikk for å vurdere kravet likevel'
+                  : 'Ikke vurdert pga. formelle feil — klikk for å vurdere kravet likevel';
+    var skipBtn = function(field) {
+      return '<button class="sak-tri-btn sak-tri-btn-skip' + (inh ? ' sak-tri-btn-skip-inherit' : '') + '" data-claim="' + esc(c.num) + '" data-field="' + field + '"' +
+        ' title="' + esc(why) + '" aria-label="' + esc(triAriaLabel(c.num, field, null, false, false) + (inh ? ' (følger krav ' + skipSrc + ')' : ' pga. formelle feil')) + '"' +
+        ' data-feature="claim-not-assessed">' + CLAIM_SKIP_MARK + '</button>';
+    };
+    return { novelty: skipBtn('novelty'), inventive: skipBtn('inventive'), effNovelty: null, effInventive: null };
+  }
+
   // Nyhet-knapp
   var noveltyBtn;
   if (noveltyIsCascade) {
@@ -25936,7 +26103,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"') + '</td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"', data.claims) + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -26103,8 +26270,7 @@ function renderSakDocs(data) {
   var warn = document.getElementById('sak-gr-warn');
   if (warn) {
     var unassessed = (data.claims || []).filter(function(c) {
-      return effectiveClaimValue(data.claims, c, 'novelty')   === null ||
-             effectiveClaimValue(data.claims, c, 'inventive') === null;
+      return !claimAssessed(data.claims, c);
     }).map(function(c) { return c.num; });
     if (docs.length && unassessed.length) {
       warn.textContent = 'Krav ' + formatClaimRanges(unassessed) + ' ikke ferdig vurdert';
@@ -26665,10 +26831,14 @@ function opsFillMessage(plan, dates) {
 // fra krav uten nyhet, som arver nyhetsmotholdet (låst).
 function claimDocChipHtml(data, c, field, effNovelty) {
   var isNovelty = field === 'novelty';
+  // Ikke vurdert: ingen mothold å vise eller velge, men plassen holdes
+  if (claimSkipSource(data.claims, c) !== null) {
+    return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
+  }
   var novDoc = claimNoveltyDocId(data.claims, c);
 
   // Uselvstendig krav følger kravet det avhenger av.
-  if (isNovelty && c.dep) {
+  if (isNovelty && !claimOwnsNoveltyDoc(data.claims, c)) {
     if (!novDoc) return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
     return '<span class="claim-doc-chip claim-doc-chip-inherit" title="Følger kravet det avhenger av">' + esc(novDoc) + '</span>';
   }
@@ -26693,17 +26863,17 @@ function claimDocChipHtml(data, c, field, effNovelty) {
 // Cellen for formelle feil. Uten feil er den nøyaktig som før (bare knappen);
 // med feil krymper knappen og typechipen står ved siden av, så kolonnen
 // beholder bredden.
-function claimFormalCellHtml(c, aria) {
+function claimFormalCellHtml(c, aria, claims) {
   var on = c.formal === true;
   var btn = '<button class="' + triButtonClass(c.formal, true) + (on ? ' sak-tri-btn-ftyped' : '') + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + aria + ' data-feature="claim-formal">' + triLabel(c.formal, true) + '</button>';
   if (!on) return btn;
-  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c) + '</span>';
+  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c, claims) + '</span>';
 }
 
 // Chip ved formelle feil-knappen: hvilke typer (KS …). Bare når formelle
 // feil = ja; «velg» = uspesifisert. Velgeren er den samme som for
 // motholdene (_sakOpenDocPop med field 'formal').
-function claimFormalChipHtml(c) {
+function claimFormalChipHtml(c, claims) {
   var types = activeFormalTypes(c);
   var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === 'formal';
   var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
@@ -26714,11 +26884,12 @@ function claimFormalChipHtml(c) {
       ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
       (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
     '</button>' +
-    (open ? claimFormalPopHtml(c, types) : '') +
+    (open ? claimFormalPopHtml(c, types, claims) : '') +
   '</span>';
 }
 
-function claimFormalPopHtml(c, types) {
+function claimFormalPopHtml(c, types, claims) {
+  var skipped = claimSkipSource(claims, c) !== null; // også når det følger et annet krav
   var keyOf = {};
   Object.keys(FORMAL_TYPE_KEYS).forEach(function(k) { keyOf[FORMAL_TYPE_KEYS[k]] = k; });
   var opts = FORMAL_TYPES.map(function(t) {
@@ -26731,6 +26902,10 @@ function claimFormalPopHtml(c, types) {
   }).join('');
   return '<span class="doc-pop" role="group" aria-label="' + esc('Formelle feil, krav ' + c.num) + '">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
+    '<span class="doc-pop-skip"><button class="doc-pop-opt" role="checkbox" aria-checked="' + (skipped ? 'true' : 'false') + '"' +
+      ' data-claim-skip="' + esc(c.num) + '" data-claim="' + esc(c.num) + '" data-feature="claim-skip-option">' +
+      '<span class="doc-pop-box">' + (skipped ? '✓' : '') + '</span>' +
+      'Nyhet og OH ikke vurdert<kbd class="doc-pop-kbd">8</kbd></button></span>' +
     '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';
 }
@@ -26805,46 +26980,10 @@ function renderSakResultSummary(data) {
     return;
   }
 
-  var noveltyYes = [], noveltyNo = [], noveltyNull = [];
-  var inventiveYes = [], inventiveNo = [], inventiveNull = [];
-  var formalNo = [], formalYes = [];
-  var patentable = [], patentableFormal = [], notPatentable = [], notAssessed = [];
-
-  data.claims.forEach(function(c) {
-    var effN = effectiveClaimValue(data.claims, c, 'novelty');
-    var effI = effectiveClaimValue(data.claims, c, 'inventive');
-    var unassessed = effN === null || effI === null;
-
-    // Nyhet
-    if (effN === true)       noveltyYes.push(c.num);
-    else if (effN === false) noveltyNo.push(c.num);
-    else                     noveltyNull.push(c.num);
-
-    // Oppfinnelseshøyde
-    if (effN === false) {
-      inventiveNo.push(c.num);
-    } else if (effN === true) {
-      if (effI === true)       inventiveYes.push(c.num);
-      else if (effI === false) inventiveNo.push(c.num);
-      else                     inventiveNull.push(c.num);
-    }
-
-    // Formelle feil — kun på vurderte krav
-    if (!unassessed) {
-      if (c.formal === false || c.formal === null) formalNo.push(c.num);
-      if (c.formal === true)  formalYes.push(c.num);
-    }
-
-    // Resultat
-    if (unassessed) { notAssessed.push(c.num); return; }
-    var patentOk = effN === true && effI === true;
-    if (patentOk && !c.formal)       patentable.push(c.num);
-    else if (patentOk && c.formal)   patentableFormal.push(c.num);
-    else                             notPatentable.push(c.num);
-  });
+  var g = claimResultGroups(data.claims);
 
   // Undertypene med antall, bare de som forekommer (samme krav som «Ja»)
-  var fSum = formalSummary(data.claims.filter(function(c) { return formalYes.indexOf(c.num) !== -1; }));
+  var fSum = formalSummary(data.claims);
   var formalTypeRows = FORMAL_TYPES.concat(['uspesifisert']).filter(function(t) { return fSum[t].length; }).map(function(t) {
     return { label: '· ' + (FORMAL_TYPE_LABEL[t] || 'Uspesifisert') + ' (' + fSum[t].length + ')', nums: fSum[t], cls: 'res-formal-yes res-formal-type' };
   });
@@ -26853,38 +26992,39 @@ function renderSakResultSummary(data) {
     {
       title: 'Nyhet',
       rows: [
-        { label: 'Ja',           nums: noveltyYes,  cls: 'res-ok' },
-        { label: 'Nei',          nums: noveltyNo,   cls: 'res-no' },
-        { label: 'Ikke vurdert', nums: noveltyNull, cls: 'res-unassessed' }
+        { label: 'Ja',           nums: g.noveltyYes,  cls: 'res-ok' },
+        { label: 'Nei',          nums: g.noveltyNo,   cls: 'res-no' },
+        { label: 'Ikke vurdert', nums: g.noveltyNull, cls: 'res-unassessed' }
       ]
     },
     {
       title: 'Oppfinnelseshøyde',
       rows: [
-        { label: 'Ja',           nums: inventiveYes,  cls: 'res-ok' },
-        { label: 'Nei',          nums: inventiveNo,   cls: 'res-no' },
-        { label: 'Ikke vurdert', nums: inventiveNull, cls: 'res-unassessed' }
+        { label: 'Ja',           nums: g.inventiveYes,  cls: 'res-ok' },
+        { label: 'Nei',          nums: g.inventiveNo,   cls: 'res-no' },
+        { label: 'Ikke vurdert', nums: g.inventiveNull, cls: 'res-unassessed' }
       ]
     },
     {
       title: 'Formelle feil',
       rows: [
-        { label: 'Nei', nums: formalNo,  cls: 'res-ok' },
-        { label: 'Ja' + (formalYes.length ? ' (' + formalYes.length + ')' : ''), nums: formalYes, cls: 'res-formal-yes' }
+        { label: 'Nei', nums: g.formalNo,  cls: 'res-ok' },
+        { label: 'Ja' + (g.formalYes.length ? ' (' + g.formalYes.length + ')' : ''), nums: g.formalYes, cls: 'res-formal-yes' }
       ].concat(formalTypeRows)
     },
     {
       title: 'Resultat',
       rows: [
-        { label: 'Patenterbar',              nums: patentable,       cls: 'res-patent' },
-        { label: 'Patenterbar (form. feil)', nums: patentableFormal, cls: 'res-patent-formal' },
-        { label: 'Ikke patenterbar',         nums: notPatentable,    cls: 'res-no' },
-        { label: 'Ikke vurdert',             nums: notAssessed,      cls: 'res-unassessed' }
+        { label: 'Patenterbar',              nums: g.patentable,       cls: 'res-patent' },
+        { label: 'Patenterbar (form. feil)', nums: g.patentableFormal, cls: 'res-patent-formal' },
+        { label: 'Ikke patenterbar',         nums: g.notPatentable,    cls: 'res-no' },
+        { label: 'Ikke vurdert',             nums: g.notAssessed,      cls: 'res-unassessed' },
+        { label: 'Ikke vurdert pga. formelle feil', nums: g.skipped, cls: 'res-unassessed res-skipped' }
       ]
     }
   ];
 
-  var noteHtml = patentableFormal.length
+  var noteHtml = g.patentableFormal.length
     ? '<div class="res-footnote">* patenterbar, men med formelle feil</div>' : '';
 
   el.innerHTML = '<div class="sak-result-cols">' +
@@ -26917,8 +27057,7 @@ function updateSakProgress(data) {
   // Kravsvurdering-progress — vurdert = effektiv nyhet OG effektiv oppfinnelseshøyde er satt
   var numC    = data.numClaims || 0;
   var assessed = (data.claims || []).filter(function(c) {
-    return effectiveClaimValue(data.claims, c, 'novelty') !== null &&
-           effectiveClaimValue(data.claims, c, 'inventive') !== null;
+    return claimAssessed(data.claims, c);
   }).length;
   var crPct   = numC ? Math.round((assessed / numC) * 100) : 0;
   document.getElementById('sak-prog-claims-pct').textContent = assessed + ' / ' + numC;
@@ -26932,11 +27071,13 @@ function updateSakProgress(data) {
 
   // Kolonneoverskrifter — fremdrift per kolonne
   if (numC > 0) {
-    var noveltyDone    = (data.claims || []).filter(function(c) { return effectiveClaimValue(data.claims, c, 'novelty') !== null; }).length;
+    var noveltyDone    = (data.claims || []).filter(function(c) {
+      return claimSkipSource(data.claims, c) !== null || effectiveClaimValue(data.claims, c, 'novelty') !== null;
+    }).length;
     var inventiveDone  = (data.claims || []).filter(function(c) {
       var en = effectiveClaimValue(data.claims, c, 'novelty');
       var ei = effectiveClaimValue(data.claims, c, 'inventive');
-      return en === false || ei !== null;
+      return en === false || ei !== null || claimSkipSource(data.claims, c) !== null;
     }).length;
     var inventiveTotal = numC;
     var formalDone     = (data.claims || []).filter(function(c) { return c.formal !== null; }).length;
@@ -26964,28 +27105,7 @@ function updateStickySummary(data) {
   var el = document.getElementById('sak-sticky-summary');
   if (!el || !data.numClaims) { if (el) el.innerHTML = ''; return; }
 
-  var noveltyYes = [], noveltyNo = [];
-  var inventiveYes = [], inventiveNo = [];
-  var patentable = [], patentableFormal = [], notPatentable = [], notAssessed = [];
-
-  data.claims.forEach(function(c) {
-    var effN = effectiveClaimValue(data.claims, c, 'novelty');
-    var effI = effectiveClaimValue(data.claims, c, 'inventive');
-    var unassessed = effN === null || effI === null;
-    if (effN === true)  noveltyYes.push(c.num);
-    if (effN === false) noveltyNo.push(c.num);
-    if (effN === false)                                    inventiveNo.push(c.num);
-    else if (effN === true && effI === true)        inventiveYes.push(c.num);
-    else if (effN === true && effI === false)       inventiveNo.push(c.num);
-    if (!unassessed) {
-      var ok = effN === true && effI === true;
-      if (ok && !c.formal)     patentable.push(c.num);
-      else if (ok && c.formal) patentableFormal.push(c.num);
-      else                     notPatentable.push(c.num);
-    } else {
-      notAssessed.push(c.num);
-    }
-  });
+  var g = claimResultGroups(data.claims);
 
   function badge(lbl, nums, cls) {
     if (!nums.length) return '';
@@ -26996,25 +27116,26 @@ function updateStickySummary(data) {
   // Rad 1: ✓-rader
   var row1 =
     '<span class="ss-row-lbl"></span>' +
-    '<div class="ss-cell">' + badge('N✓', noveltyYes, 'ss-badge-ok') + '</div>' +
+    '<div class="ss-cell">' + badge('N✓', g.noveltyYes, 'ss-badge-ok') + '</div>' +
     sep +
-    '<div class="ss-cell">' + badge('OH✓', inventiveYes, 'ss-badge-ok') + '</div>' +
+    '<div class="ss-cell">' + badge('OH✓', g.inventiveYes, 'ss-badge-ok') + '</div>' +
     sep +
     '<div class="ss-cell">' +
-      badge('✓', patentable, 'ss-badge-ok') +
-      badge('✓*', patentableFormal, 'ss-badge-patf') +
+      badge('✓', g.patentable, 'ss-badge-ok') +
+      badge('✓*', g.patentableFormal, 'ss-badge-patf') +
     '</div>';
 
   // Rad 2: ✗-rader
   var row2 =
     '<span class="ss-row-lbl"></span>' +
-    '<div class="ss-cell">' + badge('N✗', noveltyNo, 'ss-badge-no') + '</div>' +
+    '<div class="ss-cell">' + badge('N✗', g.noveltyNo, 'ss-badge-no') + '</div>' +
     sep +
-    '<div class="ss-cell">' + badge('OH✗', inventiveNo, 'ss-badge-no') + '</div>' +
+    '<div class="ss-cell">' + badge('OH✗', g.inventiveNo, 'ss-badge-no') + '</div>' +
     sep +
     '<div class="ss-cell">' +
-      badge('✗', notPatentable, 'ss-badge-no') +
-      badge('?', notAssessed, 'ss-badge-null') +
+      badge('✗', g.notPatentable, 'ss-badge-no') +
+      badge('?', g.notAssessed, 'ss-badge-null') +
+      badge(CLAIM_SKIP_MARK, g.skipped, 'ss-badge-null') +
     '</div>';
 
   el.innerHTML = '<div class="sak-sticky-grid">' + row1 + row2 + '</div>';
@@ -28349,6 +28470,11 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
       formalType: fPick.dataset.formalPick });
     return;
   }
+  var skipBtn = e.target.closest('[data-claim-skip]');
+  if (skipBtn) {
+    dispatch('CLAIM_SKIP_TOGGLE', { id: id, claimNum: parseInt(skipBtn.dataset.claimSkip, 10) });
+    return;
+  }
   var copyBtn = e.target.closest('[data-doc-copy]');
   if (copyBtn) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: parseInt(copyBtn.dataset.docCopy, 10), field: copyBtn.dataset.field });
@@ -28476,7 +28602,7 @@ var _sakKeyField = 'novelty';
 function sakClaimCursorActive() {
   if (activePage !== 'sak' || _sakActiveClaimNum === null) return false;
   // Et uthevet krav er ikke nok: så lenge fokus står utenfor tabellen skal
-  // 1–7 og ? bety det de betyr ellers i appen. Dette er også det
+  // 1–8 og ? bety det de betyr ellers i appen. Dette er også det
   // snarveismodalen lover — «tabb inn i den eller klikk en ja/nei-knapp».
   var tbody = document.getElementById('sak-claims-tbody');
   var el    = document.activeElement;
@@ -28568,6 +28694,12 @@ document.addEventListener('keydown', function(e) {
     dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: _sakActiveClaimNum, formalType: action.formalType });
     var fb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
     if (fb && !fb.disabled) fb.focus();
+    paintClaimCursor();
+    return;
+  }
+  if (action.type === 'skip') {
+    // 8: nyhet og oppfinnelseshøyde ikke vurdert (av/på). Radene beholder fokus.
+    dispatch('CLAIM_SKIP_TOGGLE', { id: id, claimNum: _sakActiveClaimNum });
     paintClaimCursor();
     return;
   }
@@ -31889,6 +32021,7 @@ function claimKeyAction(key) {
     case 's': case 'S': return { type: 'toggleDep' };
     case 'Escape': return { type: 'exit' };
     case '4': case '5': case '6': case '7': return { type: 'formalType', formalType: FORMAL_TYPE_KEYS[key] };
+    case '8': return { type: 'skip' };
     default: return null;
   }
 }
@@ -31914,7 +32047,7 @@ document.addEventListener('keydown', function(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (_isTypingTarget(e.target)) return;
   if (_anyBackdropOpen()) return;
-  // Står markøren i kravtabellen, eier den 1–7 og ? (8 gjør ingenting der);
+  // Står markøren i kravtabellen, eier den 1–8 og ?;
   // sidenavigasjonen viker.
   if (sakClaimCursorActive()) return;
   var page = navShortcutPage(e.key);
@@ -32410,7 +32543,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.142.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n";
+var CHANGELOG_EMBEDDED = "## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker

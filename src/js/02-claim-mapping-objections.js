@@ -79,7 +79,7 @@ function claimMapping(claim, round) {
   return m;
 }
 
-var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'noveltyDoc', 'inventiveDocs'];
+var CLAIM_VERDICT_KEYS = ['novelty', 'inventive', 'formal', 'formalTypes', 'skipped', 'noveltyDoc', 'inventiveDocs'];
 
 function claimVerdictsEqual(a, b) {
   return CLAIM_VERDICT_KEYS.every(function(k) { return JSON.stringify(a[k]) === JSON.stringify(b[k]); });
@@ -100,12 +100,14 @@ function roundClaimVerdicts(round, k, docs) {
   (Array.isArray(src.inventiveDocs) ? src.inventiveDocs : []).forEach(function(id) {
     if (live(id) && invDocs.indexOf(id) === -1) invDocs.push(id);
   });
-  return {
+  var out = {
     novelty: novelty, inventive: inventive, formal: roundTriState(src.formal),
     formalTypes: activeFormalTypes(src),
     noveltyDoc: src.noveltyDoc && live(src.noveltyDoc) ? src.noveltyDoc : null,
     inventiveDocs: invDocs
   };
+  if (typeof src.skipped === 'boolean') out.skipped = src.skipped;
+  return out;
 }
 
 // Ny kobling på ett krav. Til endret/ny fra ingen/uendret tømmes vurderingen;
@@ -140,8 +142,10 @@ function applyClaimChange(claim, next, round, docs) {
       if (set && JSON.stringify(was) !== JSON.stringify(verdicts[k])) lost = true;
       out[k] = Array.isArray(verdicts[k]) ? verdicts[k].slice() : verdicts[k];
     });
-    // Rydd formalTypes (tom liste står bare på krav med formelle feil)
+    // Rydd formalTypes (tom liste står bare på krav med formelle feil) og et
+    // merke «ikke vurdert» som ikke ble med
     normalizeClaimFormal(out);
+    normalizeClaimSkip(out);
   }
   return { claim: out, lost: lost };
 }
@@ -154,6 +158,7 @@ function claimPrevVerdictText(m, round, docs) {
   var part = function(k) {
     var src = list.find(function(x) { return x && x.num === k; });
     if (!src) return '– –';
+    if (claimSkipSource(list, src) !== null) return CLAIM_SKIP_MARK;
     var novelty = effectiveClaimValue(list, src, 'novelty');
     var inventive = novelty === false ? false : effectiveClaimValue(list, src, 'inventive');
     var ids = [];
@@ -570,7 +575,7 @@ function refusalWarnings(c, data, rounds) {
     out.push('Kravene er endret i svaret – søker har ikke uttalt seg om kravene slik de nå lyder');
   } else {
     claims.forEach(function(cl) {
-      var ground = cl.novelty === false ? 'nyhet' : cl.inventive === false ? 'oh' : null;
+      var ground = claimSkipSource(claims, cl) !== null ? null : cl.novelty === false ? 'nyhet' : cl.inventive === false ? 'oh' : null;
       var kinds = (ground ? [ground] : []).concat(cl.formal === true ? ['formelt'] : []);
       if (!kinds.length) return;
       var oldNum = cl.num;
@@ -608,7 +613,9 @@ function refusalWarnings(c, data, rounds) {
   var groups = groupObjections(shownObjections(c, Object.assign({}, data, { rounds: rounds })));
   var open = groups.filter(function(g) { return !(g.manual && g.isNew) && g.state === 'open'; }).length;
   if (open) out.push(open + (open === 1 ? ' innvending er' : ' innvendinger er') + ' ikke vurdert');
-  var ground = claims.some(function(cl) { return cl.novelty === false || cl.inventive === false || cl.formal === true; }) ||
+  var ground = claims.some(function(cl) {
+    return cl.formal === true || (claimSkipSource(claims, cl) === null && (cl.novelty === false || cl.inventive === false));
+  }) ||
     manual.some(function(o) { return o.raisedIn < k && objectionStateIn(st, o.id) === 'maintained'; });
   if (!ground) out.push('Ingen gjenstående innvendinger – avslag mangler grunnlag');
   return out;
@@ -618,6 +625,11 @@ function normalizeRoundClaims(list) {
   if (!Array.isArray(list)) return [];
   var out = [];
   list.forEach(function(c, i) { var n = normalizeClaim(c, i); if (n) out.push(n); });
+  // Krav som ikke er vurdert pga. formelle feil: skjulte verdier og mothold
+  // var ikke med i brevet og fryses ikke. Alle avgjøres før noen tømmes.
+  out.filter(function(c) { return claimSkipSource(out, c) !== null; }).forEach(function(c) {
+    c.novelty = null; c.inventive = null; c.noveltyDoc = null; c.inventiveDocs = [];
+  });
   return out;
 }
 
@@ -739,6 +751,7 @@ function normalizeImportSakDetails(sd) {
       }
       // Formelle feil: gammel eksport (uten typer) blir uspesifisert
       normalizeClaimFormal(copy);
+      normalizeClaimSkip(copy);
       return copy;
     });
   }
@@ -800,6 +813,9 @@ function roundDrawerLines(round) {
   var rcs = normalizeRoundClaims(round.claims);
   return rcs.map(function(c) {
     var docs = [];
+    if (claimSkipSource(rcs, c) !== null) {
+      return { num: c.num, novelty: CLAIM_SKIP_MARK, inventive: CLAIM_SKIP_MARK, docs: docs, label: c.label };
+    }
     [claimNoveltyDocId(rcs, c)].concat(c.inventiveDocs).forEach(function(id) {
       if (id && docs.indexOf(id) === -1) docs.push(id);
     });

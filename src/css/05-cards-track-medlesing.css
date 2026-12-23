@@ -626,6 +626,11 @@
 .sak-tri-btn-cascade  { background: var(--tone-ok-soft); color: var(--color-ok) !important;
                          border-color: var(--color-ok); border-style: dashed; opacity: 0.75; }
 
+/* Ikke vurdert pga. formelle feil (i.v.); stiplet og dempet når det følger et annet krav */
+.sak-tri-btn-skip     { background: var(--tone-formal-faint); color: var(--text) !important;
+                         border-color: var(--border2); white-space: nowrap; }
+.sak-tri-btn-skip-inherit { background: transparent; color: var(--muted-text) !important; border-style: dashed; }
+
 /* Radfarger basert på samlet vurdering */
 .claim-row-ok         { background: var(--tone-ok-faint); }
 .claim-row-no         { background: var(--tone-no-faint); }

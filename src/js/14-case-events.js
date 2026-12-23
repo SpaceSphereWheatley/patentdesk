@@ -1304,6 +1304,11 @@ document.getElementById('sak-claims-tbody').addEventListener('click', function(e
       formalType: fPick.dataset.formalPick });
     return;
   }
+  var skipBtn = e.target.closest('[data-claim-skip]');
+  if (skipBtn) {
+    dispatch('CLAIM_SKIP_TOGGLE', { id: id, claimNum: parseInt(skipBtn.dataset.claimSkip, 10) });
+    return;
+  }
   var copyBtn = e.target.closest('[data-doc-copy]');
   if (copyBtn) {
     dispatch('CLAIM_DOC_COPY', { id: id, claimNum: parseInt(copyBtn.dataset.docCopy, 10), field: copyBtn.dataset.field });
@@ -1431,7 +1436,7 @@ var _sakKeyField = 'novelty';
 function sakClaimCursorActive() {
   if (activePage !== 'sak' || _sakActiveClaimNum === null) return false;
   // Et uthevet krav er ikke nok: så lenge fokus står utenfor tabellen skal
-  // 1–7 og ? bety det de betyr ellers i appen. Dette er også det
+  // 1–8 og ? bety det de betyr ellers i appen. Dette er også det
   // snarveismodalen lover — «tabb inn i den eller klikk en ja/nei-knapp».
   var tbody = document.getElementById('sak-claims-tbody');
   var el    = document.activeElement;
@@ -1523,6 +1528,12 @@ document.addEventListener('keydown', function(e) {
     dispatch('CLAIM_FORMAL_TYPE_TOGGLE', { id: id, claimNum: _sakActiveClaimNum, formalType: action.formalType });
     var fb = document.querySelector('#sak-claims-tbody [data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
     if (fb && !fb.disabled) fb.focus();
+    paintClaimCursor();
+    return;
+  }
+  if (action.type === 'skip') {
+    // 8: nyhet og oppfinnelseshøyde ikke vurdert (av/på). Radene beholder fokus.
+    dispatch('CLAIM_SKIP_TOGGLE', { id: id, claimNum: _sakActiveClaimNum });
     paintClaimCursor();
     return;
   }
