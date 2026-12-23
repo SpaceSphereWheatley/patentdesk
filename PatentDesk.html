@@ -5244,7 +5244,9 @@ a.kk-pn { color: var(--primary); }
 .kk-fam { display: block; font-size: var(--text-2xs); color: var(--muted-text); font-style: italic; overflow: hidden; text-overflow: ellipsis; }
 .kk-set { white-space: nowrap; }
 .kk-cit { white-space: nowrap; text-align: center; }
-.kk-cited { color: var(--kk-yes); font-weight: 700; font-size: var(--text-xs); }
+.kk-mot { display: inline-block; flex: none; white-space: nowrap; font-size: var(--text-2xs); font-weight: 700; padding: 0 var(--space-2);
+          border: 1.5px solid var(--primary); border-radius: var(--radius-sm); color: var(--primary); background: var(--surface); }
+.kk-mot.is-withdrawn { border-style: dashed; border-color: var(--border2); color: var(--muted-text); text-decoration: line-through; }
 .kk-cit-no { color: var(--muted-text); }
 .kk-btn { appearance: none; font: inherit; font-size: var(--text-xs); min-height: 24px; padding: 2px var(--space-3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
           background: var(--surface); color: var(--text); cursor: pointer; }
@@ -7743,7 +7745,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.143.2';
+var APP_VERSION    = 'v4.144.0';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -13179,18 +13181,35 @@ function kkUnion(chart, d1, d2) {
   return u;
 }
 
-// Dokumentene i tabellen: D1 og D2 øverst, så flest treff i målkravet, så eksportens rekkefølge.
+// ── Mothold ─────────────────────────────────────────
+// Motholdet i saken med samme publikasjonsnummer: { id, withdrawn } eller null.
+// Står nummeret der to ganger, går et som er i bruk foran et utgått.
+function kkMothold(caseDocs, pn) {
+  var list = Array.isArray(caseDocs) ? caseDocs : [];
+  var live = citedDocIdFor(list.map(function(x) { return x && !x.withdrawn ? x : null; }), pn);
+  if (live) return { id: live, withdrawn: false };
+  var any = citedDocIdFor(list, pn);
+  return any ? { id: any, withdrawn: true } : null;
+}
+// Navnet på et valgt dokument: motholdsnummeret, ellers «Valg 1»/«Valg 2».
+// «D1»/«D2» brukes bare om motholdene i saken, aldri om valget i kravkartet.
+function kkDocLabel(caseDocs, pn, n) {
+  var m = kkMothold(caseDocs, pn);
+  return m ? m.id + (m.withdrawn ? ' (ikke lenger relevant)' : '') : 'Valg ' + n;
+}
+
+// Dokumentene i tabellen: valgene øverst, så flest treff i målkravet, så eksportens rekkefølge.
 // Et dokument uten treff skjules bare når alle cellene i målkravet er lest (ukjente celler skjules aldri).
-function kkTableDocs(chart, d1, d2, hideNoHits) {
-  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0); });
+function kkTableDocs(chart, d1, d2, hideNoHits, caseDocs) {
+  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0 || !!kkMothold(caseDocs, d.pn)); });
   rest.sort(function(a, b) { return b.c1 - a.c1 || a.rank - b.rank; });
   return [d1, d2].filter(Boolean).concat(rest);
 }
 // Hvor mange dokumenter filteret skjuler, og hvor mange av dem som har treff i andre krav.
-function kkHiddenInfo(chart, d1, d2) {
+function kkHiddenInfo(chart, d1, d2, caseDocs) {
   var hidden = 0, other = 0;
   chart.docs.forEach(function(d) {
-    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0) return;
+    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0 || kkMothold(caseDocs, d.pn)) return;
     hidden++;
     if (chart.features.some(function(f, i) { return f.claim !== chart.target && d.has[i]; })) other++;
   });
@@ -13205,7 +13224,10 @@ function _kkCap(text, n) {
 }
 // Ren tekst til rapporten: bare fakta fra eksporten, ingen konklusjon. D2 kan mangle.
 var KK_PASSAGE_MAX = 300;
-function kkReportText(chart, d1, d2) {
+function kkReportText(chart, d1, d2, caseDocs) {
+  var n1 = kkDocLabel(caseDocs, d1.pn, 1), n2 = d2 ? kkDocLabel(caseDocs, d2.pn, 2) : '';
+  // To publikasjoner av samme mothold (A1 og B1) må kunne skilles i teksten.
+  if (n1 === n2) { n1 += ' (Valg 1)'; n2 += ' (Valg 2)'; }
   var cl = chart.claims[chart.target];
   var st = function(d, i) {
     if (d.unk[i]) return 'ukjent status';
@@ -13214,16 +13236,16 @@ function kkReportText(chart, d1, d2) {
     return why ? s + ' – ' + why : s;
   };
   var L = ['Maskinutkast – ikke en vurdering. Ikke kontrollert mot dokumentene.', '', 'Dokumenter:',
-    'D1: ' + d1.pn + ', ' + d1.title];
-  if (d2) L.push('D2: ' + d2.pn + ', ' + d2.title);
+    n1 + ': ' + d1.pn + ', ' + d1.title];
+  if (d2) L.push(n2 + ': ' + d2.pn + ', ' + d2.title);
   L.push('', 'Trekk i krav ' + cl.label.replace(/^K/, '') + ':');
   chart.ind.forEach(function(i) {
     L.push(chart.features[i].id + ' ' + chart.features[i].text + ':');
-    L.push('  D1: ' + st(d1, i));
-    if (d2) L.push('  D2: ' + st(d2, i));
+    L.push('  ' + n1 + ': ' + st(d1, i));
+    if (d2) L.push('  ' + n2 + ': ' + st(d2, i));
   });
   var miss = chart.ind.filter(function(i) { return !d1.has[i]; }).map(function(i) { return chart.features[i].id + ' ' + chart.features[i].text; });
-  L.push('', 'Trekk D1 ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
+  L.push('', 'Trekk ' + n1 + ' ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
   return L.join('\n');
 }
 
@@ -20434,14 +20456,14 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-head-feature': 'Kravkart: Vis trekktekst',
   'kk-hide-nohits': 'Kravkart: Skjul/vis dokumenter uten treff',
   'kk-info-close': 'Kravkart: Lukk krav-/trekktekst',
-  'kk-novelty-d1': 'Kravkart: Nyhetshinder som D1',
+  'kk-novelty-d1': 'Kravkart: Nyhetshinder som Valg 1',
   'kk-feats-toggle': 'Kravkart: Åpne/lukk trekk i krav',
   'kk-show-all': 'Kravkart: Vis alle forslag',
   'kk-reasoning': 'Kravkart: Vis begrunnelse',
   'kk-reasoning-close': 'Kravkart: Lukk begrunnelse',
   'kk-cite': 'Kravkart: Legg dokument til i motholdslisten',
-  'kk-set-d1': 'Kravkart: Sett som D1 (tabell)',
-  'kk-set-d2': 'Kravkart: Sett som D2 (tabell)',
+  'kk-set-d1': 'Kravkart: Velg som Valg 1 (tabell)',
+  'kk-set-d2': 'Kravkart: Velg som Valg 2 (tabell)',
   'kk-summary-claim': 'Kravkart: Krav i oppsummeringen',
   'kk-target': 'Kravkart: Rangér på annet krav',
   'kk-summary-feature': 'Kravkart: Trekk i oppsummeringen',
@@ -32548,7 +32570,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n\n## [4.143.1] - 2026-12-23\n### Fixed\n- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.\n\n## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n";
+var CHANGELOG_EMBEDDED = "## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n\n## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n\n## [4.143.1] - 2026-12-23\n### Fixed\n- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.\n\n## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -36941,8 +36963,8 @@ dpApplyServerChrome();
 dpInitFolderHandle();
 // ── Fanen «Kravkart» ───────────────────────────────
 // Viser trekkartet fra den nyeste søkeeksporten i saksmappen (04d-claimchart.js):
-// forslag til D1 + D2, og alle dokumentene med ett merke per trekk. Bare et
-// hjelpemiddel: ingenting lagres, valget av D1/D2 gjelder til saken lukkes.
+// forslag til to dokumenter («Valg 1» og «Valg 2»), og alle dokumentene med ett merke per trekk. Bare et
+// hjelpemiddel: ingenting lagres, valget gjelder til saken lukkes.
 // Filen hentes fra den lokale serveren eller, uten server, via mappevelgeren.
 var _kk = _kkFresh();
 
@@ -37125,34 +37147,45 @@ function _kkLabels() {
   });
   return h + '</span>';
 }
-// Dokumentlinjen i et forslag. Rollemerket (D1/D2) vises først når paret er valgt.
-function _kkDocLine(d, role) {
-  return '<span class="kk-line"><span class="kk-doc">' + (role ? '<span class="kk-role kk-role-' + role.toLowerCase() + '">' + role + '</span>' : '') +
-    '<span class="kk-pn">' + esc(d.pn) + '</span><span class="kk-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span></span>' + _kkDots(d) + '</span>';
+// Motholdsmerket («D2», eller «D3 utgått»); tomt når dokumentet ikke er et mothold.
+function _kkMot(d, docs, extra) {
+  var m = kkMothold(docs, d.pn);
+  if (!m) return '';
+  var say = d.pn + ' er allerede i motholdslisten som ' + m.id + (m.withdrawn ? ' (ikke lenger relevant)' : '');
+  return '<span class="kk-mot' + (m.withdrawn ? ' is-withdrawn' : '') + '"' + (extra || '') + ' title="Mothold i saken' + (m.withdrawn ? ', ikke lenger relevant' : '') +
+    '" aria-label="' + esc(say) + '">' + esc(m.id) + (m.withdrawn ? ' utgått' : '') + '</span>';
 }
-function _kkSpoken(p) {
-  return p.d1.pn + ' og ' + p.d2.pn + ': krav ' + _kkTno() + ' ' + p.u1 + ' av ' + _kk.chart.ind.length + ', alle trekk ' + p.ua + ' av ' + _kk.chart.features.length;
+// Valgmerket. n er 1 eller 2 (CSS-klassene heter fortsatt d1/d2 etter fargene).
+function _kkRole(n) { return '<span class="kk-role kk-role-d' + n + '">Valg ' + n + '</span>'; }
+// Dokumentlinjen i et forslag. Valgmerket vises først når paret er valgt.
+function _kkDocLine(d, n, docs) {
+  return '<span class="kk-line"><span class="kk-doc">' + (n ? _kkRole(n) : '') +
+    '<span class="kk-pn">' + esc(d.pn) + '</span>' + _kkMot(d, docs) + '<span class="kk-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span></span>' + _kkDots(d) + '</span>';
+}
+function _kkSpoken(p, docs) {
+  var name = function(d) { var m = kkMothold(docs, d.pn); return d.pn + (m ? ' (mothold ' + m.id + (m.withdrawn ? ', ikke lenger relevant' : '') + ')' : ''); };
+  return name(p.d1) + ' og ' + name(p.d2) + ': krav ' + _kkTno() + ' ' + p.u1 + ' av ' + _kk.chart.ind.length + ', alle trekk ' + p.ua + ' av ' + _kk.chart.features.length;
 }
 var KK_SHOWN = 3;   // forslag som vises før «Vis alle»
 
 function _kkRenderPick() {
-  var c = _kk.chart, list = _kkList(), idx = _kkCurIdx(list), no = _kkTno();
+  var c = _kk.chart, list = _kkList(), idx = _kkCurIdx(list), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
   $('kk-banner').innerHTML = nov.length ? '<div class="kk-x-banner"><b>Mulig nyhetsskadelig – kontroller mot dokumentet:</b>' +
     nov.map(function(d) {
-      return '<button type="button" class="kk-x-btn" data-kk-x="' + c.docs.indexOf(d) + '" title="Sett som D1" data-feature="kk-novelty-d1">' + esc(d.pn) + '</button>' +
+      return '<button type="button" class="kk-x-btn" data-kk-x="' + c.docs.indexOf(d) + '" title="Velg som Valg 1" data-feature="kk-novelty-d1">' + esc(d.pn) + '</button>' + _kkMot(d, docs) +
         (d.c1inf ? '<span>(' + d.c1inf + ' utledet)</span>' : '');
-    }).join('') + '<span>' + (nov.indexOf(_kk.d1) >= 0 ? '– ' + esc(_kk.d1.pn) + ' er valgt som D1' : '– klikk for å sette som D1') + '</span></div>' : '';
+    }).join('') + '<span>' + (nov.indexOf(_kk.d1) >= 0 ? '– ' + esc(_kk.d1.pn) + ' er valgt som Valg 1' : '– klikk for å velge som Valg 1') + '</span></div>' : '';
   // Overskrift og målkrav
   $('kk-sug-h').textContent = 'Størst dekning av krav ' + no;
-  $('kk-sug-h').title = 'De ' + KK_TOP + ' beste parene der D2 tilfører noe, høyst ' + KK_PER_D1 + ' per D1. Rangert på flest trekk i krav ' + no + ' til sammen, så flest i D1 alene.';
+  $('kk-sug-h').title = 'De ' + KK_TOP + ' beste parene der det andre dokumentet tilfører noe, høyst ' + KK_PER_D1 + ' per førstedokument. Rangert på flest trekk i krav ' + no + ' til sammen, så flest i førstedokumentet alene.';
   $('kk-sug-sub').textContent = 'Rangert på krav ' + no + ' · trekkene finnes i dokumentet; ikke en vurdering av nyhet';
   var inds = kkIndependentClaims(c);
   $('kk-target-w').innerHTML = inds.length > 1 ? '<label class="kk-target">Rangér på <select id="kk-target" data-feature="kk-target">' +
     inds.map(function(ci) { return '<option value="' + ci + '"' + (ci === c.target ? ' selected' : '') + '>' + esc(c.claims[ci].label) + '</option>'; }).join('') + '</select></label>' : '';
-  $('kk-mode').innerHTML = _kk.mode === 'best' ? '' : '<div class="kk-mode"><b>Beste D2 for ' + esc(_kk.d1.pn) + '</b>' +
+  $('kk-mode').innerHTML = _kk.mode === 'best' ? '' : '<div class="kk-mode"><b>Beste Valg 2 for ' + esc(_kk.d1.pn) + '</b>' +
     '<button type="button" class="kk-back" data-kk-back="1" data-feature="kk-back-best">Tilbake til beste kombinasjoner</button></div>';
   $('kk-labels').innerHTML = _kkLabels();
   // Forslagene: de første få, resten bak «Vis alle»
@@ -37160,14 +37193,14 @@ function _kkRenderPick() {
   $('kk-dd-list').innerHTML = shown.length ? shown.map(function(p, i) {
     var sel = i === idx;
     return '<li class="kk-opt" role="option" id="kk-opt-' + i + '" data-kk-opt="' + i + '" aria-selected="' + sel + '" aria-label="' +
-      esc((i + 1) + '. ' + _kkSpoken(p)) + '"><span class="kk-opt-n">' + (i + 1) + '</span><span>' + _kkDocLine(p.d1, sel ? 'D1' : '') + _kkDocLine(p.d2, sel ? 'D2' : '') + '</span></li>';
+      esc((i + 1) + '. ' + _kkSpoken(p, docs)) + '"><span class="kk-opt-n">' + (i + 1) + '</span><span>' + _kkDocLine(p.d1, sel ? 1 : 0, docs) + _kkDocLine(p.d2, sel ? 2 : 0, docs) + '</span></li>';
   }).join('') : '<li class="kk-empty" role="presentation">' + (_kk.d1 ? 'Ingen dokumenter tilfører noe til ' + esc(_kk.d1.pn) + '.' : 'Ingen forslag.') + '</li>';
   var more = $('kk-more');
   more.hidden = list.length <= KK_SHOWN || idx >= KK_SHOWN;
   more.textContent = _kk.showAll ? 'Vis færre' : 'Vis alle ' + list.length + ' forslag';
   _kkDdActive(Math.min(_kk.active, Math.max(0, shown.length - 1)), true);
-  $('kk-prompt').textContent = !_kk.d1 ? 'Velg et forslag, eller trykk «D1» på en rad i tabellen. Ingenting er valgt ennå.'
-    : (!_kk.d2 ? 'Velg D2 i listen, eller trykk «D2» på en rad i tabellen.' : '');
+  $('kk-prompt').textContent = !_kk.d1 ? 'Velg et forslag, eller trykk «1» på en rad i tabellen. Ingenting er valgt ennå.'
+    : (!_kk.d2 ? 'Velg Valg 2 i listen, eller trykk «2» på en rad i tabellen.' : '');
   $('kk-prompt').hidden = !!(_kk.d1 && _kk.d2);
   _kkRenderPair();
 }
@@ -37179,22 +37212,22 @@ function _kkRenderPair() {
   if (!_kk.d1) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   var c = _kk.chart, d1 = _kk.d1, d2 = _kk.d2, no = _kkTno();
-  var s = kkPairSummary(c, d1, d2);
+  var s = kkPairSummary(c, d1, d2), docs = _kkCaseDocs();
   var fb = function(id) { return '<button type="button" class="kk-fbtn" data-kk-hf="' + esc(id) + '" data-feature="kk-summary-feature">' + esc(id) + '</button>'; };
-  var h = '<div class="kk-pair-head"><b>Valgt: D1 ' + esc(d1.pn) + (d2 ? ' + D2 ' + esc(d2.pn) : '') + '</b>' +
+  var h = '<div class="kk-pair-head"><b>Valgt: ' + _kkRole(1) + ' ' + esc(d1.pn) + ' ' + _kkMot(d1, docs) + (d2 ? ' + ' + _kkRole(2) + ' ' + esc(d2.pn) + ' ' + _kkMot(d2, docs) : '') + '</b>' +
     '<button type="button" class="kk-copy-btn" id="kk-copy-btn" data-kk-copy="1" data-feature="kk-copy">Kopier som tekst</button></div>' +
-    '<div class="kk-summary"><span><b>Trekk D1 ikke har (krav ' + esc(no) + '):</b> ' + (s.missing.length ? s.missing.map(function(m) {
-      return '<span class="kk-miss">' + fb(m.id) + ' ' + esc(m.text) + (d2 ? ' → ' + (m.inD2 ? '<span class="kk-ok">finnes i D2</span>' : '<span class="kk-no">ikke funnet i D2</span>') : '') + '</span>';
-    }).join('') : 'ingen – D1 har alle trekk i krav ' + esc(no)) + '</span>' +
-    (c.claims.length > 1 ? '<span><b>' + esc(s.coveredLabel) + ':</b> trekkene finnes i ' + (d2 ? 'D1 eller D2' : 'D1') + ': ' + (s.covered.length ? s.covered.map(function(l) {
+    '<div class="kk-summary"><span><b>Trekk Valg 1 ikke har (krav ' + esc(no) + '):</b> ' + (s.missing.length ? s.missing.map(function(m) {
+      return '<span class="kk-miss">' + fb(m.id) + ' ' + esc(m.text) + (d2 ? ' → ' + (m.inD2 ? '<span class="kk-ok">finnes i Valg 2</span>' : '<span class="kk-no">ikke funnet i Valg 2</span>') : '') + '</span>';
+    }).join('') : 'ingen – Valg 1 har alle trekk i krav ' + esc(no)) + '</span>' +
+    (c.claims.length > 1 ? '<span><b>' + esc(s.coveredLabel) + ':</b> trekkene finnes i ' + (d2 ? 'Valg 1 eller Valg 2' : 'Valg 1') + ': ' + (s.covered.length ? s.covered.map(function(l) {
       var ci = c.claims.findIndex(function(k) { return k.label === l; });
       return '<button type="button" class="kk-fbtn" data-kk-hc="' + ci + '" data-feature="kk-summary-claim">' + esc(l) + '</button>';
     }).join(', ') : 'ingen') + '</span>' : '') + '</div>' +
     '<details class="kk-feats"' + (_kk.featsOpen ? ' open' : '') + '><summary data-feature="kk-feats-toggle">Trekk i krav ' + esc(no) + '</summary>' +
     c.ind.map(function(i) {
       var f = c.features[i];
-      var dot = function(d, role) { return '<span class="kk-role kk-role-' + role.toLowerCase() + '">' + role + '</span><i class="kk-dot ' + _kkCls(d, i) + '" role="img" aria-label="' + role + ': ' + _kkStateText(d, i) + '"></i>'; };
-      return '<div class="kk-feat"><span class="kk-fid">' + esc(f.id) + '</span><span class="kk-ft">' + esc(f.text) + '</span><span class="kk-fd">' + dot(d1, 'D1') + (d2 ? dot(d2, 'D2') : '') + '</span></div>';
+      var dot = function(d, n) { return _kkRole(n) + '<i class="kk-dot ' + _kkCls(d, i) + '" role="img" aria-label="Valg ' + n + ': ' + _kkStateText(d, i) + '"></i>'; };
+      return '<div class="kk-feat"><span class="kk-fid">' + esc(f.id) + '</span><span class="kk-ft">' + esc(f.text) + '</span><span class="kk-fd">' + dot(d1, 1) + (d2 ? dot(d2, 2) : '') + '</span></div>';
     }).join('') + '</details>' +
     '<div class="kk-copy" id="kk-copy" hidden><textarea id="kk-copy-text" readonly rows="8" aria-label="Teksten som kopieres"></textarea><p class="kk-msg" id="kk-copy-msg" role="status"></p></div>';
   el.innerHTML = h;
@@ -37209,6 +37242,11 @@ function _kkFocusKey() {
   if (d.kkSet) return '#kk-table [data-kk-set="' + d.kkSet + '"][data-kk-doc="' + d.kkDoc + '"]';
   if (d.kkX != null) return '[data-kk-x="' + d.kkX + '"]';
   if (d.kkBack) return '[data-kk-back]';
+  if (a.closest('#kk-pair')) {
+    if (a.tagName === 'SUMMARY') return '#kk-pair summary';
+    if (d.kkHf != null) return '#kk-pair [data-kk-hf="' + CSS.escape(d.kkHf) + '"]';
+    if (d.kkHc != null) return '#kk-pair [data-kk-hc="' + d.kkHc + '"]';
+  }
   if (d.kkHide != null) return '[data-kk-hide]';
   return null;
 }
@@ -37225,7 +37263,7 @@ function _kkSetD1(d) {
   var fk = _kkFocusKey();
   _kk.mode = 'd1';
   _kk.d1 = d;
-  _kk.d2 = null;   // en ny D1 starter et nytt par
+  _kk.d2 = null;   // et nytt Valg 1 starter et nytt par
   _kk.active = 0;
   _kkAfterPick(fk, _kk.chart.docs.indexOf(d));
 }
@@ -37271,7 +37309,7 @@ function _kkDdPick(i) {
 // Kopier som tekst: teksten vises alltid i et felt (så Ctrl+C virker uansett), og kopieres hvis nettleseren tillater det.
 function _kkCopy() {
   if (!_kk.chart || !_kk.d1) return;
-  var text = kkReportText(_kk.chart, _kk.d1, _kk.d2);
+  var text = kkReportText(_kk.chart, _kk.d1, _kk.d2, _kkCaseDocs());
   var box = document.getElementById('kk-copy'), ta = document.getElementById('kk-copy-text'), msg = document.getElementById('kk-copy-msg');
   if (!box || !ta || !msg) return;
   box.hidden = false;
@@ -37296,24 +37334,37 @@ function _kkCaseDocs() {
   var data = _kk.caseId ? loadSakData(_kk.caseId) : null;
   return data && Array.isArray(data.docs) ? data.docs : [];
 }
-// Innholdet i cellen: knapp, «D3 ✓» når dokumentet allerede er i listen, eller «–» når
-// nummeret ikke kan leses som publikasjonsnummer.
+// Innholdet i cellen: knapp, motholdsmerket når dokumentet allerede er i listen,
+// eller «–» når nummeret ikke kan leses som publikasjonsnummer.
 function _kkCitedCell(d, di, docs) {
-  var have = citedDocIdFor(docs, d.pn);
-  if (have) {
-    var hit = docs.filter(function(x) { return x && x.id === have; })[0];
-    var wd = hit && hit.withdrawn ? ' (ikke lenger relevant)' : '';
-    return '<span class="kk-cited" tabindex="-1" data-kk-cited="' + di + '" title="Allerede i motholdslisten' + wd + '" aria-label="' +
-      esc(d.pn + ' er allerede i motholdslisten som ' + have + wd) + '">' + esc(have) + ' ✓</span>';
-  }
+  var mot = _kkMot(d, docs, ' tabindex="-1" data-kk-cited="' + di + '"');
+  if (mot) return mot;
   if (!docMatchKey(d.pn)) return '<span class="kk-cit-no" title="Nummeret kan ikke leses som publikasjonsnummer">–</span>';
   return '<button type="button" class="kk-btn" data-kk-cite="' + di + '" data-feature="kk-cite" aria-label="Legg ' + esc(d.pn) + ' til i motholdslisten">+ Legg til</button>';
 }
-// Tegner alle cellene på nytt (etter «Angre», eller når listen er endret) uten å røre resten av tabellen.
+// Tegner motholdsnumrene på nytt overalt (etter «Angre», eller når listen er endret). Tabellen
+// tegnes bare på nytt når andre rader skal vises; ellers byttes bare cellene.
 function kkRefreshCited() {
   var c = _kk.chart;
   if (!c || !document.getElementById('kk-table')) return;
   var docs = _kkCaseDocs();
+  if (document.getElementById('kk-banner')) {
+    var fk = _kkFocusKey();
+    // Et åpent kopifelt skal bli stående, med teksten oppdatert
+    var box = document.getElementById('kk-copy'), old = document.getElementById('kk-copy-text');
+    var open = !!box && !box.hidden, before = open ? old.value : '', msg = open ? document.getElementById('kk-copy-msg').textContent : '';
+    _kkRenderPick();
+    if (open && _kk.d1) {
+      var text = kkReportText(c, _kk.d1, _kk.d2, docs);
+      document.getElementById('kk-copy').hidden = false;
+      document.getElementById('kk-copy-text').value = text;
+      document.getElementById('kk-copy-msg').textContent = text === before ? msg : 'Teksten er oppdatert. Kopier på nytt.';
+    }
+    _kkRefocus(fk);
+  }
+  var shown = Array.prototype.map.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) { return +td.getAttribute('data-kk-citcell'); });
+  var want = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide, docs).map(function(d) { return c.docs.indexOf(d); });
+  if (shown.join() !== want.join()) { _kkRenderTable(); return; }
   Array.prototype.forEach.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) {
     var di = +td.getAttribute('data-kk-citcell');
     if (c.docs[di]) td.innerHTML = _kkCitedCell(c.docs[di], di, docs);
@@ -37338,9 +37389,9 @@ function _kkRenderTable() {
   var c = _kk.chart, t = document.getElementById('kk-table');
   if (!t) return;
   var no = _kkTno();
-  var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide);
-  var blockEnd = (_kk.d1 ? 1 : 0) + (_kk.d2 ? 1 : 0);   // D1 og D2 øverst; «D1 + D2 sammen» rett etter dem
   var citedDocs = _kkCaseDocs();
+  var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide, citedDocs);
+  var blockEnd = (_kk.d1 ? 1 : 0) + (_kk.d2 ? 1 : 0);   // valgene øverst; «Valg 1 + 2 sammen» rett etter dem
   var groups = _kkGroups(), first = {};
   groups.forEach(function(g) { first[g.idx[0]] = true; });
   var L = kkTableLayout(c.features);
@@ -37351,7 +37402,7 @@ function _kkRenderTable() {
     '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th><th class="kk-sh"></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
-    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Sett som</th>' +
+    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Valg</th>' +
     c.features.map(function(f, i) {
       return '<th class="kk-c' + (first[i] ? ' kk-g' : '') + '" scope="col" data-kk-col="' + i + '"><button type="button" class="kk-hbtn" data-kk-hf="' + esc(f.id) + '" title="' + esc(f.text) + '" data-feature="kk-head-feature">' + esc(f.id) + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
@@ -37359,27 +37410,27 @@ function _kkRenderTable() {
     h += '<tr><td colspan="' + (c.features.length + 4) + '" class="kk-none">Ingen dokumenter har treff i krav ' + esc(no) + '. <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle dokumentene</button></td></tr>';
   }
   rows.forEach(function(d, ri) {
-    var di = c.docs.indexOf(d), role = d === _kk.d1 ? 'D1' : (d === _kk.d2 ? 'D2' : '');
+    var di = c.docs.indexOf(d), role = d === _kk.d1 ? 1 : (d === _kk.d2 ? 2 : 0);
     var same = _kk.same[d.pn];
     var url = espacenetUrl(d.pn);
-    h += '<tr class="' + (role === 'D1' ? 'kk-is-d1' : role === 'D2' ? 'kk-is-d2' : '') + '"><td class="kk-s1 kk-sc"' + (d.c1inf ? ' title="' + d.c1inf + ' utledet"' : '') + '>' + d.c1 + '/' + c.ind.length + '</td>' +
-      '<td class="kk-s2"><div class="kk-pub"><span class="kk-pub-l1">' + (role ? '<span class="kk-role kk-role-' + role.toLowerCase() + '">' + role + '</span>' : '') +
+    h += '<tr class="' + (role ? 'kk-is-d' + role : '') + '"><td class="kk-s1 kk-sc"' + (d.c1inf ? ' title="' + d.c1inf + ' utledet"' : '') + '>' + d.c1 + '/' + c.ind.length + '</td>' +
+      '<td class="kk-s2"><div class="kk-pub"><span class="kk-pub-l1">' + (role ? _kkRole(role) : '') +
       (url ? '<a class="kk-pn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="Åpne i Espacenet" data-feature="kk-espacenet">' + esc(d.pn) + '</a>' : '<span class="kk-pn">' + esc(d.pn) + '</span>') +
       '</span><span class="kk-pub-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span>' +
       (same ? '<span class="kk-fam">samme tittel som ' + esc(same.join(', ')) + '</span>' : '') + '</div></td>' +
       '<td class="kk-cit" data-kk-citcell="' + di + '">' + _kkCitedCell(d, di, citedDocs) + '</td>' +
-      '<td class="kk-set"><button type="button" class="kk-btn" data-kk-set="d1" data-kk-doc="' + di + '" data-feature="kk-set-d1"' + (role === 'D1' ? ' disabled' : '') + ' aria-label="Sett ' + esc(d.pn) + ' som D1">D1</button> ' +
-      '<button type="button" class="kk-btn" data-kk-set="d2" data-kk-doc="' + di + '" data-feature="kk-set-d2"' + (role || !_kk.d1 ? ' disabled' : '') + (!_kk.d1 ? ' title="Velg D1 først"' : '') + ' aria-label="Sett ' + esc(d.pn) + ' som D2">D2</button></td>' +
+      '<td class="kk-set"><button type="button" class="kk-btn" data-kk-set="d1" data-kk-doc="' + di + '" data-feature="kk-set-d1"' + (role === 1 ? ' disabled' : '') + ' aria-label="Velg ' + esc(d.pn) + ' som Valg 1">1</button> ' +
+      '<button type="button" class="kk-btn" data-kk-set="d2" data-kk-doc="' + di + '" data-feature="kk-set-d2"' + (role || !_kk.d1 ? ' disabled' : '') + (!_kk.d1 ? ' title="Velg Valg 1 først"' : '') + ' aria-label="Velg ' + esc(d.pn) + ' som Valg 2">2</button></td>' +
       c.features.map(function(f, i) {
         return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><button type="button" class="kk-cell" data-feature="kk-reasoning" tabindex="' + (ri === 0 && i === 0 ? 0 : -1) + '" data-r="' + ri + '" data-c="' + i +
           '" data-kk-doc="' + di + '" aria-pressed="false" aria-label="' + esc(d.pn + ', ' + f.id + ': ' + _kkStateText(d, i)) + '"><i class="kk-dot ' + _kkCls(d, i) + '"></i></button></td>';
       }).join('') + '</tr>';
     if (_kk.d1 && ri === blockEnd - 1) {
       var u = kkUnion(c, _kk.d1, _kk.d2);
-      h += '<tr class="kk-union"><td class="kk-s1 kk-sc">' + u.c1 + '/' + c.ind.length + '</td><td class="kk-s2"><div class="kk-pub"><b>' + (_kk.d2 ? 'D1 + D2 sammen' : 'Bare D1') + '</b></div></td><td class="kk-cit"></td><td class="kk-set"></td>' +
+      h += '<tr class="kk-union"><td class="kk-s1 kk-sc">' + u.c1 + '/' + c.ind.length + '</td><td class="kk-s2"><div class="kk-pub"><b>' + (_kk.d2 ? 'Valg 1 + 2 sammen' : 'Bare Valg 1') + '</b></div></td><td class="kk-cit"></td><td class="kk-set"></td>' +
         c.features.map(function(f, i) {
           var cls = u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n';
-          return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><i class="kk-dot ' + cls + '" role="img" aria-label="' + esc(f.id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet') + ' i D1 eller D2') + '"></i></td>';
+          return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><i class="kk-dot ' + cls + '" role="img" aria-label="' + esc(f.id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet') + ' i Valg 1 eller Valg 2') + '"></i></td>';
         }).join('') + '</tr>';
     }
   });
@@ -37387,7 +37438,7 @@ function _kkRenderTable() {
   // Skjulte dokumenter: alltid synlig hvor mange, med én vei tilbake
   var cnt = document.getElementById('kk-count');
   if (cnt) {
-    var hi = kkHiddenInfo(c, _kk.d1, _kk.d2);
+    var hi = kkHiddenInfo(c, _kk.d1, _kk.d2, citedDocs);
     if (_kk.hide && hi.hidden) {
       cnt.innerHTML = 'Skjuler <b>' + hi.hidden + '</b> dokument' + (hi.hidden === 1 ? '' : 'er') + ' uten treff i krav ' + esc(no) + ' · <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle</button>' +
         (hi.otherClaims ? ' · ' + hi.otherClaims + ' av dem har treff i andre krav' : '');

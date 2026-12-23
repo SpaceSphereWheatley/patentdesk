@@ -25,7 +25,8 @@ const F = loadFunctions([
   '_kkCell', '_kkHeaderRow', '_kkCol', '_kkColIndex', '_kkFormatErr', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
   'kkIndependentClaims', 'kkApplyTarget',
   '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestD2For', 'kkNoveltyDocs', 'kkPairSummary', 'kkTableDocs',
-  'kkHiddenInfo', 'kkUnion', 'kkReportText', '_kkCap',
+  'kkHiddenInfo', 'kkUnion', 'kkReportText', '_kkCap', 'kkMothold', 'kkDocLabel',
+  'citedDocIdFor', 'docMatchKey', 'opsPubNumber', 'normalizePubNumber',
   '_kkNegated', 'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
   'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxRels', '_docxResolve', '_docxRelTarget',
   'docxZipEntries', 'docxInflate', '_docxDecodeText'
@@ -477,13 +478,13 @@ test('kopitekst: maskinutkast, bare fakta, tomme linjer for effekt og problem', 
   const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
   const t = F.kkReportText(c, byPn(c).EP1A1, byPn(c).EP2B1);
   assert.ok(t.startsWith('Maskinutkast – ikke en vurdering.'), t);
-  assert.match(t, /D1: EP1A1, First & <b>title<\/b>/, 'ren tekst, ikke escapet');
-  assert.match(t, /D2: EP2B1, Second/);
+  assert.match(t, /Valg 1: EP1A1, First & <b>title<\/b>/, 'ren tekst, ikke escapet');
+  assert.match(t, /Valg 2: EP2B1, Second/);
   assert.match(t, /Trekk i krav 1:/);
-  assert.match(t, /F1\.1 Spar-buoy turbine:\n\s+D1: finnes – has 0\n\s+D2: ikke funnet – Not mentioned\./);
-  assert.match(t, /F1\.2 Three catenary lines:\n\s+D1: finnes \(utledet\) – The lines inherently form a catenary\./);
-  assert.match(t, /F1\.3 Suction anchor:[\s\S]*D2: ukjent status/);
-  assert.match(t, /Trekk D1 ikke har: .*F1\.3 Suction anchor/);
+  assert.match(t, /F1\.1 Spar-buoy turbine:\n\s+Valg 1: finnes – has 0\n\s+Valg 2: ikke funnet – Not mentioned\./);
+  assert.match(t, /F1\.2 Three catenary lines:\n\s+Valg 1: finnes \(utledet\) – The lines inherently form a catenary\./);
+  assert.match(t, /F1\.3 Suction anchor:[\s\S]*Valg 2: ukjent status/);
+  assert.match(t, /Trekk Valg 1 ikke har: .*F1\.3 Suction anchor/);
   assert.match(t, /\nTeknisk effekt:\n/);
   assert.match(t, /\nObjektivt teknisk problem:\n?/);
   ['nærmeste teknikk', 'mangler nyhet', 'nyhet mangler', 'åpenbart', 'iprally'].forEach((w) => assert.ok(!t.toLowerCase().includes(w), 'skal ikke inneholde «' + w + '»'));
@@ -494,9 +495,9 @@ test('kopitekst uten D2, med D1 som har alle trekk, og kuttede passasjer', () =>
   docs[2][3] = '[Present] ' + 'x'.repeat(500);
   const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
   const t = F.kkReportText(c, byPn(c).EP1A1, null);
-  assert.ok(!/D2:/.test(t));
-  assert.match(t, /Trekk D1 ikke har: ingen/);
-  const line = t.split('\n').find((l) => /D1: finnes – x/.test(l));
+  assert.ok(!/Valg 2:/.test(t));
+  assert.match(t, /Trekk Valg 1 ikke har: ingen/);
+  const line = t.split('\n').find((l) => /Valg 1: finnes – x/.test(l));
   assert.ok(line.length < 400 && line.endsWith('…'), 'passasjen er kuttet på 300 tegn: ' + line.length);
   assert.strictEqual(F._kkCap('a  b\n c', 300), 'a b c', 'linjeskift og doble mellomrom blir ett mellomrom');
   assert.strictEqual(F._kkCap('x'.repeat(301), 300), 'x'.repeat(300) + '…');
@@ -534,4 +535,46 @@ test('xlsx-fixturen skriver kolonnebokstaver forbi Z, og leseren finner dem igje
   assert.strictEqual(c.features.length, 30);
   assert.strictEqual(c.docs[2].has.length, 30);
   assert.strictEqual(c.unknown, 0);
+});
+
+// ── Mothold i kravkartet ────────────────────────────
+
+test('motholdet finnes på nummeret, uansett kind-kode; et som er i bruk går foran et utgått', () => {
+  const docs = [{ id: 'D1', ref: 'EP 1 000 022 A1', withdrawn: true }, { id: 'D2', ref: 'EP1000022B1' },
+    { id: 'D3', ref: 'WO2020/123456', withdrawn: true }];
+  deq(F.kkMothold(docs, 'EP1000022A1'), { id: 'D2', withdrawn: false });
+  deq(F.kkMothold(docs, 'WO2020123456A3'), { id: 'D3', withdrawn: true });
+  assert.strictEqual(F.kkMothold(docs, 'US9999999B2'), null);
+  assert.strictEqual(F.kkMothold([], 'EP1000022A1'), null);
+  assert.strictEqual(F.kkMothold(undefined, 'ikke et nummer'), null);
+});
+
+test('navnet på et valgt dokument: motholdsnummeret, ellers «Valg 1»/«Valg 2»', () => {
+  const docs = [{ id: 'D3', ref: 'EP1000022A1' }, { id: 'D4', ref: 'EP1000023A1', withdrawn: true }];
+  assert.strictEqual(F.kkDocLabel(docs, 'EP1000022A1', 1), 'D3');
+  assert.strictEqual(F.kkDocLabel(docs, 'EP1000023A1', 2), 'D4 (ikke lenger relevant)');
+  assert.strictEqual(F.kkDocLabel(docs, 'EP1000024A1', 2), 'Valg 2');
+});
+
+test('kopiteksten bruker motholdsnummeret', () => {
+  const c = F.kkParseChart(sheetsOf(CLAIMS, analysis([['EP1000021A1', 'First', '11000'], ['EP1000022A1', 'Second', '00111']])));
+  const d = byPn(c);
+  const t = F.kkReportText(c, d.EP1000021A1, d.EP1000022A1, [{ id: 'D2', ref: 'EP1000021A1' }]);
+  assert.match(t, /\nD2: EP1000021A1, First\nValg 2: EP1000022A1, Second\n/);
+  assert.match(t, /Trekk D2 ikke har:/);
+});
+
+test('et mothold skjules aldri, selv uten treff i kravet', () => {
+  const c = F.kkParseChart(sheetsOf(CLAIMS, analysis([['EP1000021A1', 'Hit', '11100'], ['EP1000022A1', 'No hit', '00011'], ['EP1000023A1', 'No hit', '00000']])));
+  const docs = [{ id: 'D1', ref: 'EP1000022A1' }];
+  deq(F.kkTableDocs(c, null, null, true, docs).map((d) => d.pn), ['EP1000021A1', 'EP1000022A1']);
+  deq(F.kkHiddenInfo(c, null, null, docs), { hidden: 1, otherClaims: 0 });
+});
+
+test('to publikasjoner av samme mothold får ulike navn i kopiteksten', () => {
+  const c = F.kkParseChart(sheetsOf(CLAIMS, analysis([['EP1000022A1', 'Part a', '11000'], ['EP1000022B1', 'Part b', '00111']])));
+  const d = byPn(c);
+  const t = F.kkReportText(c, d.EP1000022A1, d.EP1000022B1, [{ id: 'D2', ref: 'EP1000022A1' }]);
+  assert.match(t, /\nD2 \(Valg 1\): EP1000022A1, Part a\nD2 \(Valg 2\): EP1000022B1, Part b\n/);
+  assert.match(t, /Trekk D2 \(Valg 1\) ikke har:/);
 });

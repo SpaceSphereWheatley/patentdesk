@@ -109,7 +109,7 @@ e2e('the tab shows one muted note, suggestions with nothing chosen, and never th
   assert.match(text, /Maskinforslag – ikke en vurdering/);
   assert.match(text, /Søkeeksport 04\.12\.2026 13:07 GMT · 6 dokumenter · 5 trekk/);
   assert.doesNotMatch(text, /Beste kombinasjon/);
-  assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig – kontroller mot dokumentet:\s*B2\s*– klikk for å sette som D1/);
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /Mulig nyhetsskadelig – kontroller mot dokumentet:\s*B2\s*– klikk for å velge som Valg 1/);
   assert.match(await s.page.locator('#kk-sug-h').innerText(), /Størst dekning av krav 1/);
   // The note has no filled box
   const bg = await s.page.locator('.kk-note').evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -140,9 +140,9 @@ e2e('three suggestions first, «Vis alle» shows the rest; a keyboard pick sets 
   await s.page.keyboard.press('Enter');
   assert.equal(await s.page.evaluate(() => document.activeElement.id), 'kk-dd-list', 'focus stays on the list');
   assert.equal(await s.page.locator('.kk-opt[aria-selected="true"] .kk-role').count(), 2, 'chips only on the chosen pair');
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/);
-  assert.match(await s.page.locator('.kk-summary').innerText(), /Trekk D1 ikke har \(krav 1\): F1\.1 Spar-buoy turbine → finnes i D2/);
-  assert.match(await s.page.locator('.kk-summary').innerText(), /Avhengige krav: trekkene finnes i D1 eller D2: K2/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 A1 \+ Valg 2 C3/);
+  assert.match(await s.page.locator('.kk-summary').innerText(), /Trekk Valg 1 ikke har \(krav 1\): F1\.1 Spar-buoy turbine → finnes i Valg 2/);
+  assert.match(await s.page.locator('.kk-summary').innerText(), /Avhengige krav: trekkene finnes i Valg 1 eller Valg 2: K2/);
   assert.deepEqual(s.errors, []);
   await s.close();
 });
@@ -158,7 +158,7 @@ e2e('after a pick: wording list open, «D1 + D2 sammen» row right after D2, and
   assert.match(feats[0], /F1\.1\s+Spar-buoy turbine/);
   const order = await s.page.locator('#kk-table tbody tr').evaluateAll((trs) => trs.map((t) => t.className.replace(/\s+/g, ' ').trim() + '|' + t.querySelector('.kk-pub').innerText.split('\n')[0].trim()));
   assert.deepEqual(order.slice(0, 3).map((x) => x.replace(/\|.*$/, '')), ['kk-is-d1', 'kk-is-d2', 'kk-union']);
-  assert.match(order[2], /D1 \+ D2 sammen/);
+  assert.match(order[2], /Valg 1 \+ 2 sammen/);
   assert.equal(await s.page.locator('#kk-table tr.kk-union .kk-dot.kk-y').count(), 5, 'B2 + F6 cover all five features');
   await s.page.click('.kk-feats summary');
   assert.equal(await s.page.locator('.kk-feats').getAttribute('open'), null);
@@ -199,18 +199,18 @@ e2e('choosing D1 yourself: best D2 for that D1, D2 can never be D1, focus stays 
   useGood();
   const s = await open();
   await ready(s.page);
-  const setC3 = s.page.locator('#kk-table [aria-label="Sett C3 som D1"]');
+  const setC3 = s.page.locator('#kk-table [aria-label="Velg C3 som Valg 1"]');
   await setC3.focus();
   await s.page.keyboard.press('Enter');
-  assert.match(await s.page.locator('.kk-mode').innerText(), /Beste D2 for C3\s*Tilbake til beste kombinasjoner/);
-  assert.match(await s.page.locator('#kk-prompt').innerText(), /Velg D2 i listen/);
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 C3\b(?! \+)/);
+  assert.match(await s.page.locator('.kk-mode').innerText(), /Beste Valg 2 for C3\s*Tilbake til beste kombinasjoner/);
+  assert.match(await s.page.locator('#kk-prompt').innerText(), /Velg Valg 2 i listen/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 C3\b(?! \+)/);
   const second = await s.page.locator('.kk-opt').evaluateAll((els) => els.map((e) => e.querySelectorAll('.kk-pn')[1].textContent));
   assert.ok(second.length > 0 && !second.includes('C3'), 'D2 is never C3: ' + second);
   assert.equal(await s.page.evaluate(() => document.activeElement.classList.contains('kk-cell') && document.activeElement.closest('tr').classList.contains('kk-is-d1')), true, 'focus moved to the D1 row, not to the page top');
-  assert.equal(await s.page.locator('#kk-table [aria-label="Sett C3 som D2"]').isDisabled(), true);
-  await s.page.locator('#kk-table [aria-label="Sett A1 som D2"]').click();
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 C3 \+ D2 A1/);
+  assert.equal(await s.page.locator('#kk-table [aria-label="Velg C3 som Valg 2"]').isDisabled(), true);
+  await s.page.locator('#kk-table [aria-label="Velg A1 som Valg 2"]').click();
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 C3 \+ Valg 2 A1/);
   await s.page.click('[data-kk-back]');
   assert.equal(await s.page.locator('.kk-mode').count() ? await s.page.locator('.kk-mode').innerText() : '', '');
   assert.equal(await pairBlock(s.page).isHidden(), true);
@@ -227,7 +227,7 @@ e2e('D1 and D2 survive a switch to Oversikt and back, within the same case', asy
   await s.page.click('#sak-tab-overview');
   await s.page.click('#sak-tab-kk');
   await s.page.waitForSelector('#kk-table .kk-cell');
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 B2 \+ D2 A1/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 B2 \+ Valg 2 A1/);
   await s.close();
 });
 
@@ -402,8 +402,8 @@ e2e('the banner counts «utledet» cells in the document with all the features',
   await ready(s.page);
   assert.match(await s.page.locator('.kk-x-banner').innerText(), /B2\s*\(2 utledet\)/);
   await s.page.click('.kk-x-btn');
-  assert.match(await s.page.locator('.kk-x-banner').innerText(), /B2 er valgt som D1/);
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 B2/);
+  assert.match(await s.page.locator('.kk-x-banner').innerText(), /B2 er valgt som Valg 1/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 B2/);
   await s.close();
 });
 
@@ -461,33 +461,33 @@ e2e('«Kopier som tekst» shows the text in a field, selected, and says whether 
   await s.page.waitForFunction(() => document.getElementById('kk-copy-msg').textContent.length > 0);
   const m = await s.page.evaluate(() => { const t = document.getElementById('kk-copy-text'); return { v: t.value, a: t.selectionStart, b: t.selectionEnd, msg: document.getElementById('kk-copy-msg').textContent, focus: document.activeElement.id }; });
   assert.ok(m.v.startsWith('Maskinutkast – ikke en vurdering.'));
-  assert.match(m.v, /D1: B2, Offshore wind turbine\nD2: F6, Chain and ballast/);
-  assert.match(m.v, /F1\.1 Spar-buoy turbine:\n {2}D1: finnes – has 0\n {2}D2: ikke funnet – lacks 0/);
-  assert.match(m.v, /Trekk D1 ikke har: ingen/);
+  assert.match(m.v, /Valg 1: B2, Offshore wind turbine\nValg 2: F6, Chain and ballast/);
+  assert.match(m.v, /F1\.1 Spar-buoy turbine:\n {2}Valg 1: finnes – has 0\n {2}Valg 2: ikke funnet – lacks 0/);
+  assert.match(m.v, /Trekk Valg 1 ikke har: ingen/);
   assert.doesNotMatch(m.v, /nærmeste teknikk|åpenbart/i);
   assert.equal(m.a, 0);
   assert.equal(m.b, m.v.length, 'all text is selected, so Ctrl+C works even when the clipboard is blocked');
   assert.match(m.msg, /Kopiert til utklippstavlen|Teksten er markert\. Kopier med Ctrl\+C/);
   assert.equal(m.focus, 'kk-copy-text', 'focus stays in the field, so the selection is what Ctrl+C copies');
   // Only D1 chosen: no D2 lines
-  await s.page.locator('#kk-table [aria-label="Sett A1 som D1"]').click();
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1\b(?! \+)/, 'a new D1 starts a new pair, D2 is cleared');
+  await s.page.locator('#kk-table [aria-label="Velg A1 som Valg 1"]').click();
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 A1\b(?! \+)/, 'a new D1 starts a new pair, D2 is cleared');
   await s.page.click('#kk-copy-btn');
   const v = await s.page.inputValue('#kk-copy-text');
-  assert.doesNotMatch(v, /D2:/);
+  assert.doesNotMatch(v, /Valg 2:/);
   assert.match(v, /^Maskinutkast/);
   assert.deepEqual(s.errors, []);
   await s.close();
 });
 
-e2e('the buttons «D1»/«D2» in the table are at least 24 px high and D2 waits for a D1', async () => {
+e2e('the buttons «1»/«2» in the table are at least 24 px high and D2 waits for a D1', async () => {
   useGood();
   const s = await open();
   await ready(s.page);
   const h = await s.page.locator('#kk-table .kk-btn').first().evaluate((b) => b.getBoundingClientRect().height);
   assert.ok(h >= 24, 'height ' + h);
-  assert.equal(await s.page.locator('#kk-table [aria-label="Sett A1 som D2"]').isDisabled(), true);
-  assert.equal(await s.page.locator('#kk-table [aria-label="Sett A1 som D1"]').isDisabled(), false);
+  assert.equal(await s.page.locator('#kk-table [aria-label="Velg A1 som Valg 2"]').isDisabled(), true);
+  assert.equal(await s.page.locator('#kk-table [aria-label="Velg A1 som Valg 1"]').isDisabled(), false);
   await s.close();
 });
 
@@ -584,9 +584,9 @@ e2e('the active suggestion follows a pick, so a second Enter does not replace th
   await s.page.keyboard.press('ArrowDown');
   await s.page.keyboard.press('ArrowDown');
   await s.page.keyboard.press('Enter');
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/);
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 A1 \+ Valg 2 C3/);
   await s.page.keyboard.press('Enter');
-  assert.match(await pairBlock(s.page).innerText(), /Valgt: D1 A1 \+ D2 C3/, 'still the same pair');
+  assert.match(await pairBlock(s.page).innerText(), /Valgt: Valg 1 A1 \+ Valg 2 C3/, 'still the same pair');
   assert.equal(await s.page.locator('#kk-dd-list').getAttribute('aria-activedescendant'), 'kk-opt-2');
   await s.close();
 });
@@ -645,9 +645,9 @@ e2e('a document is added to the cited list with one click, undo takes it back', 
   assert.equal(docs[0].id, 'D1');
   assert.equal(docs[0].ref, ref);
   assert.equal(docs[0].pubDate, ''); assert.equal(docs[0].d, false); assert.equal(docs[0].p, false);
-  assert.match(await citCell(s.page, ref).innerText(), /D1 ✓/);
+  assert.match(await citCell(s.page, ref).innerText(), /^D1$/);
   assert.equal(await citCell(s.page, ref).locator('[data-kk-cite]').count(), 0, 'no button once it is in the list');
-  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited), String(await s.page.locator('#kk-table tr', { has: s.page.locator('a.kk-pn', { hasText: ref }) }).locator('[data-kk-citcell]').getAttribute('data-kk-citcell')), 'focus moves to the «D1 ✓» mark');
+  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited), String(await s.page.locator('#kk-table tr', { has: s.page.locator('a.kk-pn', { hasText: ref }) }).locator('[data-kk-citcell]').getAttribute('data-kk-citcell')), 'focus moves to the «D1» mark');
   assert.deepEqual(await s.page.locator('#kk-table .kk-cell').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label'))), before, 'the feature cells are unchanged');
   assert.match(await s.page.locator('#undo-toast').innerText(), /D1 lagt til i motholdslisten/);
   await s.page.click('#btn-undo-action');
@@ -663,7 +663,7 @@ e2e('a document already in the list shows its D number and cannot be added again
   const s = await open({ sakOver: { docs: [have] } });
   await ready(s.page);
   const cell = citCell(s.page, 'EP1000022A1');
-  assert.match(await cell.innerText(), /D1 ✓/);
+  assert.match(await cell.innerText(), /^D1$/);
   assert.equal(await cell.locator('button').count(), 0);
   assert.equal(await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').count(), 1, 'other documents still have the button');
   await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').click();
@@ -721,10 +721,10 @@ e2e('a stale button adds nothing: no save notice and an earlier Angre survives',
   await citCell(s.page, 'EP1000022A1').locator('[data-kk-cite]').click();
   assert.equal((await savedDocs(s.page)).length, 1, 'still one document');
   assert.equal(await s.page.evaluate(() => window.__saved), 0, 'no save side effects');
-  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited != null), true, 'focus lands on the «D1 ✓» mark');
+  assert.equal(await s.page.evaluate(() => document.activeElement && document.activeElement.dataset.kkCited != null), true, 'focus lands on the «D1» mark');
   await s.page.click('#btn-undo-action');
   assert.deepEqual((await savedDocs(s.page)).map((d) => d.id), ['D1', 'D2'], 'the earlier Angre still works');
-  assert.match(await citCell(s.page, 'EP1000022A1').innerText(), /D1 ✓/, 'the cell now shows the real state');
+  assert.match(await citCell(s.page, 'EP1000022A1').innerText(), /^D1$/, 'the cell now shows the real state');
   await s.close();
 });
 
@@ -763,5 +763,64 @@ e2e('the frame closes the table on the right: a narrow table is not left open, a
   });
   assert.ok(b.table > b.wrap && b.overflow, 'a wide table scrolls inside the frame');
   assert.ok(Math.abs(b.wrap - b.free) <= 1, 'and the frame is as wide as it can be (' + b.wrap + ' vs ' + b.free + ')');
+  await s.close();
+});
+
+e2e('mothold numbers follow the document everywhere; adding and Angre update them at once', async () => {
+  usePn();
+  const have = (id, ref, extra) => Object.assign({ id, ref, pubDate: '', effDate: '', p: false, e: false, d: false }, extra);
+  // D4 (ballast) has nothing in claim 1, so it would be hidden if it were not a mothold
+  const s = await open({ sakOver: { docs: [have('D1', 'EP1000022A1'), have('D2', 'EP1000024A1', { withdrawn: true })] } });
+  await ready(s.page);
+  const banner = s.page.locator('.kk-x-banner'), list = s.page.locator('#kk-dd-list');
+  assert.equal(await banner.locator('.kk-mot').innerText(), 'D1');
+  assert.ok(await list.locator('.kk-mot', { hasText: 'D1' }).count() > 0, 'in the suggestions');
+  assert.match(await citCell(s.page, 'EP1000024A1').innerText(), /^D2 utgått$/);
+  assert.equal(await s.page.locator('.kk-role').count(), 0);
+  await s.page.locator('#kk-table [aria-label="Velg EP1000021A1 som Valg 1"]').click();
+  const pair = s.page.locator('#kk-pair .kk-pair-head');
+  assert.equal(await pair.locator('.kk-mot').count(), 0);
+  await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').click();
+  assert.equal(await pair.locator('.kk-mot').innerText(), 'D3', 'the chosen pair is updated');
+  await s.page.click('#kk-pair [data-kk-copy]');
+  assert.match(await s.page.locator('#kk-copy-text').inputValue(), /\nD3: EP1000021A1,/);
+  await s.page.click('#btn-undo-action');
+  assert.equal(await pair.locator('.kk-mot').count(), 0, 'and again after Angre');
+  assert.doesNotMatch(await s.page.locator('#sak-kk').innerText(), /\bD3\b/);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('«+ Legg til» and «Angre» keep the copy field open with updated text, and keep focus in the pair block', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table [aria-label="Velg EP1000022A1 som Valg 1"]').click();
+  await s.page.click('#kk-pair [data-kk-copy]');
+  const text = s.page.locator('#kk-copy-text');
+  assert.match(await text.inputValue(), /\nValg 1: EP1000022A1,/);
+  await citCell(s.page, 'EP1000022A1').locator('[data-kk-cite]').click();
+  assert.equal(await text.isVisible(), true);
+  assert.match(await text.inputValue(), /\nD1: EP1000022A1,/);
+  assert.match(await s.page.locator('#kk-copy-msg').innerText(), /Kopier på nytt/);
+  await s.page.locator('#kk-pair .kk-feats summary').focus();
+  await s.page.evaluate(() => doUndo());
+  assert.match(await text.inputValue(), /\nValg 1: EP1000022A1,/);
+  assert.equal(await s.page.evaluate(() => document.activeElement.tagName), 'SUMMARY');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('a cited list with only NPL gives no mothold marks and hides documents as before', async () => {
+  usePn();
+  const npl = { id: 'D1', ref: 'Smith, J. (2019), Mooring handbook', npl: true, pubDate: '', effDate: '', p: false, e: false, d: false };
+  let s = await open({ sakOver: { docs: [npl] } });
+  await ready(s.page);
+  assert.equal(await s.page.locator('.kk-mot').count(), 0);
+  const withNpl = await s.page.locator('#kk-table tbody tr').count();
+  await s.close();
+  s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-table tbody tr').count(), withNpl);
   await s.close();
 });
