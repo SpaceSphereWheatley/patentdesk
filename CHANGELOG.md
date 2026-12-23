@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.144.0] - 2026-12-23
+### Changed
+- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.
+- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».
+
+### Added
+- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).
+- **Mothold skjules aldri av filteret «uten treff i kravet».**
+
 ## [4.143.2] - 2026-12-23
 ### Fixed
 - **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.

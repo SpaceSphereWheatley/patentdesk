@@ -441,18 +441,35 @@ function kkUnion(chart, d1, d2) {
   return u;
 }
 
-// Dokumentene i tabellen: D1 og D2 øverst, så flest treff i målkravet, så eksportens rekkefølge.
+// ── Mothold ─────────────────────────────────────────
+// Motholdet i saken med samme publikasjonsnummer: { id, withdrawn } eller null.
+// Står nummeret der to ganger, går et som er i bruk foran et utgått.
+function kkMothold(caseDocs, pn) {
+  var list = Array.isArray(caseDocs) ? caseDocs : [];
+  var live = citedDocIdFor(list.map(function(x) { return x && !x.withdrawn ? x : null; }), pn);
+  if (live) return { id: live, withdrawn: false };
+  var any = citedDocIdFor(list, pn);
+  return any ? { id: any, withdrawn: true } : null;
+}
+// Navnet på et valgt dokument: motholdsnummeret, ellers «Valg 1»/«Valg 2».
+// «D1»/«D2» brukes bare om motholdene i saken, aldri om valget i kravkartet.
+function kkDocLabel(caseDocs, pn, n) {
+  var m = kkMothold(caseDocs, pn);
+  return m ? m.id + (m.withdrawn ? ' (ikke lenger relevant)' : '') : 'Valg ' + n;
+}
+
+// Dokumentene i tabellen: valgene øverst, så flest treff i målkravet, så eksportens rekkefølge.
 // Et dokument uten treff skjules bare når alle cellene i målkravet er lest (ukjente celler skjules aldri).
-function kkTableDocs(chart, d1, d2, hideNoHits) {
-  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0); });
+function kkTableDocs(chart, d1, d2, hideNoHits, caseDocs) {
+  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0 || !!kkMothold(caseDocs, d.pn)); });
   rest.sort(function(a, b) { return b.c1 - a.c1 || a.rank - b.rank; });
   return [d1, d2].filter(Boolean).concat(rest);
 }
 // Hvor mange dokumenter filteret skjuler, og hvor mange av dem som har treff i andre krav.
-function kkHiddenInfo(chart, d1, d2) {
+function kkHiddenInfo(chart, d1, d2, caseDocs) {
   var hidden = 0, other = 0;
   chart.docs.forEach(function(d) {
-    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0) return;
+    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0 || kkMothold(caseDocs, d.pn)) return;
     hidden++;
     if (chart.features.some(function(f, i) { return f.claim !== chart.target && d.has[i]; })) other++;
   });
@@ -467,7 +484,8 @@ function _kkCap(text, n) {
 }
 // Ren tekst til rapporten: bare fakta fra eksporten, ingen konklusjon. D2 kan mangle.
 var KK_PASSAGE_MAX = 300;
-function kkReportText(chart, d1, d2) {
+function kkReportText(chart, d1, d2, caseDocs) {
+  var n1 = kkDocLabel(caseDocs, d1.pn, 1), n2 = d2 ? kkDocLabel(caseDocs, d2.pn, 2) : '';
   var cl = chart.claims[chart.target];
   var st = function(d, i) {
     if (d.unk[i]) return 'ukjent status';
@@ -476,16 +494,16 @@ function kkReportText(chart, d1, d2) {
     return why ? s + ' – ' + why : s;
   };
   var L = ['Maskinutkast – ikke en vurdering. Ikke kontrollert mot dokumentene.', '', 'Dokumenter:',
-    'D1: ' + d1.pn + ', ' + d1.title];
-  if (d2) L.push('D2: ' + d2.pn + ', ' + d2.title);
+    n1 + ': ' + d1.pn + ', ' + d1.title];
+  if (d2) L.push(n2 + ': ' + d2.pn + ', ' + d2.title);
   L.push('', 'Trekk i krav ' + cl.label.replace(/^K/, '') + ':');
   chart.ind.forEach(function(i) {
     L.push(chart.features[i].id + ' ' + chart.features[i].text + ':');
-    L.push('  D1: ' + st(d1, i));
-    if (d2) L.push('  D2: ' + st(d2, i));
+    L.push('  ' + n1 + ': ' + st(d1, i));
+    if (d2) L.push('  ' + n2 + ': ' + st(d2, i));
   });
   var miss = chart.ind.filter(function(i) { return !d1.has[i]; }).map(function(i) { return chart.features[i].id + ' ' + chart.features[i].text; });
-  L.push('', 'Trekk D1 ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
+  L.push('', 'Trekk ' + n1 + ' ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
   return L.join('\n');
 }
 
