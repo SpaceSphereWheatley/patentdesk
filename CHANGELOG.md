@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.143.2] - 2026-12-23
+### Fixed
+- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.
+
 ## [4.143.1] - 2026-12-23
 ### Fixed
 - **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.

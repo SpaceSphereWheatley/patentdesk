@@ -561,6 +561,17 @@ function dpPickFolder() {
   }, function() { /* avbrutt, eller avvist av nettleseren */ });
 }
 
+// «Slett alt»: også den valgte dokumentroten glemmes. Import beholder den, for
+// mappen hører til maskinen, ikke til dataene.
+function dpForgetFolder() {
+  _folderHandle = null;
+  _folderGranted = false;
+  _folderGen++;
+  _dpFolderNote(false);
+  _fhSave(null, function(err) { if (err) console.warn('PatentDesk: den valgte mappen kunne ikke glemmes', err && err.name); });
+  dpUpdateFolderButton();
+}
+
 // Linjen under «Synk mappe» når tilgangen ikke ble gitt. Bare et klikk kan vise den.
 function _dpFolderNote(denied) {
   document.getElementById('sak-docs-sync-note').textContent = denied

@@ -1580,6 +1580,7 @@ function act_DATA_DELETE_ALL(payload) {
   applyPalette('standard'); // pt_palette er slettet
   homeDeadlineFilter = defaultHomeDeadlineFilter();
   docLayout = defaultDocLayout();
+  if (typeof dpForgetFolder === 'function') dpForgetFolder();
   if (typeof dpReset === 'function') dpReset();
   undoSnapshot = null; // en åpen «Angre» skal ikke kunne hente sakene tilbake
   closeBackdrop('delete-all-backdrop-2');

@@ -517,6 +517,47 @@ e2e('a refusal for the old folder that arrives after a new one was picked is ign
   await s.close();
 });
 
+// ── «Slett alt» glemmer mappen, import beholder den (issue 106) ──
+// Et falskt håndtak har funksjoner og kan ikke lagres i IndexedDB, så et rent
+// objekt ligger der i stedet for det som er i bruk i minnet.
+const storedFolder = (p) => p.evaluate(() => new Promise((res, rej) => _fhLoad((e, h) => (e ? rej(e) : res(h && h.name)))));
+const openWithSavedFolder = async () => {
+  const s = await openWithStored({}, ['Claims.pdf'], {});
+  await s.page.evaluate(() => new Promise((res, rej) => _fhSave({ name: 'Saker' }, (e) => (e ? rej(e) : res()))));
+  assert.equal(await storedFolder(s.page), 'Saker');
+  await s.page.keyboard.press('Escape');
+  return s;
+};
+
+e2e('«Slett alt» forgets the picked folder, in memory and in IndexedDB, for both choices', async () => {
+  for (const scope of ['browser', 'file']) {
+    const s = await openWithSavedFolder();
+    const p = s.page;
+    if (scope === 'browser') {
+      await p.evaluate(() => navigateTo('innstillinger'));
+      for (const id of ['btn-delete-all', 'btn-delete-all-browser', 'btn-delete-all-final']) await p.evaluate((b) => document.getElementById(b).click(), id);
+    } else await p.evaluate(() => dispatch('DATA_DELETE_ALL', { scope: 'file' }));
+    assert.equal(await p.evaluate(() => cases.length), 0);
+    assert.equal(await p.evaluate(() => _folderHandle), null, scope);
+    assert.equal(await p.evaluate(() => _folderGranted), false, scope);
+    await p.waitForFunction(() => new Promise((r) => _fhLoad((e, h) => r(!e && !h))), null, { timeout: 5000 });
+    assert.equal(await p.evaluate(() => document.getElementById('btn-sak-docs-sync-label').textContent), 'Velg mappe');
+    assert.equal(await p.evaluate(() => document.getElementById('btn-sak-docs-repick').hidden), true);
+    await s.close();
+  }
+});
+
+e2e('an import that replaces everything keeps the picked folder', async () => {
+  const s = await openWithSavedFolder();
+  const p = s.page;
+  await p.evaluate(() => dispatch('DATA_IMPORT', { mode: 'replace', data: { cases: [Object.assign({}, cases[0], { id: 'imp', caseNumber: '20261500' })], stats: { log: [] }, sakDetails: {} } }));
+  assert.equal(await p.evaluate(() => cases[0].id), 'imp');
+  await p.waitForTimeout(100); // en sletting ville vært asynkron
+  assert.equal(await p.evaluate(() => _folderHandle && _folderHandle.name), 'Saker');
+  assert.equal(await storedFolder(p), 'Saker');
+  await s.close();
+});
+
 e2e('changing folder while the first is still being read: the old answer is discarded', async () => {
   const picks = [fakeHandle('A', ['A.pdf'], { delay: 400 }), fakeHandle('B', ['B.pdf'])];
   const s = await open({ url: FILE_URL, files: [{ name: 'Claims.pdf' }],
