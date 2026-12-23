@@ -534,14 +534,18 @@ e2e('claims panel: the novelty and inventive-step buttons edit the claim, same r
 e2e('claims panel: an edit shows in the normal claims table, and focus stays on the button', async () => {
   const s = await openDocs();
   const p = s.page;
+  const tableClass = () => p.locator('.sak-claims-table .sak-tri-btn[data-claim="2"][data-field="inventive"]').getAttribute('class');
+  const before = (await storedClaim(p, 2)).inventive;
+  const classBefore = await tableClass();
   await ovBtn(p, 2, 'inventive').click();
   const focused = await p.evaluate(() => { const e = document.activeElement; return e && e.dataset ? e.dataset.claim + ':' + e.dataset.field : null; });
   assert.equal(focused, '2:inventive', 'focus restored after the redraw');
   const v = (await storedClaim(p, 2)).inventive;
   await p.click('#sak-tab-overview');
-  const cell = await p.locator('.sak-claims-table tr', { has: p.locator('[data-claim="2"][data-field="inventive"]') }).locator('[data-field="inventive"]').getAttribute('class');
-  assert.ok(cell, 'claims table row exists');
-  assert.notEqual(v, undefined);
+  assert.notEqual(v, before, 'the click changed the claim');
+  const mark = v === true ? 'ok' : v === false ? 'no' : 'null';
+  assert.ok((await tableClass()).split(' ').includes('sak-tri-btn-' + mark), 'the table shows the stored value ' + v + ': ' + (await tableClass()));
+  assert.notEqual(await tableClass(), classBefore, 'the table was redrawn with the new value');
   await s.close();
 });
 
