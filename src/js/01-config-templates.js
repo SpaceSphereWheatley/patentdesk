@@ -545,6 +545,8 @@ function setClaimFormal(c, value) {
 function toggleFormalType(c, type) {
   if (FORMAL_TYPES.indexOf(type) === -1) return c;
   var cur = activeFormalTypes(c);
+  // Et merke «ikke vurdert» i ro skal ikke skjule vurderingen igjen
+  if (c.formal !== true && c.skipped === true) delete c.skipped;
   c.formal = true;
   var i = cur.indexOf(type);
   if (i === -1) cur.push(type); else cur.splice(i, 1);

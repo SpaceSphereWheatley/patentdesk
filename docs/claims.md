@@ -21,7 +21,8 @@ Optional claim field (schema 15; no rewrite of older data, never guessed):
 although the parent claim is marked, missing = follows the parent.
 - **Always ask `claimSkipSource(claims, claim)`**, never read `skipped`: it
   returns the number of the marked claim (own or nearest parent), or null.
-  `true` counts only while `formal === true`; otherwise it is dormant.
+  `true` counts only while `formal === true`; otherwise it is dormant. Ja on
+  `formal` restores it; a type key (4–7) on nei/ikke vurdert drops it.
 - Marking sets `formal` to ja on that claim only. Dependents follow at every
   level, but their own `formal` is untouched.
 - Stored novelty/inventive step and mothold stay, hidden. `effectiveClaimValue`

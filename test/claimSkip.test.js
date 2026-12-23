@@ -11,7 +11,7 @@ const F = load(['claimSkipSource', 'toggleClaimSkip', 'setClaimAssessment', 'cla
   'claimDocCategory', 'buildSearchReport', 'normalizeClaim', 'makeRoundSnapshot', 'normalizeRounds',
   'normalizeImportSakDetails', 'applyClaimChange', 'claimPrevVerdictText', 'deriveObjections', 'refusalWarnings',
   'roundDrawerLines', 'roundIsUnassessed', 'claimKeyAction', 'claimTriButtons', 'claimDocChipHtml',
-  'claimFormalPopHtml', 'setClaimFormal', 'undoInvalidatedBy', 'claimRowClass', 'claimDotClass', 'SCHEMA_VERSION'],
+  'claimFormalPopHtml', 'setClaimFormal', 'toggleFormalType', 'fillEmptyNoveltyDocs', 'undoInvalidatedBy', 'claimRowClass', 'claimDotClass', 'SCHEMA_VERSION'],
   { globals: { isNonWorkday: () => false, _sakOpenDocPop: null } });
 const eq = (a, e, m) => assert.deepStrictEqual(a === undefined ? undefined : JSON.parse(JSON.stringify(a)), e, m);
 
@@ -237,4 +237,37 @@ test('UI: tast 8, knappene, menyen og «Angre»', () => {
   assert.match(F.claimFormalPopHtml(cs[0], []), /aria-checked="true"[^>]*data-claim-skip|data-claim-skip[^>]*aria-checked="true"/);
   assert.strictEqual(F.undoInvalidatedBy({ mode: 'claims', caseId: 'a' }, 'CLAIM_SKIP_TOGGLE', { id: 'a' }), true);
   assert.strictEqual(F.claimDotClass(cs[0], cs), 'kt-dot-null');
+});
+
+// ── Fra gjennomgangen ──────────────────────────────
+test('menyen viser det som gjelder også når kravet følger et merket krav', () => {
+  const cs = [marked(1), claim(2, { formal: true, formalTypes: [] })];
+  const checked = () => /aria-checked="true"[^>]*data-claim-skip/.test(F.claimFormalPopHtml(cs[1], [], cs));
+  assert.strictEqual(checked(), true);
+  F.toggleClaimSkip(cs, cs[1]);
+  assert.strictEqual(checked(), false);
+});
+test('AC4 første motholdsvalg fylles ikke inn i krav som ikke er vurdert', () => {
+  const cs = [marked(1), claim(2, { dep: null, noveltyDoc: 'D2' }), claim(3, { dep: null })];
+  F.fillEmptyNoveltyDocs(cs, cs[1], D);
+  assert.strictEqual(cs[0].noveltyDoc, null);
+  eq(cs[0].inventiveDocs, []);
+  assert.strictEqual(cs[2].noveltyDoc, 'D2');
+});
+test('AC4 valget på et overstyrt uselvstendig krav fyller ikke ut andre krav', () => {
+  const cs = [marked(1), claim(2, { skipped: false, noveltyDoc: 'D2' }), claim(3, { dep: null })];
+  assert.strictEqual(F.fillEmptyNoveltyDocs(cs, cs[1], D), false);
+  assert.strictEqual(cs[2].noveltyDoc, null);
+});
+test('en typetast på et krav med hvilende merke tar ikke merket tilbake; ja gjør det', () => {
+  const cs = [marked(1, { novelty: true, inventive: true })];
+  F.setClaimFormal(cs[0], false);
+  F.setClaimFormal(cs[0], true);
+  eq(eff(cs, 0), [null, null]);
+  F.setClaimFormal(cs[0], false);
+  F.toggleFormalType(cs[0], 'enhet');
+  eq(eff(cs, 0), [true, true]);
+  const on = [marked(1)];
+  F.toggleFormalType(on[0], 'enhet');
+  assert.strictEqual(on[0].skipped, true, 'et merke som gjelder står');
 });

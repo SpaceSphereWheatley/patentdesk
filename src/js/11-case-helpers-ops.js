@@ -996,10 +996,12 @@ function anyIndependentNoveltyDoc(claims) {
 // kravene uten valg får samme mothold (og oppfinnelseshøyde-utgangspunktet).
 // Et valg som allerede står overskrives aldri.
 function fillEmptyNoveltyDocs(claims, fromClaim, docs) {
-  if (!fromClaim || !fromClaim.noveltyDoc) return false;
+  // Et uselvstendig krav som velger selv (claimOwnsNoveltyDoc) er et unntak,
+  // ikke et utgangspunkt; krav som ikke er vurdert får ingen skjulte valg.
+  if (!fromClaim || !fromClaim.noveltyDoc || fromClaim.dep) return false;
   var changed = false;
   (claims || []).forEach(function(c) {
-    if (!c || c === fromClaim || c.dep || c.noveltyDoc) return;
+    if (!c || c === fromClaim || c.dep || c.noveltyDoc || claimSkipSource(claims, c) !== null) return;
     toggleClaimDoc(c, 'novelty', fromClaim.noveltyDoc, docs);
     changed = true;
   });

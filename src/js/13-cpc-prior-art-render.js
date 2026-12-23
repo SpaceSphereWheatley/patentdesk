@@ -525,7 +525,7 @@ function claimRowHtml(data, c) {
       '<td class="sak-td-check sak-td-dep">' + depCell + '</td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + noveltyBtn + claimDocChipHtml(data, c, 'novelty', effNovelty) + '</span></td>' +
       '<td class="sak-td-check"><span class="claim-doc-wrap">' + inventiveBtn + claimDocChipHtml(data, c, 'inventive', effNovelty) + '</span></td>' +
-      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"') + '</td>' +
+      '<td class="sak-td-check">' + claimFormalCellHtml(c, ' aria-label="' + esc(formalAriaLabel(c)) + '"', data.claims) + '</td>' +
       '<td class="sak-td-notes"><input class="sak-claim-note" type="text" data-claim=\"' + esc(c.num) + '\" value="' + esc(c.notes || '') + '" placeholder="Notat…" aria-label="' + esc(claimFieldAriaLabel(c.num, 'note')) + '" /></td>' +
     '</tr>' + kmSub;
 }
@@ -1285,17 +1285,17 @@ function claimDocChipHtml(data, c, field, effNovelty) {
 // Cellen for formelle feil. Uten feil er den nøyaktig som før (bare knappen);
 // med feil krymper knappen og typechipen står ved siden av, så kolonnen
 // beholder bredden.
-function claimFormalCellHtml(c, aria) {
+function claimFormalCellHtml(c, aria, claims) {
   var on = c.formal === true;
   var btn = '<button class="' + triButtonClass(c.formal, true) + (on ? ' sak-tri-btn-ftyped' : '') + '" data-claim=\"' + esc(c.num) + '\" data-field="formal"' + aria + ' data-feature="claim-formal">' + triLabel(c.formal, true) + '</button>';
   if (!on) return btn;
-  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c) + '</span>';
+  return '<span class="claim-doc-wrap claim-ftype-wrap">' + btn + claimFormalChipHtml(c, claims) + '</span>';
 }
 
 // Chip ved formelle feil-knappen: hvilke typer (KS …). Bare når formelle
 // feil = ja; «velg» = uspesifisert. Velgeren er den samme som for
 // motholdene (_sakOpenDocPop med field 'formal').
-function claimFormalChipHtml(c) {
+function claimFormalChipHtml(c, claims) {
   var types = activeFormalTypes(c);
   var open = _sakOpenDocPop && _sakOpenDocPop.claimNum === c.num && _sakOpenDocPop.field === 'formal';
   var names = types.map(function(t) { return FORMAL_TYPE_LABEL[t]; }).join(', ');
@@ -1306,11 +1306,12 @@ function claimFormalChipHtml(c) {
       ' aria-label="' + esc('Krav ' + c.num + ', type formelle feil: ' + (names || 'uspesifisert')) + '" data-feature="claim-formal-types">' +
       (types.length ? esc(types.map(function(t) { return FORMAL_TYPE_SHORT[t]; }).join('')) : 'velg') +
     '</button>' +
-    (open ? claimFormalPopHtml(c, types) : '') +
+    (open ? claimFormalPopHtml(c, types, claims) : '') +
   '</span>';
 }
 
-function claimFormalPopHtml(c, types) {
+function claimFormalPopHtml(c, types, claims) {
+  var skipped = claimSkipSource(claims, c) !== null; // også når det følger et annet krav
   var keyOf = {};
   Object.keys(FORMAL_TYPE_KEYS).forEach(function(k) { keyOf[FORMAL_TYPE_KEYS[k]] = k; });
   var opts = FORMAL_TYPES.map(function(t) {
@@ -1323,9 +1324,9 @@ function claimFormalPopHtml(c, types) {
   }).join('');
   return '<span class="doc-pop" role="group" aria-label="' + esc('Formelle feil, krav ' + c.num) + '">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
-    '<span class="doc-pop-skip"><button class="doc-pop-opt" role="checkbox" aria-checked="' + (c.skipped === true ? 'true' : 'false') + '"' +
+    '<span class="doc-pop-skip"><button class="doc-pop-opt" role="checkbox" aria-checked="' + (skipped ? 'true' : 'false') + '"' +
       ' data-claim-skip="' + esc(c.num) + '" data-claim="' + esc(c.num) + '" data-feature="claim-skip-option">' +
-      '<span class="doc-pop-box">' + (c.skipped === true ? '✓' : '') + '</span>' +
+      '<span class="doc-pop-box">' + (skipped ? '✓' : '') + '</span>' +
       'Nyhet og OH ikke vurdert<kbd class="doc-pop-kbd">8</kbd></button></span>' +
     '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';
