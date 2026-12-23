@@ -213,8 +213,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC2 SCHEMA_VERSION er 14, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 14); // 14 fra 4.133.0 (NPL-sitering)
+test('AC2 SCHEMA_VERSION er 15, og SCHEMA_MIGRATIONS[9] migrerer alle pt_sak_*', () => {
+  assert.strictEqual(F.SCHEMA_VERSION, 15); // 15 fra 4.142.0 (ikke vurdert pga. formelle feil)
   const a = { numClaims: 1, claims: [claim(1, { formal: true })], rounds: [round(1, [claim(1, { formal: true })])] };
   const b = { numClaims: 1, claims: [claim(1, { formal: false })], rounds: [] };
   const casesJson = JSON.stringify([{ id: 'a', caseNumber: '1', status: 'ny' }]);
@@ -245,7 +245,7 @@ test('AC3 migrateAll: feiler steg 9 blir versjonen stående på 9 og prøves igj
   assert.strictEqual(ls.getItem('pt_schema_version'), '9');
   fail = false;
   S.migrateAll();
-  assert.strictEqual(ls.getItem('pt_schema_version'), '14'); // steg 10 (medlesingsfrist), 11 (CPC I/A, ingen omskriving), 12 (NPL-felt) og 13 (NPL-sitering) kjører også
+  assert.strictEqual(ls.getItem('pt_schema_version'), '15'); // steg 10 (medlesingsfrist), 11 (CPC I/A, ingen omskriving), 12 (NPL-felt) og 13 (NPL-sitering) kjører også; 14 har ingen omskriving
   eq(JSON.parse(ls.getItem('pt_sak_a')).claims[0].formalTypes, []);
 });
 
@@ -346,7 +346,7 @@ test('AC7 claimKeyAction: 4–7 slår undertypene av/på', () => {
   eq(F.claimKeyAction('5'), { type: 'formalType', formalType: 'stotte' });
   eq(F.claimKeyAction('6'), { type: 'formalType', formalType: 'enhet' });
   eq(F.claimKeyAction('7'), { type: 'formalType', formalType: 'annet' });
-  assert.strictEqual(F.claimKeyAction('8'), null);
+  assert.strictEqual(F.claimKeyAction('9'), null); // 8 = ikke vurdert (test/claimSkip.test.js)
 });
 
 test('CLAIM_FORMAL_TYPE_TOGGLE gjør et åpent «Angre» ugyldig, som de andre kravendringene', () => {
@@ -407,7 +407,7 @@ test('ux#3 snarveisarket: 4–7 står rett under 1 2 3, og notatet sier at sifre
   const i47 = src.indexOf('<kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd>');
   assert.ok(i123 > 0 && i47 > i123);
   assert.strictEqual(src.slice(i123, i47).split('<tr>').length, 2, 'ingen annen rad mellom');
-  assert.match(src, /Der betyr 1–7 dette, ikke sidene over/);
+  assert.match(src, /Der betyr 1–8 dette, ikke sidene over/);
   assert.match(src, /<kbd>4<\/kbd> <kbd>5<\/kbd> <kbd>6<\/kbd> <kbd>7<\/kbd><\/td><td>Formelle feil: klarhet \/ støtte \/ enhetlighet \/ annet/);
 });
 

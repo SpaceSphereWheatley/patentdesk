@@ -839,7 +839,9 @@ function roundPinAllowed(winWidth, sidebarWidth) {
 // oppfinnelseshøyde er uvurdert på alle. Ren funksjon — se test/roundsFixes.test.js.
 function roundIsUnassessed(round) {
   var claims = round && Array.isArray(round.claims) ? round.claims : [];
-  return claims.every(function(c) { return !c || (c.novelty == null && c.inventive == null); });
+  return claims.every(function(c) {
+    return !c || (c.novelty == null && c.inventive == null && claimSkipSource(claims, c) === null);
+  });
 }
 
 function rdEl(tag, cls, text) {
@@ -973,7 +975,8 @@ function renderRoundDrawer() {
       line.appendChild(rdEl('span', 'rd-d', [d, l.label].filter(Boolean).join(' · ')));
       body.appendChild(line);
     });
-    body.appendChild(rdEl('div', 'rd-legend', 'N = nyhet, O = oppfinnelseshøyde'));
+    body.appendChild(rdEl('div', 'rd-legend', 'N = nyhet, O = oppfinnelseshøyde' +
+      (lines.some(function(l) { return l.novelty === CLAIM_SKIP_MARK; }) ? ', i.v. = ikke vurdert pga. formelle feil' : '')));
   }
   body.appendChild(rdEl('div', 'rd-sec', 'Dokumenter i runden'));
   var ids = Array.isArray(round.docIds) ? round.docIds : [];

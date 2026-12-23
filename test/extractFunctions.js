@@ -56,9 +56,11 @@ const CORE_FUNCTIONS = ['isOpCase', 'isApplication', 'hasPriorityClaim', 'isPrio
   // hjelperne brukes av mange motholdsfunksjoner (ensureSakDocs, OPS, AbS …)
   'docIsNpl', 'safeDocUrl', 'docExtUrl', 'capUrlText', 'isoDateOrEmpty',
   // schema 14: utgiver og relevante deler på NPL
-  'capCiteText', 'partialDateRange', 'isValidDate', 'parseDate'];
+  'capCiteText', 'partialDateRange', 'isValidDate', 'parseDate',
+  // schema 15: ikke vurdert pga. formelle feil — inngår i alle effektive verdier
+  'claimSkipSource', 'claimOwnsNoveltyDoc', 'normalizeClaimSkip'];
 const CORE_VARS = ['TYPE_BUFFER_MAX', 'OP_PHASES', 'OP_PLAN_DEFAULTS', 'OP_PLAN_MAX', 'OP_MEETING_DAYS', 'OP_CONTROL_MONTHS',
-  'URL_MAX_LEN', 'CITE_MAX_LEN', 'NB_MONTH_NAMES'];
+  'URL_MAX_LEN', 'CITE_MAX_LEN', 'NB_MONTH_NAMES', 'CLAIM_SKIP_MARK'];
 
 function loadFunctions(names, opts) {
   opts = opts || {};

@@ -584,10 +584,8 @@ function act_CLAIM_TOGGLE(payload) {
   if (field === 'formal') {
     setClaimFormal(claim, triToggleFormal(claim.formal));
   } else {
-    var isCascade = claim[field] === null && getClaimCascadeValue(data.claims, claimNum, field) === true;
-    claim[field] = isCascade ? false : triToggle(claim[field]);
-    if (field === 'novelty' && claim.novelty === false) claim.inventive = false;
-    if (field === 'novelty' && claim.novelty !== false) claim.inventive = null;
+    // Det som vises (arvet ✓ gir ✗; «i.v.» gir ✓) er utgangspunktet
+    if (!setClaimAssessment(data.claims, claim, field, triToggle(effectiveClaimValue(data.claims, claim, field)))) return;
   }
   saveSakData(id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
@@ -602,6 +600,17 @@ function act_CLAIM_FORMAL_TYPE_TOGGLE(payload) {
   toggleFormalType(ftClaim, payload.formalType);
   saveSakData(payload.id, ftData);
   renderSakAssessmentRows(ftData, [payload.claimNum]);
+  return;
+}
+
+function act_CLAIM_SKIP_TOGGLE(payload) {
+  // «Nyhet og OH ikke vurdert» (tast 8 eller velgeren for formelle feil)
+  var skData = loadSakData(payload.id) || defaultSakData(0);
+  var skClaim = (skData.claims || []).find(function(c) { return c.num === payload.claimNum; });
+  if (!skClaim) return;
+  toggleClaimSkip(skData.claims, skClaim);
+  saveSakData(payload.id, skData);
+  renderSakAssessmentRows(skData, claimsAffectedBy(skData.claims, payload.claimNum));
   return;
 }
 
@@ -762,7 +771,7 @@ function act_CLAIM_DOC_TOGGLE(payload) {
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
   // Uselvstendige krav følger kravet de avhenger av: ingen eget nyhetsvalg
-  if (payload.field === 'novelty' && claim.dep) return;
+  if (payload.field === 'novelty' && !claimOwnsNoveltyDoc(data.claims, claim)) return;
   // Oppfinnelseshøyden er låst (arver nyhetsmotholdet) når kravet mangler nyhet
   if (payload.field === 'inventive' && !canCopyClaimDocs(data.claims, claim, 'inventive')) return;
   var firstPick = payload.field === 'novelty' && !anyIndependentNoveltyDoc(data.claims);
@@ -806,15 +815,8 @@ function act_CLAIM_SET(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
-  // Oppfinnelseshøyde er låst når kravet mangler nyhet — samme regel som
-  // knappen håndhever.
-  if (payload.field === 'inventive' &&
-      effectiveClaimValue(data.claims, claim, 'novelty') === false) return;
   if (payload.field === 'formal') setClaimFormal(claim, payload.value);
-  else claim[payload.field] = payload.value;
-  if (payload.field === 'novelty') {
-    claim.inventive = payload.value === false ? false : null;
-  }
+  else if (!setClaimAssessment(data.claims, claim, payload.field, payload.value)) return;
   saveSakData(payload.id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, payload.claimNum));
   return;
@@ -1617,6 +1619,7 @@ var ACTION_HANDLERS = {
   'SAK_FILING_DATE_CHANGE': act_SAK_FILING_DATE_CHANGE,
   'CLAIM_TOGGLE': act_CLAIM_TOGGLE,
   'CLAIM_FORMAL_TYPE_TOGGLE': act_CLAIM_FORMAL_TYPE_TOGGLE,
+  'CLAIM_SKIP_TOGGLE': act_CLAIM_SKIP_TOGGLE,
   'DOC_ADD': act_DOC_ADD,
   'DOC_ADD_FROM_CHART': act_DOC_ADD_FROM_CHART,
   'DOC_REMOVE': act_DOC_REMOVE,

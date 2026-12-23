@@ -55,13 +55,98 @@ function triToggleFormal(current) {
   return null;
 }
 
+// ── Ikke vurdert pga. formelle feil ────────────────
+// Se normalizeClaimSkip for feltet. Rene funksjoner — test/claimSkip.test.js.
+var CLAIM_SKIP_MARK = 'i.v.';
+
+// Kravet merket kommer fra: kravets eget nummer, eller nummeret til det
+// nærmeste overordnede som er merket. null = kravet vurderes som vanlig.
+function claimSkipSource(claims, claim) {
+  var cur = claim, seen = {};
+  while (cur && !seen[cur.num]) {
+    seen[cur.num] = true;
+    if (cur.skipped === true && cur.formal === true) return cur.num;
+    if (cur.skipped === false || !cur.dep) return null;
+    var dep = cur.dep;
+    cur = (claims || []).find(function(c) { return c && c.num === dep; });
+  }
+  return null;
+}
+
+// Merker kravet, eller fjerner merket. Verdier og mothold blir liggende.
+// Et krav som følger et merket krav trenger ingen egen formell feil.
+function toggleClaimSkip(claims, claim) {
+  var on = claimSkipSource(claims, claim) !== null;
+  delete claim.skipped;
+  var inherited = claimSkipSource(claims, claim) !== null;
+  if (on) {
+    if (inherited) claim.skipped = false;
+  } else if (!inherited) {
+    claim.skipped = true;
+    setClaimFormal(claim, true);
+  }
+  return claim;
+}
+
+// Setter nyhet eller oppfinnelseshøyde (ja/nei/null). På et krav som ikke er
+// vurdert, betyr ja/nei at det vurderes likevel; tømmes begge, følger det
+// igjen kravet det avhenger av. Returnerer false når ingenting kan endres.
+function setClaimAssessment(claims, claim, field, value) {
+  var skipped = claimSkipSource(claims, claim) !== null;
+  if (skipped) {
+    if (value === null) return false;
+    // En skjult nyhet = nei skal ikke låse høyden du nettopp satte
+    if (field === 'inventive' && claim.novelty === false) claim.novelty = null;
+  } else if (field === 'inventive' && effectiveClaimValue(claims, claim, 'novelty') === false) {
+    return false; // låst: kravet mangler nyhet
+  }
+  claim[field] = value;
+  if (field === 'novelty') claim.inventive = value === false ? false : null;
+  if (skipped) {
+    delete claim.skipped;
+    if (claimSkipSource(claims, claim) !== null) claim.skipped = false;
+  } else if (claim.skipped === true || (claim.skipped === false && claim.novelty === null && claim.inventive === null)) {
+    delete claim.skipped; // hvilende merke, eller en overstyring som er tømt
+  }
+  return true;
+}
+
+// Ferdig vurdert: begge verdiene er satt, eller kravet er ikke vurdert med vilje.
+function claimAssessed(claims, claim) {
+  return claimSkipSource(claims, claim) !== null ||
+    (effectiveClaimValue(claims, claim, 'novelty') !== null && effectiveClaimValue(claims, claim, 'inventive') !== null);
+}
+
+// Kravnumrene per svar, til sammendraget og den faste linjen øverst.
+function claimResultGroups(claims) {
+  var g = { noveltyYes: [], noveltyNo: [], noveltyNull: [], inventiveYes: [], inventiveNo: [], inventiveNull: [],
+            formalYes: [], formalNo: [], patentable: [], patentableFormal: [], notPatentable: [], notAssessed: [], skipped: [] };
+  (claims || []).forEach(function(c) {
+    var skipped = claimSkipSource(claims, c) !== null;
+    var n = effectiveClaimValue(claims, c, 'novelty');
+    var i = effectiveClaimValue(claims, c, 'inventive');
+    (n === true ? g.noveltyYes : n === false ? g.noveltyNo : g.noveltyNull).push(c.num);
+    if (n === false) g.inventiveNo.push(c.num);
+    else if (n === true) (i === true ? g.inventiveYes : i === false ? g.inventiveNo : g.inventiveNull).push(c.num);
+    else if (skipped) g.inventiveNull.push(c.num);
+    // Feil vises på alle krav; «Nei» bare på vurderte krav
+    if (c.formal === true) g.formalYes.push(c.num);
+    else if (n !== null && i !== null) g.formalNo.push(c.num);
+    if (skipped)                        g.skipped.push(c.num);
+    else if (n === null || i === null)  g.notAssessed.push(c.num);
+    else if (n !== true || i !== true)  g.notPatentable.push(c.num);
+    else (c.formal ? g.patentableFormal : g.patentable).push(c.num);
+  });
+  return g;
+}
+
 // ── Kravs-cascade: arv nyhet/OH fra overordnet krav ──
 // Returnerer true hvis alle forfedre (transitivt) har field === true, ellers null.
 function getClaimCascadeValue(claims, claimNum, field) {
   var claim = claims.find(function(c) { return c.num === claimNum; });
   if (!claim || !claim.dep) return null;
   var parent = claims.find(function(c) { return c.num === claim.dep; });
-  if (!parent) return null;
+  if (!parent || claimSkipSource(claims, parent) !== null) return null;
   // Effektiv verdi på forelder (lagret eller arvet)
   var parentVal = parent[field] !== null ? parent[field] : getClaimCascadeValue(claims, parent.num, field);
   if (parentVal !== true) return null;
@@ -77,6 +162,7 @@ function getClaimCascadeValue(claims, claimNum, field) {
 // Et krav uten nyhet er alltid låst til ingen oppfinnelseshøyde — regelen
 // bor her, så ingen kaller trenger å lappe rundt inkonsistent lagret data.
 function effectiveClaimValue(claims, claim, field) {
+  if (claimSkipSource(claims, claim) !== null) return null; // ikke vurdert pga. formelle feil
   if (field === 'inventive' && effectiveClaimValue(claims, claim, 'novelty') === false) return false;
   if (claim[field] !== null) return claim[field];
   return getClaimCascadeValue(claims, claim.num, field);
@@ -818,6 +904,16 @@ function toggleClaimDoc(claim, field, docId, docs) {
   return claim;
 }
 
+// Velger kravet nyhetsmothold selv? Selvstendige krav, og et uselvstendig som
+// vurderes selv om kravet det avhenger av ikke er vurdert (da er det ikke noe
+// motholdsvalg å følge der).
+function claimOwnsNoveltyDoc(claims, claim) {
+  if (!claim.dep) return true;
+  if (claimSkipSource(claims, claim) !== null) return false;
+  var parent = (claims || []).find(function(c) { return c && c.num === claim.dep; });
+  return !!parent && claimSkipSource(claims, parent) !== null;
+}
+
 // Motholdet nyhetsvurderingen ble gjort mot. Et selvstendig krav har sitt
 // eget valg; et uselvstendig følger kravet det avhenger av (transitivt), også
 // når nyheten er ✓. Gamle data: har det selvstendige kravet intet valg, står
@@ -825,6 +921,7 @@ function toggleClaimDoc(claim, field, docId, docs) {
 function claimNoveltyDocId(claims, claim) {
   var cur = claim, seen = {};
   while (cur && cur.dep && !seen[cur.num]) {
+    if (claimOwnsNoveltyDoc(claims, cur)) break;
     seen[cur.num] = true;
     var parent = (claims || []).find(function(c) { return c && c.num === cur.dep; });
     if (!parent) break;
@@ -839,6 +936,7 @@ function claimNoveltyDocId(claims, claim) {
 // ble gjort mot. Et krav uten nyhet viser nyhetsmotholdet også under
 // oppfinnelseshøyde (låst, arvet).
 function claimDocsShown(claims, claim, field) {
+  if (claimSkipSource(claims, claim) !== null) return [];
   var novDoc = claimNoveltyDocId(claims, claim);
   if (field === 'novelty') return novDoc ? [novDoc] : [];
   if (field !== 'inventive') return [];
@@ -850,7 +948,8 @@ function claimDocsShown(claims, claim, field) {
 // krav (uselvstendige følger), og oppfinnelseshøyden er låst (arver
 // nyhetsmotholdet) når kravet mangler nyhet.
 function canCopyClaimDocs(claims, claim, field) {
-  if (field === 'novelty') return !claim.dep;
+  if (claimSkipSource(claims, claim) !== null) return false;
+  if (field === 'novelty') return claimOwnsNoveltyDoc(claims, claim);
   if (field !== 'inventive') return false;
   return effectiveClaimValue(claims, claim, 'novelty') !== false;
 }
@@ -897,10 +996,12 @@ function anyIndependentNoveltyDoc(claims) {
 // kravene uten valg får samme mothold (og oppfinnelseshøyde-utgangspunktet).
 // Et valg som allerede står overskrives aldri.
 function fillEmptyNoveltyDocs(claims, fromClaim, docs) {
-  if (!fromClaim || !fromClaim.noveltyDoc) return false;
+  // Et uselvstendig krav som velger selv (claimOwnsNoveltyDoc) er et unntak,
+  // ikke et utgangspunkt; krav som ikke er vurdert får ingen skjulte valg.
+  if (!fromClaim || !fromClaim.noveltyDoc || fromClaim.dep) return false;
   var changed = false;
   (claims || []).forEach(function(c) {
-    if (!c || c === fromClaim || c.dep || c.noveltyDoc) return;
+    if (!c || c === fromClaim || c.dep || c.noveltyDoc || claimSkipSource(claims, c) !== null) return;
     toggleClaimDoc(c, 'novelty', fromClaim.noveltyDoc, docs);
     changed = true;
   });

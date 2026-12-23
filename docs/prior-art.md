@@ -41,6 +41,12 @@ also when the claim has novelty / inventive step. Pure functions in
   claim it depends on (`claimNoveltyDocId`, read-only chip, nothing stored).
   Old data: if the independent claim has no pick, a dependent's own stored
   `noveltyDoc` still counts. No migration.
+- **Exception: claims not assessed («i.v.», 4.142.0, `docs/claims.md`).** They
+  show no docs, give no category and can't be picked for or copied to/from. A
+  dependent claim assessed anyway under such a claim picks its own novelty doc
+  (`claimOwnsNoveltyDoc`), with seed and `C` like an independent claim, and its
+  own dependents follow it. Its pick never fills other claims, and the first
+  pick never fills a claim that is «i.v.».
 - **Default.** The first novelty pick (`act_CLAIM_DOC_TOGGLE`) is copied to the
   other independent claims without a pick (`fillEmptyNoveltyDocs`); a pick
   already there is never overwritten.
@@ -59,7 +65,7 @@ also when the claim has novelty / inventive step. Pure functions in
   goes through `setClaimNoveltyDoc` like a pick, so it seeds inventive too.
 - **Inventive on a claim without novelty is locked**; the action refuses a pick
   there (`canCopyClaimDocs`), not just the UI.
-- **Dependent claims** get no novelty pick and no seed: their novelty chip
+- **Dependent claims** (apart from the exception above) get no novelty pick and no seed: their novelty chip
   follows the independent claim, and their `inventiveDocs` stay their own
   (empty until picked). Switching a claim from dependent to independent does
   not fill it; pick or copy a doc. A dependent's stale stored `noveltyDoc`
@@ -68,7 +74,7 @@ also when the claim has novelty / inventive step. Pure functions in
   (`roundClaimVerdicts` copies it as before). Where a round is *read* (the
   drawer lines, objection docs, the letter check) a dependent claim follows its
   independent claim (`claimNoveltyDocId`).
-- «Som krav n» / key `C` copies novelty only onto independent claims;
+- «Som krav n» / key `C` copies novelty only onto claims that pick their own (`claimOwnsNoveltyDoc`);
   inventive copy is allowed unless the claim lacks novelty.
 
 ## Patent and NPL (4.128.0)

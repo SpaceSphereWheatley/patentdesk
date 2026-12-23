@@ -3,8 +3,8 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.141.0';
-var SCHEMA_VERSION = 14;
+var APP_VERSION    = 'v4.142.0';
+var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -545,6 +545,8 @@ function setClaimFormal(c, value) {
 function toggleFormalType(c, type) {
   if (FORMAL_TYPES.indexOf(type) === -1) return c;
   var cur = activeFormalTypes(c);
+  // Et merke «ikke vurdert» i ro skal ikke skjule vurderingen igjen
+  if (c.formal !== true && c.skipped === true) delete c.skipped;
   c.formal = true;
   var i = cur.indexOf(type);
   if (i === -1) cur.push(type); else cur.splice(i, 1);
@@ -555,6 +557,18 @@ function toggleFormalType(c, type) {
 // «klarhet, støtte i beskrivelsen» — til innvendinger og merknader
 function formalTypesText(types) {
   return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
+}
+
+// ── Ikke vurdert pga. formelle feil (schema 15) ────
+// claim.skipped: true = nyhet og oppfinnelseshøyde er ikke vurdert fordi
+// kravet har formelle feil (gjelder bare når formal === true, ellers i ro);
+// false = vurderes selv om kravet det avhenger av er merket; mangler = følger
+// det kravet. Hva som gjelder: claimSkipSource. Muterer; bare true/false står.
+function normalizeClaimSkip(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  if (!Object.prototype.hasOwnProperty.call(c, 'skipped') || typeof c.skipped === 'boolean') return false;
+  delete c.skipped;
+  return true;
 }
 
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
@@ -578,6 +592,7 @@ function normalizeClaim(raw, i) {
   if (mapping) out.mapping = mapping;
   // Undertypene bare når kravet har formelle feil (schema 10)
   if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
+  if (raw.skipped === false || (raw.skipped === true && out.formal === true)) out.skipped = raw.skipped;
   return out;
 }
 

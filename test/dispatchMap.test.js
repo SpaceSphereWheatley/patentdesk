@@ -37,6 +37,7 @@ const OLD_ACTION_TYPES = [
   'SAK_FILING_DATE_CHANGE',
   'CLAIM_TOGGLE',
   'CLAIM_FORMAL_TYPE_TOGGLE',
+  'CLAIM_SKIP_TOGGLE', // 4.142.0: ikke vurdert pga. formelle feil
   'DOC_ADD',
   'DOC_ADD_FROM_CHART',
   'DOC_REMOVE',
@@ -113,9 +114,9 @@ const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the map has 84 old action types plus 8 added later', () => {
+test('the map has 84 old action types plus 9 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 92);
+  assert.equal(OLD_ACTION_TYPES.length, 93);
 });
 
 test('every old action type has a handler function in the map', () => {

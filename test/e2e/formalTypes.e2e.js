@@ -104,14 +104,14 @@ e2e('velgeren lukkes ved klikk utenfor', async () => {
   await close();
 });
 
-e2e('ux#12 sifrene 4–7: i kravtabellen setter de type og siden står; utenfor tabellen navigerer 4; 8 gjør ingenting i tabellen', async () => {
+e2e('ux#12 sifrene 4–7: i kravtabellen setter de type og siden står; utenfor tabellen navigerer 4; 8 er ikke navigasjon i tabellen', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   await page.focus(TRI(2, 'novelty'));
   await page.keyboard.press('4');
   assert.equal((await page.locator(CHIP(2)).textContent()).trim(), 'K');
   assert.equal(await page.evaluate(() => activePage), 'sak');
   await page.keyboard.press('8');
-  assert.equal(await page.evaluate(() => activePage), 'sak', '8 gjør ingenting i tabellen');
+  assert.equal(await page.evaluate(() => activePage), 'sak', '8 navigerer ikke i tabellen (merker kravet, se claimSkip.e2e.js)');
   assert.deepEqual(await claimOf(page, 2), { formal: true, types: ['klarhet'] });
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press('4');

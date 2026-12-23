@@ -370,8 +370,8 @@ function fakeStorage(init) {
   };
 }
 
-test('AC8 SCHEMA_VERSION er 14, og SCHEMA_MIGRATIONS[12] gir alle mothold NPL-feltene', () => {
-  assert.strictEqual(F.SCHEMA_VERSION, 14);
+test('AC8 SCHEMA_VERSION er 15, og SCHEMA_MIGRATIONS[12] gir alle mothold NPL-feltene', () => {
+  assert.strictEqual(F.SCHEMA_VERSION, 15);
   const a = { claims: [], docs: [{ id: 'D1', ref: 'EP1000023A1', pubDate: '2019-01-01', p: true }] };
   const b = { claims: [], docs: [] };
   const c = { claims: [], docs: [{ id: 'D1', ref: 'X', npl: true, url: 'https://e.com', retrieved: '2026-01-01' }] };
