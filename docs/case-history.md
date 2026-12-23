@@ -29,4 +29,4 @@ No `SCHEMA_VERSION` impact: everything is derived from stored data.
 - An «uttalelse sendt» / «Lagt inn» date is the day it was recorded in the app.
   «Mottatt svar» uses `received`; re-dating that row moves `received` too.
 - The top-bar «Historikk» button is hidden while the timeline shows; the sak ⋯
-  menu always has «Historikk» (the Kravkart and Dokumenter tabs hide the block).
+  menu always has «Historikk» (the Kravkart and Dokumenter tabs hide the block, and «Fokus» hides the header with the ⋯ menu).

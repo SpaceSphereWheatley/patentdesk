@@ -7,6 +7,18 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.142.0] - 2026-12-23
+### Added
+- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.
+
+### Changed
+- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.
+- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.
+- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.
+
+### Removed
+- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.
+
 ## [4.141.0] - 2026-12-22
 ### Added
 - **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.

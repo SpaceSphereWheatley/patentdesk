@@ -287,7 +287,8 @@ e2e('AC2: opened as a plain file, the Dokumenter tab and its settings are gone (
   docRequests = [];
   const s = await openCase(pathToFileURL(APP_FILE).href);
   const p = s.page;
-  assert.equal(await p.locator('#dp-bar').isVisible(), false, 'tab strip and toolbar hidden');
+  assert.equal(await p.locator('#sak-tabs').isVisible(), false, 'tab strip hidden');
+  assert.equal(await p.locator('#dp-toolbar').isVisible(), false, 'toolbar hidden');
   assert.equal(await p.locator('#sak-tab-docs').isVisible(), false);
   assert.equal(await p.locator('#sak-viewer').isVisible(), false);
   assert.equal(await p.locator('#dp-notice').count(), 0, 'no explanation is shown');
@@ -594,15 +595,19 @@ e2e('compact header: the documents start high on the screen and fill the window 
   await s.close();
 });
 
-e2e('sidebar: it folds in while Dokumenter is open and comes back afterwards', async () => {
+e2e('sidebar: Dokumenter leaves it alone; focus folds it and gives it back', async () => {
   const s = await openDocs();
   const p = s.page;
   const collapsed = () => p.evaluate(() => document.getElementById('main-drawer').classList.contains('collapsed'));
-  assert.equal(await collapsed(), true, 'folded on the Dokumenter tab');
+  assert.equal(await collapsed(), false, 'not folded by the Dokumenter tab');
+  await p.click('#dp-focus-toggle');
+  assert.equal(await collapsed(), true, 'folded in focus');
   assert.equal(await p.evaluate(() => localStorage.getItem('pt_drawer_collapsed')), null, 'the saved choice is untouched');
   await p.click('#sak-tab-overview');
-  assert.equal(await collapsed(), false, 'back on Oversikt');
-  await p.click('#sak-tab-docs');
+  assert.equal(await collapsed(), true, 'still folded on Oversikt');
+  await p.click('#dp-focus-toggle');
+  assert.equal(await collapsed(), false, 'back when focus ends');
+  await p.click('#dp-focus-toggle');
   assert.equal(await collapsed(), true);
   await p.evaluate(() => navigateTo('hjem'));
   assert.equal(await collapsed(), false, 'leaving the case brings it back');
@@ -615,16 +620,17 @@ e2e('sidebar: a sidebar the user had folded stays folded', async () => {
   await p.click('#sak-tab-overview');
   await p.click('#drawer-toggle-btn'); // the user folds it
   assert.equal(await p.evaluate(() => localStorage.getItem('pt_drawer_collapsed')), '1');
-  await p.click('#sak-tab-docs');
-  await p.click('#sak-tab-overview');
+  await p.click('#dp-focus-toggle');
+  await p.click('#dp-focus-toggle');
   assert.equal(await p.evaluate(() => document.getElementById('main-drawer').classList.contains('collapsed')), true, 'still the user\'s choice');
   await s.close();
 });
 
-e2e('sidebar: opened by hand on the Dokumenter tab it stays open through redraws, and a fold the user makes is kept', async () => {
+e2e('sidebar: opened by hand in focus it stays open through redraws, and a fold the user makes is kept', async () => {
   const s = await openDocs();
   const p = s.page;
   const collapsed = () => p.evaluate(() => document.getElementById('main-drawer').classList.contains('collapsed'));
+  await p.click('#dp-focus-toggle');
   assert.equal(await collapsed(), true);
   await p.click('#drawer-toggle-btn'); // the user opens it again
   assert.equal(await collapsed(), false);
@@ -632,8 +638,8 @@ e2e('sidebar: opened by hand on the Dokumenter tab it stays open through redraws
   assert.equal(await collapsed(), false, 'a redraw does not fold it again');
   await p.click('#drawer-toggle-btn'); // the user folds it: saved as their choice
   assert.equal(await p.evaluate(() => localStorage.getItem('pt_drawer_collapsed')), '1');
-  await p.click('#sak-tab-overview');
-  assert.equal(await collapsed(), true, 'leaving the tab keeps what the user chose');
+  await p.click('#dp-focus-toggle');
+  assert.equal(await collapsed(), true, 'leaving focus keeps what the user chose');
   await s.close();
 });
 
@@ -672,11 +678,11 @@ e2e('sidebar: an open round drawer is redrawn when the sidebar folds in or out a
   await p.click('#sak-tab-overview');
   await p.waitForTimeout(600);
   await p.evaluate(() => { window.__rd = 0; const orig = renderRoundDrawer; window.renderRoundDrawer = function() { window.__rd++; return orig.apply(this, arguments); }; _roundDrawer.open = true; });
-  await p.click('#sak-tab-docs');
+  await p.click('#dp-focus-toggle');
   await p.waitForTimeout(700);
   assert.ok(await p.evaluate(() => window.__rd) >= 1, 'redrawn after the fold');
   await p.evaluate(() => { window.__rd = 0; _roundDrawer.open = true; }); // the first redraw may have closed it
-  await p.click('#sak-tab-overview');
+  await p.click('#dp-focus-toggle');
   await p.waitForTimeout(700);
   assert.ok(await p.evaluate(() => window.__rd) >= 1, 'redrawn after the unfold');
   await s.close();
@@ -696,7 +702,7 @@ e2e('compact header: when the top bar changes height by itself, the documents re
   const s = await openDocs();
   const p = s.page;
   // force the pane controls to wrap onto a second row without resizing the window
-  await p.evaluate(() => { document.getElementById('dp-toolbar').style.minWidth = '3000px'; });
+  await p.evaluate(() => { document.getElementById('dp-toolbar').style.minHeight = '120px'; });
   await p.waitForTimeout(300);
   const b = await p.evaluate(() => { const r = document.getElementById('dp-body').getBoundingClientRect(); return { bottom: r.bottom, h: innerHeight }; });
   assert.ok(b.bottom <= b.h, 'no overflow after the bar wrapped: bottom ' + b.bottom + ' of ' + b.h);
@@ -720,10 +726,10 @@ e2e('focus: the case header folds into one strip and the documents start near th
     assert.equal(await p.locator(sel).isVisible(), false, sel + ' is hidden in focus mode');
   }
   // «Tilbake» stays, as a small arrow: the way out of the case must always exist
-  assert.equal(await p.locator('#btn-sak-back').isVisible(), true, 'Tilbake stays in focus mode');
-  assert.equal(await p.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'only the arrow, not the label');
-  assert.equal(await p.locator('#sak-page-title').isVisible(), true, 'case number stays');
-  assert.equal(await p.locator('#sak-status-chip').isVisible(), true, 'status chip stays');
+  assert.equal(await p.locator('#btn-sak-back-bar').isVisible(), true, 'Tilbake stays in focus mode');
+  assert.equal((await p.locator('#btn-sak-back-bar').innerText()).trim(), '', 'only the arrow, not the label');
+  assert.equal(await p.locator('#sak-sticky-cn').innerText(), '20261299', 'case number stays');
+  assert.equal(await p.locator('#sak-status-chip-bar').isVisible(), true, 'status chip stays');
   assert.equal(await p.locator('#sak-tabs').isVisible() && await p.locator('#dp-toolbar').isVisible(), true);
   const top = await docsTop(p);
   assert.ok(top <= 55, 'documents start at ' + top + ' px (was ' + normalTop + ')');
@@ -733,20 +739,21 @@ e2e('focus: the case header folds into one strip and the documents start near th
   await s.close();
 });
 
-e2e('focus: leaving it, or switching to Oversikt, brings the whole header back', async () => {
+e2e('focus: it follows to Oversikt, and leaving it brings the whole header back', async () => {
   const s = await openDocs();
   const p = s.page;
   await p.click('#dp-focus-toggle');
   await p.click('#sak-tab-overview');
-  assert.equal(await p.locator('#btn-sak-back').isVisible(), true, 'normal header on Oversikt');
-  assert.equal(await p.locator('#btn-sak-docs').isVisible(), true);
+  assert.equal(await p.locator('#btn-sak-back').isVisible(), false, 'still in focus on Oversikt');
+  assert.equal(await p.locator('#btn-sak-docs-sticky').isVisible(), true, 'Saksmappe is in the tab row');
   await p.click('#sak-tab-docs');
   await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'focus is kept for the Dokumenter tab');
-  assert.equal(await p.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'compact Tilbake in focus');
+  assert.equal(await p.locator('#btn-sak-back-bar').isVisible(), true, 'compact Tilbake in focus');
   await p.click('#dp-focus-toggle'); // Avslutt fokus
   await p.waitForTimeout(200);
   assert.equal(await p.locator('#btn-sak-back').isVisible(), true);
+  assert.equal(await p.locator('#btn-sak-docs').isVisible(), true);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('pt_doc_layout')).focus), false);
   await s.close();
 });
@@ -754,8 +761,8 @@ e2e('focus: leaving it, or switching to Oversikt, brings the whole header back',
 e2e('focus: remembered across a reload, and the same in every state and for an Oppdrag', async () => {
   for (const o of [{}, { status: 'fristarkiv' }, { status: 'avsluttet' }, { type: 'oppdrag' }, { files: [] }]) {
     const s = await openDocs(Object.assign({ layout: JSON.stringify({ focus: true }) }, o));
-    assert.equal(await s.page.locator('#btn-sak-back').isVisible(), true, 'Tilbake is there in focus: ' + JSON.stringify(o));
-    assert.equal(await s.page.locator('#btn-sak-back .btn-back-label').isVisible(), false, 'compact: ' + JSON.stringify(o));
+    assert.equal(await s.page.locator('#btn-sak-back-bar').isVisible(), true, 'Tilbake is there in focus: ' + JSON.stringify(o));
+    assert.equal(await s.page.locator('#btn-sak-back').isVisible(), false, 'compact: ' + JSON.stringify(o));
     assert.ok((await docsTop(s.page)) <= 55, 'documents high up: ' + JSON.stringify(o));
     await s.close();
   }
@@ -787,13 +794,15 @@ e2e('PDF toolbar: a remembered choice is applied when the tab opens', async () =
   await s.close();
 });
 
-e2e('focus: a remembered focus does nothing when the app is opened as a plain file (no tab or toolbar to leave it with)', async () => {
+e2e('focus: a remembered focus also works when the app is opened as a plain file, and can be left', async () => {
   const s = await openCase(pathToFileURL(APP_FILE).href, { layout: JSON.stringify({ focus: true }) });
   assert.equal(await s.page.locator('#sak-tab-docs').isVisible(), false, 'no Dokumenter tab without the server');
   await s.page.evaluate(() => setSakTab('docs'));   // kan ikke tvinges åpen
   await s.page.waitForTimeout(300);
-  assert.equal(await s.page.locator('#btn-sak-back').isVisible(), true, 'the normal header stays');
-  assert.equal(await s.page.locator('#btn-sak-docs').isVisible(), true, 'and the Dokumenter list is reachable');
+  assert.equal(await s.page.locator('#btn-sak-back-bar').isVisible(), true, 'the way out of the case is there');
+  assert.equal(await s.page.locator('#btn-sak-docs-sticky').isVisible(), true, 'and the file list is reachable');
+  await s.page.click('#dp-focus-toggle');
+  assert.equal(await s.page.locator('#btn-sak-back').isVisible(), true, 'the normal header is back');
   assert.equal(await s.page.evaluate(() => document.body.classList.contains('dp-focus-mode')), false);
   await s.close();
 });
@@ -828,20 +837,22 @@ e2e('focus: a case without files says how to add one (the Dokumenter list is hid
   await s2.close();
 });
 
-e2e('focus: survives a real reload, and pane and claims widths are the same with and without it', async () => {
+e2e('focus: survives a real reload, and the panes get the width the sidebar gives up', async () => {
   const s = await openDocs();
   const p = s.page;
   const widths = () => p.evaluate(() => ['#dp-claims', '.dp-pane[data-dp-pane="0"]', '.dp-pane[data-dp-pane="1"]'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().width)));
   const before = await widths();
   await p.click('#dp-focus-toggle');
-  await p.waitForTimeout(300);
-  assert.deepEqual(await widths(), before, 'widths unchanged by focus mode');
+  await p.waitForTimeout(600);
+  const inFocus = await widths();
+  assert.equal(inFocus[0], before[0], 'the claims panel keeps its width');
+  assert.ok(Math.abs(inFocus[1] + inFocus[2] - before[1] - before[2] - 212) <= 2, 'the panes share the 212 px: ' + before + ' -> ' + inFocus);
   await p.reload();
   await p.waitForTimeout(300);
   await p.click('#sak-tab-docs');
   await p.waitForTimeout(700);
   assert.equal(await p.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'still in focus after a real reload');
-  assert.equal(await p.locator('#btn-sak-back').isVisible(), true, 'and Tilbake is still there');
+  assert.equal(await p.locator('#btn-sak-back-bar').isVisible(), true, 'and Tilbake is still there');
   assert.match(await p.locator('#dp-focus-toggle').textContent(), /Avslutt fokus/);
   await s.close();
 });

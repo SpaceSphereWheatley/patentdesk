@@ -21,9 +21,7 @@
 #view-sak.is-kk-tab .op-panel,
 #view-sak.is-kk-tab .op-checklist,
 #view-sak.is-kk-tab .sak-progress-section,
-#view-sak.is-kk-tab #sak-summary-sentinel,
-#view-sak.is-kk-tab .sak-phase,
-#view-sak.is-kk-tab #sak-sticky-bar { display: none !important; }
+#view-sak.is-kk-tab .sak-phase { display: none !important; }
 
 /* Én rolig linje øverst (ingen farget boks) */
 .kk-note { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; margin: 0; font-size: var(--text-xs); color: var(--muted-text); }

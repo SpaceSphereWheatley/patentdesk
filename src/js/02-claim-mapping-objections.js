@@ -893,7 +893,7 @@ function responseChecked(data, round) {
   });
   return out;
 }
-// Fremdriftslinjen øverst og i sticky-baren: hovedsjekklisten, eller i
+// Fremdriftslinjen øverst og i fanelinjen: hovedsjekklisten, eller i
 // Viderebehandling sjekklisten for svaret i runden saken er i.
 function sakChecklistProgress(c, data, template) {
   if (isApplication(c) && c.status === 'viderebehandling') {

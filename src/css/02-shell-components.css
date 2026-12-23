@@ -118,6 +118,7 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
 
 /* ── 5. Hovedinnhold og topplinje ─────────────────── */
 .main-content {
+  --page-x: var(--space-10); /* sidemargen; fanelinjen på saksiden dekker den */
   margin-left: 260px; flex: 1; min-width: 0;
   padding: var(--space-10) var(--space-10) 4rem;
   display: flex; flex-direction: column; gap: 1.75rem;

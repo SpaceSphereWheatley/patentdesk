@@ -450,7 +450,7 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
 (function() {
   var dd = document.getElementById('sak-docs-dropdown');
 
-  // Dokumenter finnes to steder — i topplinja og i sticky-baren — men det er
+  // Saksmappe finnes to steder — i sakshodet og i fanelinjen — men det er
   // ett nedtrekk. Det flyttes inn i wrapperen til knappen som åpnet det, slik
   // at den absolutte plasseringen og lytterne under fortsetter å virke uendret.
   document.addEventListener('click', function(e) {
