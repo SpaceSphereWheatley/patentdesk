@@ -727,15 +727,15 @@ function caseEvents(c, data, medlLog) {
     } else if (!h.from) {
       added = true;
       var cfg = STATUS_CONFIG[to] || {};
-      add(date, 2, 'Lagt inn' + (cfg.label ? ' som ' + cfg.label : ''), app, at);
+      add(date, 2, 'Lagt inn' + (cfg.label ? ' som ' + cfg.label : ''), false, at);
     } else if (app && to === 'fristarkiv' && (h.from === 'ny' || h.from === 'viderebehandling')) {
-      add(date, 7, (letters.length + 1) + '. brev sendt', true,
+      add(date, 7, (letters.length + 1) + '. uttalelse sendt til søker', true,
         { histIdx: i, letter: true });
       letters.push(out[out.length - 1]);
     } else if (app && h.from === 'fristarkiv' && to === 'viderebehandling') {
       var received = /^\d{4}-\d{2}-\d{2}$/.test(h.received) && isValidDate(h.received) ? h.received : null;
       var what = responseChangesLabel(h.changes);
-      add(received || date, 3, 'Svar mottatt' + (what ? ' (' + what + ')' : ''), true,
+      add(received || date, 3, 'Mottatt svar' + (what ? ' (' + what + ')' : ''), true,
         { histIdx: i, received: received });
     } else if (app && to === 'avsluttet') {
       add(date, 7, 'Avsluttet', true, at);
@@ -760,9 +760,8 @@ function caseEvents(c, data, medlLog) {
       var edit = m === latest ? { key: 'medl' } : {};
       if (m.caseId !== c.id) return;
       // Ført inn i ettertid («Rediger sak») er sendt = tilbake: én rad
-      if (m.returned === m.sent) { add(m.sent, 4, 'Medlest (' + m.reader + ')', true, edit); return; }
       add(m.sent, 4, 'Sendt til medlesing (' + m.reader + ')', true, edit);
-      if (m.returned) add(m.returned, 5, 'Medlest', true);
+      if (m.returned && m.returned !== m.sent) add(m.returned, 5, 'Medlest', false);
     });
   }
   // Historikken har sin egen rekkefølge samme dag (den ble ført slik). De
@@ -786,23 +785,26 @@ function caseEvents(c, data, medlLog) {
   return merged;
 }
 
-// Tidslinjen: de viktige hendelsene og neste frist nederst, høyst
-// maxRows rader; de eldste faller ut først, men ikke rader med blyant. hidden
-// er antallet som er utelatt.
+// Neste frist som nederste rad i tidslinjen og Historikk (bare søknader).
+function caseNextEvent(c, events, today) {
+  if (!isApplication(c) || c.status === 'avsluttet' || !c.dueDate) return null;
+  var overdue = c.dueDate < today;
+  // Neste uttalelse: etter den siste på lista; Viderebehandling er minst 2
+  var sent = events.reduce(function(n, e) { return e.letter && e.label ? parseInt(e.label, 10) : n; }, 0);
+  var round = Math.max(sent + 1, c.status === 'viderebehandling' ? 2 : 1);
+  var label = c.status === 'fristarkiv' ? 'Søkers svarfrist' : 'Frist ' + round + '. uttalelse';
+  return { date: c.dueDate, label: label + (overdue ? ' (passert)' : ''), next: true, major: true, overdue: overdue };
+}
+
+// Tidslinjen: sakshendelsene og neste frist nederst, høyst maxRows rader; de
+// eldste faller ut først, men ikke rader med blyant. hidden er antallet som er
+// utelatt.
 function caseTimeline(c, data, medlLog, today) {
   var maxRows = 6;
   if (!isApplication(c)) return { rows: [], hidden: 0 };
   var events = caseEvents(c, data, medlLog);
   var past = events.filter(function(e) { return e.major && e.date; });
-  var next = null;
-  if (c.status !== 'avsluttet' && c.dueDate) {
-    var overdue = c.dueDate < today;
-    // Neste brevnummer: etter det siste på lista; Viderebehandling er minst 2
-    var sent = events.reduce(function(n, e) { return e.letter && e.label ? parseInt(e.label, 10) : n; }, 0);
-    var round = Math.max(sent + 1, c.status === 'viderebehandling' ? 2 : 1);
-    var label = c.status === 'fristarkiv' ? 'Søkers svarfrist' : 'Din frist for ' + round + '. brev';
-    next = { date: c.dueDate, label: label + (overdue ? ' (passert)' : ''), next: true, overdue: overdue };
-  }
+  var next = caseNextEvent(c, events, today);
   var room = maxRows - (next ? 1 : 0);
   // De eldste faller ut først, men aldri en rad med blyant (key)
   var hidden = 0;
@@ -813,6 +815,49 @@ function caseTimeline(c, data, medlLog, today) {
   });
   if (next) rows.push(next);
   return { rows: rows, hidden: hidden };
+}
+
+// Radene i Historikk-vinduet, eldst først. Søknader viser sakshendelsene (alt
+// med showAll); oppdrag og OP-saker har ingen slike og viser alltid alt. Rader
+// uten egen tekst (rettelser, fristendringer) får den her.
+function caseHistoryRows(c, data, medlLog, today, showAll) {
+  var app = isApplication(c);
+  var events = caseEvents(c, data, medlLog);
+  function name(s) { var cfg = STATUS_CONFIG[s] || {}; return cfg.label || s || '?'; }
+  var rows = events.filter(function(e) { return !app || showAll || e.major; }).map(function(e) {
+    var h = e.histIdx == null ? null : c.history[e.histIdx];
+    var label = e.label;
+    if (!label && h) {
+      if (h.type && h.type !== 'status') label = 'Frist endret ' + toDisplay(h.from || '') + ' → ' + toDisplay(h.to || '');
+      else label = h.from ? name(h.from) + ' → ' + name(h.to) : 'Opprettet som ' + name(h.to || h.status);
+    }
+    return Object.assign({}, e, { label: label, major: !app || e.major });
+  });
+  var next = caseNextEvent(c, events, today);
+  if (next) rows.push(next);
+  return rows;
+}
+
+// Nøkkeldatoene i fristblokken. Dokumentene blir offentlige 18 måneder etter
+// prioritet, ellers innlevering (patentloven § 22). Saksalder er hele måneder
+// siden innlevering. null = ingenting å vise; en avsluttet sak har ingen
+// (den kan være henlagt før den ble offentlig).
+function caseKeyDates(c, data, today) {
+  if (!isApplication(c) || c.status === 'avsluttet' || !data) return null;
+  // Importerte data er ikke validert: en ugyldig dato regnes som ikke utfylt
+  function iso(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && isValidDate(d) ? d : ''; }
+  var priority = iso(data.priorityDate);
+  var filed = iso(data.filingDate);
+  var base = priority || filed;
+  if (!base) return null;
+  function plusMonths(iso, n) { return addMonthsClamped(new Date(iso + 'T12:00:00'), n); }
+  var age = null;
+  if (filed && filed <= today) {
+    age = (Number(today.slice(0, 4)) - Number(filed.slice(0, 4))) * 12 +
+          Number(today.slice(5, 7)) - Number(filed.slice(5, 7));
+    if (plusMonths(filed, age) > today) age--;
+  }
+  return { publicDate: plusMonths(base, 18), from: priority ? 'prioritet' : 'innlevering', ageMonths: age };
 }
 
 function normalizeMedlLog(raw) {

@@ -177,18 +177,18 @@ var PAGES = {
 
 // ── Statuskonfigurasjon ────────────────────────────
 var STATUS_CONFIG = {
-  ny:              { int:0, label:'Ny',               pill:'s-ny',              histLabel:'Ny sak',           histIcon:'📄' },
-  viderebehandling:{ int:1, label:'Viderebehandling', pill:'s-viderebehandling',histLabel:'Viderebehandling', histIcon:'🔄' },
-  fristarkiv:      { int:2, label:'Fristarkiv',       pill:'s-fristarkiv',      histLabel:'Fristarkiv',       histIcon:'📁' },
-  avsluttet:       { int:3, label:'Avsluttet',        pill:'s-avsluttet',       histLabel:'Avsluttet',        histIcon:'✅' },
+  ny:              { int:0, label:'Ny',               pill:'s-ny',              histLabel:'Ny sak' },
+  viderebehandling:{ int:1, label:'Viderebehandling', pill:'s-viderebehandling',histLabel:'Viderebehandling' },
+  fristarkiv:      { int:2, label:'Fristarkiv',       pill:'s-fristarkiv',      histLabel:'Fristarkiv' },
+  avsluttet:       { int:3, label:'Avsluttet',        pill:'s-avsluttet',       histLabel:'Avsluttet' },
   // OP-saker (innsigelser): fasene, se OP_PHASES. Uten tallkode med vilje:
   // de lagres som tekst, så en eldre versjon som ikke kjenner dem, hopper
   // over sakene ved import i stedet for å gjøre dem om til Ny søknad.
-  op_formalia:     { label:'Formalia',         pill:'s-op',              histLabel:'Formalia',         histIcon:'📄' },
-  op_svar:         { label:'Venter på svar',   pill:'s-op-wait',         histLabel:'Venter på svar',   histIcon:'📁' },
-  op_oppstart:     { label:'Oppstart',         pill:'s-op',              histLabel:'Oppstart',         histIcon:'🗓️' },
-  op_skrift:       { label:'Skriftveksling',   pill:'s-op-wait',         histLabel:'Skriftveksling',   histIcon:'✉️' },
-  op_avgjorelse:   { label:'Avgjørelse',       pill:'s-op',              histLabel:'Avgjørelse',       histIcon:'⚖️' }
+  op_formalia:     { label:'Formalia',         pill:'s-op',              histLabel:'Formalia' },
+  op_svar:         { label:'Venter på svar',   pill:'s-op-wait',         histLabel:'Venter på svar' },
+  op_oppstart:     { label:'Oppstart',         pill:'s-op',              histLabel:'Oppstart' },
+  op_skrift:       { label:'Skriftveksling',   pill:'s-op-wait',         histLabel:'Skriftveksling' },
+  op_avgjorelse:   { label:'Avgjørelse',       pill:'s-op',              histLabel:'Avgjørelse' }
 };
 var INT_TO_STATUS = { 0:'ny', 1:'viderebehandling', 2:'fristarkiv', 3:'avsluttet' };
 

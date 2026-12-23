@@ -446,6 +446,7 @@ function renderSakFrist(cas) {
   var histBtn = document.getElementById('btn-sak-history');
   if (histBtn) histBtn.style.display = '';
   var info = box.querySelector('.sak-frist-info');
+  renderSakKeyDates(cas);
   info.hidden = !cas.dueDate;
   if (!cas.dueDate) {
     // Uten frist står tidslinjen alene i blokken
@@ -514,10 +515,24 @@ function renderSakFrist(cas) {
 
   var note = document.getElementById('sak-frist-note');
   var noteText = fristOwnerNote(cas);
-  note.textContent = noteText;
+  note.title = noteText;
+  note.setAttribute('aria-label', noteText);
   note.style.display = noteText ? '' : 'none';
   box.style.display = '';
   if (renderSakTimeline(cas) && histBtn) histBtn.style.display = 'none';
+}
+
+// Nøkkeldatoene mellom fristen og tidslinjen.
+function renderSakKeyDates(cas) {
+  var el = document.getElementById('sak-keys');
+  var k = caseKeyDates(cas, loadSakData(cas.id), todayStr());
+  el.hidden = !k;
+  if (!k) return;
+  document.getElementById('sak-key-public').textContent = toDisplay(k.publicDate);
+  document.getElementById('sak-key-public-from').textContent = '18 md. etter ' + k.from;
+  document.getElementById('sak-key-age-row').hidden = k.ageMonths == null;
+  document.getElementById('sak-key-age').textContent =
+    k.ageMonths == null ? '' : k.ageMonths < 1 ? 'Under 1 md.' : k.ageMonths + ' md.';
 }
 
 // Tidslinjen til høyre i fristblokken (kortversjonen av Historikk). Bygges med
@@ -534,10 +549,11 @@ function renderSakTimeline(cas) {
   if (old) el.removeChild(old);
   if (!shown) return false;
   var ol = document.createElement('ol');
+  ol.className = 'tl-list';
   ol.setAttribute('aria-label', 'Tidslinje for saken');
   t.rows.forEach(function(r) {
     var li = document.createElement('li');
-    li.className = r.next ? 'sak-tl-next' + (r.overdue ? ' is-overdue' : '') : '';
+    li.className = r.next ? 'tl-next' + (r.overdue ? ' is-overdue' : '') : '';
     var time = document.createElement('time');
     time.dateTime = r.date;
     sakHeadMakeCopyable(time, 'date');
