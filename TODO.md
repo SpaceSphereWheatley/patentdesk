@@ -25,6 +25,7 @@ How to use this file:
 - **Reduced motion gaps** (motion review, parked by the owner, not started). `prefers-reduced-motion` is not respected in these places:
   - Four `behavior: 'smooth'` scroll calls: `src/js/12-case-render.js` (phase anchor), `src/js/14-case-events.js` (row into view), `src/js/15-home-timeline.js` (two: section jump, timeline `scrollTo`). Browsers do not turn smooth scrolling off by themselves. Cheap fix: one helper that returns `'auto'` when reduced motion is on.
   - Sidebar `width` / `main-content` `margin-left` (`src/css/02-shell-components.css`), sticky-bar slide and the progress-bar fills (`.sak-sticky-fill`, `.sak-progress-fill`) have no `reduce` rule.
+  - Timeline dock `left` (`.tl-dock`, `src/css/04-home-lists.css`) slides together with the sidebar and has no `reduce` rule. Fix it with the sidebar, so the two don't move out of step.
   - Not reproduced with a user setting; found by reading the CSS.
 
 ## Test health
