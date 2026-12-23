@@ -44,7 +44,7 @@ async function toNpl(page, i) {
 e2e('migrering: gamle mothold er patent med tomme NPL-felt', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   const docs = await stored(page);
-  assert.equal(await page.evaluate(() => localStorage.getItem('pt_schema_version')), '14');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pt_schema_version')), '15');
   docs.forEach((d) => { assert.equal(d.npl, false); assert.equal(d.url, ''); assert.equal(d.retrieved, ''); });
   assert.equal(await page.getAttribute(ROW(0) + ' [data-mh-kind="patent"]', 'aria-pressed'), 'true');
   await close();

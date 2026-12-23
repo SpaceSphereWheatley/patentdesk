@@ -243,6 +243,8 @@ var SCHEMA_MIGRATIONS = {
       if (migrateDocCiteFields(data)) pdSetItem(key, JSON.stringify(data));
     }
   }
+  // (v14 → v15 har ingen omskriving: «ikke vurdert pga. formelle feil»,
+  // claim.skipped, er et valgfritt felt og gjettes aldri for eldre krav.)
 };
 
 // Legger 'op' til sakstypene i en lagret tidslinjevisning på Hjem.

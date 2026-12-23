@@ -436,6 +436,21 @@ function claimTriButtons(claims, c) {
     return ' aria-label="' + esc(triAriaLabel(c.num, field, val, isCascade, isLocked)) + '"';
   }
 
+  // Ikke vurdert pga. formelle feil: begge viser «i.v.», og et klikk vurderer
+  // kravet likevel (setClaimAssessment).
+  var skipSrc = claimSkipSource(claims, c);
+  if (skipSrc !== null) {
+    var inh = skipSrc !== c.num;
+    var why = inh ? 'Følger krav ' + skipSrc + ', som ikke er vurdert pga. formelle feil — klikk for å vurdere kravet likevel'
+                  : 'Ikke vurdert pga. formelle feil — klikk for å vurdere kravet likevel';
+    var skipBtn = function(field) {
+      return '<button class="sak-tri-btn sak-tri-btn-skip' + (inh ? ' sak-tri-btn-skip-inherit' : '') + '" data-claim="' + esc(c.num) + '" data-field="' + field + '"' +
+        ' title="' + esc(why) + '" aria-label="' + esc(triAriaLabel(c.num, field, null, false, false) + (inh ? ' (følger krav ' + skipSrc + ')' : ' pga. formelle feil')) + '"' +
+        ' data-feature="claim-not-assessed">' + CLAIM_SKIP_MARK + '</button>';
+    };
+    return { novelty: skipBtn('novelty'), inventive: skipBtn('inventive'), effNovelty: null, effInventive: null };
+  }
+
   // Nyhet-knapp
   var noveltyBtn;
   if (noveltyIsCascade) {
@@ -677,8 +692,7 @@ function renderSakDocs(data) {
   var warn = document.getElementById('sak-gr-warn');
   if (warn) {
     var unassessed = (data.claims || []).filter(function(c) {
-      return effectiveClaimValue(data.claims, c, 'novelty')   === null ||
-             effectiveClaimValue(data.claims, c, 'inventive') === null;
+      return !claimAssessed(data.claims, c);
     }).map(function(c) { return c.num; });
     if (docs.length && unassessed.length) {
       warn.textContent = 'Krav ' + formatClaimRanges(unassessed) + ' ikke ferdig vurdert';
@@ -1239,10 +1253,14 @@ function opsFillMessage(plan, dates) {
 // fra krav uten nyhet, som arver nyhetsmotholdet (låst).
 function claimDocChipHtml(data, c, field, effNovelty) {
   var isNovelty = field === 'novelty';
+  // Ikke vurdert: ingen mothold å vise eller velge, men plassen holdes
+  if (claimSkipSource(data.claims, c) !== null) {
+    return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
+  }
   var novDoc = claimNoveltyDocId(data.claims, c);
 
   // Uselvstendig krav følger kravet det avhenger av.
-  if (isNovelty && c.dep) {
+  if (isNovelty && !claimOwnsNoveltyDoc(data.claims, c)) {
     if (!novDoc) return '<span class="claim-doc-chip claim-doc-chip-empty claim-doc-chip-placeholder" aria-hidden="true">velg</span>';
     return '<span class="claim-doc-chip claim-doc-chip-inherit" title="Følger kravet det avhenger av">' + esc(novDoc) + '</span>';
   }
@@ -1305,6 +1323,10 @@ function claimFormalPopHtml(c, types) {
   }).join('');
   return '<span class="doc-pop" role="group" aria-label="' + esc('Formelle feil, krav ' + c.num) + '">' +
     '<span class="doc-pop-title">Formelle feil</span>' + opts +
+    '<span class="doc-pop-skip"><button class="doc-pop-opt" role="checkbox" aria-checked="' + (c.skipped === true ? 'true' : 'false') + '"' +
+      ' data-claim-skip="' + esc(c.num) + '" data-claim="' + esc(c.num) + '" data-feature="claim-skip-option">' +
+      '<span class="doc-pop-box">' + (c.skipped === true ? '✓' : '') + '</span>' +
+      'Nyhet og OH ikke vurdert<kbd class="doc-pop-kbd">8</kbd></button></span>' +
     '<span class="doc-pop-hint">Ingen valgt = uspesifisert. N eller ? skjuler typene.</span>' +
   '</span>';
 }
@@ -1379,46 +1401,10 @@ function renderSakResultSummary(data) {
     return;
   }
 
-  var noveltyYes = [], noveltyNo = [], noveltyNull = [];
-  var inventiveYes = [], inventiveNo = [], inventiveNull = [];
-  var formalNo = [], formalYes = [];
-  var patentable = [], patentableFormal = [], notPatentable = [], notAssessed = [];
-
-  data.claims.forEach(function(c) {
-    var effN = effectiveClaimValue(data.claims, c, 'novelty');
-    var effI = effectiveClaimValue(data.claims, c, 'inventive');
-    var unassessed = effN === null || effI === null;
-
-    // Nyhet
-    if (effN === true)       noveltyYes.push(c.num);
-    else if (effN === false) noveltyNo.push(c.num);
-    else                     noveltyNull.push(c.num);
-
-    // Oppfinnelseshøyde
-    if (effN === false) {
-      inventiveNo.push(c.num);
-    } else if (effN === true) {
-      if (effI === true)       inventiveYes.push(c.num);
-      else if (effI === false) inventiveNo.push(c.num);
-      else                     inventiveNull.push(c.num);
-    }
-
-    // Formelle feil — kun på vurderte krav
-    if (!unassessed) {
-      if (c.formal === false || c.formal === null) formalNo.push(c.num);
-      if (c.formal === true)  formalYes.push(c.num);
-    }
-
-    // Resultat
-    if (unassessed) { notAssessed.push(c.num); return; }
-    var patentOk = effN === true && effI === true;
-    if (patentOk && !c.formal)       patentable.push(c.num);
-    else if (patentOk && c.formal)   patentableFormal.push(c.num);
-    else                             notPatentable.push(c.num);
-  });
+  var g = claimResultGroups(data.claims);
 
   // Undertypene med antall, bare de som forekommer (samme krav som «Ja»)
-  var fSum = formalSummary(data.claims.filter(function(c) { return formalYes.indexOf(c.num) !== -1; }));
+  var fSum = formalSummary(data.claims);
   var formalTypeRows = FORMAL_TYPES.concat(['uspesifisert']).filter(function(t) { return fSum[t].length; }).map(function(t) {
     return { label: '· ' + (FORMAL_TYPE_LABEL[t] || 'Uspesifisert') + ' (' + fSum[t].length + ')', nums: fSum[t], cls: 'res-formal-yes res-formal-type' };
   });
@@ -1427,38 +1413,39 @@ function renderSakResultSummary(data) {
     {
       title: 'Nyhet',
       rows: [
-        { label: 'Ja',           nums: noveltyYes,  cls: 'res-ok' },
-        { label: 'Nei',          nums: noveltyNo,   cls: 'res-no' },
-        { label: 'Ikke vurdert', nums: noveltyNull, cls: 'res-unassessed' }
+        { label: 'Ja',           nums: g.noveltyYes,  cls: 'res-ok' },
+        { label: 'Nei',          nums: g.noveltyNo,   cls: 'res-no' },
+        { label: 'Ikke vurdert', nums: g.noveltyNull, cls: 'res-unassessed' }
       ]
     },
     {
       title: 'Oppfinnelseshøyde',
       rows: [
-        { label: 'Ja',           nums: inventiveYes,  cls: 'res-ok' },
-        { label: 'Nei',          nums: inventiveNo,   cls: 'res-no' },
-        { label: 'Ikke vurdert', nums: inventiveNull, cls: 'res-unassessed' }
+        { label: 'Ja',           nums: g.inventiveYes,  cls: 'res-ok' },
+        { label: 'Nei',          nums: g.inventiveNo,   cls: 'res-no' },
+        { label: 'Ikke vurdert', nums: g.inventiveNull, cls: 'res-unassessed' }
       ]
     },
     {
       title: 'Formelle feil',
       rows: [
-        { label: 'Nei', nums: formalNo,  cls: 'res-ok' },
-        { label: 'Ja' + (formalYes.length ? ' (' + formalYes.length + ')' : ''), nums: formalYes, cls: 'res-formal-yes' }
+        { label: 'Nei', nums: g.formalNo,  cls: 'res-ok' },
+        { label: 'Ja' + (g.formalYes.length ? ' (' + g.formalYes.length + ')' : ''), nums: g.formalYes, cls: 'res-formal-yes' }
       ].concat(formalTypeRows)
     },
     {
       title: 'Resultat',
       rows: [
-        { label: 'Patenterbar',              nums: patentable,       cls: 'res-patent' },
-        { label: 'Patenterbar (form. feil)', nums: patentableFormal, cls: 'res-patent-formal' },
-        { label: 'Ikke patenterbar',         nums: notPatentable,    cls: 'res-no' },
-        { label: 'Ikke vurdert',             nums: notAssessed,      cls: 'res-unassessed' }
+        { label: 'Patenterbar',              nums: g.patentable,       cls: 'res-patent' },
+        { label: 'Patenterbar (form. feil)', nums: g.patentableFormal, cls: 'res-patent-formal' },
+        { label: 'Ikke patenterbar',         nums: g.notPatentable,    cls: 'res-no' },
+        { label: 'Ikke vurdert',             nums: g.notAssessed,      cls: 'res-unassessed' },
+        { label: 'Ikke vurdert pga. formelle feil', nums: g.skipped, cls: 'res-unassessed res-skipped' }
       ]
     }
   ];
 
-  var noteHtml = patentableFormal.length
+  var noteHtml = g.patentableFormal.length
     ? '<div class="res-footnote">* patenterbar, men med formelle feil</div>' : '';
 
   el.innerHTML = '<div class="sak-result-cols">' +
@@ -1491,8 +1478,7 @@ function updateSakProgress(data) {
   // Kravsvurdering-progress — vurdert = effektiv nyhet OG effektiv oppfinnelseshøyde er satt
   var numC    = data.numClaims || 0;
   var assessed = (data.claims || []).filter(function(c) {
-    return effectiveClaimValue(data.claims, c, 'novelty') !== null &&
-           effectiveClaimValue(data.claims, c, 'inventive') !== null;
+    return claimAssessed(data.claims, c);
   }).length;
   var crPct   = numC ? Math.round((assessed / numC) * 100) : 0;
   document.getElementById('sak-prog-claims-pct').textContent = assessed + ' / ' + numC;
@@ -1506,11 +1492,13 @@ function updateSakProgress(data) {
 
   // Kolonneoverskrifter — fremdrift per kolonne
   if (numC > 0) {
-    var noveltyDone    = (data.claims || []).filter(function(c) { return effectiveClaimValue(data.claims, c, 'novelty') !== null; }).length;
+    var noveltyDone    = (data.claims || []).filter(function(c) {
+      return claimSkipSource(data.claims, c) !== null || effectiveClaimValue(data.claims, c, 'novelty') !== null;
+    }).length;
     var inventiveDone  = (data.claims || []).filter(function(c) {
       var en = effectiveClaimValue(data.claims, c, 'novelty');
       var ei = effectiveClaimValue(data.claims, c, 'inventive');
-      return en === false || ei !== null;
+      return en === false || ei !== null || claimSkipSource(data.claims, c) !== null;
     }).length;
     var inventiveTotal = numC;
     var formalDone     = (data.claims || []).filter(function(c) { return c.formal !== null; }).length;
@@ -1538,28 +1526,7 @@ function updateStickySummary(data) {
   var el = document.getElementById('sak-sticky-summary');
   if (!el || !data.numClaims) { if (el) el.innerHTML = ''; return; }
 
-  var noveltyYes = [], noveltyNo = [];
-  var inventiveYes = [], inventiveNo = [];
-  var patentable = [], patentableFormal = [], notPatentable = [], notAssessed = [];
-
-  data.claims.forEach(function(c) {
-    var effN = effectiveClaimValue(data.claims, c, 'novelty');
-    var effI = effectiveClaimValue(data.claims, c, 'inventive');
-    var unassessed = effN === null || effI === null;
-    if (effN === true)  noveltyYes.push(c.num);
-    if (effN === false) noveltyNo.push(c.num);
-    if (effN === false)                                    inventiveNo.push(c.num);
-    else if (effN === true && effI === true)        inventiveYes.push(c.num);
-    else if (effN === true && effI === false)       inventiveNo.push(c.num);
-    if (!unassessed) {
-      var ok = effN === true && effI === true;
-      if (ok && !c.formal)     patentable.push(c.num);
-      else if (ok && c.formal) patentableFormal.push(c.num);
-      else                     notPatentable.push(c.num);
-    } else {
-      notAssessed.push(c.num);
-    }
-  });
+  var g = claimResultGroups(data.claims);
 
   function badge(lbl, nums, cls) {
     if (!nums.length) return '';
@@ -1570,25 +1537,26 @@ function updateStickySummary(data) {
   // Rad 1: ✓-rader
   var row1 =
     '<span class="ss-row-lbl"></span>' +
-    '<div class="ss-cell">' + badge('N✓', noveltyYes, 'ss-badge-ok') + '</div>' +
+    '<div class="ss-cell">' + badge('N✓', g.noveltyYes, 'ss-badge-ok') + '</div>' +
     sep +
-    '<div class="ss-cell">' + badge('OH✓', inventiveYes, 'ss-badge-ok') + '</div>' +
+    '<div class="ss-cell">' + badge('OH✓', g.inventiveYes, 'ss-badge-ok') + '</div>' +
     sep +
     '<div class="ss-cell">' +
-      badge('✓', patentable, 'ss-badge-ok') +
-      badge('✓*', patentableFormal, 'ss-badge-patf') +
+      badge('✓', g.patentable, 'ss-badge-ok') +
+      badge('✓*', g.patentableFormal, 'ss-badge-patf') +
     '</div>';
 
   // Rad 2: ✗-rader
   var row2 =
     '<span class="ss-row-lbl"></span>' +
-    '<div class="ss-cell">' + badge('N✗', noveltyNo, 'ss-badge-no') + '</div>' +
+    '<div class="ss-cell">' + badge('N✗', g.noveltyNo, 'ss-badge-no') + '</div>' +
     sep +
-    '<div class="ss-cell">' + badge('OH✗', inventiveNo, 'ss-badge-no') + '</div>' +
+    '<div class="ss-cell">' + badge('OH✗', g.inventiveNo, 'ss-badge-no') + '</div>' +
     sep +
     '<div class="ss-cell">' +
-      badge('✗', notPatentable, 'ss-badge-no') +
-      badge('?', notAssessed, 'ss-badge-null') +
+      badge('✗', g.notPatentable, 'ss-badge-no') +
+      badge('?', g.notAssessed, 'ss-badge-null') +
+      badge(CLAIM_SKIP_MARK, g.skipped, 'ss-badge-null') +
     '</div>';
 
   el.innerHTML = '<div class="sak-sticky-grid">' + row1 + row2 + '</div>';

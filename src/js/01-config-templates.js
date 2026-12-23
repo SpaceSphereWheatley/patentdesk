@@ -3,8 +3,8 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.141.0';
-var SCHEMA_VERSION = 14;
+var APP_VERSION    = 'v4.142.0';
+var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
 var DEFAULT_DOC_ROOT = 'C:\\Users\\brukernavn\\Dokumenter\\Saksdokumenter';
@@ -557,6 +557,18 @@ function formalTypesText(types) {
   return normalizeFormalTypes(types).map(function(t) { return FORMAL_TYPE_LABEL[t].toLowerCase(); }).join(', ');
 }
 
+// ── Ikke vurdert pga. formelle feil (schema 15) ────
+// claim.skipped: true = nyhet og oppfinnelseshøyde er ikke vurdert fordi
+// kravet har formelle feil (gjelder bare når formal === true, ellers i ro);
+// false = vurderes selv om kravet det avhenger av er merket; mangler = følger
+// det kravet. Hva som gjelder: claimSkipSource. Muterer; bare true/false står.
+function normalizeClaimSkip(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+  if (!Object.prototype.hasOwnProperty.call(c, 'skipped') || typeof c.skipped === 'boolean') return false;
+  delete c.skipped;
+  return true;
+}
+
 // Hvitlistet kopi av ett krav. Ukjente nøkler (også __proto__) tas ikke med,
 // og krav uten nyhet låses til ingen oppfinnelseshøyde.
 function normalizeClaim(raw, i) {
@@ -578,6 +590,7 @@ function normalizeClaim(raw, i) {
   if (mapping) out.mapping = mapping;
   // Undertypene bare når kravet har formelle feil (schema 10)
   if (out.formal === true) out.formalTypes = normalizeFormalTypes(raw.formalTypes);
+  if (raw.skipped === false || (raw.skipped === true && out.formal === true)) out.skipped = raw.skipped;
   return out;
 }
 

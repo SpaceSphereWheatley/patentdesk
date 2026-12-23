@@ -95,6 +95,8 @@ var USAGE_DYNAMIC_FEATURES = {
   'claim-inventive-inherited': 'Krav: Oppfinnelseshøyde (arvet)',
   'claim-novelty': 'Krav: Nyhet',
   'claim-novelty-inherited': 'Krav: Nyhet (arvet)',
+  'claim-not-assessed': 'Krav: Nyhet/OH ikke vurdert (i.v.)',
+  'claim-skip-option': 'Krav: Nyhet og OH ikke vurdert, i listen',
   'claim-origin': 'Krav: Opphav i brev',
   'claim-origin-new': 'Krav: Opphav – nytt krav',
   'claim-origin-same': 'Krav: Opphav – samme nummer',

@@ -1,6 +1,6 @@
 # Claims: formal defects (formelle feil)
 
-Read before changing claim formal fields, `FORMAL_TYPES` or their UI.
+Read before changing claim formal fields, `FORMAL_TYPES`, `skipped` or their UI.
 
 Each claim (in `claims[]` and in every `rounds[].claims[]`) has `formal`
 (`true|false|null`, formelle feil ja/nei/ikke vurdert) and `formalTypes`: a
@@ -13,6 +13,29 @@ vurdert gives ja with only that type; frozen rounds keep it only for ja.
 Old `formal: true` data migrates to `[]` (schema 10, `migrateFormalTypes`),
 never guessed. Sub-types never cascade to dependent claims
 (`normalizeClaimFormal`, `toggleFormalType`, `setClaimFormal`).
+
+## Not assessed because of formal defects (`skipped`, «i.v.»)
+
+Optional claim field (schema 15; no rewrite of older data, never guessed):
+`true` = novelty/inventive step deliberately not assessed, `false` = assessed
+although the parent claim is marked, missing = follows the parent.
+- **Always ask `claimSkipSource(claims, claim)`**, never read `skipped`: it
+  returns the number of the marked claim (own or nearest parent), or null.
+  `true` counts only while `formal === true`; otherwise it is dormant.
+- Marking sets `formal` to ja on that claim only. Dependents follow at every
+  level, but their own `formal` is untouched.
+- Stored novelty/inventive step and mothold stay, hidden. `effectiveClaimValue`
+  returns null for them, so **live code must not read `novelty`/`inventive` raw**
+  without checking `claimSkipSource`. Frozen rounds (`normalizeRoundClaims`)
+  clear the hidden values, so code reading rounds may.
+- Setting ja/nei on an «i.v.» claim assesses it (`setClaimAssessment`); clearing
+  both values on an override makes it follow the parent again. Key `8` and the
+  last choice in the formal menu toggle it (`toggleClaimSkip`).
+- An overridden dependent under a marked parent picks its own novelty document
+  (`claimOwnsNoveltyDoc`), because the parent shows none.
+- It counts as finished in progress (`claimAssessed`) and has its own group in
+  the summary (`claimResultGroups`).
+- Kravkobling: «uendret» copies the claim's own value, «endret»/«ny» clear it.
 
 ## Claim origin (kravkobling) quick choices
 

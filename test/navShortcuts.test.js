@@ -24,7 +24,9 @@ test('NAV_SHORTCUTS: keys 1–8 follow the nav order', () => {
 });
 
 test('the shortcut sheet lists 1–8 with the nav labels, in nav order', () => {
-  const sheet = INDEX.slice(INDEX.indexOf('id="shortcuts-backdrop"'));
+  // Bare den første tabellen: i kravtabellen betyr tallene noe annet
+  const from = INDEX.indexOf('id="shortcuts-backdrop"');
+  const sheet = INDEX.slice(from, INDEX.indexOf('</table>', from));
   const rows = [...sheet.matchAll(/<tr><td><kbd>([1-8])<\/kbd><\/td><td>([^<]+)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rows, navOrder().map((n, i) => [String(i + 1), n.label]));
 });
