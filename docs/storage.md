@@ -17,3 +17,9 @@ Export files, snapshots and the work file carry `schemaVersion` and `appVersion`
 (`makeExportPayload`). A file with a newer `schemaVersion` (`importSchemaCheck`)
 gets a warning in the import dialog (`importNewerNotice`); a newer work file is
 neither loaded nor overwritten (`_wfSync`). `workFileSignature` ignores both fields.
+
+## «Slett alt» and the picked document folder
+The folder handle for the case folders lives in its own IndexedDB database
+(`patentdesk_folder`, `src/js/20a-doc-panes.js`). «Slett alt» forgets it for both
+choices (`dpForgetFolder`). An import that replaces everything keeps it: the folder
+belongs to the machine, not to the data.
