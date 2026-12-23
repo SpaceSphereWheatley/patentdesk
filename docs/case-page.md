@@ -6,7 +6,7 @@ Read before changing the tab row, the case header or focus mode.
 - First element in `#view-sak`, sticky at the top. The tabs (Oversikt, Kravkart, Dokumenter) and the «Fokus» button stand at the **same place on every tab**, at the top and scrolled (`test/e2e/caseTabRow.e2e.js`). Don't give a tab its own size, margin or position for them.
 - The strip `#sak-tabs` is hidden when only Oversikt exists (`sakTabsVisible`); the row itself always stays, because «Fokus» is in it.
 - When the case header is scrolled past (`is-head-out`, `initSakHeadObserver`) or hidden (focus), the row shows «Tilbake», case number and status (`#dp-id`), and on Oversikt and Kravkart «Saksmappe», the forward button and «Lagret» (`#dp-case`). Dokumenter has the pane controls there instead.
-- `#dp-prog` (progress, Oversikt only, needs claims: `has-summary`) shows what fits: the rest wraps to a second line that is clipped. Other parts give way by row width (`@container`).
+- `#dp-prog` (progress, Oversikt only, `has-checklist` for applications, claims with `has-summary`) and «Lagret» show what fits: the rest wraps to a second line that is clipped. Other parts give way by row width (`@container`).
 - The side margins are painted with `box-shadow` from `--page-x` (set on `.main-content`); a negative margin would count as horizontal overflow.
 - The status menu and the «Saksmappe» list exist once and are moved to the button that was pressed.
 

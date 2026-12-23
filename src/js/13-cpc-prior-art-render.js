@@ -1602,7 +1602,14 @@ var _sakHeadObserver = null;
 
 function initSakHeadObserver() {
   if (_sakHeadObserver) return;
+  _sakHeadObserve();
+}
+
+// Kalles også når fokus slås på eller av: går sakshodet fra skjult til bladd
+// forbi, er det ute av syne både før og etter, og en gammel observer sier ikke fra.
+function _sakHeadObserve() {
   var view = document.getElementById('view-sak');
+  if (_sakHeadObserver) _sakHeadObserver.disconnect();
   _sakHeadObserver = new IntersectionObserver(function(entries) {
     var en = entries[entries.length - 1];
     view.classList.toggle('is-head-out', !en.isIntersecting && en.boundingClientRect.height > 0);

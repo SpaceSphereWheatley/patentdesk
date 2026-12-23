@@ -117,7 +117,7 @@ e2e('AC3: checklist progress shows on Oversikt only, and «Lagret» after a chan
   const p = s.page;
   await scroll(p, 700);
   // Items that do not fit fall below the 35 px strip and are clipped
-  const shown = () => p.evaluate(() => { const b = document.getElementById('dp-prog'); const i = b.firstElementChild; return b.offsetHeight > 0 && i.getBoundingClientRect().top < b.getBoundingClientRect().bottom; });
+  const shown = () => p.evaluate(() => { const b = document.getElementById('dp-prog'); const i = b.querySelector('.sak-sticky-progress'); return i.offsetHeight > 0 && i.getBoundingClientRect().top < b.getBoundingClientRect().bottom; });
   assert.equal(await shown(), true);
   await p.evaluate(() => noteSaved());
   assert.match(await p.locator('#sak-saved').innerText(), /Lagret/);
@@ -145,15 +145,84 @@ for (const caseOver of [{}, { status: 'fristarkiv' }, { status: 'viderebehandlin
             const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
             const bad = (l) => l.some((a, i) => l.slice(i + 1).some((b) => hit(a, b)));
             const m = document.getElementById('dp-mid').getBoundingClientRect();
-            return { row: bad(row), mid: bad(mid), out: mid.some((b) => b.right > m.right + 1 || b.left < m.left - 1), over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+            const head = ['#sak-status-chip', '#sak-meta-line', '.sak-topbar-right'].map((q) => document.querySelector('#view-sak > .top-bar ' + q).getBoundingClientRect()).filter((b) => b.width);
+            return { head: bad(head), row: bad(row), mid: bad(mid), out: mid.some((b) => b.right > m.right + 1 || b.left < m.left - 1), over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
           });
-          assert.deepEqual(r, { row: false, mid: false, out: false, over: 0 }, JSON.stringify({ caseOver, focus, width, t }));
+          assert.deepEqual(r, { head: false, row: false, mid: false, out: false, over: 0 }, JSON.stringify({ caseOver, focus, width, t }));
         }
       }
     }
     await s.close();
   });
 }
+
+e2e('leaving or entering focus while scrolled never leaves the row empty', async () => {
+  const s = await open({ layout: { focus: true } });
+  const p = s.page;
+  await scroll(p, 900);
+  for (const step of ['left', 'entered', 'left again']) {
+    await p.click('#dp-focus-toggle');
+    await settle(p);
+    for (const sel of ['#sak-sticky-cn', '#sak-status-chip-bar', '#btn-sak-forward-sticky']) assert.equal(await vis(p, sel), true, sel + ', focus ' + step);
+  }
+  await scroll(p, 0);
+  assert.equal(await vis(p, '#dp-id'), false);
+  await s.close();
+});
+
+e2e('AC3: the row keeps its content at ordinary widths; only labels shrink', async () => {
+  for (const status of ['ny', 'viderebehandling']) {
+    const s = await open({ caseOver: { status } });
+    const p = s.page;
+    const inStrip = (sel) => p.evaluate((q) => { const e = document.querySelector(q), b = document.getElementById('dp-prog').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width > 0 && r.top < b.bottom - 1 && r.left >= b.left - 1; }, sel);
+    for (const focus of [false, true]) {
+      if (focus) await p.click('#dp-focus-toggle');
+      for (const width of [860, 1100, 1280, 1366, 1440]) {
+        if (width === 860 && !focus) continue; // 520 px: the header is one scroll away
+        await p.setViewportSize({ width, height: 900 });
+        await settle(p);
+        await scroll(p, 0); await scroll(p, 900);
+        await p.evaluate(() => noteSaved());
+        const at = JSON.stringify({ status, focus, width });
+        for (const sel of ['#btn-sak-back-bar', '#sak-sticky-cn', '#sak-status-chip-bar', '#btn-sak-docs-sticky', '#btn-sak-forward-sticky']) assert.equal(await vis(p, sel), true, sel + ' ' + at);
+        if (width >= 1280) {
+          assert.equal(await vis(p, '#btn-sak-forward-sticky .btn-label'), true, 'action label ' + at);
+          assert.equal(await inStrip('#sak-saved'), true, 'Lagret ' + at);
+        }
+      }
+    }
+    await s.close();
+  }
+});
+
+e2e('AC3: a new case without claims shows the checklist progress, not the claims progress', async () => {
+  const s = await open({ claims: 0 });
+  const p = s.page;
+  await p.setViewportSize({ width: 1920, height: 500 });
+  await settle(p);
+  await scroll(p, 600);
+  assert.equal(await vis(p, '#sak-sticky-cl-pct'), true);
+  assert.equal(await vis(p, '#sak-sticky-cr-pct'), false);
+  await s.close();
+});
+
+e2e('AC4: the documents keep their height at ordinary widths, in every status', async () => {
+  for (const status of ['ny', 'fristarkiv', 'viderebehandling']) {
+    const s = await open({ caseOver: { status } });
+    const p = s.page;
+    await p.click('#sak-tab-docs');
+    for (const [focus, max] of [[false, 112], [true, 56]]) {
+      if (focus) await p.click('#dp-focus-toggle');
+      for (const width of [1280, 1366, 1440, 1920]) {
+        await p.setViewportSize({ width, height: 900 });
+        await settle(p);
+        const top = (await rect(p, '#dp-body'))[1];
+        assert.ok(top <= max, 'documents start at ' + top + ' px: ' + JSON.stringify({ status, focus, width }));
+      }
+    }
+    await s.close();
+  }
+});
 
 e2e('the status chip in the row opens the same menu, by mouse and keyboard, and the header chip still works', async () => {
   const s = await open();
@@ -266,7 +335,7 @@ e2e('AC6: an Oppdrag gets the case number in the row and no checklist progress',
   await p.setViewportSize({ width: 1440, height: 400 });
   await scroll(p, 400);
   assert.equal(await vis(p, '#sak-sticky-cn'), true);
-  assert.equal(await vis(p, '#dp-prog'), false);
+  assert.equal(await vis(p, '#sak-sticky-cl-pct'), false);
   await s.close();
 });
 

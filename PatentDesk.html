@@ -4253,32 +4253,51 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .dp-case     { justify-content: flex-end; gap: var(--space-4); }
 /* Det som ikke får plass, brytes til neste linje og klippes bort. ::before gjør
    at også det første kan brytes. */
-.dp-prog     { display: none; flex: 1 1 0; min-width: 0; height: 35px; overflow: hidden; flex-wrap: wrap; justify-content: flex-end; }
+.dp-prog     { display: flex; flex: 1 1 0; min-width: 0; height: 35px; overflow: hidden; flex-wrap: wrap; justify-content: flex-end; }
 .dp-prog::before { content: ''; width: 0; height: 35px; }
 .dp-prog > * { height: 35px; margin-left: var(--space-5); }
-#view-sak.has-summary:not(.is-kk-tab) .dp-prog { display: flex; }
-.dp-case .sak-saved { min-width: 66px; text-align: right; }
+.dp-prog .sak-sticky-progress, .dp-prog #sak-sticky-summary { display: none; }
+#view-sak.has-checklist:not(.is-kk-tab) .dp-prog .sak-sticky-progress { display: flex; }
+#view-sak.has-checklist:not(.has-summary) .dp-prog .dp-prog-claims { display: none; }
+#view-sak.has-summary:not(.is-kk-tab) .dp-prog #sak-sticky-summary { display: flex; align-items: center; }
+.dp-prog .sak-saved { min-width: 66px; line-height: 35px; text-align: right; }
 .dp-case .btn-sak-docs, .dp-case .btn-sak-forward { box-sizing: border-box; height: 34px; }
 .dp-focus-toggle { flex: none; width: 112px; padding-inline: 0; text-align: center; border-radius: var(--radius); white-space: nowrap; }
-@container (max-width: 1250px) {
-  .dp-case .btn-sak-docs .btn-label, .dp-case .sak-sticky-track { display: none; }
-}
-@container (max-width: 960px) {
-  .dp-case .btn-sak-forward .btn-label, .dp-case .sak-saved { display: none; }
-}
-@container (max-width: 780px) {
-  .dp-id .sak-status-wrap { display: none; }
-  .dp-tabstrip .dp-tab { padding-inline: var(--space-4); }
-}
-@container (max-width: 620px) { .dp-id .sak-sticky-cn { display: none; } }
-@container (max-width: 560px) { .dp-case { display: none !important; } }
-/* Panelvalgene får sin egen rad når de ikke får plass ved siden av fanene */
+/* Trangt: knappene og panelvalgene blir smalere før noe skjules. Saksnummer,
+   status og neste handling viker sist. */
 @container (max-width: 1290px) {
+  .dp-case .btn-sak-docs .btn-label, .dp-case .sak-sticky-track { display: none; }
+  .dp-prog #sak-sticky-summary { display: none !important; }
+  .dp-case .btn-sak-docs { width: 36px; padding: 0; justify-content: center; }
+}
+@container (max-width: 1360px) {
+  #view-sak.is-focus .dp-toolbar { gap: var(--space-2); }
+  #view-sak.is-focus .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1160px) {
+  .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+  #view-sak.is-focus .dp-tab { padding-inline: var(--space-4); }
+}
+@container (max-width: 1080px) {
+  .dp-toolbar { gap: var(--space-2); }
+  .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1000px) { .dp-tabstrip .dp-tab { padding-inline: var(--space-4); } }
+@container (max-width: 860px) {
+  .dp-bar-in { column-gap: var(--space-3); }
+  .dp-case .btn-sak-forward .btn-label { display: none; }
+}
+@container (max-width: 710px) { .dp-case .sak-docs-wrap { display: none; } }
+@container (max-width: 665px) { .dp-id .sak-status-wrap { display: none; } }
+@container (max-width: 550px) { .dp-case { display: none !important; } }
+@container (max-width: 510px) { .dp-id .sak-sticky-cn { display: none; } }
+/* Panelvalgene får sin egen rad når de ikke får plass ved siden av fanene */
+@container (max-width: 1145px) {
   #view-sak.is-docs-tab.is-focus .dp-bar-in { flex-wrap: wrap; }
   #view-sak.is-docs-tab.is-focus .dp-mid { order: 1; flex-basis: 100%; }
   #view-sak.is-docs-tab .dp-focus-toggle { margin-left: auto; }
 }
-@container (max-width: 1080px) {
+@container (max-width: 920px) {
   #view-sak.is-docs-tab .dp-bar-in { flex-wrap: wrap; }
   #view-sak.is-docs-tab .dp-mid { order: 1; flex-basis: 100%; }
 }
@@ -4372,10 +4391,13 @@ body[data-page="sak"] .main-content { padding-top: 0; }
 body.dp-docs-mode .main-content { padding-bottom: var(--space-5); }
 #view-sak.is-docs-tab > .top-bar { margin: var(--space-3) 0; }
 #view-sak.is-docs-tab > .top-bar { gap: var(--space-3) var(--space-5); }
-#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); }
+/* Knappene får egen linje bare når saksnummer og status ikke får plass ved siden av;
+   tittelen (contain: teller ikke med i bredden) forkortes først. */
+#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); flex: 1 1 auto; min-width: min-content; }
+#view-sak.is-docs-tab .sak-topbar-right .btn-sm:not(#btn-sak-more), #view-sak.is-docs-tab .sak-topbar-right .btn-sak-forward { padding-inline: var(--space-4); }
 #view-sak.is-docs-tab .sak-top-left > div { flex-wrap: nowrap; gap: var(--space-5); min-width: 0; }
 #view-sak.is-docs-tab .sak-top-left .page-title { font-size: var(--text-lg); }
-#view-sak.is-docs-tab .sak-meta-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-sak.is-docs-tab .sak-meta-line { display: block; flex: 1 1 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #view-sak.is-docs-tab .sak-meta-line > span:not(.sak-meta-title) { display: none; }
 #view-sak.is-docs-tab .sak-round-line { display: none; }
 
@@ -6402,19 +6424,19 @@ button.pulse-ok::before {
               <div class="dp-case" id="dp-case">
                 <!-- Det som ikke får plass, brytes til neste linje og klippes bort -->
                 <div class="dp-prog" id="dp-prog">
+                  <span class="sak-saved" id="sak-saved" aria-live="polite"></span>
                   <div class="sak-sticky-progress">
                     <span class="sak-sticky-label" id="sak-sticky-cl-label">Sjekkliste</span>
                     <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cl" id="sak-sticky-cl-bar"></div></div>
                     <span class="sak-sticky-pct" id="sak-sticky-cl-pct"></span>
                   </div>
-                  <div class="sak-sticky-progress">
+                  <div class="sak-sticky-progress dp-prog-claims">
                     <span class="sak-sticky-label">Krav</span>
                     <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cr" id="sak-sticky-cr-bar"></div></div>
                     <span class="sak-sticky-pct" id="sak-sticky-cr-pct"></span>
                   </div>
                   <div id="sak-sticky-summary"></div>
                 </div>
-                <span class="sak-saved" id="sak-saved" aria-live="polite"></span>
                 <div class="sak-sticky-actions">
                   <div class="sak-docs-wrap">
                     <button class="btn-secondary btn-sm btn-sak-docs" id="btn-sak-docs-sticky" title="Åpne saksdokumenter" aria-label="Saksmappe"><svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> <span class="btn-label">Saksmappe</span></button>
@@ -24245,7 +24267,9 @@ function renderSak(id) {
   var showSummary = !noApp && (data.numClaims || 0) > 0;
   var summarySection = document.getElementById('sak-summary-section');
   if (summarySection) summarySection.style.display = showSummary ? '' : 'none';
-  document.getElementById('view-sak').classList.toggle('has-summary', showSummary); // fremdrift i fanelinjen
+  // Fremdrift i fanelinjen: sjekklisten for alle søknader, krav når de er lagt inn
+  document.getElementById('view-sak').classList.toggle('has-checklist', !noApp);
+  document.getElementById('view-sak').classList.toggle('has-summary', showSummary);
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
@@ -27001,7 +27025,14 @@ var _sakHeadObserver = null;
 
 function initSakHeadObserver() {
   if (_sakHeadObserver) return;
+  _sakHeadObserve();
+}
+
+// Kalles også når fokus slås på eller av: går sakshodet fra skjult til bladd
+// forbi, er det ute av syne både før og etter, og en gammel observer sier ikke fra.
+function _sakHeadObserve() {
   var view = document.getElementById('view-sak');
+  if (_sakHeadObserver) _sakHeadObserver.disconnect();
   _sakHeadObserver = new IntersectionObserver(function(entries) {
     var en = entries[entries.length - 1];
     view.classList.toggle('is-head-out', !en.isIntersecting && en.boundingClientRect.height > 0);
@@ -36168,7 +36199,7 @@ function _dpApplyFocus() {
   document.body.classList.toggle('dp-focus-mode', on);
   // Bare idet fokus slås på eller av (ikke ved hver omtegning), så en meny du
   // selv åpner blir stående.
-  if (on !== _dpWasFocus) _dpDrawerSet(on);
+  if (on !== _dpWasFocus) { _dpDrawerSet(on); _sakHeadObserve(); }
   _dpWasFocus = on;
   var b = document.getElementById('dp-focus-toggle');
   if (b) {

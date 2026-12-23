@@ -147,7 +147,7 @@ function _dpApplyFocus() {
   document.body.classList.toggle('dp-focus-mode', on);
   // Bare idet fokus slås på eller av (ikke ved hver omtegning), så en meny du
   // selv åpner blir stående.
-  if (on !== _dpWasFocus) _dpDrawerSet(on);
+  if (on !== _dpWasFocus) { _dpDrawerSet(on); _sakHeadObserve(); }
   _dpWasFocus = on;
   var b = document.getElementById('dp-focus-toggle');
   if (b) {

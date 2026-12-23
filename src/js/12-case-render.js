@@ -150,7 +150,9 @@ function renderSak(id) {
   var showSummary = !noApp && (data.numClaims || 0) > 0;
   var summarySection = document.getElementById('sak-summary-section');
   if (summarySection) summarySection.style.display = showSummary ? '' : 'none';
-  document.getElementById('view-sak').classList.toggle('has-summary', showSummary); // fremdrift i fanelinjen
+  // Fremdrift i fanelinjen: sjekklisten for alle søknader, krav når de er lagt inn
+  document.getElementById('view-sak').classList.toggle('has-checklist', !noApp);
+  document.getElementById('view-sak').classList.toggle('has-summary', showSummary);
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
