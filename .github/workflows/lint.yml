@@ -47,7 +47,7 @@ jobs:
   # Browser tests (Playwright), split over parallel jobs by file. Playwright is
   # installed here and is not a project dependency.
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fixed: the layout tests measure text
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -66,6 +66,9 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.63.0
 
       - run: npx playwright install --with-deps --only-shell chromium
+
+      # The app's font. Without it text is wider and the layout tests fail.
+      - run: sudo apt-get install -y fonts-inter && fc-match Inter | grep Inter
 
       - name: Browser tests
         run: >
