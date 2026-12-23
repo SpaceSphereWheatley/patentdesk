@@ -5139,17 +5139,17 @@ button.ob-del:hover { color: var(--text-on-no); }
                     border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 /* Valgte og forslag: faste kolonner, så merkene står under hverandre. Ruller sidelengs ved mange trekk. */
 .kk-scroll { overflow-x: auto; padding: 2px; }
-.kk-scroll > * { width: max-content; min-width: min(100%, 480px); box-sizing: border-box; }
+.kk-scroll > * { width: max-content; min-width: min(100%, 360px); box-sizing: border-box; }
 .kk-scroll > [hidden] { display: none; }
 .kk-scroll > .kk-subh { width: auto; }
 .kk-sel-head { display: flex; align-items: baseline; gap: var(--space-6); }
 .kk-sel-head .kk-link { font-size: var(--text-xs); }
-.kk-sel-box { width: max-content; min-width: min(100%, 480px); box-sizing: border-box; padding: var(--space-3) var(--space-5);
+.kk-sel-box { width: max-content; min-width: min(100%, 360px); box-sizing: border-box; padding: var(--space-3) var(--space-5);
               border: 1px solid var(--border2); border-radius: var(--radius); background: var(--kk-sel-bg); }
-.kk-sel-box .kk-line { grid-template-columns: 18px 230px max-content; min-height: 24px; }
+.kk-sel-box .kk-line { grid-template-columns: 18px var(--kk-pnw, 170px) max-content; min-height: 24px; }
 .kk-sel-box input { margin: 0; }
 .kk-line-sum { border-top: 1px solid var(--border2); margin-top: var(--space-2); padding-top: var(--space-2); font-weight: 600; }
-.kk-line-head.kk-line-opt { grid-template-columns: 230px max-content; padding: 0 var(--space-5) var(--space-1) 36px; }
+.kk-line-head.kk-line-opt { grid-template-columns: var(--kk-pnw, 170px) max-content; padding: 0 var(--space-5) var(--space-1) 39px; }
 .kk-dd-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; }
 .kk-dd-list:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .kk-opt { display: grid; grid-template-columns: 18px max-content; gap: var(--space-1) var(--space-3); padding: var(--space-4) var(--space-5); cursor: pointer; }
@@ -5160,7 +5160,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .kk-empty { padding: var(--space-4); color: var(--muted-text); font-size: var(--text-sm); }
 #kk-more { margin-top: var(--space-3); font-size: var(--text-xs); }
 #kk-more[hidden] { display: none; }
-.kk-line { display: grid; grid-template-columns: 230px max-content; align-items: center; gap: var(--space-4); font-size: var(--text-xs); min-height: 20px; }
+.kk-line { display: grid; grid-template-columns: var(--kk-pnw, 170px) max-content; align-items: center; gap: var(--space-4); font-size: var(--text-xs); min-height: 20px; }
 .kk-doc { display: flex; align-items: center; gap: var(--space-2); min-width: 0; white-space: nowrap; }
 .kk-pn { font-family: ui-monospace, Consolas, monospace; font-size: var(--text-xs); }
 a.kk-pn { color: var(--primary); }
@@ -5244,6 +5244,7 @@ a.kk-pn { color: var(--primary); }
 .kk-why-text mark { background: var(--kk-hl); color: inherit; padding: 0 1px; border-radius: 2px; }
 .kk-tag { display: inline-block; font-size: var(--text-2xs); font-weight: 700; padding: 0 var(--space-2); border-radius: var(--radius-pill); margin-right: var(--space-2);
           color: var(--badge-soon-text); background: var(--badge-soon-bg); border: 1px solid var(--badge-soon-border); }
+.kk-table th.kk-set-h { text-align: center; }
 /* ── Klikkflater og puls ─────────────────────────────
    Klikkflater (Fitts' lov): små knapper du bruker ofte får en klikkflate på
    minst 24 × 24 px (WCAG 2.2, 2.5.8). Flaten er et usynlig ::after, så
@@ -13111,10 +13112,11 @@ function kkRankPairs(chart) {
 
 // Valgte dokumenter samlet: til stede i minst ett. «Utledet» bare når ingen har trekket direkte.
 function kkUnion(chart, sel) {
-  var u = { has: [], inf: [], c1: 0 };
+  var u = { has: [], inf: [], unk: [], c1: 0 };
   chart.features.forEach(function(f, i) {
     var hits = sel.filter(function(d) { return d.has[i]; });
     u.has.push(hits.length > 0);
+    u.unk.push(!hits.length && sel.some(function(d) { return d.unk[i]; }));
     u.inf.push(hits.length > 0 && hits.every(function(d) { return d.inf[i]; }));
   });
   chart.ind.forEach(function(i) { if (u.has[i]) u.c1++; });
@@ -13202,7 +13204,14 @@ function kkMarkInferred(escaped) {
 
 // Kolonnebreddene i tabellen (px). Treff-tallet og Publikasjon ligger fast til venstre; tabellen
 // er nøyaktig summen av kolonnene, så ingen kolonne presses til null når det er mange trekk.
-var KK_COL = { sc: 56, pub: 300, cit: 84, set: 84 };
+var KK_COL = { sc: 56, pub: 300, cit: 84, set: 48 };
+// Bredden på nummerkolonnen i valgene og forslagene (px): det lengste nummeret i fast breddeskrift,
+// og plass til «D12 utgått» bare når saken har mothold blant dokumentene.
+function kkPnWidth(docs, caseDocs) {
+  var len = docs.reduce(function(m, d) { return Math.max(m, d.pn.length); }, 0);
+  var mot = docs.some(function(d) { return !!kkMothold(caseDocs, d.pn); });
+  return Math.ceil(len * 7.3) + 8 + (mot ? 68 : 0);
+}
 function kkTableLayout(features) {
   var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
   var fw = Math.max(32, len * 6 + 10);
@@ -37093,8 +37102,7 @@ function _kkRenderSel(docs) {
     '<div class="kk-line kk-line-sum"><span></span><span>Sammen · ' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span><span class="kk-row">' +
     _kkGroups().map(function(g, gi) {
       return (gi ? '<span class="kk-gsep"></span>' : '') + g.idx.map(function(i) {
-        return '<i class="kk-mini ' + (u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n') + '" role="img" aria-label="' +
-          esc(c.features[i].id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet')) + '"></i>';
+        return '<i class="kk-mini ' + _kkCls(u, i) + '" role="img" aria-label="' + esc(c.features[i].id + ': ' + _kkStateText(u, i)) + '"></i>';
       }).join('');
     }).join('') + '</span></div></div>';
 }
@@ -37102,6 +37110,8 @@ function _kkRenderSel(docs) {
 function _kkRenderPick() {
   var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
+  if (!$('kk-banner')) return;   // bare tabellen vises (under to dokumenter)
+  $('sak-kk').style.setProperty('--kk-pnw', kkPnWidth(c.docs, docs) + 'px');
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
   $('kk-banner').innerHTML = nov.length ? '<div class="kk-x-banner"><b>Mulig nyhetsskadelig – kontroller mot dokumentet:</b>' +
@@ -37117,6 +37127,7 @@ function _kkRenderPick() {
   _kkRenderSel(docs);
   $('kk-next-h').textContent = !_kk.sel.length ? 'Beste kombinasjoner' : (_kk.sel.length === 1 ? 'Beste D2 for ' + _kk.sel[0].pn : 'Beste neste dokument til de valgte');
   $('kk-labels').innerHTML = _kkLabels();
+  $('kk-dd-head').hidden = !list.length;
   // Forslagene: de første få, resten bak «Vis alle». Ett klikk på raden velger dokumentene i den.
   var shown = _kk.showAll ? list : list.slice(0, KK_SHOWN);
   $('kk-dd-list').innerHTML = shown.length ? shown.map(function(p, i) {
@@ -37245,7 +37256,7 @@ function _kkRenderTable() {
     '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th><th class="kk-sh"></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
-    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Velg</th>' +
+    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh kk-set-h" scope="col">Velg</th>' +
     c.features.map(function(f, i) {
       return '<th class="kk-c' + (first[i] ? ' kk-g' : '') + '" scope="col" data-kk-col="' + i + '"><button type="button" class="kk-hbtn" data-kk-hf="' + esc(f.id) + '" title="' + esc(f.text) + '" data-feature="kk-head-feature">' + esc(f.id) + '</button></th>';
     }).join('') + '</tr></thead><tbody>';

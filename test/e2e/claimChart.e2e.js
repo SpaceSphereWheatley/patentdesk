@@ -723,3 +723,30 @@ e2e('a cited list with only NPL gives no mothold marks and hides documents as be
   assert.equal(await s.page.locator('#kk-table tbody tr').count(), withNpl);
   await s.close();
 });
+
+e2e('with only one document in the export, ticking it works', async () => {
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': analysis([DOCS[0]]) });
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table [data-kk-chk]').click();
+  assert.equal(await s.page.locator('#kk-table tr.kk-is-sel').count(), 1);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('the feature marks sit close to the number, and the claim labels line up with them', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table [data-kk-chk]').first().click();
+  const m = await s.page.evaluate(() => {
+    const x = (sel) => document.querySelector(sel).getBoundingClientRect();
+    return { gap: x('#kk-dd-list .kk-row').left - x('#kk-dd-list .kk-pn').right,
+      list: x('#kk-labels .kk-klab').left - x('#kk-dd-list .kk-mini').left,
+      sel: x('#kk-sel .kk-klab').left - x('#kk-sel .kk-mini').left };
+  });
+  assert.ok(m.gap <= 30, 'gap ' + m.gap);
+  assert.ok(Math.abs(m.list) <= 1, 'list labels off by ' + m.list);
+  assert.ok(Math.abs(m.sel) <= 1, 'chosen labels off by ' + m.sel);
+  await s.close();
+});

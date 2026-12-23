@@ -213,8 +213,7 @@ function _kkRenderSel(docs) {
     '<div class="kk-line kk-line-sum"><span></span><span>Sammen · ' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span><span class="kk-row">' +
     _kkGroups().map(function(g, gi) {
       return (gi ? '<span class="kk-gsep"></span>' : '') + g.idx.map(function(i) {
-        return '<i class="kk-mini ' + (u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n') + '" role="img" aria-label="' +
-          esc(c.features[i].id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet')) + '"></i>';
+        return '<i class="kk-mini ' + _kkCls(u, i) + '" role="img" aria-label="' + esc(c.features[i].id + ': ' + _kkStateText(u, i)) + '"></i>';
       }).join('');
     }).join('') + '</span></div></div>';
 }
@@ -222,6 +221,8 @@ function _kkRenderSel(docs) {
 function _kkRenderPick() {
   var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
+  if (!$('kk-banner')) return;   // bare tabellen vises (under to dokumenter)
+  $('sak-kk').style.setProperty('--kk-pnw', kkPnWidth(c.docs, docs) + 'px');
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
   $('kk-banner').innerHTML = nov.length ? '<div class="kk-x-banner"><b>Mulig nyhetsskadelig – kontroller mot dokumentet:</b>' +
@@ -237,6 +238,7 @@ function _kkRenderPick() {
   _kkRenderSel(docs);
   $('kk-next-h').textContent = !_kk.sel.length ? 'Beste kombinasjoner' : (_kk.sel.length === 1 ? 'Beste D2 for ' + _kk.sel[0].pn : 'Beste neste dokument til de valgte');
   $('kk-labels').innerHTML = _kkLabels();
+  $('kk-dd-head').hidden = !list.length;
   // Forslagene: de første få, resten bak «Vis alle». Ett klikk på raden velger dokumentene i den.
   var shown = _kk.showAll ? list : list.slice(0, KK_SHOWN);
   $('kk-dd-list').innerHTML = shown.length ? shown.map(function(p, i) {
@@ -365,7 +367,7 @@ function _kkRenderTable() {
     '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th><th class="kk-sh"></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
-    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Velg</th>' +
+    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh kk-set-h" scope="col">Velg</th>' +
     c.features.map(function(f, i) {
       return '<th class="kk-c' + (first[i] ? ' kk-g' : '') + '" scope="col" data-kk-col="' + i + '"><button type="button" class="kk-hbtn" data-kk-hf="' + esc(f.id) + '" title="' + esc(f.text) + '" data-feature="kk-head-feature">' + esc(f.id) + '</button></th>';
     }).join('') + '</tr></thead><tbody>';

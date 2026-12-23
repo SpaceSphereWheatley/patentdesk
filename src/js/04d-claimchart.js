@@ -399,10 +399,11 @@ function kkRankPairs(chart) {
 
 // Valgte dokumenter samlet: til stede i minst ett. «Utledet» bare når ingen har trekket direkte.
 function kkUnion(chart, sel) {
-  var u = { has: [], inf: [], c1: 0 };
+  var u = { has: [], inf: [], unk: [], c1: 0 };
   chart.features.forEach(function(f, i) {
     var hits = sel.filter(function(d) { return d.has[i]; });
     u.has.push(hits.length > 0);
+    u.unk.push(!hits.length && sel.some(function(d) { return d.unk[i]; }));
     u.inf.push(hits.length > 0 && hits.every(function(d) { return d.inf[i]; }));
   });
   chart.ind.forEach(function(i) { if (u.has[i]) u.c1++; });
@@ -490,7 +491,14 @@ function kkMarkInferred(escaped) {
 
 // Kolonnebreddene i tabellen (px). Treff-tallet og Publikasjon ligger fast til venstre; tabellen
 // er nøyaktig summen av kolonnene, så ingen kolonne presses til null når det er mange trekk.
-var KK_COL = { sc: 56, pub: 300, cit: 84, set: 84 };
+var KK_COL = { sc: 56, pub: 300, cit: 84, set: 48 };
+// Bredden på nummerkolonnen i valgene og forslagene (px): det lengste nummeret i fast breddeskrift,
+// og plass til «D12 utgått» bare når saken har mothold blant dokumentene.
+function kkPnWidth(docs, caseDocs) {
+  var len = docs.reduce(function(m, d) { return Math.max(m, d.pn.length); }, 0);
+  var mot = docs.some(function(d) { return !!kkMothold(caseDocs, d.pn); });
+  return Math.ceil(len * 7.3) + 8 + (mot ? 68 : 0);
+}
 function kkTableLayout(features) {
   var len = (features || []).reduce(function(m, f) { return Math.max(m, String(f.id || '').length); }, 0);
   var fw = Math.max(32, len * 6 + 10);

@@ -24,7 +24,7 @@ const F = loadFunctions([
   'xlsxColIndex', '_xlsxRichText', '_xlsxTextOf', 'xlsxSharedStrings', 'xlsxSheetRows', 'xlsxSheetPaths', '_kkErr', 'xlsxReadSheets',
   '_kkCell', '_kkHeaderRow', '_kkCol', '_kkColIndex', '_kkFormatErr', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
   'kkIndependentClaims', 'kkApplyTarget',
-  '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestNext', 'kkSelAdd', 'kkNoveltyDocs', 'kkTableDocs',
+  '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestNext', 'kkSelAdd', 'kkPnWidth', 'kkNoveltyDocs', 'kkTableDocs',
   'kkHiddenInfo', 'kkUnion', 'kkMothold',
   'citedDocIdFor', 'docMatchKey', 'opsPubNumber', 'normalizePubNumber',
   '_kkNegated', 'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
@@ -513,4 +513,22 @@ test('et mothold skjules aldri, selv uten treff i kravet', () => {
   const docs = [{ id: 'D1', ref: 'EP1000022A1' }];
   deq(F.kkTableDocs(c, [], true, docs).map((d) => d.pn), ['EP1000021A1', 'EP1000022A1']);
   deq(F.kkHiddenInfo(c, [], docs), { hidden: 1, otherClaims: 0 });
+});
+
+test('valgte sammen: ukjent status er ikke «ikke funnet»', () => {
+  const docs = analysis([['A', 'a', '10000'], ['B', 'b', '01000']]);
+  docs[2][5] = '???';   // A F1.3 ukjent
+  const c = F.kkParseChart(sheetsOf(CLAIMS, docs));
+  const u = F.kkUnion(c, [byPn(c).A, byPn(c).B]);
+  assert.strictEqual(u.unk[2], true);
+  assert.strictEqual(u.unk[3], false);
+  assert.strictEqual(u.unk[0], false, 'finnes i A');
+});
+
+test('nummerkolonnen følger det lengste nummeret, med plass til motholdsmerket bare når det finnes et', () => {
+  const docs = [{ pn: 'B2' }, { pn: 'DE102017200111A1' }];
+  const bare = F.kkPnWidth(docs, []);
+  assert.ok(bare >= 116 && bare <= 135, 'bredde ' + bare);
+  assert.ok(F.kkPnWidth(docs, [{ id: 'D1', ref: 'DE102017200111A1' }]) > bare);
+  assert.ok(F.kkPnWidth([{ pn: 'B2' }], []) < bare);
 });
