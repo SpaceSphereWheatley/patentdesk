@@ -188,6 +188,7 @@ e2e('AC3: the row keeps its content at ordinary widths; only labels shrink', asy
         if (width >= 1280) {
           assert.equal(await vis(p, '#btn-sak-forward-sticky .btn-label'), true, 'action label ' + at);
           assert.equal(await inStrip('#sak-saved'), true, 'Lagret ' + at);
+          if (width >= 1366) assert.equal(await p.evaluate(() => { const c = document.getElementById('sak-status-chip-bar'); return c.scrollWidth <= c.clientWidth; }), true, 'the whole status ' + at);
         }
       }
     }

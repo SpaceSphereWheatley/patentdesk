@@ -4275,12 +4275,15 @@ tr:hover .sak-tag-display.sak-tag-empty,
   #view-sak.is-focus .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
 }
 @container (max-width: 1160px) {
-  .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+  #view-sak.is-focus.is-docs-tab .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
   #view-sak.is-focus .dp-tab { padding-inline: var(--space-4); }
 }
 @container (max-width: 1080px) {
   .dp-toolbar { gap: var(--space-2); }
   .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1010px) {
+  .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
 }
 @container (max-width: 1000px) { .dp-tabstrip .dp-tab { padding-inline: var(--space-4); } }
 @container (max-width: 860px) {
