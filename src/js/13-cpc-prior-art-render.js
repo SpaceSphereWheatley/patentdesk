@@ -1563,24 +1563,26 @@ function updateStickySummary(data) {
   el.innerHTML = '<div class="sak-sticky-grid">' + row1 + row2 + '</div>';
 }
 
-// ── Sticky-bar: IntersectionObserver ──────────────
-var _sakStickyObserver = null;
+// ── Fanelinjen: er sakshodet bladd forbi? ─────────
+// Da viser fanelinjen saksnummer, status og handlinger i stedet (is-head-out).
+// Er sakshodet skjult (fokus, eller en annen side), har det ingen høyde og sier
+// ingenting om blaing; fokus har sin egen klasse.
+var _sakHeadObserver = null;
 
-function initSakStickyBar(hideBar) {
-  var bar      = document.getElementById('sak-sticky-bar');
-  var sentinel = document.getElementById('sak-summary-sentinel');
-  if (!bar || !sentinel) return;
-  if (_sakStickyObserver) _sakStickyObserver.disconnect();
-  if (hideBar) {
-    bar.classList.remove('sak-sticky-visible');
-    bar.setAttribute('aria-hidden', 'true');
-    return;
-  }
-  _sakStickyObserver = new IntersectionObserver(function(entries) {
-    var hidden = !entries[0].isIntersecting;
-    bar.classList.toggle('sak-sticky-visible', hidden);
-    bar.setAttribute('aria-hidden', hidden ? 'false' : 'true');
-  }, { threshold: 0, rootMargin: '-64px 0px 0px 0px' });
-  _sakStickyObserver.observe(sentinel);
+function initSakHeadObserver() {
+  if (_sakHeadObserver) return;
+  _sakHeadObserve();
+}
+
+// Kalles også når fokus slås på eller av: går sakshodet fra skjult til bladd
+// forbi, er det ute av syne både før og etter, og en gammel observer sier ikke fra.
+function _sakHeadObserve() {
+  var view = document.getElementById('view-sak');
+  if (_sakHeadObserver) _sakHeadObserver.disconnect();
+  _sakHeadObserver = new IntersectionObserver(function(entries) {
+    var en = entries[entries.length - 1];
+    view.classList.toggle('is-head-out', !en.isIntersecting && en.boundingClientRect.height > 0);
+  }, { threshold: 0, rootMargin: '-52px 0px 0px 0px' });
+  _sakHeadObserver.observe(view.querySelector('.top-bar'));
 }
 

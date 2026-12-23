@@ -101,12 +101,12 @@ function renderSak(id) {
     }
   });
   var chipInfo = sakStatusChip(cas.status, isOppdrag, isOp ? (cas.op || {}).outcome : cas.outcome);
-  var chip = document.getElementById('sak-status-chip');
-  if (chip) {
+  // To knapper, ett innhold: i sakshodet og i fanelinjen
+  document.querySelectorAll('#view-sak .sak-status-chip').forEach(function(chip) {
     chip.textContent = chipInfo.label;
     chip.className = 'sak-status-chip tone-' + chipInfo.tone;
     chip.setAttribute('aria-label', 'Status: ' + chipInfo.label + '. Endre status');
-  }
+  });
   var hintEl = document.getElementById('sak-status-hint');
   if (hintEl) hintEl.textContent = statusMenuHint(cas.status, isOppdrag, needsMedlesing(cas, medlLog));
   setSakStatusMenu(false);
@@ -150,8 +150,9 @@ function renderSak(id) {
   var showSummary = !noApp && (data.numClaims || 0) > 0;
   var summarySection = document.getElementById('sak-summary-section');
   if (summarySection) summarySection.style.display = showSummary ? '' : 'none';
-  var sentinel = document.getElementById('sak-summary-sentinel');
-  if (sentinel) sentinel.style.display = showSummary ? '' : 'none';
+  // Fremdrift i fanelinjen: sjekklisten for alle søknader, krav når de er lagt inn
+  document.getElementById('view-sak').classList.toggle('has-checklist', !noApp);
+  document.getElementById('view-sak').classList.toggle('has-summary', showSummary);
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
@@ -164,9 +165,7 @@ function renderSak(id) {
   clearTimeout(_savedHideTimer);
   if (savedEl) { savedEl.textContent = ''; savedEl.classList.remove('is-on'); }
 
-  // Sticky-bar: uten sammendrag finnes ingen sentinel å observere
-  initSakStickyBar(!showSummary);
-  updateSakAnchors();
+  initSakHeadObserver();
 }
 
 // Notatet «Synlig i oversikten»: teller og, for et eldre notat over grensen,
@@ -286,64 +285,7 @@ document.querySelectorAll('.sak-phase-head').forEach(function(head) {
     savePhaseCollapse(state);
     applyPhaseCollapse();
     animateSection(phase.querySelector('.sak-phase-body'), !phase.classList.contains('sak-phase-collapsed'));
-    updateSakAnchors();
   });
-});
-
-// ── Sticky-bar: ankere ────────────────────────────
-function updateSakAnchors() {
-  document.querySelectorAll('.sak-anchor').forEach(function(a) {
-    var phase = document.getElementById('sak-phase-' + a.dataset.anchor);
-    a.style.display = (phase && phase.style.display !== 'none') ? '' : 'none';
-  });
-  initSakAnchorSpy();
-}
-
-// Ankeret skal vise hvor du er, ikke bare hvor du sist klikket. Observeren
-// følger fasene og markerer den øverste som er i syne. Den kobles ned og opp
-// per sak, slik sticky-observeren allerede gjør, så den ikke lekker.
-var _sakAnchorObserver = null;
-
-function setActiveAnchor(name) {
-  document.querySelectorAll('.sak-anchor').forEach(function(a) {
-    a.classList.toggle('active', a.dataset.anchor === name);
-  });
-}
-
-function initSakAnchorSpy() {
-  if (_sakAnchorObserver) _sakAnchorObserver.disconnect();
-  var phases = Array.prototype.filter.call(
-    document.querySelectorAll('.sak-phase'),
-    function(ph) { return ph.style.display !== 'none'; }
-  );
-  if (!phases.length) { setActiveAnchor(null); return; }
-
-  var visible = {};
-  _sakAnchorObserver = new IntersectionObserver(function(entries) {
-    entries.forEach(function(en) { visible[en.target.dataset.phase] = en.isIntersecting; });
-    // Øverste fase som er i syne vinner, slik at ankeret følger lesretningen.
-    for (var i = 0; i < phases.length; i++) {
-      if (visible[phases[i].dataset.phase]) { setActiveAnchor(phases[i].dataset.phase); return; }
-    }
-  }, { threshold: 0, rootMargin: '-80px 0px -60% 0px' });
-  phases.forEach(function(ph) { _sakAnchorObserver.observe(ph); });
-}
-
-document.getElementById('sak-anchors').addEventListener('click', function(e) {
-  var btn = e.target.closest('.sak-anchor'); if (!btn) return;
-  var phase = document.getElementById('sak-phase-' + btn.dataset.anchor);
-  if (!phase) return;
-  // Et anker som peker inn i en lukket fase åpner den, ellers hopper man til
-  // en overskrift uten innhold.
-  var state = loadPhaseCollapse();
-  var status = _activeSakStatus();
-  if (isPhaseCollapsed(state, phase.dataset.phase, status)) {
-    state[phaseCollapseKey(phase.dataset.phase, status)] = false;
-    savePhaseCollapse(state);
-    applyPhaseCollapse();
-  }
-  phase.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setActiveAnchor(btn.dataset.anchor);
 });
 
 // Sjekklistene: klikk på raden åpner/lukker. Delegert, siden radene tegnes på nytt per sak.
@@ -670,7 +612,7 @@ function groupChecklistByPhase(template) {
   return out;
 }
 
-// Fasene står i denne rekkefølgen i src/index.html og i ankerne: det du jobber
+// Fasene står i denne rekkefølgen i src/index.html: det du jobber
 // mest med (Vurdering) øverst. test/caseLayout.test.js leser rekkefølgen derfra.
 
 // Sjekklistene er oppslagsverk, ikke hovedarbeidet: de står lukket med én linje

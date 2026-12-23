@@ -503,11 +503,12 @@ e2e('the «Tilbake» button is there on the Dokumenter tab, also in focus mode, 
   await focusBtn.click();
   await s.page.waitForTimeout(200);
   assert.equal(await s.page.evaluate(() => document.body.classList.contains('dp-focus-mode')), true, 'focus mode is on');
-  assert.equal(await back.isVisible(), true, 'visible in focus mode');
-  assert.equal(await back.getAttribute('aria-label'), 'Tilbake');
-  const box = await back.boundingBox();
+  const arrow = s.page.locator('#btn-sak-back-bar');
+  assert.equal(await arrow.isVisible(), true, 'visible in focus mode');
+  assert.equal(await arrow.getAttribute('aria-label'), 'Tilbake');
+  const box = await arrow.boundingBox();
   assert.ok(box && box.width >= 28 && box.width < 80, 'a compact button: ' + (box && box.width));
-  await back.click();
+  await arrow.click();
   await s.page.waitForTimeout(300);
   assert.notEqual(await s.page.evaluate(() => document.body.dataset.page), 'sak', 'left the case');
   assert.deepEqual(s.errors, []);

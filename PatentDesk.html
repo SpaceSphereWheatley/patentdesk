@@ -39,7 +39,7 @@
                             22. Responsiv
                             23. Hjem-side
                             26. Kortlayout (sakslister)
-                            27. Sak sticky-bar
+                            27. Fanelinjen: sak og fremdrift
                             28. Inline-stil-erstatninger
 
    ── HTML (<body>) ──────────────────────────────────
@@ -1073,6 +1073,7 @@ svg.ti { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle; disp
 
 /* ── 5. Hovedinnhold og topplinje ─────────────────── */
 .main-content {
+  --page-x: var(--space-10); /* sidemargen; fanelinjen på saksiden dekker den */
   margin-left: 260px; flex: 1; min-width: 0;
   padding: var(--space-10) var(--space-10) 4rem;
   display: flex; flex-direction: column; gap: 1.75rem;
@@ -2007,7 +2008,7 @@ body.mr-dragging *        { cursor: inherit !important; }
   .nav-tab                 { justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1); border-radius: var(--radius); }
   .nav-tab .nav-count      { display: none; }
   .nav-tab .nav-count-extra { display: none; }
-  .main-content            { margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
+  .main-content            { --page-x: var(--space-6); margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
   .tl-dock                 { left: 48px; padding-left: var(--space-6); padding-right: var(--space-6); }
   .field-row               { grid-template-columns: 1fr; }
   .drawer-logo-row         { padding: 1.4rem 0 var(--space-7); justify-content: center; }
@@ -2041,13 +2042,12 @@ body.mr-dragging *        { cursor: inherit !important; }
 .us-empty   { font-size: var(--text-sm); color: var(--muted-text); }
 /* ── 19b. Lagringsvarsler (pdb-) og lagringsmåler (lsu-) ─────────────────────
    Én tynn rad under sidens topplinje: kun-lesing, lagringsplass, datamappe.
-   Raden står i flyten (ikke fast), så den aldri dekker sticky-baren. */
+   Raden står i flyten (ikke fast), så den aldri dekker fanelinjen. */
 .pdb-row        { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-5) 0 var(--space-7); }
 .pdb-row[hidden] { display: none; }
-#view-sak.is-focus > .pdb-row { grid-column: 1 / -1; }
-/* Dokumenter-fanen gir dokumentene høyden: bare kun-lesing og rød lagring vises der */
-#view-sak.is-docs-tab > .pdb-row .pdb:not(.pdb-info):not(.pdb-danger),
-#view-sak.is-docs-tab > .pdb-row:not(:has(.pdb-info, .pdb-danger)) { display: none; }
+/* Dokumenter-fanen og fokus gir innholdet plassen: bare kun-lesing og rød lagring vises der */
+#view-sak:is(.is-docs-tab, .is-focus) > .pdb-row .pdb:not(.pdb-info):not(.pdb-danger),
+#view-sak:is(.is-docs-tab, .is-focus) > .pdb-row:not(:has(.pdb-info, .pdb-danger)) { display: none; }
 .pdb            { flex: 1 1 340px; min-width: 0; display: flex; align-items: center; gap: var(--space-4);
                   min-height: 34px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5);
                   border: 1px solid var(--border2); border-radius: var(--radius);
@@ -3190,17 +3190,10 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .btn-sak-forward:hover { opacity: 0.88; transform: translateY(-1px); }
 .btn-sak-forward-sm { padding: var(--space-2) var(--space-5); font-size: var(--text-xs); }
 
-/* ── Sticky-bar: ankere og handlinger ───────────── */
+/* ── Fanelinjen: handlinger ───────────── */
 .sak-saved          { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap;
                       flex: none; opacity: 0; transition: opacity var(--dur-slow) ease; }
 .sak-saved.is-on    { opacity: 1; }
-.sak-anchors        { display: flex; gap: var(--space-1); flex: none; flex-wrap: nowrap; }
-.sak-anchor         { background: none; border: 1px solid transparent; border-radius: var(--radius-pill);
-                      color: var(--muted-text); font-family: var(--font-body); font-size: var(--text-xs);
-                      padding: var(--space-1) var(--space-4); cursor: pointer; white-space: nowrap; }
-.sak-anchor:hover   { color: var(--text); }
-.sak-anchor.active  { background: var(--surface2); border-color: var(--border2);
-                      color: var(--text); font-weight: var(--weight-semibold); }
 .sak-sticky-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); flex: none; }
 .sak-sticky-actions .btn-secondary { white-space: nowrap; flex: none; }
 .sak-docs-wrap      { position: relative; }
@@ -4090,20 +4083,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .sak-docs-footer-row .sak-docs-folder:not(:last-child) { border-right: 1px solid var(--border); }
 .sak-docs-folder:hover { background: var(--surface2); color: var(--text); }
 
-/* ── 27. Sak sticky-bar ───────────────────────────── */
-.sak-sticky-bar {
-  position: fixed; top: 0; left: 260px; right: 0; z-index: 40;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: var(--space-6);
-  padding: var(--space-3) var(--space-7);
-  transform: translateY(-100%);
-  transition: transform var(--dur-slow) ease, opacity var(--dur-slow) ease;
-  opacity: 0; pointer-events: none;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-}
-.sak-sticky-bar.sak-sticky-visible {
-  transform: translateY(0); opacity: 1; pointer-events: auto;
-}
+/* ── 27. Fanelinjen: sak og fremdrift ───────────────────────────── */
 .sak-sticky-cn  { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--accent-text);
                    white-space: nowrap; flex-shrink: 0; }
 .sak-sticky-progress { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
@@ -4124,20 +4104,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .ss-col-sep          { width: 1px; background: transparent; align-self: stretch; margin: 0 var(--space-3); }
 .ss-cell             { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; min-width: 0; }
 
-/* Sticky-baren er inneklemt av sidemenyen (left: 260px), så den har mindre
-   plass enn vindusbredden tilsier. Status vikes før navigasjon og handling:
-   saksnummer, ankere og de to knappene blir stående lengst. */
-@media (max-width: 1500px) {
-  #sak-sticky-summary { display: none; }
-}
-@media (max-width: 1300px) {
-  .sak-sticky-progress { display: none; }
-}
 @media (max-width: 900px) {
-  .sak-anchors      { display: none; }
-  .sak-sticky-actions .btn-label { display: none; }
-  .sak-sticky-actions .btn-sak-forward { padding: var(--space-2) var(--space-4); }
-  .sak-sticky-bar   { gap: var(--space-4); padding-inline: var(--space-5); }
   .sak-info-pair-wide { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
@@ -4276,19 +4243,87 @@ tr:hover .sak-tag-display.sak-tag-empty,
    Fanen «Dokumenter» på saksiden: kravpanel + 1–5 PDF-paneler i én rad.
    Rekkefølgen venstre/høyre styres med order, så iframene aldri flyttes
    (og lastes på nytt) når kravpanelet bytter side. */
-.dp-bar      { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-                gap: var(--space-3) var(--space-6); margin: var(--space-3) 0 var(--space-5);
-                border-bottom: 1px solid var(--border); }
-.dp-tabstrip { display: flex; gap: var(--space-1); }
+.dp-bar      { position: sticky; top: 0; z-index: 40; background: var(--bg); container-type: inline-size;
+               padding-top: var(--space-3);
+               /* bakgrunn også over sidemargene (en skygge gir ikke rulling sidelengs) */
+               box-shadow: calc(-1 * var(--page-x)) 0 0 var(--bg), var(--page-x) 0 0 var(--bg); }
+.dp-bar-in   { display: flex; align-items: flex-start; gap: 0 var(--space-6); min-height: 44px;
+               border-bottom: 1px solid var(--border); }
+.is-head-out .dp-bar { box-shadow: calc(-1 * var(--page-x)) 0 0 var(--bg), var(--page-x) 0 0 var(--bg), 0 4px 10px rgba(0,0,0,0.12); }
+.dp-mid      { flex: 1 1 0; min-width: 0; }
+.dp-id, .dp-case { display: none; align-items: center; height: 35px; }
+.dp-id       { flex: none; gap: var(--space-3); }
+.dp-id .btn-back { display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3); }
+.dp-id .sak-status-chip { white-space: nowrap; }
+#view-sak.is-focus .dp-id,
+#view-sak.is-head-out:not(.is-docs-tab) .dp-id,
+#view-sak.is-focus:not(.is-docs-tab) .dp-case,
+#view-sak.is-head-out:not(.is-docs-tab) .dp-case { display: flex; }
+.dp-case     { justify-content: flex-end; gap: var(--space-4); }
+/* Det som ikke får plass, brytes til neste linje og klippes bort. ::before gjør
+   at også det første kan brytes. */
+.dp-prog     { display: flex; flex: 1 1 0; min-width: 0; height: 35px; overflow: hidden; flex-wrap: wrap; justify-content: flex-end; }
+.dp-prog::before { content: ''; width: 0; height: 35px; }
+.dp-prog > * { height: 35px; margin-left: var(--space-5); }
+.dp-prog .sak-sticky-progress, .dp-prog #sak-sticky-summary { display: none; }
+#view-sak.has-checklist:not(.is-kk-tab) .dp-prog .sak-sticky-progress { display: flex; }
+#view-sak.has-checklist:not(.has-summary) .dp-prog .dp-prog-claims { display: none; }
+#view-sak.has-summary:not(.is-kk-tab) .dp-prog #sak-sticky-summary { display: flex; align-items: center; }
+.dp-prog .sak-saved { min-width: 66px; line-height: 35px; text-align: right; }
+.dp-case .btn-sak-docs, .dp-case .btn-sak-forward { box-sizing: border-box; height: 34px; }
+.dp-focus-toggle { flex: none; width: 112px; padding-inline: 0; text-align: center; border-radius: var(--radius); white-space: nowrap; }
+/* Trangt: knappene og panelvalgene blir smalere før noe skjules. Saksnummer,
+   status og neste handling viker sist. */
+@container (max-width: 1290px) {
+  .dp-case .btn-sak-docs .btn-label, .dp-case .sak-sticky-track { display: none; }
+  .dp-prog #sak-sticky-summary { display: none !important; }
+  .dp-case .btn-sak-docs { width: 36px; padding: 0; justify-content: center; }
+}
+@container (max-width: 1360px) {
+  #view-sak.is-focus .dp-toolbar { gap: var(--space-2); }
+  #view-sak.is-focus .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1160px) {
+  #view-sak.is-focus.is-docs-tab .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+  #view-sak.is-focus .dp-tab { padding-inline: var(--space-4); }
+}
+@container (max-width: 1080px) {
+  .dp-toolbar { gap: var(--space-2); }
+  .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1010px) {
+  .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-width: 1000px) { .dp-tabstrip .dp-tab { padding-inline: var(--space-4); } }
+@container (max-width: 860px) {
+  .dp-bar-in { column-gap: var(--space-3); }
+  .dp-case .btn-sak-forward .btn-label { display: none; }
+}
+@container (max-width: 710px) { .dp-case .sak-docs-wrap { display: none; } }
+@container (max-width: 665px) { .dp-id .sak-status-wrap { display: none; } }
+@container (max-width: 550px) { .dp-case { display: none !important; } }
+@container (max-width: 510px) { .dp-id .sak-sticky-cn { display: none; } }
+/* Panelvalgene får sin egen rad når de ikke får plass ved siden av fanene */
+@container (max-width: 1145px) {
+  #view-sak.is-docs-tab.is-focus .dp-bar-in { flex-wrap: wrap; }
+  #view-sak.is-docs-tab.is-focus .dp-mid { order: 1; flex-basis: 100%; }
+  #view-sak.is-docs-tab .dp-focus-toggle { margin-left: auto; }
+}
+@container (max-width: 920px) {
+  #view-sak.is-docs-tab .dp-bar-in { flex-wrap: wrap; }
+  #view-sak.is-docs-tab .dp-mid { order: 1; flex-basis: 100%; }
+}
+.dp-tabstrip { display: flex; flex: none; gap: var(--space-1); }
+.dp-tabstrip[hidden] { display: none; }
 .dp-tab       { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;
-                margin-bottom: -1px; padding: var(--space-3) var(--space-6); font: inherit;
+                margin-bottom: -1px; height: 44px; padding: 0 var(--space-6); font: inherit;
                 font-size: var(--text-sm); font-weight: 600; color: var(--muted-text); cursor: pointer; }
 .dp-tab:hover { color: var(--text); }
 .dp-tab.is-on { color: var(--primary); border-bottom-color: var(--primary); }
 .dp-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
-.dp-bar[hidden], .dp-viewer[hidden], .dp-toolbar[hidden], .dp-body[hidden], #settings-dp-rules[hidden] { display: none; }
-.dp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
+.dp-viewer[hidden], .dp-toolbar[hidden], .dp-body[hidden], #settings-dp-rules[hidden] { display: none; }
+.dp-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-4);
               padding-bottom: var(--space-2); }
 .dp-seg     { display: inline-flex; }
 .dp-seg-btn { appearance: none; background: var(--surface); border: 1px solid var(--border2); font: inherit;
@@ -4347,23 +4382,36 @@ tr:hover .sak-tag-display.sak-tag-empty,
 #view-sak.is-docs-tab #sak-medl-out,
 #view-sak.is-docs-tab .sak-frist,
 #view-sak.is-docs-tab .sak-progress-section,
-#view-sak.is-docs-tab #sak-summary-sentinel,
-#view-sak.is-docs-tab .sak-phase,
-#view-sak.is-docs-tab #sak-sticky-bar { display: none !important; }
+#view-sak.is-docs-tab .sak-phase { display: none !important; }
 .dp-ov .sak-tri-btn { margin: 0; }
 
-/* Kompakt toppfelt på fanen Dokumenter: alt over dokumentene på to tynne rader
-   (saksnavn og knapper; faner og panelvalg), så PDF-ene får høyden. */
-body.dp-docs-mode .main-content { padding-top: var(--space-5); padding-bottom: var(--space-5); gap: var(--space-4); }
-#view-sak.is-docs-tab .top-bar { flex-wrap: nowrap; gap: var(--space-5); }
-#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); min-width: 0; flex: 1 1 auto; }
-#view-sak.is-docs-tab .sak-top-left > div { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+/* Sakshodet: saksnummer, status og tittel på én linje under fanelinjen.
+   Tittelen og rundelinjen brytes når det er trangt. */
+body[data-page="sak"] .main-content { padding-top: 0; }
+/* Fokus med Tab havner ikke bak fanelinjen. Ikke scroll-padding på siden: da ruller
+   den også når noe i selve linjen får fokus. */
+#view-sak > :not(.dp-bar) :is(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 60px; }
+#view-sak > .top-bar { margin: var(--space-5) 0; }
+#view-sak .sak-top-left { flex: 1 1 380px; min-width: 0; }
+#view-sak .sak-top-left > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5); flex: 1 1 0; min-width: 0; }
+#view-sak .sak-topbar-right { flex-wrap: wrap; white-space: nowrap; }
+#view-sak .sak-title-row { flex: none; }
+#view-sak .sak-meta-line { flex: 0 1 auto; min-width: 0; margin: 0; }
+#view-sak .sak-round-line { flex: 1 0 100%; margin: 0; }
+
+/* Fanen Dokumenter: sakshodet holder seg på én tynn rad, så PDF-ene får høyden */
+body.dp-docs-mode .main-content { padding-bottom: var(--space-5); }
+#view-sak.is-docs-tab > .top-bar { margin: var(--space-3) 0; }
+#view-sak.is-docs-tab > .top-bar { gap: var(--space-3) var(--space-5); }
+/* Knappene får egen linje bare når saksnummer og status ikke får plass ved siden av;
+   tittelen (contain: teller ikke med i bredden) forkortes først. */
+#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); flex: 1 1 auto; min-width: min-content; }
+#view-sak.is-docs-tab .sak-topbar-right .btn-sm:not(#btn-sak-more), #view-sak.is-docs-tab .sak-topbar-right .btn-sak-forward { padding-inline: var(--space-4); }
+#view-sak.is-docs-tab .sak-top-left > div { flex-wrap: nowrap; gap: var(--space-5); min-width: 0; }
 #view-sak.is-docs-tab .sak-top-left .page-title { font-size: var(--text-lg); }
-#view-sak.is-docs-tab .sak-meta-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#view-sak.is-docs-tab .sak-meta-line { display: block; flex: 1 1 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #view-sak.is-docs-tab .sak-meta-line > span:not(.sak-meta-title) { display: none; }
 #view-sak.is-docs-tab .sak-round-line { display: none; }
-#view-sak.is-docs-tab .dp-bar { margin: var(--space-2) 0 var(--space-3); }
-#view-sak.is-docs-tab .dp-tab { padding: var(--space-2) var(--space-5); }
 
 /* Fil i fillisten som ikke finnes i saksmappen */
 .sak-docs-missing .sak-docs-open-label { color: var(--muted-text); }
@@ -4376,21 +4424,9 @@ body.dp-docs-mode .main-content { padding-top: var(--space-5); padding-bottom: v
    for å legge til filer og knappene under blir stående i vinduet. */
 #sak-docs-list { max-height: clamp(120px, calc(100vh - 300px), 340px); overflow-y: auto; overscroll-behavior: contain; }
 
-/* Fokusmodus på fanen Dokumenter: saksnummer, status, faner og panelvalg på én
-   stripe, så dokumentene starter helt oppe. Gjelder bare på denne fanen. */
-body.dp-focus-mode .main-content { padding-top: var(--space-2); padding-bottom: var(--space-2); gap: var(--space-2); }
-body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important; grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-6); align-items: end; }
-#view-sak.is-focus .top-bar { grid-column: 1; margin: 0; }
-#view-sak.is-focus .dp-bar { grid-column: 2; margin: 0; }
-#view-sak.is-focus .dp-viewer { grid-column: 1 / -1; }
-#view-sak.is-focus .sak-meta-line,
-#view-sak.is-focus .sak-topbar-right { display: none !important; }
-/* «Tilbake» blir en liten pil i fokusstripen: veien ut av saken må alltid finnes */
-#view-sak.is-focus #btn-sak-back { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-3); }
-#view-sak.is-focus #btn-sak-back .btn-back-label { display: none; }
-#view-sak.is-focus .dp-toolbar { padding-bottom: 0; }
-#view-sak.is-focus .dp-tab { padding: var(--space-1) var(--space-5); }
+/* Fokus: sakshodet er borte på alle fanene; fanelinjen overtar */
+#view-sak.is-focus > .top-bar { display: none; }
+#view-sak.is-focus:not(.is-docs-tab) .dp-bar { margin-bottom: var(--space-5); }
 
 /* ── OP-panelet (op-): parter, utvalg, saksdatoer og kontrollfrister ── */
 .op-panel { margin: var(--space-4, 16px) 0; }
@@ -4863,8 +4899,7 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
 .rd[hidden] { display: none; }
 .rd.rd-is-pinned { box-shadow: none; z-index: 45; }
 /* Festet: skuffen er en kolonne; smalere marger så kravtabellen får plass ved 1180–1300 px */
-body.rd-pinned .main-content { margin-right: 340px; padding-left: var(--space-8); padding-right: var(--space-8); }
-body.rd-pinned .sak-sticky-bar { right: 340px; }
+body.rd-pinned .main-content { margin-right: 340px; --page-x: var(--space-8); padding-left: var(--space-8); padding-right: var(--space-8); }
 .rd-head  { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
 .rd-title { font-weight: var(--weight-semibold); font-size: var(--text-md); margin-right: auto; }
 .rd-ib    { font: inherit; font-size: var(--text-xs); color: var(--muted-text); background: none; border: 1px solid transparent;
@@ -5074,9 +5109,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 #view-sak.is-kk-tab .op-panel,
 #view-sak.is-kk-tab .op-checklist,
 #view-sak.is-kk-tab .sak-progress-section,
-#view-sak.is-kk-tab #sak-summary-sentinel,
-#view-sak.is-kk-tab .sak-phase,
-#view-sak.is-kk-tab #sak-sticky-bar { display: none !important; }
+#view-sak.is-kk-tab .sak-phase { display: none !important; }
 
 /* Én rolig linje øverst (ingen farget boks) */
 .kk-note { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
@@ -6382,31 +6415,64 @@ button.pulse-ok::before {
       <!-- Saksdetaljer -->
       <div id="view-sak" style="display:none;">
 
-        <!-- Sticky-bar (vises når sammendragsboksen scroller ut av syne) -->
-        <div id="sak-sticky-bar" class="sak-sticky-bar" aria-hidden="true">
-          <span class="sak-sticky-cn" id="sak-sticky-cn"></span>
-          <nav class="sak-anchors" id="sak-anchors" aria-label="Gå til seksjon">
-            <button class="sak-anchor" data-anchor="vurdering">Vurdering</button>
-            <button class="sak-anchor" data-anchor="gransking">Gransking</button>
-            <button class="sak-anchor" data-anchor="saken">Saken</button>
-          </nav>
-          <div class="sak-sticky-progress">
-            <span class="sak-sticky-label" id="sak-sticky-cl-label">Sjekkliste</span>
-            <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cl" id="sak-sticky-cl-bar"></div></div>
-            <span class="sak-sticky-pct" id="sak-sticky-cl-pct"></span>
-          </div>
-          <div class="sak-sticky-progress">
-            <span class="sak-sticky-label">Krav</span>
-            <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cr" id="sak-sticky-cr-bar"></div></div>
-            <span class="sak-sticky-pct" id="sak-sticky-cr-pct"></span>
-          </div>
-          <div id="sak-sticky-summary"></div>
-          <span class="sak-saved" id="sak-saved" aria-live="polite"></span>
-          <div class="sak-sticky-actions">
-            <div class="sak-docs-wrap">
-              <button class="btn-secondary btn-sm btn-sak-docs" id="btn-sak-docs-sticky" title="Åpne saksdokumenter" aria-label="Åpne saksdokumenter"><svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> <span class="btn-label">Dokumenter</span></button>
+        <!-- Fanelinjen: alltid øverst på saksiden, også når du blar og i fokus, så
+             fanene står på samme sted på alle undersidene. Er sakshodet borte
+             (bladd forbi eller fokus), viser den saksnummer, status og handlinger. -->
+        <div class="dp-bar" id="dp-bar">
+          <div class="dp-bar-in" id="dp-bar-in">
+            <div class="dp-tabstrip" id="sak-tabs" role="tablist" aria-label="Visning">
+              <button type="button" class="dp-tab is-on" role="tab" id="sak-tab-overview" data-sak-tab="overview" aria-selected="true">Oversikt</button>
+              <button type="button" class="dp-tab" role="tab" id="sak-tab-kk" data-sak-tab="kk" aria-selected="false" aria-controls="sak-kk" data-feature="sak-tab-kravkart" hidden>Kravkart</button>
+              <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
             </div>
-            <button class="btn-sak-forward btn-sak-forward-sm" id="btn-sak-forward-sticky" style="display:none;"></button>
+            <div class="dp-id" id="dp-id">
+              <button type="button" class="btn-back" id="btn-sak-back-bar" title="Tilbake" aria-label="Tilbake"><svg class="ti" aria-hidden="true"><use href="#ti-arrow-left"/></svg></button>
+              <span class="sak-sticky-cn" id="sak-sticky-cn"></span>
+              <div class="sak-status-wrap">
+                <button type="button" class="sak-status-chip" id="sak-status-chip-bar" aria-haspopup="true" aria-expanded="false" aria-controls="sak-status-menu" title="Endre status"></button>
+              </div>
+            </div>
+            <div class="dp-mid" id="dp-mid">
+              <div class="dp-case" id="dp-case">
+                <!-- Det som ikke får plass, brytes til neste linje og klippes bort -->
+                <div class="dp-prog" id="dp-prog">
+                  <span class="sak-saved" id="sak-saved" aria-live="polite"></span>
+                  <div class="sak-sticky-progress">
+                    <span class="sak-sticky-label" id="sak-sticky-cl-label">Sjekkliste</span>
+                    <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cl" id="sak-sticky-cl-bar"></div></div>
+                    <span class="sak-sticky-pct" id="sak-sticky-cl-pct"></span>
+                  </div>
+                  <div class="sak-sticky-progress dp-prog-claims">
+                    <span class="sak-sticky-label">Krav</span>
+                    <div class="sak-sticky-track"><div class="sak-sticky-fill sak-sticky-fill-cr" id="sak-sticky-cr-bar"></div></div>
+                    <span class="sak-sticky-pct" id="sak-sticky-cr-pct"></span>
+                  </div>
+                  <div id="sak-sticky-summary"></div>
+                </div>
+                <div class="sak-sticky-actions">
+                  <div class="sak-docs-wrap">
+                    <button class="btn-secondary btn-sm btn-sak-docs" id="btn-sak-docs-sticky" title="Åpne saksdokumenter" aria-label="Saksmappe"><svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> <span class="btn-label">Saksmappe</span></button>
+                  </div>
+                  <button class="btn-sak-forward btn-sak-forward-sm" id="btn-sak-forward-sticky" style="display:none;"></button>
+                </div>
+              </div>
+              <div class="dp-toolbar" id="dp-toolbar" hidden>
+                <div class="dp-seg" role="group" aria-label="Antall paneler">
+                  <button type="button" class="dp-seg-btn" data-feature="dp-count-1" data-dp-count="1" aria-pressed="false">1</button>
+                  <button type="button" class="dp-seg-btn" data-feature="dp-count-2" data-dp-count="2" aria-pressed="false">2</button>
+                  <button type="button" class="dp-seg-btn" data-feature="dp-count-3" data-dp-count="3" aria-pressed="false">3</button>
+                  <button type="button" class="dp-seg-btn" data-feature="dp-count-4" data-dp-count="4" aria-pressed="false">4</button>
+                  <button type="button" class="dp-seg-btn" data-feature="dp-count-5" data-dp-count="5" aria-pressed="false">5</button>
+                </div>
+                <div class="dp-seg" role="group" aria-label="Kravpanelets plassering">
+                  <button type="button" class="dp-seg-btn" data-feature="dp-side-left" data-dp-side="left" aria-pressed="false">Krav til venstre</button>
+                  <button type="button" class="dp-seg-btn" data-feature="dp-side-right" data-dp-side="right" aria-pressed="false">Krav til høyre</button>
+                </div>
+                <button type="button" class="dp-seg-btn dp-claims-toggle" id="dp-claims-toggle">Skjul krav</button>
+                <button type="button" class="dp-seg-btn dp-claims-toggle" id="dp-tools-toggle" title="Skjuler PDF-leserens verktøylinje (og dermed uthevingsverktøyene)">Skjul PDF-verktøy</button>
+              </div>
+            </div>
+            <button type="button" class="dp-seg-btn dp-focus-toggle" id="dp-focus-toggle">Fokus</button>
           </div>
         </div>
 
@@ -6435,7 +6501,7 @@ button.pulse-ok::before {
           </div>
           <div class="sak-topbar-right">
             <div class="sak-docs-wrap">
-              <button class="btn-secondary btn-sm btn-sak-docs" id="btn-sak-docs" title="Åpne saksdokumenter"><svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> Dokumenter</button>
+              <button class="btn-secondary btn-sm btn-sak-docs" id="btn-sak-docs" title="Åpne saksdokumenter"><svg class="ti" aria-hidden="true"><use href="#ti-folder"/></svg> Saksmappe</button>
               <div class="sak-docs-dropdown" id="sak-docs-dropdown" style="display:none;">
                 <div id="sak-docs-list"></div>
                 <div class="sak-docs-add-row">
@@ -6461,30 +6527,6 @@ button.pulse-ok::before {
           </div>
         </section>
 
-        <!-- Faner: Oversikt (hele saksiden) | Kravkart (søkeeksporten) | Dokumenter (paneler side om side) -->
-        <div class="dp-bar" id="dp-bar">
-          <div class="dp-tabstrip" id="sak-tabs" role="tablist" aria-label="Visning">
-            <button type="button" class="dp-tab is-on" role="tab" id="sak-tab-overview" data-sak-tab="overview" aria-selected="true">Oversikt</button>
-            <button type="button" class="dp-tab" role="tab" id="sak-tab-kk" data-sak-tab="kk" aria-selected="false" aria-controls="sak-kk" data-feature="sak-tab-kravkart" hidden>Kravkart</button>
-            <button type="button" class="dp-tab" role="tab" id="sak-tab-docs" data-sak-tab="docs" aria-selected="false" aria-controls="sak-viewer">Dokumenter</button>
-          </div>
-          <div class="dp-toolbar" id="dp-toolbar" hidden>
-            <div class="dp-seg" role="group" aria-label="Antall paneler">
-              <button type="button" class="dp-seg-btn" data-feature="dp-count-1" data-dp-count="1" aria-pressed="false">1</button>
-              <button type="button" class="dp-seg-btn" data-feature="dp-count-2" data-dp-count="2" aria-pressed="false">2</button>
-              <button type="button" class="dp-seg-btn" data-feature="dp-count-3" data-dp-count="3" aria-pressed="false">3</button>
-              <button type="button" class="dp-seg-btn" data-feature="dp-count-4" data-dp-count="4" aria-pressed="false">4</button>
-              <button type="button" class="dp-seg-btn" data-feature="dp-count-5" data-dp-count="5" aria-pressed="false">5</button>
-            </div>
-            <div class="dp-seg" role="group" aria-label="Kravpanelets plassering">
-              <button type="button" class="dp-seg-btn" data-feature="dp-side-left" data-dp-side="left" aria-pressed="false">Krav til venstre</button>
-              <button type="button" class="dp-seg-btn" data-feature="dp-side-right" data-dp-side="right" aria-pressed="false">Krav til høyre</button>
-            </div>
-            <button type="button" class="dp-seg-btn dp-claims-toggle" id="dp-claims-toggle">Skjul krav</button>
-            <button type="button" class="dp-seg-btn dp-claims-toggle" id="dp-tools-toggle" title="Skjuler PDF-leserens verktøylinje (og dermed uthevingsverktøyene)">Skjul PDF-verktøy</button>
-            <button type="button" class="dp-seg-btn dp-claims-toggle" id="dp-focus-toggle" title="Fold sammen toppfeltet så dokumentene får mest mulig høyde">Fokus</button>
-          </div>
-        </div>
         <div class="dp-viewer" id="sak-viewer" role="tabpanel" aria-labelledby="sak-tab-docs" hidden>
           <div class="dp-body" id="dp-body">
             <aside class="dp-claims" id="dp-claims" aria-label="Kravoversikt"></aside>
@@ -6556,7 +6598,6 @@ button.pulse-ok::before {
             <div id="sak-result-summary" class="sak-result-summary"></div>
           </div>
         </section>
-        <div id="sak-summary-sentinel"></div>
 
         <!-- ══ FASE 1 — Vurdering ══ -->
         <section class="sak-phase" data-phase="vurdering" id="sak-phase-vurdering">
@@ -7698,7 +7739,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.142.0';
+var APP_VERSION    = 'v4.143.0';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -9202,7 +9243,7 @@ function responseChecked(data, round) {
   });
   return out;
 }
-// Fremdriftslinjen øverst og i sticky-baren: hovedsjekklisten, eller i
+// Fremdriftslinjen øverst og i fanelinjen: hovedsjekklisten, eller i
 // Viderebehandling sjekklisten for svaret i runden saken er i.
 function sakChecklistProgress(c, data, template) {
   if (isApplication(c) && c.status === 'viderebehandling') {
@@ -24329,12 +24370,12 @@ function renderSak(id) {
     }
   });
   var chipInfo = sakStatusChip(cas.status, isOppdrag, isOp ? (cas.op || {}).outcome : cas.outcome);
-  var chip = document.getElementById('sak-status-chip');
-  if (chip) {
+  // To knapper, ett innhold: i sakshodet og i fanelinjen
+  document.querySelectorAll('#view-sak .sak-status-chip').forEach(function(chip) {
     chip.textContent = chipInfo.label;
     chip.className = 'sak-status-chip tone-' + chipInfo.tone;
     chip.setAttribute('aria-label', 'Status: ' + chipInfo.label + '. Endre status');
-  }
+  });
   var hintEl = document.getElementById('sak-status-hint');
   if (hintEl) hintEl.textContent = statusMenuHint(cas.status, isOppdrag, needsMedlesing(cas, medlLog));
   setSakStatusMenu(false);
@@ -24378,8 +24419,9 @@ function renderSak(id) {
   var showSummary = !noApp && (data.numClaims || 0) > 0;
   var summarySection = document.getElementById('sak-summary-section');
   if (summarySection) summarySection.style.display = showSummary ? '' : 'none';
-  var sentinel = document.getElementById('sak-summary-sentinel');
-  if (sentinel) sentinel.style.display = showSummary ? '' : 'none';
+  // Fremdrift i fanelinjen: sjekklisten for alle søknader, krav når de er lagt inn
+  document.getElementById('view-sak').classList.toggle('has-checklist', !noApp);
+  document.getElementById('view-sak').classList.toggle('has-summary', showSummary);
 
   // Notater
   document.getElementById('sak-notes').value = data.sakNotes || '';
@@ -24392,9 +24434,7 @@ function renderSak(id) {
   clearTimeout(_savedHideTimer);
   if (savedEl) { savedEl.textContent = ''; savedEl.classList.remove('is-on'); }
 
-  // Sticky-bar: uten sammendrag finnes ingen sentinel å observere
-  initSakStickyBar(!showSummary);
-  updateSakAnchors();
+  initSakHeadObserver();
 }
 
 // Notatet «Synlig i oversikten»: teller og, for et eldre notat over grensen,
@@ -24514,64 +24554,7 @@ document.querySelectorAll('.sak-phase-head').forEach(function(head) {
     savePhaseCollapse(state);
     applyPhaseCollapse();
     animateSection(phase.querySelector('.sak-phase-body'), !phase.classList.contains('sak-phase-collapsed'));
-    updateSakAnchors();
   });
-});
-
-// ── Sticky-bar: ankere ────────────────────────────
-function updateSakAnchors() {
-  document.querySelectorAll('.sak-anchor').forEach(function(a) {
-    var phase = document.getElementById('sak-phase-' + a.dataset.anchor);
-    a.style.display = (phase && phase.style.display !== 'none') ? '' : 'none';
-  });
-  initSakAnchorSpy();
-}
-
-// Ankeret skal vise hvor du er, ikke bare hvor du sist klikket. Observeren
-// følger fasene og markerer den øverste som er i syne. Den kobles ned og opp
-// per sak, slik sticky-observeren allerede gjør, så den ikke lekker.
-var _sakAnchorObserver = null;
-
-function setActiveAnchor(name) {
-  document.querySelectorAll('.sak-anchor').forEach(function(a) {
-    a.classList.toggle('active', a.dataset.anchor === name);
-  });
-}
-
-function initSakAnchorSpy() {
-  if (_sakAnchorObserver) _sakAnchorObserver.disconnect();
-  var phases = Array.prototype.filter.call(
-    document.querySelectorAll('.sak-phase'),
-    function(ph) { return ph.style.display !== 'none'; }
-  );
-  if (!phases.length) { setActiveAnchor(null); return; }
-
-  var visible = {};
-  _sakAnchorObserver = new IntersectionObserver(function(entries) {
-    entries.forEach(function(en) { visible[en.target.dataset.phase] = en.isIntersecting; });
-    // Øverste fase som er i syne vinner, slik at ankeret følger lesretningen.
-    for (var i = 0; i < phases.length; i++) {
-      if (visible[phases[i].dataset.phase]) { setActiveAnchor(phases[i].dataset.phase); return; }
-    }
-  }, { threshold: 0, rootMargin: '-80px 0px -60% 0px' });
-  phases.forEach(function(ph) { _sakAnchorObserver.observe(ph); });
-}
-
-document.getElementById('sak-anchors').addEventListener('click', function(e) {
-  var btn = e.target.closest('.sak-anchor'); if (!btn) return;
-  var phase = document.getElementById('sak-phase-' + btn.dataset.anchor);
-  if (!phase) return;
-  // Et anker som peker inn i en lukket fase åpner den, ellers hopper man til
-  // en overskrift uten innhold.
-  var state = loadPhaseCollapse();
-  var status = _activeSakStatus();
-  if (isPhaseCollapsed(state, phase.dataset.phase, status)) {
-    state[phaseCollapseKey(phase.dataset.phase, status)] = false;
-    savePhaseCollapse(state);
-    applyPhaseCollapse();
-  }
-  phase.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setActiveAnchor(btn.dataset.anchor);
 });
 
 // Sjekklistene: klikk på raden åpner/lukker. Delegert, siden radene tegnes på nytt per sak.
@@ -24898,7 +24881,7 @@ function groupChecklistByPhase(template) {
   return out;
 }
 
-// Fasene står i denne rekkefølgen i src/index.html og i ankerne: det du jobber
+// Fasene står i denne rekkefølgen i src/index.html: det du jobber
 // mest med (Vurdering) øverst. test/caseLayout.test.js leser rekkefølgen derfra.
 
 // Sjekklistene er oppslagsverk, ikke hovedarbeidet: de står lukket med én linje
@@ -27158,35 +27141,39 @@ function updateStickySummary(data) {
   el.innerHTML = '<div class="sak-sticky-grid">' + row1 + row2 + '</div>';
 }
 
-// ── Sticky-bar: IntersectionObserver ──────────────
-var _sakStickyObserver = null;
+// ── Fanelinjen: er sakshodet bladd forbi? ─────────
+// Da viser fanelinjen saksnummer, status og handlinger i stedet (is-head-out).
+// Er sakshodet skjult (fokus, eller en annen side), har det ingen høyde og sier
+// ingenting om blaing; fokus har sin egen klasse.
+var _sakHeadObserver = null;
 
-function initSakStickyBar(hideBar) {
-  var bar      = document.getElementById('sak-sticky-bar');
-  var sentinel = document.getElementById('sak-summary-sentinel');
-  if (!bar || !sentinel) return;
-  if (_sakStickyObserver) _sakStickyObserver.disconnect();
-  if (hideBar) {
-    bar.classList.remove('sak-sticky-visible');
-    bar.setAttribute('aria-hidden', 'true');
-    return;
-  }
-  _sakStickyObserver = new IntersectionObserver(function(entries) {
-    var hidden = !entries[0].isIntersecting;
-    bar.classList.toggle('sak-sticky-visible', hidden);
-    bar.setAttribute('aria-hidden', hidden ? 'false' : 'true');
-  }, { threshold: 0, rootMargin: '-64px 0px 0px 0px' });
-  _sakStickyObserver.observe(sentinel);
+function initSakHeadObserver() {
+  if (_sakHeadObserver) return;
+  _sakHeadObserve();
+}
+
+// Kalles også når fokus slås på eller av: går sakshodet fra skjult til bladd
+// forbi, er det ute av syne både før og etter, og en gammel observer sier ikke fra.
+function _sakHeadObserve() {
+  var view = document.getElementById('view-sak');
+  if (_sakHeadObserver) _sakHeadObserver.disconnect();
+  _sakHeadObserver = new IntersectionObserver(function(entries) {
+    var en = entries[entries.length - 1];
+    view.classList.toggle('is-head-out', !en.isIntersecting && en.boundingClientRect.height > 0);
+  }, { threshold: 0, rootMargin: '-52px 0px 0px 0px' });
+  _sakHeadObserver.observe(view.querySelector('.top-bar'));
 }
 
 // ── Saksdetaljer: event handlers ───────────────────
 // Tilbake går til siden du kom fra. Ble saken åpnet direkte (adresse, bokmerke,
 // ny fane) finnes ingen side i appen å gå tilbake til, og history.back() ville
 // enten ikke gjort noe eller forlatt appen — da åpnes Hjem.
-document.getElementById('btn-sak-back').addEventListener('click', function() {
+function leaveSak() {
   if (navDepth() > 0) history.back();
   else navigateTo('hjem');
-});
+}
+document.getElementById('btn-sak-back').addEventListener('click', leaveSak);
+document.getElementById('btn-sak-back-bar').addEventListener('click', leaveSak);
 
 // ── Saksdetaljer: cases-felt (lagrer til cases[]) ──
 function updateCaseField(id, patch) {
@@ -27351,28 +27338,35 @@ document.getElementById('sak-tags-editor').addEventListener('click', function() 
   document.addEventListener('click', function(e) { if (!wrap.contains(e.target)) hideSugg(); });
 })();
 
-// Statusmenyen i sakshodet
+// Statusmenyen. Knappen finnes i sakshodet og i fanelinjen, men det er én meny:
+// den flyttes til knappen du trykket (som nedtrekket for saksmappen).
 function setSakStatusMenu(open) {
   var menu = document.getElementById('sak-status-menu');
-  var chip = document.getElementById('sak-status-chip');
-  if (!menu || !chip) return;
+  if (!menu) return;
   menu.hidden = !open;
-  chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.querySelectorAll('#view-sak .sak-status-chip').forEach(function(chip) {
+    chip.setAttribute('aria-expanded', open && chip.parentNode.contains(menu) ? 'true' : 'false');
+  });
 }
-document.getElementById('sak-status-chip').addEventListener('click', function() {
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#view-sak .sak-status-wrap')) setSakStatusMenu(false);
+});
+document.getElementById('view-sak').addEventListener('click', function(e) {
+  var chip = e.target.closest('.sak-status-chip');
+  if (!chip) return;
   var menu = document.getElementById('sak-status-menu');
-  setSakStatusMenu(menu.hidden);
-  if (!menu.hidden) {
+  var open = menu.hidden || !chip.parentNode.contains(menu);
+  if (!chip.parentNode.contains(menu)) chip.parentNode.appendChild(menu);
+  setSakStatusMenu(open);
+  if (open) {
     var cur = menu.querySelector('.sak-status-btn[class*="active-"]') || menu.querySelector('.sak-status-btn');
     if (cur) cur.focus();
   }
 });
-document.addEventListener('click', function(e) {
-  var wrap = document.getElementById('sak-status-wrap');
-  if (wrap && !wrap.contains(e.target)) setSakStatusMenu(false);
-});
-document.getElementById('sak-status-wrap').addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { setSakStatusMenu(false); document.getElementById('sak-status-chip').focus(); }
+document.getElementById('view-sak').addEventListener('keydown', function(e) {
+  var wrap = e.target.closest('.sak-status-wrap');
+  if (!wrap) return;
+  if (e.key === 'Escape') { setSakStatusMenu(false); wrap.querySelector('.sak-status-chip').focus(); }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     var items = Array.prototype.slice.call(document.querySelectorAll('#sak-status-btns .sak-status-btn'));
     var i = items.indexOf(document.activeElement);
@@ -32549,7 +32543,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n\n## [4.125.0] - 2026-12-16\n### Changed\n- **Globalt søk (Ctrl+K) viser forløpssporet.** Hver treffrad har samme chevron-spor som sakslistene (status og steg) til venstre. Til høyre står bare fristen («4 d igjen», «frist i dag», «2 d forfalt»); avsluttede saker har ingen fristtekst. Statusnavnet står ikke lenger som tekst i tillegg.\n";
+var CHANGELOG_EMBEDDED = "## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n\n## [4.139.0] - 2026-12-22\n### Added\n- **Tidslinje på sakssiden.** Til høyre i fristblokken ser du hva som har skjedd i søknaden: prioritet, innlevering, lagt inn, medlesing, brev sendt, svar mottatt og avsluttet, med neste frist nederst. «Vis hele historikken» åpner Historikk.\n\n### Changed\n- **Historikk viser de samme hendelsene som tidslinjen**, altså også prioritet, innlevering og medlesing, i tillegg til fristendringer. Retter du datoen på «Svar mottatt», følger mottaksdatoen med.\n- «Historikk»-knappen øverst vises bare der det ikke er noen tidslinje (oppdrag og OP-saker). Historikk ligger også i ⋯-menyen.\n\n## [4.138.0] - 2026-12-22\n### Added\n- **«Samme nummer for resten».** En knapp over kravtabellen kobler alle krav uten opphav til kravet med samme nummer i forrige brev, som «Endret». Kan angres.\n\n### Changed\n- **Opphavet til et endret krav er lettere å forstå.** «← ? angi opphav» er byttet ut med spørsmålet «Fra hvilket krav i brev 1?» og valgene «Krav 1», «Nytt krav» og «Annet…». Et valgt opphav står som «Fra krav 1+4».\n\n## [4.137.0] - 2026-12-22\n### Changed\n- **Knappen ved «+ Legg til saker» avhenger av hvordan PatentDesk er åpnet.** Er filen åpnet direkte, er den en direktelenke til siden med nye saker (for eksempel «Åpne Oppgavefordeling ↗»), uten popup. Er appen startet med Start-Apper, heter den «Til fordeling» og åpner popupen som før.\n- Lenken til siden nederst i popupen «Til fordeling» er fjernet. Den gikk til samme side som «Hent fra SharePoint».\n\n## [4.136.0] - 2026-12-20\n### Changed\n- **Nedtellingen i fristblokken er mye tydeligere.** Antall dager står nå som et stort, fet tall i en nøytral pille ved siden av datoen, med enheten («arbeidsdager igjen») på samme grunnlinje. Gjelder alle statuser. «i dag», «Avsluttet» og «Utført» vises som tekst uten tall.\n- Nedtellingen har ikke lenger oransje og rød farge. Overtid vises bare med teksten («7 dager på overtid»).\n\n## [4.135.1] - 2026-12-19\n### Fixed\n- **OPS-oppslag fant ikke kinesiske brukbarhetsmodeller (f.eks. CN202789304U).** Gir oppslaget uten kind-kode 404, prøver appen nå nummeret med kind-kode, så docdb-formatet, før «OPS fant ikke dokumentet» vises.\n\n## [4.135.0] - 2026-12-18\n### Changed\n- **Kopiering av CPC-klasser har fått tre valg per type.** «Grovklasser» (`H04L`) og «Hovedgrupper» (`H04L9/low`) har hver knappene **Alle** (alle klassene i saken) og **Valgte** (bare de «I bruk»). «Alle klasser» heter nå «Hovedgrupper», siden det er hovedgrupper som kopieres.\n- **«Valgte» kopierer ikke lenger alle når ingen er valgt.** Du får meldingen «Ingen valgte klasser». Bruk «Alle» for å ta hele listen.\n\n### Added\n- **Enkeltvis kopiering:** hver klasselinje har to små knapper, som kopierer grovklassen eller hovedgruppen for bare den raden.\n- Kopiert tekst har aldri mellomrom inni klassen (`B63B35/low`).\n- **Kopierte klasser står alltid i CPC-rekkefølge,** uansett hvordan du har sortert listen eller satt I/A.\n\n## [4.134.2] - 2026-12-18\n### Removed\n- **NPL tas ikke lenger med i xft-filen.** 4.134.0 la sitatlinjen inn som verdi, men AbS og SANT godtar den ikke. Filen har bare patentmothold, som før 4.134.0. Knappen heter fortsatt «xft».\n\n## [4.134.1] - 2026-12-18\n### Changed\n- Knappen for å laste ned motholdene heter nå «xft» i stedet for «AbS», siden filen også kan brukes i SANT.\n\n## [4.134.0] - 2026-12-18\n### Changed\n- **AbS-filen (.xft) tar nå med NPL.** Sitatlinjen (som i «Sitering») står i stedet for publikasjonsnummeret, på én linje, med de gule lappene som før. En NPL uten noe utfylt, og trukne mothold, tas ikke med.\n\n## [4.133.0] - 2026-12-18\n### Changed\n- **NPL siteres etter Patentretningslinjene del B kap. IV pkt. 4.2 (WIPO ST.14).** Sitatlinjen er nå `FORFATTER. Tittel. Utgiver, dato [Hentet ÅÅÅÅ.MM.DD fra internett]. (URL) Relevante deler: …`. Forfatteren skrives med store bokstaver i linjen (lagres som du skrev den). Tom hentedato gir plassholderen `[Hentet ÅÅÅÅ.MM.DD fra internett]`, så den ikke glemmes. Før var linjen `Kilde, «Tittel», URL (hentet dd.mm.åååå)`.\n- **Rapport-visningen viser hele NPL-siteringen som ett felt** (klikk kopierer), i stedet for kilde, dato og søker hver for seg.\n- «Kilde» heter nå «Forfatter/organisasjon» for NPL. Eksisterende tekst i feltet beholdes; del den selv i forfatter og utgiver.\n\n### Added\n- To nye felt på NPL: **Utgiver** (publikasjon eller utgiver) og **Relevante deler** (avsnitt, punkt eller første og siste ord).\n- **Publisert** for NPL kan oppgis som bare år (`2002`) eller måned (`2022.09`). Sitatlinjen skriver da «2002» eller «september 2022». P-forslaget gis bare når hele perioden ligger mellom prioritet og inngivelse, og advarselen «Hentet er før publisert» regnes fra periodens første dag.\n- Datastruktur: schema 14 (`publisher`, `passage` på hvert mothold). Gamle data og eksportfiler lastes uten tap.\n\n## [4.132.0] - 2026-12-18\n### Changed\n- **Mothold per krav i kravsvurderingen, uansett utfall.** Chipen for mothold viser nå hvilke dokumenter vurderingen ble gjort mot, også når kravet har nyhet eller oppfinnelseshøyde. Før kunne du bare velge mothold når kravet manglet nyhet eller oppfinnelseshøyde.\n  - **Nyhet:** hvert selvstendige krav har ett eget mothold. Uselvstendige krav viser motholdet til kravet de avhenger av (ikke klikkbart). Det første valget du gjør, gjelder også de andre selvstendige kravene som ikke har noe valg, til du overstyrer ett enkelt krav.\n  - **Oppfinnelseshøyde:** starter med nyhetsmotholdet. Du kan legge til flere (maks 2). Et E-dokument tas ikke med. Byttes nyhetsmotholdet og utgangspunktet er urørt, følger det med.\n  - X/Y/A-kategoriene i søkerapporten er uendret: et mothold satt på et krav som har nyhet og oppfinnelseshøyde gir «A», aldri «X». Gamle saker laster uendret (ingen datamigrering).\n\n## [4.131.3] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes jevnere.** 4.131.1 fjernet den tunge utregningen, men det hakket fortsatt av to andre grunner: hele skjermen ble gjort uskarp og dialogen skalerte inn (5–7 trege bilder), og sporet og bjelkene gled på plass fra standardhøyder akkurat mens dialogen åpnet. Nå åpnes visningen uten uskarphet og uten innglid (samme mørklegging som før), og sporet står riktig fra første bilde. Åpningen kommer ikke lenger i trinn som de andre store dialogene.\n\n## [4.131.2] - 2026-12-18\n### Fixed\n- **«Slå opp som søknadsnummer» fikk ikke kontakt med OPS.** Søket sendte en ekstra header som nettleseren må få godkjent av OPS først, og det ble avvist, så dialogen ga «Fikk ikke kontakt med OPS» selv om vanlige oppslag virket. Søket sender nå bare de samme headerne som vanlig oppslag.\n\n## [4.131.1] - 2026-12-18\n### Fixed\n- **Stor visning av Arbeidsplan (⤢) åpnes uten hakking.** «Belegg per dag» regnet ut hver sak på nytt for hver eneste dag, så åpningen frøs mens animasjonen gikk, og mer jo flere saker du har. Hver sak regnes nå én gang. Tallene i stripen og i Belegg-kortet er uendret. Med 400 saker gikk utregningen fra ca. 240 ms til ca. 4 ms.\n\n## [4.131.0] - 2026-12-18\n### Added\n- **«Slå opp som søknadsnummer» for mothold.** Skriver du et søknadsnummer i stedet for et publikasjonsnummer (f.eks. US 14/647,780 eller et åttesifret EP-søknadsnummer), fant OPS ingenting og du fikk bare «OPS fant ikke dokumentet». Nå spør appen etter et slikt treff om nummeret skal slås opp som søknadsnummer. Du får en liste over publikasjonene (nummer, dato, tittel), velger én, og motholdets nummer byttes til den publikasjonen før de tomme feltene fylles som vanlig. Ingenting lagres før du trykker «Bruk». Oppslaget gjøres aldri av seg selv, fordi et åttesifret US-nummer også kan være et utstedt patent. Mens OPS svarer, viser listen grå plassholdere i stedet for en tom dialog. WO og NPL er ikke med.\n\n## [4.130.0] - 2026-12-18\n### Added\n- **Belegg per dag i stor visning av Arbeidsplan (⤢).** Under sporet står en stripe med én søyle per arbeidsdag fra i dag: hvor mye arbeid dagen har, regnet på samme måte og med de samme bryterne som Belegg-kortet (sakstypevalget i tidslinjen endrer den ikke). Stiplet linje er 100 %, søyler over 100 % er røde, og en søyle over 200 % kuttes med ▲ på toppen. Forfalte saker legger hele arbeidsvinduet på de første arbeidsdagene fra i dag, som i belegget, så de synes som en topp der. Helger, røde dager og ferie har ingen søyle. Stripen står fast nederst når du ruller i «Én per linje». Oppsummeringen i panelet viser høyeste dag innen valgt horisont, f.eks. «Høyest belegg: 300 % (tir 22. des)». Arbeidsplan på Hjem og i sakslistene er som før.\n\n## [4.129.1] - 2026-12-17\n### Fixed\n- **Motholdslisten passer i smale vinduer.** Siden referansefeltet ble bredere i 4.128.0, stakk hver motholdsrad ut av Vurdering i vinduer rundt 960–1024 px. Når listen er for smal, brytes raden nå over flere linjer: D-nummer, referanse og «×» øverst, kategorier, flagg, «Ferdig» og detaljene under. Publikasjonsnummeret kuttes fortsatt ikke. I brede vinduer er raden som før.\n\n## [4.129.0] - 2026-12-17\n### Added\n- **«Én per linje» i stor visning av Arbeidsplan (⤢).** En bryter i toppen av stor visning skifter mellom «Pakket» (som før) og «Én per linje»: én rad per sak med saksnummer og tittel i en kolonne til venstre som står fast når du ruller sidelengs, sortert etter planlagt ferdig. Utført arbeid, forfalt-båndet og OP-sakens anslåtte Avgjørelse ligger i sakens egen rad; en sak med bare utført arbeid i utsnittet får også rad. Avsluttede saker vises ikke. Valget huskes på denne maskinen. Arbeidsplan på Hjem og i sakslistene er som før.\n- **Oppdrag viser arbeidsvindu i detaljpanelet:** varigheten i arbeidsdager, fram til fristen.\n\n### Fixed\n- **Detaljpanelet kan nås med musen.** Panelet bytter ikke til oppsummeringen før musen har stått stille i 0,6 s utenfor bjelkene, og en bjelke tar over panelet først når musen blir værende på den. Musen kan dermed gå fra en bjelke, over andre saker, ned på panelet og rulle det på et lavt vindu. Utført arbeid, forfalt-bånd, ferie og røde dager under musen vises også når tastaturfokus forlater bjelkene.\n- **«forfalt» i oppsummeringen følger belegget.** En sak med prioritet regnes som forfalt til også den planlagte datoen er passert, og en sak som ikke er fordelt regnes ikke som forfalt mens «Ikke fordelt» er slått av i belegget.\n- **Oppdrag i Fristarkiv** vises i detaljpanelet som søkerens frist uten belegg, som på Belegg-kortet.\n\n## [4.128.0] - 2026-12-17\n### Added\n- **NPL-mothold.** Hvert mothold har en bryter **Patent | NPL** foran referansefeltet. Et NPL-mothold (artikkel, nettside o.l.) har feltene Kilde (hovedfeltet), Tittel, URL, Publisert og Hentet. Er Hentet før Publisert, får du en advarsel, men datoen lagres. ↗ åpner URL-en, og bare adresser som begynner med `http://` eller `https://` blir lenker. Lesevisningen har en linje «Sitering» (`Kilde, «Tittel», URL (hentet dd.mm.åååå)`) som kopieres med et klikk.\n- For NPL skjules det som bare gjelder patenter: Espacenet-lenken, OPS-oppslaget (⤓), Prioritet/inng., Søker, Oppfinner, CPC/IPC og E-flagget. P foreslås fortsatt ut fra Publisert. Bytter du tilbake til patent, er patentfeltene der som før; E fjernes når et mothold blir NPL.\n- NPL-mothold kommer ikke med i AbS-eksporten (.xft) og vises ikke i «Sitert i andre saker».\n\n### Changed\n- Referansekolonnen i motholdslisten er bredere, så bryteren får plass uten at et publikasjonsnummer kuttes. I et smalt vindu kan kategoriene (X/Y/A) da brytes over to linjer.\n- Lagret data er schema 13: hvert mothold får `npl`, `url` og `retrieved`. Eksisterende mothold blir patenter med tomme NPL-felt; ingenting går tapt.\n\n## [4.127.0] - 2026-12-17\n### Added\n- **Endre rekkefølgen på mothold.** I Detaljer har hvert mothold et håndtak foran D-nummeret: dra det, eller bruk Alt + ↑/↓. Motholdene nummereres på nytt etter ny plass, og kravvurderingen følger med, så hvert krav peker på det samme dokumentet som før (også X/Y/A-kategoriene). Flyttingen kan angres. Når første brev er sendt, er D-numrene låst og håndtaket vises ikke, som for sletting.\n\n## [4.126.0] - 2026-12-17\n### Added\n- **Detaljpanel i stor visning av Arbeidsplan (⤢).** Under sporet står saken musen eller tastaturfokuset er på: saksnummer og tittel, forløpssporet fra sakslistene, hvem sin frist det er (din, myk, søkerens eller oppdragets varighet, med OP-fasen), frist med nedtelling, planlagt dato ved buffer eller utsettelse, arbeidsvindu, hva saken teller i belegget (og hvorfor ikke: medlesing, prioritet, ikke fordelt eller bryteren av), notatet (opptil 4 linjer) og hint. Utført arbeid, ferie og røde dager vises også der. Uten valgt bjelke viser panelet en oppsummering: saker i utsnittet, forfalte og frist innen 7 dager (saker som ikke koster noe i belegget regnes ikke som forfalt). Panelet har fast høyde for vinduet (lavere på små skjermer, der innholdet ruller), så sporet over aldri flytter seg, og har ingen knapper. Frist teller ned mot datoen appen måler mot («buffret til …»).\n\n### Changed\n- **Stor visning har ikke lenger popup.** Informasjonen står i detaljpanelet i stedet, så den ikke dekker filtrene og tittelen. Popupen i Arbeidsplan på Hjem og i sakslistene er som før, og et klikk på en bjelke åpner fortsatt saken.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -33155,7 +33149,7 @@ document.getElementById('btn-sak-more').addEventListener('click', function(e) {
 (function() {
   var dd = document.getElementById('sak-docs-dropdown');
 
-  // Dokumenter finnes to steder — i topplinja og i sticky-baren — men det er
+  // Saksmappe finnes to steder — i sakshodet og i fanelinjen — men det er
   // ett nedtrekk. Det flyttes inn i wrapperen til knappen som åpnet det, slik
   // at den absolutte plasseringen og lytterne under fortsetter å virke uendret.
   document.addEventListener('click', function(e) {
@@ -36250,11 +36244,11 @@ function _dpResetFrames() {
   }
 }
 
-// Sidemenyen trekkes inn mens fanen Dokumenter er åpen, og kommer tilbake når
-// du forlater den — bare hvis det var vi som trakk den inn. Valget i menyen
+// Sidemenyen trekkes inn i fokus, og kommer tilbake når du avslutter fokus eller
+// forlater saken — bare hvis det var vi som trakk den inn. Valget i menyen
 // (pt_drawer_collapsed) røres ikke.
 var _dpDrawerAuto = false;
-var _dpWasDocs = false;
+var _dpWasFocus = false;
 function _dpDrawerSet(collapse) {
   var drawer = document.getElementById('main-drawer');
   var btn = document.getElementById('drawer-toggle-btn');
@@ -36308,7 +36302,7 @@ function dpOnPageChange(page) {
   document.body.classList.remove('dp-docs-mode');
   document.body.classList.remove('dp-focus-mode');
   _dpDrawerSet(false);
-  _dpWasDocs = false;
+  _dpWasFocus = false;
 }
 
 // Uten den lokale serveren finnes ikke fanen Dokumenter (panelene kan ikke
@@ -36321,8 +36315,8 @@ function dpApplyServerChrome() {
   if (!served && _dpTab === 'docs') _dpTab = 'overview';
   if (!kk && _dpTab === 'kk') _dpTab = 'overview';
   var tabs = sakTabsVisible(served, kk);
-  var bar = document.getElementById('dp-bar');
-  if (bar) bar.hidden = tabs.length < 2;
+  var strip = document.getElementById('sak-tabs');
+  if (strip) strip.hidden = tabs.length < 2; // linjen selv står alltid (Fokus)
   var docsTab = document.getElementById('sak-tab-docs');
   if (docsTab) docsTab.hidden = !served;
   var kkTab = document.getElementById('sak-tab-kk');
@@ -36332,18 +36326,21 @@ function dpApplyServerChrome() {
   return served;
 }
 
-// Fokusmodus gjelder bare på fanen Dokumenter; Oversikt har alltid hele toppfeltet.
+// Fokus gjelder hele saksiden, på alle fanene og i neste sak du åpner: sakshodet
+// og sidemenyen er borte. Knappen står i fanelinjen, så veien ut finnes alltid.
 function _dpApplyFocus() {
-  // Uten serveren er panelvalgene (og dermed «Avslutt fokus») skjult, så fokus
-  // kan ikke slås på da — ellers ble toppfeltet borte uten vei tilbake.
-  var on = _dpTab === 'docs' && !!docLayout.focus && _docServedLocally(window.location);
+  var on = activePage === 'sak' && !!docLayout.focus;
   var view = document.getElementById('view-sak');
   if (view) view.classList.toggle('is-focus', on);
   document.body.classList.toggle('dp-focus-mode', on);
+  // Bare idet fokus slås på eller av (ikke ved hver omtegning), så en meny du
+  // selv åpner blir stående.
+  if (on !== _dpWasFocus) { _dpDrawerSet(on); _sakHeadObserve(); }
+  _dpWasFocus = on;
   var b = document.getElementById('dp-focus-toggle');
   if (b) {
     b.textContent = docLayout.focus ? 'Avslutt fokus' : 'Fokus';
-    b.title = docLayout.focus ? 'Gå tilbake til hele toppfeltet' : 'Fold sammen toppfeltet så dokumentene får mest mulig høyde';
+    b.title = docLayout.focus ? 'Vis hele toppfeltet og sidemenyen igjen' : 'Skjul toppfeltet og sidemenyen, så innholdet får mest mulig plass';
   }
 }
 
@@ -36354,10 +36351,6 @@ function dpApplyTab() {
   if (view) view.classList.toggle('is-docs-tab', docs);
   _dpApplyFocus();
   document.body.classList.toggle('dp-docs-mode', docs);
-  // Sidemenyen trekkes inn bare idet fanen åpnes (ikke ved hver omtegning), så
-  // en meny du selv åpner blir stående.
-  if (docs !== _dpWasDocs) _dpDrawerSet(docs);
-  _dpWasDocs = docs;
   var tb = document.getElementById('dp-toolbar');
   if (tb) tb.hidden = !docs || !served;
   var viewer = document.getElementById('sak-viewer');
@@ -36379,8 +36372,8 @@ function dpApplyTab() {
 function setSakTab(tab) {
   _dpTab = (tab === 'docs' || tab === 'kk') ? tab : 'overview';
   dpApplyTab();
+  window.scrollTo(0, 0); // før panelene måler høyden sin
   if (_dpTab === 'docs') renderDocPanes();
-  else window.scrollTo(0, 0);
   if (_dpTab === 'kk') kkRender();
 }
 
@@ -36803,8 +36796,12 @@ document.getElementById('sak-tabs').addEventListener('keydown', function(e) {
 document.getElementById('btn-sak-docs-sync').addEventListener('click', dpFolderButtonClick);
 document.getElementById('btn-sak-docs-repick').addEventListener('click', dpPickFolder);
 
+document.getElementById('dp-focus-toggle').addEventListener('click', function() {
+  _dpSetLayout({ focus: !docLayout.focus });
+  _dpApplyFocus(); // renderDocPanes gjør ingenting på de andre fanene
+});
+
 document.getElementById('dp-toolbar').addEventListener('click', function(e) {
-  if (e.target.closest('#dp-focus-toggle')) { _dpSetLayout({ focus: !docLayout.focus }); return; }
   if (e.target.closest('#dp-tools-toggle')) { _dpSetLayout({ hideToolbar: !docLayout.hideToolbar }); return; }
   var c = e.target.closest('[data-dp-count]');
   if (c) { _dpSetLayout({ count: Number(c.dataset.dpCount) }); return; }

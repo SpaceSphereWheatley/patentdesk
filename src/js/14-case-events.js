@@ -2,10 +2,12 @@
 // Tilbake går til siden du kom fra. Ble saken åpnet direkte (adresse, bokmerke,
 // ny fane) finnes ingen side i appen å gå tilbake til, og history.back() ville
 // enten ikke gjort noe eller forlatt appen — da åpnes Hjem.
-document.getElementById('btn-sak-back').addEventListener('click', function() {
+function leaveSak() {
   if (navDepth() > 0) history.back();
   else navigateTo('hjem');
-});
+}
+document.getElementById('btn-sak-back').addEventListener('click', leaveSak);
+document.getElementById('btn-sak-back-bar').addEventListener('click', leaveSak);
 
 // ── Saksdetaljer: cases-felt (lagrer til cases[]) ──
 function updateCaseField(id, patch) {
@@ -170,28 +172,35 @@ document.getElementById('sak-tags-editor').addEventListener('click', function() 
   document.addEventListener('click', function(e) { if (!wrap.contains(e.target)) hideSugg(); });
 })();
 
-// Statusmenyen i sakshodet
+// Statusmenyen. Knappen finnes i sakshodet og i fanelinjen, men det er én meny:
+// den flyttes til knappen du trykket (som nedtrekket for saksmappen).
 function setSakStatusMenu(open) {
   var menu = document.getElementById('sak-status-menu');
-  var chip = document.getElementById('sak-status-chip');
-  if (!menu || !chip) return;
+  if (!menu) return;
   menu.hidden = !open;
-  chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.querySelectorAll('#view-sak .sak-status-chip').forEach(function(chip) {
+    chip.setAttribute('aria-expanded', open && chip.parentNode.contains(menu) ? 'true' : 'false');
+  });
 }
-document.getElementById('sak-status-chip').addEventListener('click', function() {
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#view-sak .sak-status-wrap')) setSakStatusMenu(false);
+});
+document.getElementById('view-sak').addEventListener('click', function(e) {
+  var chip = e.target.closest('.sak-status-chip');
+  if (!chip) return;
   var menu = document.getElementById('sak-status-menu');
-  setSakStatusMenu(menu.hidden);
-  if (!menu.hidden) {
+  var open = menu.hidden || !chip.parentNode.contains(menu);
+  if (!chip.parentNode.contains(menu)) chip.parentNode.appendChild(menu);
+  setSakStatusMenu(open);
+  if (open) {
     var cur = menu.querySelector('.sak-status-btn[class*="active-"]') || menu.querySelector('.sak-status-btn');
     if (cur) cur.focus();
   }
 });
-document.addEventListener('click', function(e) {
-  var wrap = document.getElementById('sak-status-wrap');
-  if (wrap && !wrap.contains(e.target)) setSakStatusMenu(false);
-});
-document.getElementById('sak-status-wrap').addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { setSakStatusMenu(false); document.getElementById('sak-status-chip').focus(); }
+document.getElementById('view-sak').addEventListener('keydown', function(e) {
+  var wrap = e.target.closest('.sak-status-wrap');
+  if (!wrap) return;
+  if (e.key === 'Escape') { setSakStatusMenu(false); wrap.querySelector('.sak-status-chip').focus(); }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     var items = Array.prototype.slice.call(document.querySelectorAll('#sak-status-btns .sak-status-btn'));
     var i = items.indexOf(document.activeElement);

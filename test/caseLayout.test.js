@@ -45,10 +45,13 @@ test('saksvisningen: Vurdering står før Gransking, som står før Saken', () =
   assert.ok(pos('vurdering') < pos('gransking'));
   assert.ok(pos('gransking') < pos('saken'));
 });
-test('ankerne i sticky-baren følger samme rekkefølge', () => {
+test('fanelinjen er det første på saksiden og har ingen lenker til seksjonene', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
-  const names = [...html.matchAll(/class="sak-anchor" data-anchor="(\w+)"/g)].map((m) => m[1]);
-  assert.deepStrictEqual(names, ['vurdering', 'gransking', 'saken']);
+  const view = html.slice(html.indexOf('<div id="view-sak"'));
+  assert.ok(view.indexOf('id="dp-bar"') > -1 && view.indexOf('id="dp-bar"') < view.indexOf('class="top-bar"'));
+  const tabs = [...view.matchAll(/data-sak-tab="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(tabs, ['overview', 'kk', 'docs']);
+  assert.doesNotMatch(html, /sak-anchor/);
 });
 
 test('claimsTableShown: tabellen vises bare med minst ett krav', () => {

@@ -56,11 +56,11 @@ function _dpResetFrames() {
   }
 }
 
-// Sidemenyen trekkes inn mens fanen Dokumenter er åpen, og kommer tilbake når
-// du forlater den — bare hvis det var vi som trakk den inn. Valget i menyen
+// Sidemenyen trekkes inn i fokus, og kommer tilbake når du avslutter fokus eller
+// forlater saken — bare hvis det var vi som trakk den inn. Valget i menyen
 // (pt_drawer_collapsed) røres ikke.
 var _dpDrawerAuto = false;
-var _dpWasDocs = false;
+var _dpWasFocus = false;
 function _dpDrawerSet(collapse) {
   var drawer = document.getElementById('main-drawer');
   var btn = document.getElementById('drawer-toggle-btn');
@@ -114,7 +114,7 @@ function dpOnPageChange(page) {
   document.body.classList.remove('dp-docs-mode');
   document.body.classList.remove('dp-focus-mode');
   _dpDrawerSet(false);
-  _dpWasDocs = false;
+  _dpWasFocus = false;
 }
 
 // Uten den lokale serveren finnes ikke fanen Dokumenter (panelene kan ikke
@@ -127,8 +127,8 @@ function dpApplyServerChrome() {
   if (!served && _dpTab === 'docs') _dpTab = 'overview';
   if (!kk && _dpTab === 'kk') _dpTab = 'overview';
   var tabs = sakTabsVisible(served, kk);
-  var bar = document.getElementById('dp-bar');
-  if (bar) bar.hidden = tabs.length < 2;
+  var strip = document.getElementById('sak-tabs');
+  if (strip) strip.hidden = tabs.length < 2; // linjen selv står alltid (Fokus)
   var docsTab = document.getElementById('sak-tab-docs');
   if (docsTab) docsTab.hidden = !served;
   var kkTab = document.getElementById('sak-tab-kk');
@@ -138,18 +138,21 @@ function dpApplyServerChrome() {
   return served;
 }
 
-// Fokusmodus gjelder bare på fanen Dokumenter; Oversikt har alltid hele toppfeltet.
+// Fokus gjelder hele saksiden, på alle fanene og i neste sak du åpner: sakshodet
+// og sidemenyen er borte. Knappen står i fanelinjen, så veien ut finnes alltid.
 function _dpApplyFocus() {
-  // Uten serveren er panelvalgene (og dermed «Avslutt fokus») skjult, så fokus
-  // kan ikke slås på da — ellers ble toppfeltet borte uten vei tilbake.
-  var on = _dpTab === 'docs' && !!docLayout.focus && _docServedLocally(window.location);
+  var on = activePage === 'sak' && !!docLayout.focus;
   var view = document.getElementById('view-sak');
   if (view) view.classList.toggle('is-focus', on);
   document.body.classList.toggle('dp-focus-mode', on);
+  // Bare idet fokus slås på eller av (ikke ved hver omtegning), så en meny du
+  // selv åpner blir stående.
+  if (on !== _dpWasFocus) { _dpDrawerSet(on); _sakHeadObserve(); }
+  _dpWasFocus = on;
   var b = document.getElementById('dp-focus-toggle');
   if (b) {
     b.textContent = docLayout.focus ? 'Avslutt fokus' : 'Fokus';
-    b.title = docLayout.focus ? 'Gå tilbake til hele toppfeltet' : 'Fold sammen toppfeltet så dokumentene får mest mulig høyde';
+    b.title = docLayout.focus ? 'Vis hele toppfeltet og sidemenyen igjen' : 'Skjul toppfeltet og sidemenyen, så innholdet får mest mulig plass';
   }
 }
 
@@ -160,10 +163,6 @@ function dpApplyTab() {
   if (view) view.classList.toggle('is-docs-tab', docs);
   _dpApplyFocus();
   document.body.classList.toggle('dp-docs-mode', docs);
-  // Sidemenyen trekkes inn bare idet fanen åpnes (ikke ved hver omtegning), så
-  // en meny du selv åpner blir stående.
-  if (docs !== _dpWasDocs) _dpDrawerSet(docs);
-  _dpWasDocs = docs;
   var tb = document.getElementById('dp-toolbar');
   if (tb) tb.hidden = !docs || !served;
   var viewer = document.getElementById('sak-viewer');
@@ -185,8 +184,8 @@ function dpApplyTab() {
 function setSakTab(tab) {
   _dpTab = (tab === 'docs' || tab === 'kk') ? tab : 'overview';
   dpApplyTab();
+  window.scrollTo(0, 0); // før panelene måler høyden sin
   if (_dpTab === 'docs') renderDocPanes();
-  else window.scrollTo(0, 0);
   if (_dpTab === 'kk') kkRender();
 }
 
@@ -609,8 +608,12 @@ document.getElementById('sak-tabs').addEventListener('keydown', function(e) {
 document.getElementById('btn-sak-docs-sync').addEventListener('click', dpFolderButtonClick);
 document.getElementById('btn-sak-docs-repick').addEventListener('click', dpPickFolder);
 
+document.getElementById('dp-focus-toggle').addEventListener('click', function() {
+  _dpSetLayout({ focus: !docLayout.focus });
+  _dpApplyFocus(); // renderDocPanes gjør ingenting på de andre fanene
+});
+
 document.getElementById('dp-toolbar').addEventListener('click', function(e) {
-  if (e.target.closest('#dp-focus-toggle')) { _dpSetLayout({ focus: !docLayout.focus }); return; }
   if (e.target.closest('#dp-tools-toggle')) { _dpSetLayout({ hideToolbar: !docLayout.hideToolbar }); return; }
   var c = e.target.closest('[data-dp-count]');
   if (c) { _dpSetLayout({ count: Number(c.dataset.dpCount) }); return; }

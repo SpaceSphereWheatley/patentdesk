@@ -547,20 +547,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .sak-docs-footer-row .sak-docs-folder:not(:last-child) { border-right: 1px solid var(--border); }
 .sak-docs-folder:hover { background: var(--surface2); color: var(--text); }
 
-/* ── 27. Sak sticky-bar ───────────────────────────── */
-.sak-sticky-bar {
-  position: fixed; top: 0; left: 260px; right: 0; z-index: 40;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: var(--space-6);
-  padding: var(--space-3) var(--space-7);
-  transform: translateY(-100%);
-  transition: transform var(--dur-slow) ease, opacity var(--dur-slow) ease;
-  opacity: 0; pointer-events: none;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-}
-.sak-sticky-bar.sak-sticky-visible {
-  transform: translateY(0); opacity: 1; pointer-events: auto;
-}
+/* ── 27. Fanelinjen: sak og fremdrift ───────────────────────────── */
 .sak-sticky-cn  { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--accent-text);
                    white-space: nowrap; flex-shrink: 0; }
 .sak-sticky-progress { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
@@ -581,20 +568,7 @@ tr:hover .sak-tag-display.sak-tag-empty,
 .ss-col-sep          { width: 1px; background: transparent; align-self: stretch; margin: 0 var(--space-3); }
 .ss-cell             { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; min-width: 0; }
 
-/* Sticky-baren er inneklemt av sidemenyen (left: 260px), så den har mindre
-   plass enn vindusbredden tilsier. Status vikes før navigasjon og handling:
-   saksnummer, ankere og de to knappene blir stående lengst. */
-@media (max-width: 1500px) {
-  #sak-sticky-summary { display: none; }
-}
-@media (max-width: 1300px) {
-  .sak-sticky-progress { display: none; }
-}
 @media (max-width: 900px) {
-  .sak-anchors      { display: none; }
-  .sak-sticky-actions .btn-label { display: none; }
-  .sak-sticky-actions .btn-sak-forward { padding: var(--space-2) var(--space-4); }
-  .sak-sticky-bar   { gap: var(--space-4); padding-inline: var(--space-5); }
   .sak-info-pair-wide { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
@@ -733,19 +707,87 @@ tr:hover .sak-tag-display.sak-tag-empty,
    Fanen «Dokumenter» på saksiden: kravpanel + 1–5 PDF-paneler i én rad.
    Rekkefølgen venstre/høyre styres med order, så iframene aldri flyttes
    (og lastes på nytt) når kravpanelet bytter side. */
-.dp-bar      { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-                gap: var(--space-3) var(--space-6); margin: var(--space-3) 0 var(--space-5);
-                border-bottom: 1px solid var(--border); }
-.dp-tabstrip { display: flex; gap: var(--space-1); }
+.dp-bar      { position: sticky; top: 0; z-index: 40; background: var(--bg); container-type: inline-size;
+               padding-top: var(--space-3);
+               /* bakgrunn også over sidemargene (en skygge gir ikke rulling sidelengs) */
+               box-shadow: calc(-1 * var(--page-x)) 0 0 var(--bg), var(--page-x) 0 0 var(--bg); }
+.dp-bar-in   { display: flex; align-items: flex-start; gap: 0 var(--space-6); min-height: 44px;
+               border-bottom: 1px solid var(--border); }
+.is-head-out .dp-bar { box-shadow: calc(-1 * var(--page-x)) 0 0 var(--bg), var(--page-x) 0 0 var(--bg), 0 4px 10px rgba(0,0,0,0.12); }
+.dp-mid      { flex: 1 1 0; min-width: 0; }
+.dp-id, .dp-case { display: none; align-items: center; height: 35px; }
+.dp-id       { flex: none; gap: var(--space-3); }
+.dp-id .btn-back { display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3); }
+.dp-id .sak-status-chip { white-space: nowrap; }
+#view-sak.is-focus .dp-id,
+#view-sak.is-head-out:not(.is-docs-tab) .dp-id,
+#view-sak.is-focus:not(.is-docs-tab) .dp-case,
+#view-sak.is-head-out:not(.is-docs-tab) .dp-case { display: flex; }
+.dp-case     { justify-content: flex-end; gap: var(--space-4); }
+/* Det som ikke får plass, brytes til neste linje og klippes bort. ::before gjør
+   at også det første kan brytes. */
+.dp-prog     { display: flex; flex: 1 1 0; min-width: 0; height: 35px; overflow: hidden; flex-wrap: wrap; justify-content: flex-end; }
+.dp-prog::before { content: ''; width: 0; height: 35px; }
+.dp-prog > * { height: 35px; margin-left: var(--space-5); }
+.dp-prog .sak-sticky-progress, .dp-prog #sak-sticky-summary { display: none; }
+#view-sak.has-checklist:not(.is-kk-tab) .dp-prog .sak-sticky-progress { display: flex; }
+#view-sak.has-checklist:not(.has-summary) .dp-prog .dp-prog-claims { display: none; }
+#view-sak.has-summary:not(.is-kk-tab) .dp-prog #sak-sticky-summary { display: flex; align-items: center; }
+.dp-prog .sak-saved { min-width: 66px; line-height: 35px; text-align: right; }
+.dp-case .btn-sak-docs, .dp-case .btn-sak-forward { box-sizing: border-box; height: 34px; }
+.dp-focus-toggle { flex: none; width: 112px; padding-inline: 0; text-align: center; border-radius: var(--radius); white-space: nowrap; }
+/* Trangt: knappene og panelvalgene blir smalere før noe skjules. Saksnummer,
+   status og neste handling viker sist. */
+@container (max-width: 1290px) {
+  .dp-case .btn-sak-docs .btn-label, .dp-case .sak-sticky-track { display: none; }
+  .dp-prog #sak-sticky-summary { display: none !important; }
+  .dp-case .btn-sak-docs { width: 36px; padding: 0; justify-content: center; }
+}
+@container (max-width: 1360px) {
+  #view-sak.is-focus .dp-toolbar { gap: var(--space-2); }
+  #view-sak.is-focus .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1160px) {
+  #view-sak.is-focus.is-docs-tab .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+  #view-sak.is-focus .dp-tab { padding-inline: var(--space-4); }
+}
+@container (max-width: 1080px) {
+  .dp-toolbar { gap: var(--space-2); }
+  .dp-toolbar .dp-seg-btn { padding-inline: 7px; font-size: var(--text-xs); height: 34px; }
+}
+@container (max-width: 1010px) {
+  .dp-id .sak-status-chip { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+}
+@container (max-width: 1000px) { .dp-tabstrip .dp-tab { padding-inline: var(--space-4); } }
+@container (max-width: 860px) {
+  .dp-bar-in { column-gap: var(--space-3); }
+  .dp-case .btn-sak-forward .btn-label { display: none; }
+}
+@container (max-width: 710px) { .dp-case .sak-docs-wrap { display: none; } }
+@container (max-width: 665px) { .dp-id .sak-status-wrap { display: none; } }
+@container (max-width: 550px) { .dp-case { display: none !important; } }
+@container (max-width: 510px) { .dp-id .sak-sticky-cn { display: none; } }
+/* Panelvalgene får sin egen rad når de ikke får plass ved siden av fanene */
+@container (max-width: 1145px) {
+  #view-sak.is-docs-tab.is-focus .dp-bar-in { flex-wrap: wrap; }
+  #view-sak.is-docs-tab.is-focus .dp-mid { order: 1; flex-basis: 100%; }
+  #view-sak.is-docs-tab .dp-focus-toggle { margin-left: auto; }
+}
+@container (max-width: 920px) {
+  #view-sak.is-docs-tab .dp-bar-in { flex-wrap: wrap; }
+  #view-sak.is-docs-tab .dp-mid { order: 1; flex-basis: 100%; }
+}
+.dp-tabstrip { display: flex; flex: none; gap: var(--space-1); }
+.dp-tabstrip[hidden] { display: none; }
 .dp-tab       { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;
-                margin-bottom: -1px; padding: var(--space-3) var(--space-6); font: inherit;
+                margin-bottom: -1px; height: 44px; padding: 0 var(--space-6); font: inherit;
                 font-size: var(--text-sm); font-weight: 600; color: var(--muted-text); cursor: pointer; }
 .dp-tab:hover { color: var(--text); }
 .dp-tab.is-on { color: var(--primary); border-bottom-color: var(--primary); }
 .dp-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
-.dp-bar[hidden], .dp-viewer[hidden], .dp-toolbar[hidden], .dp-body[hidden], #settings-dp-rules[hidden] { display: none; }
-.dp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
+.dp-viewer[hidden], .dp-toolbar[hidden], .dp-body[hidden], #settings-dp-rules[hidden] { display: none; }
+.dp-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2) var(--space-4);
               padding-bottom: var(--space-2); }
 .dp-seg     { display: inline-flex; }
 .dp-seg-btn { appearance: none; background: var(--surface); border: 1px solid var(--border2); font: inherit;
@@ -804,23 +846,36 @@ tr:hover .sak-tag-display.sak-tag-empty,
 #view-sak.is-docs-tab #sak-medl-out,
 #view-sak.is-docs-tab .sak-frist,
 #view-sak.is-docs-tab .sak-progress-section,
-#view-sak.is-docs-tab #sak-summary-sentinel,
-#view-sak.is-docs-tab .sak-phase,
-#view-sak.is-docs-tab #sak-sticky-bar { display: none !important; }
+#view-sak.is-docs-tab .sak-phase { display: none !important; }
 .dp-ov .sak-tri-btn { margin: 0; }
 
-/* Kompakt toppfelt på fanen Dokumenter: alt over dokumentene på to tynne rader
-   (saksnavn og knapper; faner og panelvalg), så PDF-ene får høyden. */
-body.dp-docs-mode .main-content { padding-top: var(--space-5); padding-bottom: var(--space-5); gap: var(--space-4); }
-#view-sak.is-docs-tab .top-bar { flex-wrap: nowrap; gap: var(--space-5); }
-#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); min-width: 0; flex: 1 1 auto; }
-#view-sak.is-docs-tab .sak-top-left > div { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+/* Sakshodet: saksnummer, status og tittel på én linje under fanelinjen.
+   Tittelen og rundelinjen brytes når det er trangt. */
+body[data-page="sak"] .main-content { padding-top: 0; }
+/* Fokus med Tab havner ikke bak fanelinjen. Ikke scroll-padding på siden: da ruller
+   den også når noe i selve linjen får fokus. */
+#view-sak > :not(.dp-bar) :is(a, button, input, select, textarea, [tabindex]) { scroll-margin-top: 60px; }
+#view-sak > .top-bar { margin: var(--space-5) 0; }
+#view-sak .sak-top-left { flex: 1 1 380px; min-width: 0; }
+#view-sak .sak-top-left > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5); flex: 1 1 0; min-width: 0; }
+#view-sak .sak-topbar-right { flex-wrap: wrap; white-space: nowrap; }
+#view-sak .sak-title-row { flex: none; }
+#view-sak .sak-meta-line { flex: 0 1 auto; min-width: 0; margin: 0; }
+#view-sak .sak-round-line { flex: 1 0 100%; margin: 0; }
+
+/* Fanen Dokumenter: sakshodet holder seg på én tynn rad, så PDF-ene får høyden */
+body.dp-docs-mode .main-content { padding-bottom: var(--space-5); }
+#view-sak.is-docs-tab > .top-bar { margin: var(--space-3) 0; }
+#view-sak.is-docs-tab > .top-bar { gap: var(--space-3) var(--space-5); }
+/* Knappene får egen linje bare når saksnummer og status ikke får plass ved siden av;
+   tittelen (contain: teller ikke med i bredden) forkortes først. */
+#view-sak.is-docs-tab .sak-top-left { gap: var(--space-4); flex: 1 1 auto; min-width: min-content; }
+#view-sak.is-docs-tab .sak-topbar-right .btn-sm:not(#btn-sak-more), #view-sak.is-docs-tab .sak-topbar-right .btn-sak-forward { padding-inline: var(--space-4); }
+#view-sak.is-docs-tab .sak-top-left > div { flex-wrap: nowrap; gap: var(--space-5); min-width: 0; }
 #view-sak.is-docs-tab .sak-top-left .page-title { font-size: var(--text-lg); }
-#view-sak.is-docs-tab .sak-meta-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#view-sak.is-docs-tab .sak-meta-line { display: block; flex: 1 1 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #view-sak.is-docs-tab .sak-meta-line > span:not(.sak-meta-title) { display: none; }
 #view-sak.is-docs-tab .sak-round-line { display: none; }
-#view-sak.is-docs-tab .dp-bar { margin: var(--space-2) 0 var(--space-3); }
-#view-sak.is-docs-tab .dp-tab { padding: var(--space-2) var(--space-5); }
 
 /* Fil i fillisten som ikke finnes i saksmappen */
 .sak-docs-missing .sak-docs-open-label { color: var(--muted-text); }
@@ -833,21 +888,9 @@ body.dp-docs-mode .main-content { padding-top: var(--space-5); padding-bottom: v
    for å legge til filer og knappene under blir stående i vinduet. */
 #sak-docs-list { max-height: clamp(120px, calc(100vh - 300px), 340px); overflow-y: auto; overscroll-behavior: contain; }
 
-/* Fokusmodus på fanen Dokumenter: saksnummer, status, faner og panelvalg på én
-   stripe, så dokumentene starter helt oppe. Gjelder bare på denne fanen. */
-body.dp-focus-mode .main-content { padding-top: var(--space-2); padding-bottom: var(--space-2); gap: var(--space-2); }
-body[data-page="sak"] #view-sak.is-docs-tab.is-focus { display: grid !important; grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-6); align-items: end; }
-#view-sak.is-focus .top-bar { grid-column: 1; margin: 0; }
-#view-sak.is-focus .dp-bar { grid-column: 2; margin: 0; }
-#view-sak.is-focus .dp-viewer { grid-column: 1 / -1; }
-#view-sak.is-focus .sak-meta-line,
-#view-sak.is-focus .sak-topbar-right { display: none !important; }
-/* «Tilbake» blir en liten pil i fokusstripen: veien ut av saken må alltid finnes */
-#view-sak.is-focus #btn-sak-back { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-3); }
-#view-sak.is-focus #btn-sak-back .btn-back-label { display: none; }
-#view-sak.is-focus .dp-toolbar { padding-bottom: 0; }
-#view-sak.is-focus .dp-tab { padding: var(--space-1) var(--space-5); }
+/* Fokus: sakshodet er borte på alle fanene; fanelinjen overtar */
+#view-sak.is-focus > .top-bar { display: none; }
+#view-sak.is-focus:not(.is-docs-tab) .dp-bar { margin-bottom: var(--space-5); }
 
 /* ── OP-panelet (op-): parter, utvalg, saksdatoer og kontrollfrister ── */
 .op-panel { margin: var(--space-4, 16px) 0; }

@@ -367,17 +367,10 @@
 .btn-sak-forward:hover { opacity: 0.88; transform: translateY(-1px); }
 .btn-sak-forward-sm { padding: var(--space-2) var(--space-5); font-size: var(--text-xs); }
 
-/* ── Sticky-bar: ankere og handlinger ───────────── */
+/* ── Fanelinjen: handlinger ───────────── */
 .sak-saved          { font-size: var(--text-2xs); color: var(--muted-text); white-space: nowrap;
                       flex: none; opacity: 0; transition: opacity var(--dur-slow) ease; }
 .sak-saved.is-on    { opacity: 1; }
-.sak-anchors        { display: flex; gap: var(--space-1); flex: none; flex-wrap: nowrap; }
-.sak-anchor         { background: none; border: 1px solid transparent; border-radius: var(--radius-pill);
-                      color: var(--muted-text); font-family: var(--font-body); font-size: var(--text-xs);
-                      padding: var(--space-1) var(--space-4); cursor: pointer; white-space: nowrap; }
-.sak-anchor:hover   { color: var(--text); }
-.sak-anchor.active  { background: var(--surface2); border-color: var(--border2);
-                      color: var(--text); font-weight: var(--weight-semibold); }
 .sak-sticky-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); flex: none; }
 .sak-sticky-actions .btn-secondary { white-space: nowrap; flex: none; }
 .sak-docs-wrap      { position: relative; }

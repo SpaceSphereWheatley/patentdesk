@@ -385,8 +385,7 @@
 .rd[hidden] { display: none; }
 .rd.rd-is-pinned { box-shadow: none; z-index: 45; }
 /* Festet: skuffen er en kolonne; smalere marger så kravtabellen får plass ved 1180–1300 px */
-body.rd-pinned .main-content { margin-right: 340px; padding-left: var(--space-8); padding-right: var(--space-8); }
-body.rd-pinned .sak-sticky-bar { right: 340px; }
+body.rd-pinned .main-content { margin-right: 340px; --page-x: var(--space-8); padding-left: var(--space-8); padding-right: var(--space-8); }
 .rd-head  { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
 .rd-title { font-weight: var(--weight-semibold); font-size: var(--text-md); margin-right: auto; }
 .rd-ib    { font: inherit; font-size: var(--text-xs); color: var(--muted-text); background: none; border: 1px solid transparent;

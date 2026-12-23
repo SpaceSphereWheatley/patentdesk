@@ -272,7 +272,7 @@
   .nav-tab                 { justify-content: center; padding: var(--space-3) 0; margin: 1px var(--space-1); border-radius: var(--radius); }
   .nav-tab .nav-count      { display: none; }
   .nav-tab .nav-count-extra { display: none; }
-  .main-content            { margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
+  .main-content            { --page-x: var(--space-6); margin-left: 48px; padding: var(--space-8) var(--space-6) 3rem; }
   .tl-dock                 { left: 48px; padding-left: var(--space-6); padding-right: var(--space-6); }
   .field-row               { grid-template-columns: 1fr; }
   .drawer-logo-row         { padding: 1.4rem 0 var(--space-7); justify-content: center; }
