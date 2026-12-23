@@ -9,7 +9,7 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [4.143.1] - 2026-12-23
 ### Fixed
-- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du åpner en annen sak.
+- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.
 
 ## [4.143.0] - 2026-12-23
 ### Added

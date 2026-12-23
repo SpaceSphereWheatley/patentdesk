@@ -112,6 +112,7 @@ document.getElementById('drawer-toggle-btn').addEventListener('click', function(
 function dpOnPageChange(page) {
   if (page === 'sak') return;
   _folderSyncKey = null; // åpnes en sak igjen, leses mappen på nytt
+  _dpFolderNote(false);
   document.body.classList.remove('dp-docs-mode');
   document.body.classList.remove('dp-focus-mode');
   _dpDrawerSet(false);
@@ -573,7 +574,7 @@ function dpFolderButtonClick() {
   folderPermissionGranted(h, true).then(function(ok) {
     if (_folderHandle !== h) return; // ny mappe valgt mens vi ventet
     _folderGranted = ok;
-    if (!ok && activeSakId === id) _dpFolderNote(true);
+    if (!ok && activePage === 'sak' && activeSakId === id) _dpFolderNote(true);
     dpUpdateFolderButton();
     if (ok) _dpResync();
   });

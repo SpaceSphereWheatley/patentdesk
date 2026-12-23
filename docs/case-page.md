@@ -8,7 +8,7 @@ Read before changing the tab row, the case header or focus mode.
 - When the case header is scrolled past (`is-head-out`, `initSakHeadObserver`) or hidden (focus), the row shows «Tilbake», case number and status (`#dp-id`), and on Oversikt and Kravkart «Saksmappe», the forward button and «Lagret» (`#dp-case`). Dokumenter has the pane controls there instead.
 - `#dp-prog` (progress, Oversikt only, `has-checklist` for applications, claims with `has-summary`) and «Lagret» show what fits: the rest wraps to a second line that is clipped. Other parts give way by row width (`@container`).
 - The side margins are painted with `box-shadow` from `--page-x` (set on `.main-content`); a negative margin would count as horizontal overflow.
-- `#sak-docs-sync-note` in the «Saksmappe» list says when the browser refused access to the folder. Only a click on «Synk mappe» shows it, never opening a case; `_dpFolderNote` clears it on access, a new folder or another case.
+- `#sak-docs-sync-note` in the «Saksmappe» list says when the browser refused access to the folder. Only a click on «Synk mappe» shows it, never opening a case; `_dpFolderNote` clears it on access, a new folder, or when the case is left.
 - The status menu and the «Saksmappe» list exist once and are moved to the button that was pressed.
 
 ## «Fokus» (`docLayout.focus`, `_dpApplyFocus`)

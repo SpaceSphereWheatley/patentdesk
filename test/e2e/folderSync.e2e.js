@@ -415,7 +415,8 @@ const openWithStored = async (over, files, opts, init) => {
 };
 
 e2e('access refused after the click: a note under the buttons says so, and goes away when access is given', async () => {
-  for (const over of [{}, { status: 'fristarkiv' }, { status: 'viderebehandling' }, { status: 'avsluttet' }, { type: 'oppdrag', duration: 3 }]) {
+  for (const over of [{}, { status: 'fristarkiv' }, { status: 'viderebehandling' }, { status: 'avsluttet' }, { type: 'oppdrag', duration: 3 },
+    { type: 'op', status: 'op_formalia', op: { number: 'OP 2026/00001', received: '2026-12-01' } }]) {
     const s = await openWithStored(over, ['Claims.pdf', 'Later.pdf'], { state: 'prompt', answers: ['denied', 'prompt', 'granted'] });
     const p = s.page;
     assert.equal(await noteText(p), '', 'no note from opening the case');
@@ -483,6 +484,21 @@ e2e('the note belongs to the case it was given for: gone in another case, also w
     });
     if (hold) await p.evaluate(async () => { window.__answer(); await new Promise((r) => setTimeout(r, 50)); });
     assert.equal(await noteText(p), '', 'late answer: ' + hold);
+    await s.close();
+  }
+});
+
+e2e('leaving the case clears the note: opening the same case again is silent, also when the answer comes while away', async () => {
+  for (const hold of [false, true]) {
+    const s = await openWithStored({}, [], { state: 'prompt', answers: ['denied'], hold });
+    const p = s.page;
+    await p.click('#btn-sak-docs-sync');
+    if (!hold) await waitNote(p, true);
+    else await p.waitForFunction(() => window.__answer);
+    await p.evaluate(() => navigateTo('ny'));
+    if (hold) await p.evaluate(async () => { window.__answer(); await new Promise((r) => setTimeout(r, 50)); });
+    await p.evaluate((id) => navigateTo('sak/' + id), CASE_ID);
+    assert.equal(await noteText(p), '', 'answer while away: ' + hold);
     await s.close();
   }
 });
