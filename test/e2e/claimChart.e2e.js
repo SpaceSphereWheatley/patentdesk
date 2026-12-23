@@ -790,3 +790,37 @@ e2e('mothold numbers follow the document everywhere; adding and Angre update the
   assert.deepEqual(s.errors, []);
   await s.close();
 });
+
+e2e('«+ Legg til» and «Angre» keep the copy field open with updated text, and keep focus in the pair block', async () => {
+  usePn();
+  const s = await open();
+  await ready(s.page);
+  await s.page.locator('#kk-table [aria-label="Velg EP1000022A1 som Valg 1"]').click();
+  await s.page.click('#kk-pair [data-kk-copy]');
+  const text = s.page.locator('#kk-copy-text');
+  assert.match(await text.inputValue(), /\nValg 1: EP1000022A1,/);
+  await citCell(s.page, 'EP1000022A1').locator('[data-kk-cite]').click();
+  assert.equal(await text.isVisible(), true);
+  assert.match(await text.inputValue(), /\nD1: EP1000022A1,/);
+  assert.match(await s.page.locator('#kk-copy-msg').innerText(), /Kopier på nytt/);
+  await s.page.locator('#kk-pair .kk-feats summary').focus();
+  await s.page.evaluate(() => doUndo());
+  assert.match(await text.inputValue(), /\nValg 1: EP1000022A1,/);
+  assert.equal(await s.page.evaluate(() => document.activeElement.tagName), 'SUMMARY');
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
+
+e2e('a cited list with only NPL gives no mothold marks and hides documents as before', async () => {
+  usePn();
+  const npl = { id: 'D1', ref: 'Smith, J. (2019), Mooring handbook', npl: true, pubDate: '', effDate: '', p: false, e: false, d: false };
+  let s = await open({ sakOver: { docs: [npl] } });
+  await ready(s.page);
+  assert.equal(await s.page.locator('.kk-mot').count(), 0);
+  const withNpl = await s.page.locator('#kk-table tbody tr').count();
+  await s.close();
+  s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-table tbody tr').count(), withNpl);
+  await s.close();
+});

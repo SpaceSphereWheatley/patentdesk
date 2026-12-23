@@ -570,3 +570,11 @@ test('et mothold skjules aldri, selv uten treff i kravet', () => {
   deq(F.kkTableDocs(c, null, null, true, docs).map((d) => d.pn), ['EP1000021A1', 'EP1000022A1']);
   deq(F.kkHiddenInfo(c, null, null, docs), { hidden: 1, otherClaims: 0 });
 });
+
+test('to publikasjoner av samme mothold får ulike navn i kopiteksten', () => {
+  const c = F.kkParseChart(sheetsOf(CLAIMS, analysis([['EP1000022A1', 'Part a', '11000'], ['EP1000022B1', 'Part b', '00111']])));
+  const d = byPn(c);
+  const t = F.kkReportText(c, d.EP1000022A1, d.EP1000022B1, [{ id: 'D2', ref: 'EP1000022A1' }]);
+  assert.match(t, /\nD2 \(Valg 1\): EP1000022A1, Part a\nD2 \(Valg 2\): EP1000022B1, Part b\n/);
+  assert.match(t, /Trekk D2 \(Valg 1\) ikke har:/);
+});

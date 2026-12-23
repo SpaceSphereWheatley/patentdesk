@@ -486,6 +486,8 @@ function _kkCap(text, n) {
 var KK_PASSAGE_MAX = 300;
 function kkReportText(chart, d1, d2, caseDocs) {
   var n1 = kkDocLabel(caseDocs, d1.pn, 1), n2 = d2 ? kkDocLabel(caseDocs, d2.pn, 2) : '';
+  // To publikasjoner av samme mothold (A1 og B1) må kunne skilles i teksten.
+  if (n1 === n2) { n1 += ' (Valg 1)'; n2 += ' (Valg 2)'; }
   var cl = chart.claims[chart.target];
   var st = function(d, i) {
     if (d.unk[i]) return 'ukjent status';

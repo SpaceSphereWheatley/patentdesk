@@ -279,6 +279,11 @@ function _kkFocusKey() {
   if (d.kkSet) return '#kk-table [data-kk-set="' + d.kkSet + '"][data-kk-doc="' + d.kkDoc + '"]';
   if (d.kkX != null) return '[data-kk-x="' + d.kkX + '"]';
   if (d.kkBack) return '[data-kk-back]';
+  if (a.closest('#kk-pair')) {
+    if (a.tagName === 'SUMMARY') return '#kk-pair summary';
+    if (d.kkHf != null) return '#kk-pair [data-kk-hf="' + CSS.escape(d.kkHf) + '"]';
+    if (d.kkHc != null) return '#kk-pair [data-kk-hc="' + d.kkHc + '"]';
+  }
   if (d.kkHide != null) return '[data-kk-hide]';
   return null;
 }
@@ -382,7 +387,16 @@ function kkRefreshCited() {
   var docs = _kkCaseDocs();
   if (document.getElementById('kk-banner')) {
     var fk = _kkFocusKey();
+    // Et åpent kopifelt skal bli stående, med teksten oppdatert
+    var box = document.getElementById('kk-copy'), old = document.getElementById('kk-copy-text');
+    var open = !!box && !box.hidden, before = open ? old.value : '', msg = open ? document.getElementById('kk-copy-msg').textContent : '';
     _kkRenderPick();
+    if (open && _kk.d1) {
+      var text = kkReportText(c, _kk.d1, _kk.d2, docs);
+      document.getElementById('kk-copy').hidden = false;
+      document.getElementById('kk-copy-text').value = text;
+      document.getElementById('kk-copy-msg').textContent = text === before ? msg : 'Teksten er oppdatert. Kopier på nytt.';
+    }
     _kkRefocus(fk);
   }
   var shown = Array.prototype.map.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) { return +td.getAttribute('data-kk-citcell'); });
