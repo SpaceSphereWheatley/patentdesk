@@ -372,7 +372,7 @@ const fakeHandle = (name, files, opts) => `(function() {
     values() { let i = 0; const f = ${JSON.stringify(files)}; return { next: () => new Promise((r) => setTimeout(() => r(i < f.length ? { done: false, value: { kind: 'file', name: f[i++] } } : { done: true }), o.delay || 0)) }; } };
   return { kind: 'directory', name: ${JSON.stringify(name)},
     queryPermission() { window.__perm.query++; return Promise.resolve(o.state || 'granted'); },
-    requestPermission() { window.__perm.request++; return Promise.resolve('granted'); },
+    requestPermission() { window.__perm.request++; return new Promise((r) => { const a = (o.answers || []).shift() || 'granted'; if (o.hold) window.__answer = () => r(a); else r(a); }); },
     getDirectoryHandle(n) { return n === '20261400' ? Promise.resolve(kid) : Promise.reject(Object.assign(new Error('nf'), { name: 'NotFoundError' })); } };
 })()`;
 
@@ -399,6 +399,105 @@ e2e('stored folder that needs permission: opening a case never asks; the button 
   await s.page.waitForTimeout(300);
   assert.equal(await s.page.evaluate(() => window.__perm.request), 1);
   assert.deepEqual(await stored(s.page), ['Claims.pdf', 'Click.pdf']);
+  await s.close();
+});
+
+// ── Tilgangen avslås (issue 105) ────────────────────
+const NOTE = '#sak-docs-sync-note';
+const noteText = (p) => p.locator(NOTE).textContent();
+const waitNote = (p, shown) => p.waitForFunction(([q, on]) => (document.querySelector(q).textContent !== '') === on, [NOTE, shown], { timeout: 5000 });
+const openWithStored = async (over, files, opts, init) => {
+  const s = await open({ url: FILE_URL, files: [{ name: 'Claims.pdf' }], caseOver: over, init });
+  await s.page.evaluate((h) => { dpInitFolderHandle((cb) => cb(null, eval(h))); }, fakeHandle('Saker', files, opts));
+  await s.page.waitForFunction(() => _folderLoaded && window.__perm.query > 0);
+  await s.page.click('#btn-sak-docs');
+  return s;
+};
+
+e2e('access refused after the click: a note under the buttons says so, and goes away when access is given', async () => {
+  for (const over of [{}, { status: 'fristarkiv' }, { status: 'viderebehandling' }, { status: 'avsluttet' }, { type: 'oppdrag', duration: 3 }]) {
+    const s = await openWithStored(over, ['Claims.pdf', 'Later.pdf'], { state: 'prompt', answers: ['denied', 'prompt', 'granted'] });
+    const p = s.page;
+    assert.equal(await noteText(p), '', 'no note from opening the case');
+    for (const answer of ['refused', 'dialog closed']) {
+      await p.click('#btn-sak-docs-sync');
+      await waitNote(p, true);
+      assert.match(await noteText(p), /ikke tilgang til mappen.*ikke synket.*Bytt mappe/, answer);
+      assert.equal(await p.locator(NOTE).isVisible(), true);
+      assert.deepEqual(await stored(p), ['Claims.pdf']);
+    }
+    assert.equal(await p.getAttribute(NOTE, 'role'), 'status');
+    const box = await p.evaluate((q) => { const n = document.querySelector(q).getBoundingClientRect(), d = document.getElementById('sak-docs-dropdown').getBoundingClientRect(), b = document.getElementById('sak-docs-sync-row').getBoundingClientRect(); return { below: n.top >= b.bottom - 1, inside: n.left >= d.left && n.right <= d.right + 1, whole: document.querySelector(q).scrollWidth <= document.querySelector(q).clientWidth }; }, NOTE);
+    assert.deepEqual(box, { below: true, inside: true, whole: true });
+    await p.click('#btn-sak-docs-sync');
+    await waitNote(p, false);
+    await p.waitForFunction((id) => localStorage.getItem('pt_sak_' + id).includes('Later.pdf'), CASE_ID);
+    assert.equal(await p.locator(NOTE).evaluate((e) => e.offsetHeight), 0, 'takes no space when empty');
+    await s.close();
+  }
+});
+
+e2e('access blocked by the browser: opening a case is silent, the click gives the note', async () => {
+  const s = await openWithStored({}, [], { state: 'denied', answers: ['denied'] });
+  assert.equal(await noteText(s.page), '');
+  await s.page.click('#btn-sak-docs-sync');
+  await waitNote(s.page, true);
+  await s.close();
+});
+
+e2e('the note goes away when another folder is picked, but not when the picker is cancelled', async () => {
+  const init = `(function() { let n = 0; window.showDirectoryPicker = () => ++n === 1 ? Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })) : Promise.resolve(${fakeHandle('Ny', ['Ny.pdf'])}); window.__picks = () => n; })()`;
+  const s = await openWithStored({}, [], { state: 'prompt', answers: ['denied'] }, init);
+  const p = s.page;
+  await p.click('#btn-sak-docs-sync');
+  await waitNote(p, true);
+  const before = await noteText(p);
+  await p.click('#btn-sak-docs-repick');
+  await p.waitForFunction(() => window.__picks() === 1);
+  assert.equal(await noteText(p), before, 'cancelled: unchanged');
+  await p.click('#btn-sak-docs-repick');
+  await waitNote(p, false);
+  await s.close();
+});
+
+e2e('cancelling the first folder pick gives no note', async () => {
+  const s = await open({ url: FILE_URL, init: "window.showDirectoryPicker = () => { window.__asked = true; return Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })); };" });
+  await s.page.click('#btn-sak-docs');
+  await s.page.click('#btn-sak-docs-sync');
+  await s.page.waitForFunction(() => window.__asked);
+  assert.equal(await noteText(s.page), '');
+  await s.close();
+});
+
+e2e('the note belongs to the case it was given for: gone in another case, also when the answer comes late', async () => {
+  for (const hold of [false, true]) {
+    const s = await openWithStored({}, [], { state: 'prompt', answers: ['denied'], hold });
+    const p = s.page;
+    await p.click('#btn-sak-docs-sync');
+    if (!hold) await waitNote(p, true);
+    else await p.waitForFunction(() => window.__answer);
+    await p.evaluate(() => {
+      cases.push(Object.assign({}, cases[0], { id: 'syncB', caseNumber: '20261401' }));
+      localStorage.setItem('pt_sak_syncB', localStorage.getItem('pt_sak_syncA'));
+      navigateTo('sak/syncB');
+    });
+    if (hold) await p.evaluate(async () => { window.__answer(); await new Promise((r) => setTimeout(r, 50)); });
+    assert.equal(await noteText(p), '', 'late answer: ' + hold);
+    await s.close();
+  }
+});
+
+e2e('a refusal for the old folder that arrives after a new one was picked is ignored', async () => {
+  const init = `window.showDirectoryPicker = () => Promise.resolve(${fakeHandle('Ny', ['Ny.pdf'])});`;
+  const s = await openWithStored({}, [], { state: 'prompt', answers: ['denied'], hold: true }, init);
+  const p = s.page;
+  await p.click('#btn-sak-docs-sync');
+  await p.waitForFunction(() => window.__answer);
+  await p.click('#btn-sak-docs-repick');
+  await p.waitForFunction((id) => localStorage.getItem('pt_sak_' + id).includes('Ny.pdf'), CASE_ID);
+  await p.evaluate(async () => { window.__answer(); await new Promise((r) => setTimeout(r, 50)); });
+  assert.equal(await noteText(p), '');
+  assert.equal(await p.evaluate(() => _folderGranted), true, 'the new folder keeps its access');
   await s.close();
 });
 
