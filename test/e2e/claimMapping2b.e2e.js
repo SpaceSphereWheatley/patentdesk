@@ -187,9 +187,17 @@ e2e('AC1 Ny: claims table HTML identical to v4.53.0', async (t) => {
   const opts = { status: 'ny', history: HIST_NY, rounds: [] };
   const grab = async (url) => {
     const s = await openCase(1280, opts, url);
-    const h = await s.page.evaluate(() => document.getElementById('sak-claims-tbody').innerHTML);
+    // The mothold chips are taken out and checked on their own below: 4.132.0
+    // changed them on purpose (a chip per claim whatever the outcome).
+    const got = await s.page.evaluate(() => {
+      const body = document.getElementById('sak-claims-tbody').cloneNode(true);
+      const chips = Array.from(body.querySelectorAll('tr[data-claim]')).map((tr) => Array.from(tr.querySelectorAll('.claim-doc-chip')).map((c) => c.textContent.trim()).join(' | '));
+      body.querySelectorAll('.claim-doc-chip').forEach((c) => c.remove());
+      body.querySelectorAll('.claim-doc-wrap').forEach((w) => { if (!w.childNodes.length) w.remove(); });
+      return { html: body.innerHTML, chips };
+    });
     await s.close();
-    return h;
+    return got;
   };
   // Kravnummeret som bryter for selvstendig/uselvstendig er en senere,
   // tilsiktet endring av raden. Det gjøres om til det gamle nummeret før
@@ -199,12 +207,15 @@ e2e('AC1 Ny: claims table HTML identical to v4.53.0', async (t) => {
   // data-feature (the optional usage tracker's key, 09a-usage-tracker.js) was
   // added to the buttons after 4.53.0 on purpose; it changes neither look nor
   // behaviour, so it is dropped before the comparison.
-  const now = (await grab(APP_URL))
+  const cur = await grab(APP_URL);
+  const now = cur.html
     .replace(/ data-feature="[^"]*"/g, '')
     .replace(/<button[^>]*class="sak-num-tog[^>]*>(\d+)<\/button>/g, '<strong>$1</strong>')
     .replace(/<td class="sak-td-check sak-td-dep"><span class="sak-dep-wrap">(<input [^>]*>)<\/span><\/td>/g, '<td class="sak-td-check">$1</td>');
-  const then = await grab(pathToFileURL(baseline).href);
+  const then = (await grab(pathToFileURL(baseline).href)).html;
   assert.equal(now, then);
+  // Novelty | inventive step. Claims 2–5 follow claim 1 for novelty; claims 4 and 5 have no inventive-step document yet.
+  assert.deepEqual(cur.chips, ['D1 | D1', 'D1 | D1+D2', 'D1 | D1', 'D1 | velg', 'D1 | velg'], 'mothold chips per claim');
 });
 
 e2e('AC2 stored mapping is kept but not shown in Fristarkiv (round 2), Avsluttet and Oppdrag', async () => {

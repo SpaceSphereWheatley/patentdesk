@@ -28,10 +28,6 @@ How to use this file:
   - Timeline dock `left` (`.tl-dock`, `src/css/04-home-lists.css`) slides together with the sidebar and has no `reduce` rule. Fix it with the sidebar, so the two don't move out of step.
   - Not reproduced with a user setting; found by reading the CSS.
 
-## Test health
-
-- **e2e tests are not in CI.** The key-order test was left stale by 4.109.1 and nobody noticed. Run `node --test test/e2e/*.e2e.js` before merging UI changes, or add a CI job.
-
 ## Ideas (not decided)
 
 - Claim mapping hint: show the formal sub-types of the earlier round in «← n Uendret · R1 N✓ O✓» (`claimPrevVerdictText`). Left out of the first version to keep the line short.

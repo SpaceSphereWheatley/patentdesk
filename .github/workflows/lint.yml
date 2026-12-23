@@ -43,3 +43,37 @@ jobs:
       - name: Function coverage report
         if: matrix.node-version == 20
         run: npm run coverage:functions
+
+  # Browser tests (Playwright), split over parallel jobs by file. Playwright is
+  # installed here and is not a project dependency.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # claimMapping2b compares the claims table with the one in v4.53.0
+      - run: git fetch --depth=1 origin 422b5f08898f803c52a32ba6efe849fc9c2a0faf
+
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+
+      - run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Browser tests
+        run: >
+          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=tap --test-reporter-destination=e2e.tap
+          test/e2e/*.e2e.js
+
+      # The tests skip themselves when Chromium can't start; here that is a failure.
+      - name: No test was skipped
+        run: grep -x '# skipped 0' e2e.tap
