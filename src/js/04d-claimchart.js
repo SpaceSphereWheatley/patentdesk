@@ -1,8 +1,8 @@
 // ── Kravkart: trekkart fra et søkeverktøy (.xlsx) ───
 // Et nyhetssøk eksporteres som et regneark «IPRally_<tittel>_<dato>_<tid>_GMT.xlsx»
 // som legges i saksmappen. Fanen «Kravkart» (20b-claimchart-tab.js) leser den
-// nyeste slike filen og viser hvilke trekk hvert dokument har, og hvilke to
-// dokumenter (D1 + D2) som sammen dekker flest trekk. Bare et maskinforslag:
+// nyeste slike filen og viser hvilke trekk hvert dokument har, og hvilke dokumenter
+// som sammen dekker flest trekk. Bare et maskinforslag:
 // ingenting lagres, og søkeverktøyets navn vises aldri.
 // Regnearket pakkes ut med de samme ZIP- og XML-funksjonene som .docx-leseren
 // (04c-docx.js). Rene funksjoner — se test/claimChart.test.js.
@@ -397,48 +397,38 @@ function kkRankPairs(chart) {
   return out;
 }
 
-// De beste D2-ene for en D1 du har valgt selv.
-function kkBestD2For(chart, d1) {
-  return chart.docs.filter(function(d) { return d !== d1 && kkGain(chart, d1, d) > 0; })
-    .map(function(d) { return _kkPair(chart, d1, d); }).sort(_kkCmpPair).slice(0, KK_TOP);
+// Valgte dokumenter samlet: til stede i minst ett. «Utledet» bare når ingen har trekket direkte.
+function kkUnion(chart, sel) {
+  var u = { has: [], inf: [], c1: 0 };
+  chart.features.forEach(function(f, i) {
+    var hits = sel.filter(function(d) { return d.has[i]; });
+    u.has.push(hits.length > 0);
+    u.inf.push(hits.length > 0 && hits.every(function(d) { return d.inf[i]; }));
+  });
+  chart.ind.forEach(function(i) { if (u.has[i]) u.c1++; });
+  return u;
+}
+
+// Det beste neste dokumentet til de valgte: [{ d, u1, ua }], der u1/ua er dekningen sammen med dem.
+// Samlingen regnes som ett dokument, så kkGain gjelder som for et par.
+function kkBestNext(chart, sel) {
+  if (!sel.length) return [];
+  var u = kkUnion(chart, sel), have = { has: u.has, c1: u.c1 };
+  return chart.docs.filter(function(d) { return sel.indexOf(d) < 0 && kkGain(chart, have, d) > 0; })
+    .map(function(d) { var p = _kkPair(chart, have, d); return { d: d, u1: p.u1, ua: p.ua }; })
+    .sort(function(x, y) { return y.u1 - x.u1 || y.ua - x.ua || x.d.rank - y.d.rank; })
+    .slice(0, KK_TOP);
+}
+// Valgene med nye dokumenter lagt til bakerst, uten duplikater.
+function kkSelAdd(sel, docs) {
+  var out = sel.slice();
+  docs.forEach(function(d) { if (out.indexOf(d) < 0) out.push(d); });
+  return out;
 }
 
 // Dokumenter med alle trekkene i krav 1 alene: mulig nyhetshinder.
 function kkNoveltyDocs(chart) {
   return chart.docs.filter(function(d) { return _kkAllInd(chart, d); });
-}
-
-// Linjen under det valgte paret: målkravets trekk D1 mangler (med ordlyd, og om D2 har
-// dem), og de øvrige kravene der D1 + D2 har alle trekkene. D2 kan mangle.
-function kkPairSummary(chart, d1, d2) {
-  var missing = [];
-  chart.ind.forEach(function(i) {
-    if (!d1.has[i]) missing.push({ id: chart.features[i].id, text: chart.features[i].text, inD2: !!(d2 && d2.has[i]) });
-  });
-  var covered = [];
-  chart.claims.forEach(function(c, ci) {
-    if (ci === chart.target) return;
-    var ok = c.ids.every(function(id) {
-      var i = chart.features.findIndex(function(f) { return f.id === id; });
-      return i >= 0 && (d1.has[i] || (d2 && d2.has[i]));
-    });
-    if (ok) covered.push(c.label);
-  });
-  var allDep = chart.claims.every(function(c, ci) { return ci === chart.target || !c.indep; });
-  return { missing: missing, covered: covered, coveredLabel: allDep ? 'Avhengige krav' : 'Øvrige krav' };
-}
-
-// D1 og D2 samlet, én rad: til stede i et av dem. «Utledet» bare når ingen av dem har trekket direkte.
-function kkUnion(chart, d1, d2) {
-  var u = { has: [], inf: [], c1: 0 };
-  chart.features.forEach(function(f, i) {
-    var h1 = !!d1.has[i], h2 = !!(d2 && d2.has[i]);
-    var has = h1 || h2;
-    u.has.push(has);
-    u.inf.push(has && !((h1 && !d1.inf[i]) || (h2 && !d2.inf[i])));
-  });
-  chart.ind.forEach(function(i) { if (u.has[i]) u.c1++; });
-  return u;
 }
 
 // ── Mothold ─────────────────────────────────────────
@@ -451,62 +441,22 @@ function kkMothold(caseDocs, pn) {
   var any = citedDocIdFor(list, pn);
   return any ? { id: any, withdrawn: true } : null;
 }
-// Navnet på et valgt dokument: motholdsnummeret, ellers «Valg 1»/«Valg 2».
-// «D1»/«D2» brukes bare om motholdene i saken, aldri om valget i kravkartet.
-function kkDocLabel(caseDocs, pn, n) {
-  var m = kkMothold(caseDocs, pn);
-  return m ? m.id + (m.withdrawn ? ' (ikke lenger relevant)' : '') : 'Valg ' + n;
-}
-
-// Dokumentene i tabellen: valgene øverst, så flest treff i målkravet, så eksportens rekkefølge.
+// Dokumentene i tabellen: flest treff i målkravet, så eksportens rekkefølge. Valg flytter ingen rader.
 // Et dokument uten treff skjules bare når alle cellene i målkravet er lest (ukjente celler skjules aldri).
-function kkTableDocs(chart, d1, d2, hideNoHits, caseDocs) {
-  var rest = chart.docs.filter(function(d) { return d !== d1 && d !== d2 && (!hideNoHits || d.c1 > 0 || d.unkInd > 0 || !!kkMothold(caseDocs, d.pn)); });
-  rest.sort(function(a, b) { return b.c1 - a.c1 || a.rank - b.rank; });
-  return [d1, d2].filter(Boolean).concat(rest);
+function kkTableDocs(chart, sel, hideNoHits, caseDocs) {
+  var rows = chart.docs.filter(function(d) { return !hideNoHits || sel.indexOf(d) >= 0 || d.c1 > 0 || d.unkInd > 0 || !!kkMothold(caseDocs, d.pn); });
+  rows.sort(function(a, b) { return b.c1 - a.c1 || a.rank - b.rank; });
+  return rows;
 }
 // Hvor mange dokumenter filteret skjuler, og hvor mange av dem som har treff i andre krav.
-function kkHiddenInfo(chart, d1, d2, caseDocs) {
+function kkHiddenInfo(chart, sel, caseDocs) {
   var hidden = 0, other = 0;
   chart.docs.forEach(function(d) {
-    if (d === d1 || d === d2 || d.c1 > 0 || d.unkInd > 0 || kkMothold(caseDocs, d.pn)) return;
+    if (sel.indexOf(d) >= 0 || d.c1 > 0 || d.unkInd > 0 || kkMothold(caseDocs, d.pn)) return;
     hidden++;
     if (chart.features.some(function(f, i) { return f.claim !== chart.target && d.has[i]; })) other++;
   });
   return { hidden: hidden, otherClaims: other };
-}
-
-// ── Kopier som tekst ────────────────────────────────
-// Linjeskift og dobbelt mellomrom blir ett mellomrom; lengre tekst kuttes med «…».
-function _kkCap(text, n) {
-  var t = String(text || '').replace(/\s+/g, ' ').trim();
-  return t.length > n ? t.slice(0, n) + '…' : t;
-}
-// Ren tekst til rapporten: bare fakta fra eksporten, ingen konklusjon. D2 kan mangle.
-var KK_PASSAGE_MAX = 300;
-function kkReportText(chart, d1, d2, caseDocs) {
-  var n1 = kkDocLabel(caseDocs, d1.pn, 1), n2 = d2 ? kkDocLabel(caseDocs, d2.pn, 2) : '';
-  // To publikasjoner av samme mothold (A1 og B1) må kunne skilles i teksten.
-  if (n1 === n2) { n1 += ' (Valg 1)'; n2 += ' (Valg 2)'; }
-  var cl = chart.claims[chart.target];
-  var st = function(d, i) {
-    if (d.unk[i]) return 'ukjent status';
-    var s = d.has[i] ? (d.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet';
-    var why = _kkCap(d.why[i], KK_PASSAGE_MAX);
-    return why ? s + ' – ' + why : s;
-  };
-  var L = ['Maskinutkast – ikke en vurdering. Ikke kontrollert mot dokumentene.', '', 'Dokumenter:',
-    n1 + ': ' + d1.pn + ', ' + d1.title];
-  if (d2) L.push(n2 + ': ' + d2.pn + ', ' + d2.title);
-  L.push('', 'Trekk i krav ' + cl.label.replace(/^K/, '') + ':');
-  chart.ind.forEach(function(i) {
-    L.push(chart.features[i].id + ' ' + chart.features[i].text + ':');
-    L.push('  ' + n1 + ': ' + st(d1, i));
-    if (d2) L.push('  ' + n2 + ': ' + st(d2, i));
-  });
-  var miss = chart.ind.filter(function(i) { return !d1.has[i]; }).map(function(i) { return chart.features[i].id + ' ' + chart.features[i].text; });
-  L.push('', 'Trekk ' + n1 + ' ikke har: ' + (miss.length ? miss.join('; ') : 'ingen'), '', 'Teknisk effekt:', '', 'Objektivt teknisk problem:', '');
-  return L.join('\n');
 }
 
 // ── Hint ────────────────────────────────────────────

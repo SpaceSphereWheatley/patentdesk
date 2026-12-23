@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.145.0] - 2026-12-23
+### Changed
+- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.
+- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.
+- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.
+- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.
+
+### Removed
+- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».
+
 ## [4.144.0] - 2026-12-23
 ### Changed
 - **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.

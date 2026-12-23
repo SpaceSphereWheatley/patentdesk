@@ -1,13 +1,13 @@
 // ── Fanen «Kravkart» ───────────────────────────────
 // Viser trekkartet fra den nyeste søkeeksporten i saksmappen (04d-claimchart.js):
-// forslag til to dokumenter («Valg 1» og «Valg 2»), og alle dokumentene med ett merke per trekk. Bare et
+// de valgte dokumentene, forslag til kombinasjoner, og alle dokumentene med ett merke per trekk. Bare et
 // hjelpemiddel: ingenting lagres, valget gjelder til saken lukkes.
 // Filen hentes fra den lokale serveren eller, uten server, via mappevelgeren.
 var _kk = _kkFresh();
 
 function _kkFresh() {
   return { caseId: null, file: null, label: '', status: 'idle', err: '', chart: null, best: [], same: {},
-    d1: null, d2: null, mode: 'best', hide: true, showAll: false, featsOpen: true, info: null, why: null, token: 0, active: 0 };
+    sel: [], hide: true, showAll: false, info: null, why: null, token: 0, active: 0 };
 }
 
 // Saken er byttet eller alt data slettet: glem filen og valgene.
@@ -88,9 +88,7 @@ function _kkLoad(cas, info) {
     _kk.chart = chart;
     _kk.best = kkRankPairs(chart);
     _kk.same = kkSameTitle(chart);
-    _kk.mode = 'best';
-    _kk.d1 = null;   // ingenting er valgt før du velger selv
-    _kk.d2 = null;
+    _kk.sel = [];   // ingenting er valgt før du velger selv
     _kk.status = 'ok';
     kkRender();
   }).catch(function(e) {
@@ -127,12 +125,12 @@ function kkRender() {
   el.innerHTML = note + warn +
     '<div id="kk-banner"></div>' +
     '<section class="kk-card" aria-label="Forslag">' +
-    '<div class="kk-sug-head"><div><h3 class="kk-h" id="kk-sug-h"></h3><p class="kk-sub" id="kk-sug-sub"></p></div><span id="kk-target-w"></span></div>' +
-    '<div id="kk-mode"></div>' +
-    '<div class="kk-line kk-line-head" id="kk-dd-head"><span class="kk-lbl">Forslag</span><span id="kk-labels"></span></div>' +
-    '<ul class="kk-dd-list" id="kk-dd-list" role="listbox" tabindex="0" aria-labelledby="kk-sug-h"></ul>' +
-    '<button type="button" class="kk-link" id="kk-more" data-kk-more="1" data-feature="kk-show-all"></button>' +
-    '<p class="kk-prompt" id="kk-prompt"></p><div class="kk-pair" id="kk-pair"></div></section>' +
+    '<div class="kk-sug-head"><h3 class="kk-h" id="kk-sug-h"></h3><span id="kk-target-w"></span></div>' +
+    '<div class="kk-scroll"><div id="kk-sel"></div>' +
+    '<h4 class="kk-subh" id="kk-next-h"></h4>' +
+    '<div class="kk-line kk-line-head kk-line-opt" id="kk-dd-head"><span></span><span id="kk-labels"></span></div>' +
+    '<ul class="kk-dd-list" id="kk-dd-list" role="listbox" tabindex="0" aria-labelledby="kk-next-h"></ul></div>' +
+    '<button type="button" class="kk-link" id="kk-more" data-kk-more="1" data-feature="kk-show-all"></button></section>' +
     '<section class="kk-card" aria-label="Alle dokumenter"><h3 class="kk-h">Alle dokumenter</h3>' + _kkTableCardHtml() + '</section>';
   _kkRenderPick();
   _kkRenderTable();
@@ -150,15 +148,11 @@ function _kkTno() { return _kk.chart.claims[_kk.chart.target].label.replace(/^K/
 function _kkCls(d, i) { return d.unk[i] ? 'kk-u' : (d.has[i] ? (d.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n'); }
 function _kkStateText(d, i) { return d.unk[i] ? 'ukjent status' : (d.has[i] ? (d.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet'); }
 
-// ── Forslag, banner og valgt par ──
+// ── Valgte, forslag og banner ──
+// Forslagene: par når ingenting er valgt, ellers det beste neste dokumentet. [{ docs, u1, ua }]
 function _kkList() {
-  if (_kk.mode === 'best') return _kk.best;
-  return _kk.d1 ? kkBestD2For(_kk.chart, _kk.d1) : [];
-}
-function _kkCurIdx(list) {
-  if (!_kk.d1 || !_kk.d2) return -1;
-  for (var i = 0; i < list.length; i++) if (list[i].d1 === _kk.d1 && list[i].d2 === _kk.d2) return i;
-  return -1;
+  if (!_kk.sel.length) return _kk.best.map(function(p) { return { docs: [p.d1, p.d2], u1: p.u1, ua: p.ua }; });
+  return kkBestNext(_kk.chart, _kk.sel).map(function(p) { return { docs: [p.d], u1: p.u1, ua: p.ua }; });
 }
 function _kkGroups() {
   var c = _kk.chart, out = [];
@@ -192,82 +186,67 @@ function _kkMot(d, docs, extra) {
   return '<span class="kk-mot' + (m.withdrawn ? ' is-withdrawn' : '') + '"' + (extra || '') + ' title="Mothold i saken' + (m.withdrawn ? ', ikke lenger relevant' : '') +
     '" aria-label="' + esc(say) + '">' + esc(m.id) + (m.withdrawn ? ' utgått' : '') + '</span>';
 }
-// Valgmerket. n er 1 eller 2 (CSS-klassene heter fortsatt d1/d2 etter fargene).
-function _kkRole(n) { return '<span class="kk-role kk-role-d' + n + '">Valg ' + n + '</span>'; }
-// Dokumentlinjen i et forslag. Valgmerket vises først når paret er valgt.
-function _kkDocLine(d, n, docs) {
-  return '<span class="kk-line"><span class="kk-doc">' + (n ? _kkRole(n) : '') +
-    '<span class="kk-pn">' + esc(d.pn) + '</span>' + _kkMot(d, docs) + '<span class="kk-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span></span>' + _kkDots(d) + '</span>';
+// Dokumentlinjen i valgene og forslagene: nummer, motholdsmerke og ett merke per trekk. Tittelen ligger i verktøytipset.
+function _kkDocLine(d, docs, lead) {
+  return '<span class="kk-line">' + (lead || '') + '<span class="kk-doc" title="' + esc(d.title) + '"><span class="kk-pn">' + esc(d.pn) + '</span>' + _kkMot(d, docs) + '</span>' + _kkDots(d) + '</span>';
 }
 function _kkSpoken(p, docs) {
   var name = function(d) { var m = kkMothold(docs, d.pn); return d.pn + (m ? ' (mothold ' + m.id + (m.withdrawn ? ', ikke lenger relevant' : '') + ')' : ''); };
-  return name(p.d1) + ' og ' + name(p.d2) + ': krav ' + _kkTno() + ' ' + p.u1 + ' av ' + _kk.chart.ind.length + ', alle trekk ' + p.ua + ' av ' + _kk.chart.features.length;
+  return 'Velg ' + p.docs.map(name).join(' og ') + ': krav ' + _kkTno() + ' ' + p.u1 + ' av ' + _kk.chart.ind.length + ', alle trekk ' + p.ua + ' av ' + _kk.chart.features.length;
 }
 var KK_SHOWN = 3;   // forslag som vises før «Vis alle»
 
+// De valgte dokumentene, med en rad for alle samlet.
+function _kkRenderSel(docs) {
+  var el = document.getElementById('kk-sel');
+  if (!el) return;
+  var sel = _kk.sel, c = _kk.chart;
+  el.hidden = !sel.length;
+  if (!sel.length) { el.innerHTML = ''; return; }
+  var u = kkUnion(c, sel);
+  el.innerHTML = '<div class="kk-sel-head"><h4 class="kk-subh">Valgte (' + sel.length + ')</h4><button type="button" class="kk-link" data-kk-clear="1" data-feature="kk-clear">Fjern alle</button></div>' +
+    '<div class="kk-sel-box"><div class="kk-line kk-line-head"><span></span><span></span>' + _kkLabels() + '</div>' +
+    sel.map(function(d) {
+      var di = c.docs.indexOf(d);
+      return _kkDocLine(d, docs, '<input type="checkbox" checked data-kk-chk="' + di + '" data-feature="kk-select" aria-label="Velg ' + esc(d.pn) + '">');
+    }).join('') +
+    '<div class="kk-line kk-line-sum"><span></span><span>Sammen · ' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span><span class="kk-row">' +
+    _kkGroups().map(function(g, gi) {
+      return (gi ? '<span class="kk-gsep"></span>' : '') + g.idx.map(function(i) {
+        return '<i class="kk-mini ' + (u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n') + '" role="img" aria-label="' +
+          esc(c.features[i].id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet')) + '"></i>';
+      }).join('');
+    }).join('') + '</span></div></div>';
+}
+
 function _kkRenderPick() {
-  var c = _kk.chart, list = _kkList(), idx = _kkCurIdx(list), no = _kkTno(), docs = _kkCaseDocs();
+  var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
   $('kk-banner').innerHTML = nov.length ? '<div class="kk-x-banner"><b>Mulig nyhetsskadelig – kontroller mot dokumentet:</b>' +
     nov.map(function(d) {
-      return '<button type="button" class="kk-x-btn" data-kk-x="' + c.docs.indexOf(d) + '" title="Velg som Valg 1" data-feature="kk-novelty-d1">' + esc(d.pn) + '</button>' + _kkMot(d, docs) +
-        (d.c1inf ? '<span>(' + d.c1inf + ' utledet)</span>' : '');
-    }).join('') + '<span>' + (nov.indexOf(_kk.d1) >= 0 ? '– ' + esc(_kk.d1.pn) + ' er valgt som Valg 1' : '– klikk for å velge som Valg 1') + '</span></div>' : '';
+      return '<button type="button" class="kk-x-btn" data-kk-x="' + c.docs.indexOf(d) + '" title="Velg dokumentet" data-feature="kk-novelty">' + esc(d.pn) + '</button>' + _kkMot(d, docs) +
+        (d.c1inf ? '<span>(' + d.c1inf + ' utledet)</span>' : '') + (_kk.sel.indexOf(d) >= 0 ? '<span>valgt</span>' : '');
+    }).join('') + '</div>' : '';
   // Overskrift og målkrav
   $('kk-sug-h').textContent = 'Størst dekning av krav ' + no;
-  $('kk-sug-h').title = 'De ' + KK_TOP + ' beste parene der det andre dokumentet tilfører noe, høyst ' + KK_PER_D1 + ' per førstedokument. Rangert på flest trekk i krav ' + no + ' til sammen, så flest i førstedokumentet alene.';
-  $('kk-sug-sub').textContent = 'Rangert på krav ' + no + ' · trekkene finnes i dokumentet; ikke en vurdering av nyhet';
   var inds = kkIndependentClaims(c);
   $('kk-target-w').innerHTML = inds.length > 1 ? '<label class="kk-target">Rangér på <select id="kk-target" data-feature="kk-target">' +
     inds.map(function(ci) { return '<option value="' + ci + '"' + (ci === c.target ? ' selected' : '') + '>' + esc(c.claims[ci].label) + '</option>'; }).join('') + '</select></label>' : '';
-  $('kk-mode').innerHTML = _kk.mode === 'best' ? '' : '<div class="kk-mode"><b>Beste Valg 2 for ' + esc(_kk.d1.pn) + '</b>' +
-    '<button type="button" class="kk-back" data-kk-back="1" data-feature="kk-back-best">Tilbake til beste kombinasjoner</button></div>';
+  _kkRenderSel(docs);
+  $('kk-next-h').textContent = !_kk.sel.length ? 'Beste kombinasjoner' : (_kk.sel.length === 1 ? 'Beste D2 for ' + _kk.sel[0].pn : 'Beste neste dokument til de valgte');
   $('kk-labels').innerHTML = _kkLabels();
-  // Forslagene: de første få, resten bak «Vis alle»
-  var shown = (_kk.showAll || idx >= KK_SHOWN) ? list : list.slice(0, KK_SHOWN);
+  // Forslagene: de første få, resten bak «Vis alle». Ett klikk på raden velger dokumentene i den.
+  var shown = _kk.showAll ? list : list.slice(0, KK_SHOWN);
   $('kk-dd-list').innerHTML = shown.length ? shown.map(function(p, i) {
-    var sel = i === idx;
-    return '<li class="kk-opt" role="option" id="kk-opt-' + i + '" data-kk-opt="' + i + '" aria-selected="' + sel + '" aria-label="' +
-      esc((i + 1) + '. ' + _kkSpoken(p, docs)) + '"><span class="kk-opt-n">' + (i + 1) + '</span><span>' + _kkDocLine(p.d1, sel ? 1 : 0, docs) + _kkDocLine(p.d2, sel ? 2 : 0, docs) + '</span></li>';
-  }).join('') : '<li class="kk-empty" role="presentation">' + (_kk.d1 ? 'Ingen dokumenter tilfører noe til ' + esc(_kk.d1.pn) + '.' : 'Ingen forslag.') + '</li>';
+    return '<li class="kk-opt" role="option" id="kk-opt-' + i + '" data-kk-opt="' + i + '" aria-selected="false" aria-label="' +
+      esc((i + 1) + '. ' + _kkSpoken(p, docs)) + '"><span class="kk-box" aria-hidden="true"></span><span>' + p.docs.map(function(d) { return _kkDocLine(d, docs); }).join('') + '</span></li>';
+  }).join('') : '<li class="kk-empty" role="presentation">' + (_kk.sel.length ? 'Ingen dokumenter tilfører noe til de valgte.' : 'Ingen forslag.') + '</li>';
   var more = $('kk-more');
-  more.hidden = list.length <= KK_SHOWN || idx >= KK_SHOWN;
+  more.hidden = list.length <= KK_SHOWN;
   more.textContent = _kk.showAll ? 'Vis færre' : 'Vis alle ' + list.length + ' forslag';
   _kkDdActive(Math.min(_kk.active, Math.max(0, shown.length - 1)), true);
-  $('kk-prompt').textContent = !_kk.d1 ? 'Velg et forslag, eller trykk «1» på en rad i tabellen. Ingenting er valgt ennå.'
-    : (!_kk.d2 ? 'Velg Valg 2 i listen, eller trykk «2» på en rad i tabellen.' : '');
-  $('kk-prompt').hidden = !!(_kk.d1 && _kk.d2);
-  _kkRenderPair();
-}
-
-// Valgt par: oppsummering, trekkene med ordlyd, og «Kopier som tekst».
-function _kkRenderPair() {
-  var el = document.getElementById('kk-pair');
-  if (!el) return;
-  if (!_kk.d1) { el.hidden = true; el.innerHTML = ''; return; }
-  el.hidden = false;
-  var c = _kk.chart, d1 = _kk.d1, d2 = _kk.d2, no = _kkTno();
-  var s = kkPairSummary(c, d1, d2), docs = _kkCaseDocs();
-  var fb = function(id) { return '<button type="button" class="kk-fbtn" data-kk-hf="' + esc(id) + '" data-feature="kk-summary-feature">' + esc(id) + '</button>'; };
-  var h = '<div class="kk-pair-head"><b>Valgt: ' + _kkRole(1) + ' ' + esc(d1.pn) + ' ' + _kkMot(d1, docs) + (d2 ? ' + ' + _kkRole(2) + ' ' + esc(d2.pn) + ' ' + _kkMot(d2, docs) : '') + '</b>' +
-    '<button type="button" class="kk-copy-btn" id="kk-copy-btn" data-kk-copy="1" data-feature="kk-copy">Kopier som tekst</button></div>' +
-    '<div class="kk-summary"><span><b>Trekk Valg 1 ikke har (krav ' + esc(no) + '):</b> ' + (s.missing.length ? s.missing.map(function(m) {
-      return '<span class="kk-miss">' + fb(m.id) + ' ' + esc(m.text) + (d2 ? ' → ' + (m.inD2 ? '<span class="kk-ok">finnes i Valg 2</span>' : '<span class="kk-no">ikke funnet i Valg 2</span>') : '') + '</span>';
-    }).join('') : 'ingen – Valg 1 har alle trekk i krav ' + esc(no)) + '</span>' +
-    (c.claims.length > 1 ? '<span><b>' + esc(s.coveredLabel) + ':</b> trekkene finnes i ' + (d2 ? 'Valg 1 eller Valg 2' : 'Valg 1') + ': ' + (s.covered.length ? s.covered.map(function(l) {
-      var ci = c.claims.findIndex(function(k) { return k.label === l; });
-      return '<button type="button" class="kk-fbtn" data-kk-hc="' + ci + '" data-feature="kk-summary-claim">' + esc(l) + '</button>';
-    }).join(', ') : 'ingen') + '</span>' : '') + '</div>' +
-    '<details class="kk-feats"' + (_kk.featsOpen ? ' open' : '') + '><summary data-feature="kk-feats-toggle">Trekk i krav ' + esc(no) + '</summary>' +
-    c.ind.map(function(i) {
-      var f = c.features[i];
-      var dot = function(d, n) { return _kkRole(n) + '<i class="kk-dot ' + _kkCls(d, i) + '" role="img" aria-label="Valg ' + n + ': ' + _kkStateText(d, i) + '"></i>'; };
-      return '<div class="kk-feat"><span class="kk-fid">' + esc(f.id) + '</span><span class="kk-ft">' + esc(f.text) + '</span><span class="kk-fd">' + dot(d1, 1) + (d2 ? dot(d2, 2) : '') + '</span></div>';
-    }).join('') + '</details>' +
-    '<div class="kk-copy" id="kk-copy" hidden><textarea id="kk-copy-text" readonly rows="8" aria-label="Teksten som kopieres"></textarea><p class="kk-msg" id="kk-copy-msg" role="status"></p></div>';
-  el.innerHTML = h;
 }
 
 // Hvilket element har fokus nå? (så det kan få det igjen etter at fanen er tegnet på nytt)
@@ -276,51 +255,35 @@ function _kkFocusKey() {
   if (!a || !a.closest || !a.closest('#sak-kk')) return null;
   if (a.id) return '#' + a.id;
   var d = a.dataset || {};
-  if (d.kkSet) return '#kk-table [data-kk-set="' + d.kkSet + '"][data-kk-doc="' + d.kkDoc + '"]';
+  if (d.kkChk != null) return (a.closest('#kk-sel') ? '#kk-sel' : '#kk-table') + ' [data-kk-chk="' + d.kkChk + '"]';
+  if (d.kkClear) return '[data-kk-clear]';
   if (d.kkX != null) return '[data-kk-x="' + d.kkX + '"]';
-  if (d.kkBack) return '[data-kk-back]';
-  if (a.closest('#kk-pair')) {
-    if (a.tagName === 'SUMMARY') return '#kk-pair summary';
-    if (d.kkHf != null) return '#kk-pair [data-kk-hf="' + CSS.escape(d.kkHf) + '"]';
-    if (d.kkHc != null) return '#kk-pair [data-kk-hc="' + d.kkHc + '"]';
-  }
   if (d.kkHide != null) return '[data-kk-hide]';
   return null;
 }
-function _kkRefocus(key, doc) {
+function _kkRefocus(key) {
   if (!key) return;
   var el = document.querySelector('#sak-kk ' + key);
-  if (el && !el.disabled) { el.focus(); return; }
-  var cell = doc != null ? document.querySelector('#kk-table .kk-cell[data-kk-doc="' + doc + '"]') : null;
-  if (cell) cell.focus();
+  if (el && !el.disabled) el.focus();
 }
 
-function _kkSetD1(d) {
-  if (!d) return;
+// Ny liste med valg: tegn på nytt, og behold fokus der det var (ellers på forslagene).
+function _kkSetSel(sel) {
   var fk = _kkFocusKey();
-  _kk.mode = 'd1';
-  _kk.d1 = d;
-  _kk.d2 = null;   // et nytt Valg 1 starter et nytt par
+  _kk.sel = sel;
   _kk.active = 0;
-  _kkAfterPick(fk, _kk.chart.docs.indexOf(d));
-}
-function _kkSetD2(d) {
-  if (!d || !_kk.d1 || d === _kk.d1) return;
-  var fk = _kkFocusKey();
-  _kk.d2 = d;
-  _kk.active = 0;
-  _kkAfterPick(fk, _kk.chart.docs.indexOf(d));
-}
-function _kkAfterPick(fk, doc) {
   _kk.why = null;
   _kkRenderPick();
   _kkRenderTable();
-  _kkRefocus(fk, doc);
+  _kkRefocus(fk);
+  if (fk && !document.getElementById('sak-kk').contains(document.activeElement)) {
+    var ul = document.getElementById('kk-dd-list');
+    if (ul) ul.focus();
+  }
 }
-function _kkBackToBest() {
-  var fk = _kkFocusKey();
-  _kk.mode = 'best'; _kk.d1 = null; _kk.d2 = null; _kk.active = 0;
-  _kkAfterPick(fk && fk.indexOf('kk-back') >= 0 ? '#kk-dd-list' : fk);
+function _kkToggle(d) {
+  if (!d) return;
+  _kkSetSel(_kk.sel.indexOf(d) >= 0 ? _kk.sel.filter(function(x) { return x !== d; }) : kkSelAdd(_kk.sel, [d]));
 }
 
 function _kkDdActive(i, quiet) {
@@ -335,34 +298,7 @@ function _kkDdActive(i, quiet) {
 }
 function _kkDdPick(i) {
   var p = _kkList()[i];
-  if (!p) return;
-  var fk = _kkFocusKey();
-  _kk.d1 = p.d1;
-  _kk.d2 = p.d2;
-  _kk.active = i;
-  _kkAfterPick(fk && fk.indexOf('kk-dd-list') >= 0 ? fk : '#kk-dd-list');
-}
-
-// Kopier som tekst: teksten vises alltid i et felt (så Ctrl+C virker uansett), og kopieres hvis nettleseren tillater det.
-function _kkCopy() {
-  if (!_kk.chart || !_kk.d1) return;
-  var text = kkReportText(_kk.chart, _kk.d1, _kk.d2, _kkCaseDocs());
-  var box = document.getElementById('kk-copy'), ta = document.getElementById('kk-copy-text'), msg = document.getElementById('kk-copy-msg');
-  if (!box || !ta || !msg) return;
-  box.hidden = false;
-  ta.value = text;
-  ta.focus();
-  ta.select();
-  var done = function(ok) {
-    msg.textContent = ok ? 'Kopiert til utklippstavlen.' : 'Teksten er markert. Kopier med Ctrl+C.';
-  };
-  var legacy = function() {
-    var ok = false;
-    try { ok = !!document.execCommand('copy'); } catch (e) { ok = false; }
-    done(ok);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function() { done(true); }, legacy);
-  else legacy();
+  if (p) _kkSetSel(kkSelAdd(_kk.sel, p.docs));
 }
 
 // ── Motholdslisten: «+ Legg til» ──
@@ -387,20 +323,11 @@ function kkRefreshCited() {
   var docs = _kkCaseDocs();
   if (document.getElementById('kk-banner')) {
     var fk = _kkFocusKey();
-    // Et åpent kopifelt skal bli stående, med teksten oppdatert
-    var box = document.getElementById('kk-copy'), old = document.getElementById('kk-copy-text');
-    var open = !!box && !box.hidden, before = open ? old.value : '', msg = open ? document.getElementById('kk-copy-msg').textContent : '';
     _kkRenderPick();
-    if (open && _kk.d1) {
-      var text = kkReportText(c, _kk.d1, _kk.d2, docs);
-      document.getElementById('kk-copy').hidden = false;
-      document.getElementById('kk-copy-text').value = text;
-      document.getElementById('kk-copy-msg').textContent = text === before ? msg : 'Teksten er oppdatert. Kopier på nytt.';
-    }
     _kkRefocus(fk);
   }
   var shown = Array.prototype.map.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) { return +td.getAttribute('data-kk-citcell'); });
-  var want = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide, docs).map(function(d) { return c.docs.indexOf(d); });
+  var want = kkTableDocs(c, _kk.sel, _kk.hide, docs).map(function(d) { return c.docs.indexOf(d); });
   if (shown.join() !== want.join()) { _kkRenderTable(); return; }
   Array.prototype.forEach.call(document.querySelectorAll('#kk-table td[data-kk-citcell]'), function(td) {
     var di = +td.getAttribute('data-kk-citcell');
@@ -427,8 +354,7 @@ function _kkRenderTable() {
   if (!t) return;
   var no = _kkTno();
   var citedDocs = _kkCaseDocs();
-  var rows = kkTableDocs(c, _kk.d1, _kk.d2, _kk.hide, citedDocs);
-  var blockEnd = (_kk.d1 ? 1 : 0) + (_kk.d2 ? 1 : 0);   // valgene øverst; «Valg 1 + 2 sammen» rett etter dem
+  var rows = kkTableDocs(c, _kk.sel, _kk.hide, citedDocs);
   var groups = _kkGroups(), first = {};
   groups.forEach(function(g) { first[g.idx[0]] = true; });
   var L = kkTableLayout(c.features);
@@ -439,7 +365,7 @@ function _kkRenderTable() {
     '</colgroup><thead><tr class="kk-hr1"><th class="kk-s1" scope="col"></th><th class="kk-s2"></th><th class="kk-sh"></th><th class="kk-sh"></th>' +
     groups.map(function(g) {
       return '<th class="kk-g kk-c" colspan="' + g.idx.length + '" scope="colgroup"><button type="button" class="kk-hbtn" data-kk-hc="' + g.claim + '" title="Vis kravteksten" data-feature="kk-head-claim">' + esc(c.claims[g.claim].label) + '</button></th>';
-    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Valg</th>' +
+    }).join('') + '</tr><tr class="kk-hr2"><th class="kk-s1" scope="col" title="Trekk i krav ' + esc(no) + ' i dokumentet">Krav ' + esc(no) + '</th><th class="kk-s2" scope="col">Publikasjon</th><th class="kk-sh" scope="col" title="Motholdslisten i saken">Mothold</th><th class="kk-sh" scope="col">Velg</th>' +
     c.features.map(function(f, i) {
       return '<th class="kk-c' + (first[i] ? ' kk-g' : '') + '" scope="col" data-kk-col="' + i + '"><button type="button" class="kk-hbtn" data-kk-hf="' + esc(f.id) + '" title="' + esc(f.text) + '" data-feature="kk-head-feature">' + esc(f.id) + '</button></th>';
     }).join('') + '</tr></thead><tbody>';
@@ -447,35 +373,26 @@ function _kkRenderTable() {
     h += '<tr><td colspan="' + (c.features.length + 4) + '" class="kk-none">Ingen dokumenter har treff i krav ' + esc(no) + '. <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle dokumentene</button></td></tr>';
   }
   rows.forEach(function(d, ri) {
-    var di = c.docs.indexOf(d), role = d === _kk.d1 ? 1 : (d === _kk.d2 ? 2 : 0);
+    var di = c.docs.indexOf(d), sel = _kk.sel.indexOf(d) >= 0;
     var same = _kk.same[d.pn];
     var url = espacenetUrl(d.pn);
-    h += '<tr class="' + (role ? 'kk-is-d' + role : '') + '"><td class="kk-s1 kk-sc"' + (d.c1inf ? ' title="' + d.c1inf + ' utledet"' : '') + '>' + d.c1 + '/' + c.ind.length + '</td>' +
-      '<td class="kk-s2"><div class="kk-pub"><span class="kk-pub-l1">' + (role ? _kkRole(role) : '') +
+    h += '<tr class="' + (sel ? 'kk-is-sel' : '') + '"><td class="kk-s1 kk-sc"' + (d.c1inf ? ' title="' + d.c1inf + ' utledet"' : '') + '>' + d.c1 + '/' + c.ind.length + '</td>' +
+      '<td class="kk-s2"><div class="kk-pub"><span class="kk-pub-l1">' +
       (url ? '<a class="kk-pn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="Åpne i Espacenet" data-feature="kk-espacenet">' + esc(d.pn) + '</a>' : '<span class="kk-pn">' + esc(d.pn) + '</span>') +
       '</span><span class="kk-pub-t" title="' + esc(d.title) + '">' + esc(d.title) + '</span>' +
       (same ? '<span class="kk-fam">samme tittel som ' + esc(same.join(', ')) + '</span>' : '') + '</div></td>' +
       '<td class="kk-cit" data-kk-citcell="' + di + '">' + _kkCitedCell(d, di, citedDocs) + '</td>' +
-      '<td class="kk-set"><button type="button" class="kk-btn" data-kk-set="d1" data-kk-doc="' + di + '" data-feature="kk-set-d1"' + (role === 1 ? ' disabled' : '') + ' aria-label="Velg ' + esc(d.pn) + ' som Valg 1">1</button> ' +
-      '<button type="button" class="kk-btn" data-kk-set="d2" data-kk-doc="' + di + '" data-feature="kk-set-d2"' + (role || !_kk.d1 ? ' disabled' : '') + (!_kk.d1 ? ' title="Velg Valg 1 først"' : '') + ' aria-label="Velg ' + esc(d.pn) + ' som Valg 2">2</button></td>' +
+      '<td class="kk-set"><input type="checkbox" data-kk-chk="' + di + '" data-feature="kk-select" aria-label="Velg ' + esc(d.pn) + '"' + (sel ? ' checked' : '') + '></td>' +
       c.features.map(function(f, i) {
         return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><button type="button" class="kk-cell" data-feature="kk-reasoning" tabindex="' + (ri === 0 && i === 0 ? 0 : -1) + '" data-r="' + ri + '" data-c="' + i +
           '" data-kk-doc="' + di + '" aria-pressed="false" aria-label="' + esc(d.pn + ', ' + f.id + ': ' + _kkStateText(d, i)) + '"><i class="kk-dot ' + _kkCls(d, i) + '"></i></button></td>';
       }).join('') + '</tr>';
-    if (_kk.d1 && ri === blockEnd - 1) {
-      var u = kkUnion(c, _kk.d1, _kk.d2);
-      h += '<tr class="kk-union"><td class="kk-s1 kk-sc">' + u.c1 + '/' + c.ind.length + '</td><td class="kk-s2"><div class="kk-pub"><b>' + (_kk.d2 ? 'Valg 1 + 2 sammen' : 'Bare Valg 1') + '</b></div></td><td class="kk-cit"></td><td class="kk-set"></td>' +
-        c.features.map(function(f, i) {
-          var cls = u.has[i] ? (u.inf[i] ? 'kk-h' : 'kk-y') : 'kk-n';
-          return '<td class="kk-c' + (first[i] ? ' kk-g' : '') + '"><i class="kk-dot ' + cls + '" role="img" aria-label="' + esc(f.id + ': ' + (u.has[i] ? (u.inf[i] ? 'finnes (utledet)' : 'finnes') : 'ikke funnet') + ' i Valg 1 eller Valg 2') + '"></i></td>';
-        }).join('') + '</tr>';
-    }
   });
   t.innerHTML = h + '</tbody>';
   // Skjulte dokumenter: alltid synlig hvor mange, med én vei tilbake
   var cnt = document.getElementById('kk-count');
   if (cnt) {
-    var hi = kkHiddenInfo(c, _kk.d1, _kk.d2, citedDocs);
+    var hi = kkHiddenInfo(c, _kk.sel, citedDocs);
     if (_kk.hide && hi.hidden) {
       cnt.innerHTML = 'Skjuler <b>' + hi.hidden + '</b> dokument' + (hi.hidden === 1 ? '' : 'er') + ' uten treff i krav ' + esc(no) + ' · <button type="button" class="kk-link" data-kk-hide="0" data-feature="kk-hide-nohits">Vis alle</button>' +
         (hi.otherClaims ? ' · ' + hi.otherClaims + ' av dem har treff i andre krav' : '');
@@ -584,8 +501,7 @@ function _kkOpenWhy(btn) {
     var ds = b.dataset, c = _kk.chart;
     if (ds.kkOpt != null) { _kkDdPick(+ds.kkOpt); return; }
     if (ds.kkMore) { _kk.showAll = !_kk.showAll; _kkRenderPick(); var mb = document.getElementById('kk-more'); if (mb && !mb.hidden) mb.focus(); return; }
-    if (ds.kkBack) { _kkBackToBest(); return; }
-    if (ds.kkCopy) { _kkCopy(); return; }
+    if (ds.kkClear) { _kkSetSel([]); return; }
     if (ds.kkHide != null) {
       var fk = _kkFocusKey();
       _kk.hide = ds.kkHide === '1';
@@ -594,17 +510,16 @@ function _kkOpenWhy(btn) {
       return;
     }
     if (ds.kkCite != null) { _kkCite(c.docs[+ds.kkCite], +ds.kkCite); return; }
-    if (ds.kkX != null) { _kkSetD1(c.docs[+ds.kkX]); return; }
+    if (ds.kkX != null) { _kkSetSel(kkSelAdd(_kk.sel, [c.docs[+ds.kkX]])); return; }
     if (ds.kkHc != null) { _kkShowInfo({ k: 'c', v: +ds.kkHc }); return; }
     if (ds.kkHf != null) { _kkShowInfo({ k: 'f', v: ds.kkHf }); return; }
     if (ds.kkIclose) { _kkCloseInfo(); return; }
     if (ds.kkWclose) { _kkCloseWhy(); return; }
-    if (b.classList.contains('kk-cell')) { _kkOpenWhy(b); return; }
-    if (ds.kkSet === 'd1') { _kkSetD1(c.docs[+ds.kkDoc]); return; }
-    if (ds.kkSet === 'd2') _kkSetD2(c.docs[+ds.kkDoc]);
+    if (b.classList.contains('kk-cell')) _kkOpenWhy(b);
   });
   panel.addEventListener('change', function(e) {
     if (!_kk.chart) return;
+    if (e.target.dataset.kkChk != null) { _kkToggle(_kk.chart.docs[+e.target.dataset.kkChk]); return; }
     if (e.target.id === 'kk-target') {
       kkApplyTarget(_kk.chart, +e.target.value);
       _kk.best = kkRankPairs(_kk.chart);
@@ -615,10 +530,6 @@ function _kkOpenWhy(btn) {
       if (sel) sel.focus();
     }
   });
-  // «Trekk i krav N» åpen eller lukket huskes til neste tegning
-  panel.addEventListener('toggle', function(e) {
-    if (e.target && e.target.classList && e.target.classList.contains('kk-feats')) _kk.featsOpen = e.target.open;
-  }, true);
   panel.addEventListener('focusin', function(e) { if (e.target.id === 'kk-dd-list') _kkDdActive(_kk.active, true); });
   panel.addEventListener('focusout', function(e) { if (e.target.id === 'kk-dd-list') { var a = e.target.querySelector('.is-active'); if (a) a.classList.remove('is-active'); } });
   panel.addEventListener('keydown', function(e) {
