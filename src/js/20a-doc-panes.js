@@ -23,6 +23,7 @@ function dpOnSakRendered(id) {
     _dpTab = 'overview';
     _dpResetFrames();
     kkResetCase();
+    _dpFolderNote(false);
   }
   dpApplyTab();
   dpUpdateFolderButton();
@@ -111,6 +112,7 @@ document.getElementById('drawer-toggle-btn').addEventListener('click', function(
 function dpOnPageChange(page) {
   if (page === 'sak') return;
   _folderSyncKey = null; // åpnes en sak igjen, leses mappen på nytt
+  _dpFolderNote(false);
   document.body.classList.remove('dp-docs-mode');
   document.body.classList.remove('dp-focus-mode');
   _dpDrawerSet(false);
@@ -552,16 +554,27 @@ function dpPickFolder() {
     _folderGen++;
     _folderLoaded = true;
     _folderGranted = true;
+    _dpFolderNote(false);
     _fhSave(h, function() {});
     dpUpdateFolderButton();
     _dpResync();
   }, function() { /* avbrutt, eller avvist av nettleseren */ });
 }
 
+// Linjen under «Synk mappe» når tilgangen ikke ble gitt. Bare et klikk kan vise den.
+function _dpFolderNote(denied) {
+  document.getElementById('sak-docs-sync-note').textContent = denied
+    ? 'Fikk ikke tilgang til mappen, så den er ikke synket. Prøv igjen, eller velg den på nytt med «Bytt mappe».' : '';
+}
+
 function dpFolderButtonClick() {
   if (!_folderHandle) { dpPickFolder(); return; }
-  folderPermissionGranted(_folderHandle, true).then(function(ok) {
+  var h = _folderHandle, id = activeSakId;
+  _dpFolderNote(false); // tømmes først, så et nytt avslag også leses opp
+  folderPermissionGranted(h, true).then(function(ok) {
+    if (_folderHandle !== h) return; // ny mappe valgt mens vi ventet
     _folderGranted = ok;
+    if (!ok && activePage === 'sak' && activeSakId === id) _dpFolderNote(true);
     dpUpdateFolderButton();
     if (ok) _dpResync();
   });

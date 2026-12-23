@@ -545,6 +545,9 @@ tr:hover .sak-tag-display.sak-tag-empty,
   border: none;
   cursor: pointer; padding: var(--space-3) var(--space-4); }
 .sak-docs-footer-row .sak-docs-folder:not(:last-child) { border-right: 1px solid var(--border); }
+/* Tom til tilgangen til mappen avslås; står fast i siden så skjermlesere leser den opp */
+.sak-docs-sync-note { margin: 0; white-space: normal; overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--text); }
+.sak-docs-sync-note:not(:empty) { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
 .sak-docs-folder:hover { background: var(--surface2); color: var(--text); }
 
 /* ── 27. Fanelinjen: sak og fremdrift ───────────────────────────── */
