@@ -22,6 +22,12 @@ How to use this file:
 
 - **Overdue timeline dock has no height limit** (found by test review, not started). `.tl-dock` (`src/css/04-home-lists.css`) is `position: fixed; bottom: 0` with no `max-height` or overflow. With very many overdue cases (after a long absence, or an import of old cases) it may grow taller than the viewport and cover the case list with no way to scroll to the cards. Not reproduced visually; the old `sakBack` e2e failure (30 overdue cases, nothing clickable) points to it. Cheap fix: `max-height` of about 40vh with `overflow: auto`, or collapse the dock automatically above N overdue cases (the `.is-collapsed` toggle exists but is manual). Needs a Fix spec and an e2e test with many overdue cases.
 
+- **Reduced motion gaps** (motion review, parked by the owner, not started). `prefers-reduced-motion` is not respected in these places:
+  - Four `behavior: 'smooth'` scroll calls: `src/js/12-case-render.js` (phase anchor), `src/js/14-case-events.js` (row into view), `src/js/15-home-timeline.js` (two: section jump, timeline `scrollTo`). Browsers do not turn smooth scrolling off by themselves. Cheap fix: one helper that returns `'auto'` when reduced motion is on.
+  - Sidebar `width` / `main-content` `margin-left` (`src/css/02-shell-components.css`), sticky-bar slide and the progress-bar fills (`.sak-sticky-fill`, `.sak-progress-fill`) have no `reduce` rule.
+  - Timeline dock `left` (`.tl-dock`, `src/css/04-home-lists.css`) slides together with the sidebar and has no `reduce` rule. Fix it with the sidebar, so the two don't move out of step.
+  - Not reproduced with a user setting; found by reading the CSS.
+
 ## Test health
 
 - **e2e tests are not in CI.** The key-order test was left stale by 4.109.1 and nobody noticed. Run `node --test test/e2e/*.e2e.js` before merging UI changes, or add a CI job.
