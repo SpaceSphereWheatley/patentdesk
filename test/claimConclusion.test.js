@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./loadClosure');
 
-const F = load(['claimConclusionEn', 'claimNumList', 'claimConclusionReady'], { globals: { isNonWorkday: () => false } });
+const F = load(['claimConclusionEn', 'claimNumList', 'claimConclusionReady', 'claimConclusionToast'], { globals: { isNonWorkday: () => false } });
 
 function claim(num, over) {
   return Object.assign({ num, novelty: null, inventive: null, formal: null, notes: '', independent: true,
@@ -72,4 +72,10 @@ test('vises først når minst ett krav er vurdert', () => {
   assert.strictEqual(F.claimConclusionReady([claim(1), claim(2, { novelty: true })]), false);
   assert.strictEqual(F.claimConclusionReady([claim(1), claim(2, NOT_NEW)]), true);
   assert.strictEqual(F.claimConclusionReady([claim(1, SKIP)]), true);
+});
+
+test('meldingen etter kopiering nevner uferdige krav', () => {
+  assert.strictEqual(F.claimConclusionToast([claim(1, OK)]), '✓ Engelsk konklusjon kopiert');
+  assert.strictEqual(F.claimConclusionToast([claim(1, OK), claim(2, { novelty: true }), claim(3)]),
+    '✓ Engelsk konklusjon kopiert. Ikke ferdig vurdert: krav 2–3');
 });

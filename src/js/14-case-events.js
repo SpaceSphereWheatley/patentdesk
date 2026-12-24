@@ -866,15 +866,14 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
 });
 
 // Detaljer | Rapport i overskriften
-// Konklusjon: språk og kopiering
-document.querySelectorAll('.sak-seg-btn[data-concl-lang]').forEach(function(b) {
-  b.addEventListener('click', function() {
-    _sakConclLang = b.dataset.conclLang;
-    if (activeSakId) renderSakConclusion(loadSakData(activeSakId) || defaultSakData(0));
-  });
+// Konklusjon: teksten vises ikke, så meldingen sier fra om uferdige krav
+document.getElementById('btn-concl-en').addEventListener('click', function() {
+  if (!activeSakId) return;
+  var claims = (loadSakData(activeSakId) || defaultSakData(0)).claims;
+  mhCopyValue(this, claimConclusionEn(claims), claimConclusionToast(claims));
 });
-document.getElementById('btn-concl-copy').addEventListener('click', function() {
-  mhCopyValue(document.getElementById('sak-concl-text'));
+document.getElementById('btn-concl-no').addEventListener('click', function() {
+  showToast('Norsk konklusjon er ikke klar ennå.');
 });
 
 document.querySelectorAll('.sak-seg-btn[data-mh-view]').forEach(function(b) {
@@ -1032,11 +1031,11 @@ function mhToggleEdit(idx, forceDone) {
   }
 }
 
-// text: det som kopieres, når det ikke er det elementet viser.
-function mhCopyValue(el, text) {
+// text: det som kopieres, når det ikke er det elementet viser. msg: egen melding.
+function mhCopyValue(el, text, msg) {
   if (text == null) text = el.textContent;
   var ok = function() {
-    showToast(copyToastText(text));
+    showToast(msg || copyToastText(text));
     el.classList.add('mh-v-copied');
     setTimeout(function() { el.classList.remove('mh-v-copied'); }, 700);
   };

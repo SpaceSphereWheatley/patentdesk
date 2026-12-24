@@ -17,35 +17,34 @@ function e2e(name, fn) {
 }
 const TRI = (n, f) => '#sak-claims-tbody .sak-tri-btn[data-claim="' + n + '"][data-field="' + f + '"]';
 
-e2e('teksten følger kravtabellen, varsler om uferdige krav og kopieres', async () => {
+const stubClipboard = (page) => page.evaluate(() => {
+  window.__copied = null;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
+});
+const toastSays = (page, s) => page.waitForFunction((x) => document.body.innerText.includes(x), s);
+
+e2e('Engelsk kopierer konklusjonen slik kravene står nå, og melder uferdige krav; teksten vises ikke', async () => {
   const { page, close } = await h.openCase(browser, 1400);
-  await page.evaluate(() => {
-    window.__copied = null;
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
-  });
-  const text = page.locator('#sak-concl-text');
-  assert.match(await text.textContent(), /^The subject matter of claim 2 is not novel, and the subject matter of claim 1 does not/);
-  assert.match(await page.locator('#sak-concl-warn').textContent(), /krav 3–12$/);
-  assert.equal(await page.locator('[data-sak-section="claims"] #sak-conclusion #sak-concl-text').count(), 1);
+  await stubClipboard(page);
+  assert.equal(await page.locator('[data-sak-section="claims"] #sak-conclusion button').count(), 2);
+  await page.click('#btn-concl-en');
+  await toastSays(page, 'Ikke ferdig vurdert: krav 3–12');
+  assert.match(await page.evaluate(() => window.__copied), /^The subject matter of claim 2 is not novel, and the subject matter of claim 1 does not/);
   await page.focus(TRI(6, 'novelty'));
   await page.keyboard.press('8');
-  assert.match(await text.textContent(), /claims 6, 7, 8, 9, 10, 11 and 12 are not assessed/);
-  await page.click('#btn-concl-copy');
-  await page.waitForFunction(() => window.__copied !== null);
-  assert.equal(await page.evaluate(() => window.__copied), await text.textContent());
+  await page.click('#btn-concl-en');
+  await page.waitForFunction(() => /claims 6, 7, 8, 9, 10, 11 and 12 are not assessed/.test(window.__copied));
+  assert.doesNotMatch(await page.locator('body').innerText(), /The subject matter/);
   await close();
 });
 
-e2e('Norsk er synlig, men uferdig: ingen tekst å kopiere; Engelsk gir teksten tilbake', async () => {
+e2e('Norsk sier WIP og kopierer ingenting', async () => {
   const { page, close } = await h.openCase(browser, 1400);
-  await page.click('[data-concl-lang="no"]');
-  assert.equal(await page.locator('[data-concl-lang="no"]').getAttribute('aria-pressed'), 'true');
-  assert.match(await page.locator('#sak-concl-text').textContent(), /ikke klar ennå/);
-  assert.equal(await page.locator('#btn-concl-copy').isDisabled(), true);
-  assert.equal(await page.locator('#sak-concl-warn').isHidden(), true);
-  await page.click('[data-concl-lang="en"]');
-  assert.match(await page.locator('#sak-concl-text').textContent(), /^The subject matter/);
-  assert.equal(await page.locator('#btn-concl-copy').isDisabled(), false);
+  await stubClipboard(page);
+  assert.match(await page.locator('#btn-concl-no').textContent(), /WIP/);
+  await page.click('#btn-concl-no');
+  await toastSays(page, 'Norsk konklusjon er ikke klar ennå');
+  assert.equal(await page.evaluate(() => window.__copied), null);
   await close();
 });
 

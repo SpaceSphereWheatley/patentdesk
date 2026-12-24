@@ -12,7 +12,7 @@ How to use this file:
 
 ## Planned
 
-- **Norwegian conclusion text.** «Norsk» in the «Konklusjon» box says the text is not ready. Add `claimConclusionNo` next to `claimConclusionEn` (`src/js/11-case-helpers-ops.js`) and use it in `renderSakConclusion`.
+- **Norwegian conclusion text.** The «Norsk (WIP)» button only says the text is not ready. Add `claimConclusionNo` next to `claimConclusionEn` (`src/js/11-case-helpers-ops.js`) and use it in the `btn-concl-no` handler (`src/js/14-case-events.js`).
   - Waiting on: an example text in Norwegian from the owner.
 
 - **CSP without `'unsafe-inline'`** (security team, parked). Needs hashes or nonces for every inline script and the ~23 inline `on…=` handlers moved to listeners. Low value for a single-file offline app; not started.
