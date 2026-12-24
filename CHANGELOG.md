@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.147.0] - 2026-12-24
+### Changed
+- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.
+
 ## [4.146.0] - 2026-12-24
 ### Added
 - **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.

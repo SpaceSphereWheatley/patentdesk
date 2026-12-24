@@ -155,6 +155,12 @@ function claimConclusionReady(claims) {
   return (claims || []).some(function(c) { return claimAssessed(claims, c); });
 }
 
+// Meldingen etter kopiering, med kravene som ikke er ferdig vurdert.
+function claimConclusionToast(claims) {
+  var open = claimResultGroups(claims).notAssessed;
+  return '✓ Engelsk konklusjon kopiert' + (open.length ? '. Ikke ferdig vurdert: krav ' + formatClaimRanges(open) : '');
+}
+
 // Engelsk konklusjon. Klammene fylles ut i brevet; uferdige krav står også i
 // klammer, så de ikke faller ut uten at det synes.
 function claimConclusionEn(claims) {

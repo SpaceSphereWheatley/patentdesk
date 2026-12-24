@@ -40,20 +40,19 @@ although the parent claim is marked, missing = follows the parent.
 
 ## Conclusion for the letter («Konklusjon», `#sak-conclusion`)
 
-`claimConclusionEn(claims)` builds English text from `claimResultGroups`; the box
-sits under the claims table (above it, its changing length would move the rows
-while assessing, and push the table off the first screen) and shows once one claim is `claimAssessed`
-(`claimConclusionReady`). Nothing is stored; the text is always derived.
+`claimConclusionEn(claims)` builds English text from `claimResultGroups`. Two copy
+buttons under the claims table, «Engelsk» and «Norsk (WIP)», show once one claim is
+`claimAssessed` (`claimConclusionReady`). The text itself is not shown (owner's
+decision) and nothing is stored; it is built on click.
 - Order: not novel, no inventive step, novel and inventive, formal defects, «i.v.».
   A claim without novelty is never repeated under inventive step.
 - Formal defects are one fixed sentence («formal deficiencies that need to be
   remedied»), without the sub-types: owner's decision.
 - Claim numbers are listed one by one, never as ranges.
 - What the app doesn't know stays in brackets for the letter: `[XXX]`,
-  `[Additional info here]`. Unfinished claims are also put in brackets, and shown
-  as a warning, so they are never left out silently.
-- The language choice (`_sakConclLang`) lasts until the app is closed. «Norsk» is a
-  placeholder with copying disabled (see `TODO.md`).
+  `[Additional info here]`. Unfinished claims are also put in brackets, and named
+  in the toast (`claimConclusionToast`), so they are never left out silently.
+- «Norsk (WIP)» copies nothing; it only says the text is not ready (see `TODO.md`).
 
 ## Claim origin (kravkobling) quick choices
 
