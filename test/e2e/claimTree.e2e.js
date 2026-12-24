@@ -51,3 +51,18 @@ e2e('et valgt selvstendig krav markeres som et valgt uselvstendig krav', async (
   assert.equal(await bg(6), plain);
   await close();
 });
+
+// Regression: bare tabellen flyttet markeringen når fokus kom med Tab eller klikk.
+e2e('markeringen i treet følger kravet du går til med fokus eller klikk', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  const marked = () => page.locator('#sak-claims-tree .kt-active').evaluateAll((els) => els.map((el) => el.dataset.ktNum));
+  await page.focus(TRI(5, 'novelty'));
+  assert.deepEqual(await marked(), ['5']);
+  await page.focus(TRI(6, 'novelty'));
+  assert.deepEqual(await marked(), ['6']);
+  await page.click(TRI(7, 'formal'));
+  assert.deepEqual(await marked(), ['7']);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await marked(), []);
+  await close();
+});

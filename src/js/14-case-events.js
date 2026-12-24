@@ -1465,6 +1465,10 @@ function paintClaimCursor() {
   tbody.querySelectorAll('tr').forEach(function(tr) {
     tr.classList.toggle('sak-claim-active-row', +tr.dataset.claim === _sakActiveClaimNum);
   });
+  // Kravtreet markerer det samme kravet
+  document.querySelectorAll('#sak-claims-tree [data-kt-num]').forEach(function(node) {
+    node.classList.toggle('kt-active', +node.dataset.ktNum === _sakActiveClaimNum);
+  });
   if (_sakActiveClaimNum === null) return;
   var btn = tbody.querySelector('[data-claim="' + claimSelVal(_sakActiveClaimNum) + '"][data-field="' + _sakKeyField + '"]');
   var td  = btn && btn.closest('td');
