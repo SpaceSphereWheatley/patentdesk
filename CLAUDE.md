@@ -339,6 +339,7 @@ asked.
 | `CLAUDE.md` | These instructions |
 | `docs/*.md` | Feature docs: details per area (see *Feature docs*) |
 | `.claude/agents/reviewer.md` | Independent reviewer agent (see Workflow) |
+| `scripts/e2e-shard.js` | Splits the browser tests over the CI jobs, by duration |
 | `scripts/codemap.js` | Function/section map of `src/` (`npm run codemap`) |
 | `test/*.test.js` | Unit tests (`npm test`; in sessions `npm run test:quiet`) |
 | `test/e2e/*.e2e.js` | Browser tests, not in `npm test`; CI runs them in the `e2e` jobs, where a skipped test fails. Run `node --test test/e2e/*.e2e.js` (skipped if Playwright is missing). A test that reloads must load the app through `test/e2e/appOrigin.js` (`serveApp(ctx)`, `http://127.0.0.1:9`), not `file://`: Chrome under load can lose localStorage on a `file://` reload. Wait for a state (`waitForFunction`), not a fixed pause |

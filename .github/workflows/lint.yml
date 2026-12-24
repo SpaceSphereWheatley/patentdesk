@@ -44,7 +44,8 @@ jobs:
         if: matrix.node-version == 20
         run: npm run coverage:functions
 
-  # Browser tests (Playwright), split over parallel jobs by file. Playwright is
+  # Browser tests (Playwright), split over parallel jobs by file
+  # (scripts/e2e-shard.js, one file at a time in each job). Playwright is
   # installed here and is not a project dependency.
   e2e:
     runs-on: ubuntu-24.04 # fixed: the layout tests measure text
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -71,11 +72,13 @@ jobs:
       - run: sudo apt-get install -y fonts-inter && fc-match Inter | grep Inter
 
       - name: Browser tests
-        run: >
-          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4
-          --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=tap --test-reporter-destination=e2e.tap
-          test/e2e/*.e2e.js
+        run: |
+          files=$(node scripts/e2e-shard.js ${{ matrix.shard }} 8)
+          echo "$files"
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination=e2e.tap \
+            $files
 
       # The tests skip themselves when Chromium can't start; here that is a failure.
       - name: No test was skipped
