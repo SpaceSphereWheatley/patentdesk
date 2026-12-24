@@ -867,14 +867,13 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
 
 // Detaljer | Rapport i overskriften
 // Konklusjon: teksten vises ikke, så meldingen sier fra om uferdige krav
-document.getElementById('btn-concl-en').addEventListener('click', function() {
+function copyClaimConclusion(btn, lang) {
   if (!activeSakId) return;
   var claims = (loadSakData(activeSakId) || defaultSakData(0)).claims;
-  mhCopyValue(this, claimConclusionEn(claims), claimConclusionToast(claims));
-});
-document.getElementById('btn-concl-no').addEventListener('click', function() {
-  showToast('Norsk konklusjon er ikke klar ennå.');
-});
+  mhCopyValue(btn, lang === 'no' ? claimConclusionNo(claims) : claimConclusionEn(claims), claimConclusionToast(claims, lang));
+}
+document.getElementById('btn-concl-en').addEventListener('click', function() { copyClaimConclusion(this, 'en'); });
+document.getElementById('btn-concl-no').addEventListener('click', function() { copyClaimConclusion(this, 'no'); });
 
 document.querySelectorAll('.sak-seg-btn[data-mh-view]').forEach(function(b) {
   b.addEventListener('click', function() {

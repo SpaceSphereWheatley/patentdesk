@@ -144,11 +144,38 @@ function claimResultGroups(claims) {
 // Rene funksjoner — se docs/claims.md og test/claimConclusion.test.js.
 
 // «claim 1», «claims 1, 2 and 8»: hvert krav listes, aldri som område.
-function claimNumList(nums) {
+// L er språket, standard engelsk.
+function claimNumList(nums, L) {
+  L = L || CLAIM_CONCL.en;
   var s = nums.slice().sort(function(a, b) { return a - b; });
-  if (s.length === 1) return 'claim ' + s[0];
-  return 'claims ' + s.slice(0, -1).join(', ') + ' and ' + s[s.length - 1];
+  if (s.length === 1) return L.one + ' ' + s[0];
+  return L.many + ' ' + s.slice(0, -1).join(', ') + L.and + s[s.length - 1];
 }
+
+// Setningsdelene per språk. {k} er kravlisten; en liste er [ett krav, flere].
+var CLAIM_CONCL = {
+  en: {
+    name: 'Engelsk', one: 'claim', many: 'claims', and: ' and ',
+    notNovel: 'the subject matter of {k} is not novel',
+    noStep: 'the subject matter of {k} does not involve an inventive step',
+    ok: ['{k} is novel, and appears to involve an inventive step', '{k} are novel, and appear to involve an inventive step'],
+    formal: ['{k} has formal deficiencies that need to be remedied', '{k} have formal deficiencies that need to be remedied'],
+    skipped: ['{k} is not assessed with respect to novelty and inventive step, due to [XXX]',
+              '{k} are not assessed with respect to novelty and inventive step, due to [XXX]'],
+    open: '{k}: assessment not completed',
+    end: '[Additional info here]'
+  },
+  no: {
+    name: 'Norsk', one: 'krav', many: 'kravene', and: ' og ',
+    notNovel: '{k} mangler nyhet',
+    noStep: '{k} mangler oppfinnelseshøyde',
+    ok: ['{k} er nytt, og anses å inneha oppfinnelseshøyde', '{k} er nye, og anses å inneha oppfinnelseshøyde'],
+    formal: '{k} har formelle mangler som må rettes',
+    skipped: '{k} er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX]',
+    open: '{k}: vurderingen er ikke fullført',
+    end: '[Tilleggsinformasjon her]'
+  }
+};
 
 // Konklusjonen vises når minst ett krav er ferdig vurdert.
 function claimConclusionReady(claims) {
@@ -156,42 +183,35 @@ function claimConclusionReady(claims) {
 }
 
 // Meldingen etter kopiering, med kravene som ikke er ferdig vurdert.
-function claimConclusionToast(claims) {
+function claimConclusionToast(claims, lang) {
   var open = claimResultGroups(claims).notAssessed;
-  return '✓ Engelsk konklusjon kopiert' + (open.length ? '. Ikke ferdig vurdert: krav ' + formatClaimRanges(open) : '');
+  return '✓ ' + CLAIM_CONCL[lang].name + ' konklusjon kopiert' + (open.length ? '. Ikke ferdig vurdert: krav ' + formatClaimRanges(open) : '');
 }
 
-// Engelsk konklusjon. Klammene fylles ut i brevet; uferdige krav står også i
-// klammer, så de ikke faller ut uten at det synes.
-function claimConclusionEn(claims) {
+// Klammene fylles ut i brevet; uferdige krav står også i klammer, så de ikke
+// faller ut uten at det synes.
+function claimConclusionText(claims, lang) {
+  var L = CLAIM_CONCL[lang];
   var g = claimResultGroups(claims);
   var noStep = g.inventiveNo.filter(function(n) { return g.noveltyNo.indexOf(n) === -1; });
-  var ok = g.patentable.concat(g.patentableFormal);
-  var out = [];
-  function verb(nums, one, many) { return nums.length === 1 ? one : many; }
-  function sentence(parts) {
-    var s = parts.filter(Boolean).join(', and ');
-    if (s) out.push(s.charAt(0).toUpperCase() + s.slice(1) + '.');
+  function part(nums, phrase) {
+    if (!nums.length) return '';
+    return (Array.isArray(phrase) ? phrase[nums.length === 1 ? 0 : 1] : phrase).replace('{k}', claimNumList(nums, L));
   }
-  sentence([
-    g.noveltyNo.length && 'the subject matter of ' + claimNumList(g.noveltyNo) + ' is not novel',
-    noStep.length && 'the subject matter of ' + claimNumList(noStep) + ' does not involve an inventive step'
-  ]);
-  sentence([
-    ok.length && claimNumList(ok) + verb(ok, ' is novel, and appears', ' are novel, and appear') + ' to involve an inventive step'
-  ]);
-  sentence([
-    g.formalYes.length && claimNumList(g.formalYes) + verb(g.formalYes, ' has', ' have') + ' formal deficiencies that need to be remedied',
-    g.skipped.length && claimNumList(g.skipped) + verb(g.skipped, ' is', ' are') +
-      ' not assessed with respect to novelty and inventive step, due to [XXX]'
-  ]);
-  if (g.notAssessed.length) {
-    var u = claimNumList(g.notAssessed);
-    out.push('[' + u.charAt(0).toUpperCase() + u.slice(1) + ': assessment not completed]');
-  }
-  out.push('[Additional info here]');
+  function upper(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var out = [
+    [part(g.noveltyNo, L.notNovel), part(noStep, L.noStep)],
+    [part(g.patentable.concat(g.patentableFormal), L.ok)],
+    [part(g.formalYes, L.formal), part(g.skipped, L.skipped)]
+  ].map(function(parts) { return parts.filter(Boolean).join(',' + L.and); })
+    .filter(Boolean).map(function(s) { return upper(s) + '.'; });
+  if (g.notAssessed.length) out.push('[' + upper(part(g.notAssessed, L.open)) + ']');
+  out.push(L.end);
   return out.join(' ');
 }
+
+function claimConclusionEn(claims) { return claimConclusionText(claims, 'en'); }
+function claimConclusionNo(claims) { return claimConclusionText(claims, 'no'); }
 
 // ── Kravs-cascade: arv nyhet/OH fra overordnet krav ──
 // Returnerer true hvis alle forfedre (transitivt) har field === true, ellers null.
