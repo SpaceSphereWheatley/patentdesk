@@ -40,8 +40,9 @@ although the parent claim is marked, missing = follows the parent.
 
 ## Conclusion for the letter («Konklusjon», `#sak-conclusion`)
 
-`claimConclusionEn(claims)` builds English text from `claimResultGroups`. Two copy
-buttons under the claims table, «Engelsk» and «Norsk (WIP)», show once one claim is
+`claimConclusionText(claims, lang)` builds the text (`en`, or `no` = bokmål) from
+`claimResultGroups`, with the phrases per language in `CLAIM_CONCL`. Two copy
+buttons under the claims table, «Engelsk» and «Norsk», show once one claim is
 `claimAssessed` (`claimConclusionReady`). The text itself is not shown (owner's
 decision) and nothing is stored; it is built on click.
 - Order: not novel, no inventive step, novel and inventive, formal defects, «i.v.».
@@ -50,9 +51,10 @@ decision) and nothing is stored; it is built on click.
   remedied»), without the sub-types: owner's decision.
 - Claim numbers are listed one by one, never as ranges.
 - What the app doesn't know stays in brackets for the letter: `[XXX]`,
-  `[Additional info here]`. Unfinished claims are also put in brackets, and named
+  `[Additional info here]` / `[Tilleggsinformasjon her]`. Unfinished claims are also put in brackets, and named
   in the toast (`claimConclusionToast`), so they are never left out silently.
-- «Norsk (WIP)» copies nothing; it only says the text is not ready (see `TODO.md`).
+- The Norwegian wording («mangler nyhet», «anses å inneha») follows NIPO letters;
+  the owner approved it.
 
 ## Claim origin (kravkobling) quick choices
 

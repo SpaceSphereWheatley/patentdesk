@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./loadClosure');
 
-const F = load(['claimConclusionEn', 'claimNumList', 'claimConclusionReady', 'claimConclusionToast'], { globals: { isNonWorkday: () => false } });
+const F = load(['claimConclusionEn', 'claimConclusionNo', 'claimNumList', 'claimConclusionReady', 'claimConclusionToast'], { globals: { isNonWorkday: () => false } });
 
 function claim(num, over) {
   return Object.assign({ num, novelty: null, inventive: null, formal: null, notes: '', independent: true,
@@ -23,6 +23,10 @@ test('eierens eksempel gir teksten i den godkjente spesifikasjonen', () => {
     const base = [1, 2, 3, 4, 8].includes(n) ? NOT_NEW : [9, 12, 13].includes(n) ? NO_STEP : [7, 15].includes(n) ? SKIP : OK;
     cs.push(claim(n, Object.assign({}, base, [1, 8, 9, 14].includes(n) ? DEF : {})));
   }
+  assert.strictEqual(F.claimConclusionNo(cs),
+    'Kravene 1, 2, 3, 4 og 8 mangler nyhet, og kravene 9, 12 og 13 mangler oppfinnelseshøyde. ' +
+    'Kravene 5, 6, 10, 11 og 14 er nye, og anses å inneha oppfinnelseshøyde. ' +
+    'Kravene 1, 7, 8, 9, 14 og 15 har formelle mangler som må rettes, og kravene 7 og 15 er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX]. [Tilleggsinformasjon her]');
   assert.strictEqual(F.claimConclusionEn(cs),
     'The subject matter of claims 1, 2, 3, 4 and 8 is not novel, and the subject matter of claims 9, 12 and 13 does not involve an inventive step. ' +
     'Claims 5, 6, 10, 11 and 14 are novel, and appear to involve an inventive step. ' +
@@ -75,7 +79,20 @@ test('vises først når minst ett krav er vurdert', () => {
 });
 
 test('meldingen etter kopiering nevner uferdige krav', () => {
-  assert.strictEqual(F.claimConclusionToast([claim(1, OK)]), '✓ Engelsk konklusjon kopiert');
-  assert.strictEqual(F.claimConclusionToast([claim(1, OK), claim(2, { novelty: true }), claim(3)]),
+  assert.strictEqual(F.claimConclusionToast([claim(1, OK)], 'no'), '✓ Norsk konklusjon kopiert');
+  assert.strictEqual(F.claimConclusionToast([claim(1, OK)], 'en'), '✓ Engelsk konklusjon kopiert');
+  assert.strictEqual(F.claimConclusionToast([claim(1, OK), claim(2, { novelty: true }), claim(3)], 'en'),
     '✓ Engelsk konklusjon kopiert. Ikke ferdig vurdert: krav 2–3');
+});
+
+test('norsk: entall, tomme grupper og uferdige krav', () => {
+  const NO_END = ' [Tilleggsinformasjon her]';
+  assert.strictEqual(F.claimConclusionNo([claim(1, NOT_NEW)]), 'Krav 1 mangler nyhet.' + NO_END);
+  assert.strictEqual(F.claimConclusionNo([claim(1, NO_STEP)]), 'Krav 1 mangler oppfinnelseshøyde.' + NO_END);
+  assert.strictEqual(F.claimConclusionNo([claim(1, OK), claim(2)]),
+    'Krav 1 er nytt, og anses å inneha oppfinnelseshøyde. [Krav 2: vurderingen er ikke fullført]' + NO_END);
+  assert.strictEqual(F.claimConclusionNo([claim(1, OK), claim(2), claim(3)]),
+    'Krav 1 er nytt, og anses å inneha oppfinnelseshøyde. [Kravene 2 og 3: vurderingen er ikke fullført]' + NO_END);
+  assert.strictEqual(F.claimConclusionNo([claim(1, SKIP)]),
+    'Krav 1 har formelle mangler som må rettes, og krav 1 er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX].' + NO_END);
 });
