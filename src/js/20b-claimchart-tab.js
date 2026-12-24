@@ -219,15 +219,22 @@ function _kkRenderSel(docs) {
     }).join('') + '<span class="kk-sum-n">' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span></span></div></div>';
 }
 
-// «Velg motholdene» øverst: krysser av motholdene i saken. Tom når saken ikke har noen i bruk.
+// «Velg motholdene» øverst: krysser av motholdene i saken. Tom når saken ikke har noen i bruk;
+// bare teksten når alle er NPL.
 function _kkRenderCase(docs) {
   var el = document.getElementById('kk-case-w');
   if (!el) return;
-  var r = kkCaseSel(_kk.chart, docs), m = r.missing;
-  if (!r.ids.length && !m.length) { el.innerHTML = ''; return; }
+  var r = kkCaseSel(_kk.chart, docs);
+  var names = function(l) { return esc((l.length > 1 ? l.slice(0, -1).join(', ') + ' og ' : '') + l[l.length - 1]); };
+  var say = [];
+  if (r.missing.length) say.push(names(r.missing) + ' er ikke i eksporten');
+  if (r.npl.length) say.push('<span title="NPL er aldri i søkeeksporten, så dekningen her tar det ikke med">' + names(r.npl) + ' er NPL</span>');
+  var h = say.length ? '<span class="kk-case-miss">' + say.join(' · ') + '</span>' : '';
+  // Bare NPL (eller ingenting): en knapp ville aldri kunne brukes
+  if (!r.ids.length && !r.missing.length) { el.innerHTML = h; return; }
   var done = r.docs.every(function(d) { return _kk.sel.indexOf(d) >= 0; });
   var tip = !r.ids.length ? 'Ingen av motholdene er i eksporten' : (done ? 'Alle motholdene i eksporten er valgt' : 'Kryss av motholdene i saken. Det du alt har valgt, blir stående.');
-  el.innerHTML = (m.length ? '<span class="kk-case-miss">' + esc((m.length > 1 ? m.slice(0, -1).join(', ') + ' og ' : '') + m[m.length - 1]) + ' er ikke i eksporten</span>' : '') +
+  el.innerHTML = h +
     '<button type="button" class="kk-btn" id="kk-case-sel" data-kk-case="1" data-feature="kk-select-cited" title="' + tip + '"' + (done ? ' disabled' : '') + '>' +
     (r.ids.length === 1 ? 'Velg motholdet' : 'Velg motholdene') + (r.ids.length ? ' (' + esc(r.ids.join(', ')) + ')' : '') + '</button>';
 }

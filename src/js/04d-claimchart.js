@@ -442,17 +442,17 @@ function kkMothold(caseDocs, pn) {
   var any = citedDocIdFor(list, pn);
   return any ? { id: any, withdrawn: true } : null;
 }
-// Motholdene i bruk som finnes i eksporten, i D-rekkefølge: { docs, ids, missing }.
-// missing er D-numrene eksporten ikke har (NPL, funn fra andre søk). En helt tom rad teller ikke;
+// Motholdene i bruk som finnes i eksporten, i D-rekkefølge: { docs, ids, missing, npl }.
+// missing er patentene eksporten ikke har; npl er NPL-motholdene, som aldri er der. En helt tom rad teller ikke;
 // et NPL-mothold kan mangle forfatter (ref) og likevel være fylt ut.
 function kkCaseSel(chart, caseDocs) {
-  var out = { docs: [], ids: [], missing: [] };
+  var out = { docs: [], ids: [], missing: [], npl: [] };
   (Array.isArray(caseDocs) ? caseDocs : []).forEach(function(x, i) {
     if (!x || x.withdrawn) return;
     if (!String(x.ref || '').trim() && !(x.npl && nplCitationText(x))) return;
     var id = x.id || 'D' + (i + 1), key = docMatchKey(x.ref);
     var hits = key ? chart.docs.filter(function(d) { return docMatchKey(d.pn) === key; }) : [];
-    (hits.length ? out.ids : out.missing).push(id);
+    (hits.length ? out.ids : (x.npl ? out.npl : out.missing)).push(id);
     out.docs = kkSelAdd(out.docs, hits);
   });
   return out;
