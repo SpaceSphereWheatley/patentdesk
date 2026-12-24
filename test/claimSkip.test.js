@@ -236,7 +236,8 @@ test('UI: tast 8, knappene, menyen og «Angre»', () => {
   assert.match(F.claimFormalPopHtml(cs[0], ['klarhet']), /data-claim-skip="1"[^>]*/);
   assert.match(F.claimFormalPopHtml(cs[0], []), /aria-checked="true"[^>]*data-claim-skip|data-claim-skip[^>]*aria-checked="true"/);
   assert.strictEqual(F.undoInvalidatedBy({ mode: 'claims', caseId: 'a' }, 'CLAIM_SKIP_TOGGLE', { id: 'a' }), true);
-  assert.strictEqual(F.claimDotClass(cs[0], cs), 'kt-dot-null');
+  assert.strictEqual(F.claimDotClass(cs[0], cs), 'kt-dot-skip');
+  assert.strictEqual(F.claimDotClass(cs[1], cs), 'kt-dot-skip');
 });
 
 // ── Fra gjennomgangen ──────────────────────────────

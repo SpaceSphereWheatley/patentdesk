@@ -350,17 +350,37 @@ function claimRowClass(c) {
   return '';
 }
 
-// Prikken i kravtreet. Et krav uten nyhet er avgjort (oppfinnelseshøyden er
-// låst til nei); ellers er kravet uvurdert til begge er satt — en tom
-// oppfinnelseshøyde er ikke et nei. Ren funksjon — se test/logicFixes.test.js.
+// Prikken i kravtreet viser det samme svaret som kravtabellen: ett nei er nok
+// til rødt, og kravet er uvurdert til begge er satt. «i.v.» har sin egen ring.
+// Rene funksjoner — se test/claimTree.test.js og docs/claims.md.
 function claimDotClass(c, claims) {
-  var effN = claims ? effectiveClaimValue(claims, c, 'novelty') : c.novelty;
-  var effI = claims ? effectiveClaimValue(claims, c, 'inventive') : c.inventive;
-  if (effN === false) return 'kt-dot-no';
-  if (effN === null || effI === null || effI === undefined) return 'kt-dot-null';
-  if (effI === false) return 'kt-dot-no';
-  if (c.formal) return 'kt-dot-formal';
-  return 'kt-dot-ok';
+  if (claimSkipSource(claims, c) !== null) return 'kt-dot-skip';
+  var n = effectiveClaimValue(claims, c, 'novelty');
+  var i = effectiveClaimValue(claims, c, 'inventive');
+  if (n === false || i === false) return 'kt-dot-no';
+  if (n !== true || i !== true) return 'kt-dot-null';
+  return c.formal === true ? 'kt-dot-formal' : 'kt-dot-ok';
+}
+
+// Merket for formelle feil, bare der prikken ikke alt sier det (rød og grå).
+function claimTreeFormalMark(c, claims) {
+  var dot = claimDotClass(c, claims);
+  return c.formal === true && (dot === 'kt-dot-no' || dot === 'kt-dot-null');
+}
+
+// Statusen i ord, til verktøytips og skjermleser.
+function claimTreeText(c, claims) {
+  var types = formalTypesText(activeFormalTypes(c));
+  var formal = 'formelle feil' + (types ? ' (' + types + ')' : '');
+  var dot = claimDotClass(c, claims);
+  if (dot === 'kt-dot-skip') return 'Krav ' + c.num + ': ikke vurdert pga. ' + formal;
+  var n = effectiveClaimValue(claims, c, 'novelty');
+  var txt = 'nyhet og oppfinnelseshøyde';
+  if (dot === 'kt-dot-null') txt = 'ikke ferdig vurdert';
+  else if (dot === 'kt-dot-no') {
+    txt = n === false ? 'mangler nyhet' : 'mangler oppfinnelseshøyde' + (n === true ? '' : ', nyhet ikke vurdert');
+  }
+  return 'Krav ' + c.num + ': ' + txt + (c.formal === true ? ', ' + formal : '');
 }
 
 var _ktCollapsed = {};
@@ -370,6 +390,7 @@ function ktGroupClass(c, claims) {
   if (dot === 'kt-dot-ok')     return 'kt-group kt-group-ok';
   if (dot === 'kt-dot-no')     return 'kt-group kt-group-no';
   if (dot === 'kt-dot-formal') return 'kt-group kt-group-formal';
+  if (dot === 'kt-dot-skip')   return 'kt-group kt-group-skip';
   return 'kt-group kt-group-null';
 }
 
@@ -380,6 +401,13 @@ function renderSakClaimsTree(data, activeClaim) {
     el.innerHTML = '<div class="kt-empty">\u2014</div>';
     return;
   }
+  function dotHtml(c) {
+    return '<div class="kt-dot ' + claimDotClass(c, data.claims) + '" role="img" aria-label="' + esc(claimTreeText(c, data.claims)) + '"></div>';
+  }
+  function markHtml(c) {
+    return claimTreeFormalMark(c, data.claims) ? '<span class="kt-formal-mark" aria-hidden="true"></span>' : '';
+  }
+  function titleAttr(c) { return ' title="' + esc(claimTreeText(c, data.claims)) + '"'; }
   function kids(num) { return data.claims.filter(function(c) { return c.dep === num; }); }
   function renderChildren(parentNum, depth, isCollapsed) {
     var children = kids(parentNum);
@@ -388,10 +416,10 @@ function renderSakClaimsTree(data, activeClaim) {
       var childActive = c.num === activeClaim ? ' kt-active' : '';
       var childTag = c.label ? '<span class="kt-tag-chip">' + esc(c.label) + '</span>' : '';
       var indent = 'padding-left:' + (10 + depth * 12) + 'px';
-      var row = '<div class="kt-child-row' + childActive + '" data-kt-num=\"' + esc(c.num) + '\" style="' + indent + '">' +
+      var row = '<div class="kt-child-row' + childActive + '" data-kt-num=\"' + esc(c.num) + '\" style="' + indent + '"' + titleAttr(c) + '>' +
         '<span class="kt-connector">&#9492;</span>' +
-        '<div class="kt-dot ' + claimDotClass(c, data.claims) + '"></div>' +
-        '<span class="kt-lbl">' + esc(c.num) + '</span>' + childTag +
+        dotHtml(c) +
+        '<span class="kt-lbl">' + esc(c.num) + '</span>' + markHtml(c) + childTag +
       '</div>';
       return row + renderChildren(c.num, depth + 1, false);
     }).join('');
@@ -406,10 +434,10 @@ function renderSakClaimsTree(data, activeClaim) {
       ? '<span class="kt-group-chevron' + (isCollapsed ? '' : ' kt-open') + '">&#9658;</span>'
       : '<span class="kt-group-chevron" style="opacity:0;pointer-events:none">&#9658;</span>';
     var headerActive = root.num === activeClaim ? ' kt-active' : '';
-    var header = '<div class="kt-group-header' + headerActive + '" data-kt-num=\"' + esc(root.num) + '\" data-kt-toggle=\"' + esc(root.num) + '\">' +
+    var header = '<div class="kt-group-header' + headerActive + '" data-kt-num=\"' + esc(root.num) + '\" data-kt-toggle=\"' + esc(root.num) + '\"' + titleAttr(root) + '>' +
       chevHtml +
-      '<div class="kt-dot ' + claimDotClass(root, data.claims) + '"></div>' +
-      '<span class="kt-lbl">' + esc(root.num) + '</span>' + tagHtml +
+      dotHtml(root) +
+      '<span class="kt-lbl">' + esc(root.num) + '</span>' + markHtml(root) + tagHtml +
     '</div>';
     var childrenHtml = renderChildren(root.num, 1, isCollapsed);
     return '<div class="' + ktGroupClass(root, data.claims) + '">' + header + childrenHtml + '</div>';

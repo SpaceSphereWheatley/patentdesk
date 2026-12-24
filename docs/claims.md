@@ -38,6 +38,20 @@ although the parent claim is marked, missing = follows the parent.
   the summary (`claimResultGroups`).
 - Kravkobling: «uendret» copies the claim's own value, «endret»/«ny» clear it.
 
+## Claims tree (kravtreet, `renderSakClaimsTree`)
+
+The tree mirrors the answers the claims table shows (`effectiveClaimValue`,
+`claimSkipSource`), and never says whether an answer is inherited (owner's
+decision). `claimDotClass`:
+- red: at least one nei; grey: an answer is missing and none is nei;
+- green: ja/ja; yellow: ja/ja with formal defects;
+- yellow ring: «i.v.», own or inherited.
+
+Red and grey claims with formal defects also get a yellow mark
+(`claimTreeFormalMark`), never yellow dots or rings. `claimTreeText` gives the
+status in words for the tooltip and `aria-label`. The group's left edge follows
+the independent claim (dashed yellow for «i.v.»). There is no legend.
+
 ## Conclusion for the letter («Konklusjon», `#sak-conclusion`)
 
 `claimConclusionEn(claims)` builds English text from `claimResultGroups`. Two copy
