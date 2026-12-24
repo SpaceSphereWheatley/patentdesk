@@ -28,6 +28,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-reasoning': 'Kravkart: Vis begrunnelse',
   'kk-reasoning-close': 'Kravkart: Lukk begrunnelse',
   'kk-select': 'Kravkart: Kryss av dokument',
+  'kk-select-cited': 'Kravkart: Velg motholdene',
   'kk-clear': 'Kravkart: Fjern alle valg',
   'kk-cite': 'Kravkart: Legg dokument til i motholdslisten',
   'kk-target': 'Kravkart: Rangér på annet krav',

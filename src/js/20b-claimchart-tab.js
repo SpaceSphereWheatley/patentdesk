@@ -122,7 +122,7 @@ function kkRender() {
     if (c.docs.length) _kkRenderTable();
     return;
   }
-  el.innerHTML = note + warn +
+  el.innerHTML = '<div class="kk-top">' + note + '<div class="kk-case" id="kk-case-w"></div></div>' + warn +
     '<div id="kk-banner"></div>' +
     '<section class="kk-card" aria-label="Forslag">' +
     '<div class="kk-sug-head"><h3 class="kk-h" id="kk-sug-h"></h3><span id="kk-target-w"></span></div>' +
@@ -218,6 +218,19 @@ function _kkRenderSel(docs) {
     }).join('') + '<span class="kk-sum-n">' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span></span></div></div>';
 }
 
+// «Velg motholdene» øverst: krysser av motholdene i saken. Tom når saken ikke har noen i bruk.
+function _kkRenderCase(docs) {
+  var el = document.getElementById('kk-case-w');
+  if (!el) return;
+  var r = kkCaseSel(_kk.chart, docs), m = r.missing;
+  if (!r.ids.length && !m.length) { el.innerHTML = ''; return; }
+  var done = r.docs.every(function(d) { return _kk.sel.indexOf(d) >= 0; });
+  var tip = !r.ids.length ? 'Ingen av motholdene er i eksporten' : (done ? 'Alle motholdene i eksporten er valgt' : 'Kryss av motholdene i saken. Det du alt har valgt, blir stående.');
+  el.innerHTML = (m.length ? '<span class="kk-case-miss">' + esc((m.length > 1 ? m.slice(0, -1).join(', ') + ' og ' : '') + m[m.length - 1]) + ' er ikke i eksporten</span>' : '') +
+    '<button type="button" class="kk-btn" id="kk-case-sel" data-kk-case="1" data-feature="kk-select-cited" title="' + tip + '"' + (done ? ' disabled' : '') + '>' +
+    (r.ids.length === 1 ? 'Velg motholdet' : 'Velg motholdene') + (r.ids.length ? ' (' + esc(r.ids.join(', ')) + ')' : '') + '</button>';
+}
+
 function _kkRenderPick() {
   var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
@@ -235,6 +248,7 @@ function _kkRenderPick() {
   var inds = kkIndependentClaims(c);
   $('kk-target-w').innerHTML = inds.length > 1 ? '<label class="kk-target">Rangér på <select id="kk-target" data-feature="kk-target">' +
     inds.map(function(ci) { return '<option value="' + ci + '"' + (ci === c.target ? ' selected' : '') + '>' + esc(c.claims[ci].label) + '</option>'; }).join('') + '</select></label>' : '';
+  _kkRenderCase(docs);
   _kkRenderSel(docs);
   $('kk-next-h').textContent = !_kk.sel.length ? 'Beste kombinasjoner' : (_kk.sel.length === 1 ? 'Beste D2 for ' + _kk.sel[0].pn : 'Beste neste dokument til de valgte');
   $('kk-labels').innerHTML = _kkLabels();
@@ -504,6 +518,7 @@ function _kkOpenWhy(btn) {
     if (ds.kkOpt != null) { _kkDdPick(+ds.kkOpt); return; }
     if (ds.kkMore) { _kk.showAll = !_kk.showAll; _kkRenderPick(); var mb = document.getElementById('kk-more'); if (mb && !mb.hidden) mb.focus(); return; }
     if (ds.kkClear) { _kkSetSel([]); return; }
+    if (ds.kkCase) { _kkSetSel(kkSelAdd(_kk.sel, kkCaseSel(c, _kkCaseDocs()).docs)); return; }
     if (ds.kkHide != null) {
       var fk = _kkFocusKey();
       _kk.hide = ds.kkHide === '1';

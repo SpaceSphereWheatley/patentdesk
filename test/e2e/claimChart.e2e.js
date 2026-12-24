@@ -751,3 +751,36 @@ e2e('the feature marks sit close to the number, and the claim labels line up wit
   assert.ok(m.sum <= 30, '«Sammen» stays on one line: ' + m.sum);
   await s.close();
 });
+
+e2e('«Velg motholdene» ticks the mothold in the case with one click, and keeps what was chosen', async () => {
+  usePn();
+  const have = (id, ref, extra) => Object.assign({ id, ref, pubDate: '', effDate: '', p: false, e: false, d: false }, extra);
+  let s = await open({ sakOver: { docs: [have('D1', 'EP1000022A1'), have('D2', 'EP1000021B1'), have('D3', 'EP1000024A1', { withdrawn: true }), have('D4', 'US9999999B2')] } });
+  await ready(s.page);
+  const btn = s.page.locator('#kk-case-sel');
+  assert.equal(await btn.innerText(), 'Velg motholdene (D1, D2)');
+  assert.match(await s.page.locator('#kk-case-w').innerText(), /D4 er ikke i eksporten/);
+  const above = await s.page.evaluate(() => document.getElementById('kk-case-sel').getBoundingClientRect().bottom <= document.querySelector('.kk-card').getBoundingClientRect().top);
+  assert.equal(above, true, 'the button is above the cards');
+  await box(s.page, 'EP1000023A1').click();
+  await btn.focus();
+  await s.page.keyboard.press('Enter');
+  assert.deepEqual((await chosen(s.page)).slice(0, 3), ['EP1000023A1', 'EP1000022A1', 'EP1000021A1']);
+  assert.equal((await chosen(s.page)).includes('EP1000024A1'), false, 'a withdrawn mothold is left out');
+  assert.equal(await btn.isDisabled(), true, 'nothing more to choose');
+  assert.equal(await s.page.evaluate(() => document.getElementById('sak-kk').contains(document.activeElement)), true, 'focus stays in the tab');
+  await s.page.click('[data-kk-clear]');
+  assert.equal(await btn.isDisabled(), false);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+  // No mothold: no button. «+ Legg til» brings it, Angre removes it
+  s = await open();
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-case-sel').count(), 0);
+  await citCell(s.page, 'EP1000021A1').locator('[data-kk-cite]').click();
+  assert.equal(await s.page.locator('#kk-case-sel').innerText(), 'Velg motholdet (D1)');
+  await s.page.click('#btn-undo-action');
+  assert.equal(await s.page.locator('#kk-case-sel').count(), 0);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
