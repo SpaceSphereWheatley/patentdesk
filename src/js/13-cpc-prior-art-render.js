@@ -1395,7 +1395,32 @@ function formatClaimRanges(nums) {
   return ranges.join(', ');
 }
 
+// Språket i konklusjonen. Huskes bare til appen lukkes. «no» er ikke laget ennå.
+var _sakConclLang = 'en';
+
+function renderSakConclusion(data) {
+  var ready = data.numClaims > 0 && claimConclusionReady(data.claims);
+  document.getElementById('sak-conclusion').hidden = !ready;
+  if (!ready) return;
+  var en = _sakConclLang === 'en';
+  document.querySelectorAll('.sak-seg-btn[data-concl-lang]').forEach(function(b) {
+    var on = b.dataset.conclLang === _sakConclLang;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  var text = document.getElementById('sak-concl-text');
+  text.textContent = en ? claimConclusionEn(data.claims) : 'Norsk tekst er ikke klar ennå.';
+  text.lang = en ? 'en' : 'no';
+  text.classList.toggle('is-empty', !en);
+  document.getElementById('btn-concl-copy').disabled = !en;
+  var open = claimResultGroups(data.claims).notAssessed;
+  var warn = document.getElementById('sak-concl-warn');
+  warn.hidden = !en || !open.length;
+  warn.textContent = 'Ikke ferdig vurdert: krav ' + formatClaimRanges(open);
+}
+
 function renderSakResultSummary(data) {
+  renderSakConclusion(data);
   var el = document.getElementById('sak-result-summary');
   if (!data.numClaims || data.numClaims < 1) {
     el.innerHTML = '';

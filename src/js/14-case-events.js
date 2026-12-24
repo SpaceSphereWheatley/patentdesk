@@ -866,6 +866,17 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
 });
 
 // Detaljer | Rapport i overskriften
+// Konklusjon: språk og kopiering
+document.querySelectorAll('.sak-seg-btn[data-concl-lang]').forEach(function(b) {
+  b.addEventListener('click', function() {
+    _sakConclLang = b.dataset.conclLang;
+    if (activeSakId) renderSakConclusion(loadSakData(activeSakId) || defaultSakData(0));
+  });
+});
+document.getElementById('btn-concl-copy').addEventListener('click', function() {
+  mhCopyValue(document.getElementById('sak-concl-text'));
+});
+
 document.querySelectorAll('.sak-seg-btn[data-mh-view]').forEach(function(b) {
   b.addEventListener('click', function() {
     saveMhView(b.dataset.mhView);

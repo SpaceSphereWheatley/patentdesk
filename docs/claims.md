@@ -38,6 +38,23 @@ although the parent claim is marked, missing = follows the parent.
   the summary (`claimResultGroups`).
 - Kravkobling: «uendret» copies the claim's own value, «endret»/«ny» clear it.
 
+## Conclusion for the letter («Konklusjon», `#sak-conclusion`)
+
+`claimConclusionEn(claims)` builds English text from `claimResultGroups`; the box
+sits under the claims table (above it, its changing length would move the rows
+while assessing, and push the table off the first screen) and shows once one claim is `claimAssessed`
+(`claimConclusionReady`). Nothing is stored; the text is always derived.
+- Order: not novel, no inventive step, novel and inventive, formal defects, «i.v.».
+  A claim without novelty is never repeated under inventive step.
+- Formal defects are one fixed sentence («formal deficiencies that need to be
+  remedied»), without the sub-types: owner's decision.
+- Claim numbers are listed one by one, never as ranges.
+- What the app doesn't know stays in brackets for the letter: `[XXX]`,
+  `[Additional info here]`. Unfinished claims are also put in brackets, and shown
+  as a warning, so they are never left out silently.
+- The language choice (`_sakConclLang`) lasts until the app is closed. «Norsk» is a
+  placeholder with copying disabled (see `TODO.md`).
+
 ## Claim origin (kravkobling) quick choices
 
 The sub-row of an unmapped claim (`claimMappingRowHtml`) asks «Fra hvilket krav
