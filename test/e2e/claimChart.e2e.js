@@ -792,6 +792,7 @@ e2e('«Velg motholdene» is grey when no mothold is in the export, and works for
   await ready(s.page);
   assert.equal(await s.page.locator('#kk-case-sel').isDisabled(), true);
   assert.match(await s.page.locator('#kk-case-w').innerText(), /D1 og D2 er ikke i eksporten · D3 er NPL/);
+  assert.deepEqual(s.errors, []);
   await s.close();
   // Only NPL: the text, but no button that can never be used
   s = await open({ sakOver: { docs: [have('D1', 'Hansen', { npl: true, title: 'Artikkel' }), have('D2', 'Olsen', { npl: true, title: 'Bok' })] } });

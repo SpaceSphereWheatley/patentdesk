@@ -37139,7 +37139,7 @@ function _kkRenderCase(docs) {
   var names = function(l) { return esc((l.length > 1 ? l.slice(0, -1).join(', ') + ' og ' : '') + l[l.length - 1]); };
   var say = [];
   if (r.missing.length) say.push(names(r.missing) + ' er ikke i eksporten');
-  if (r.npl.length) say.push('<span title="NPL er aldri i søkeeksporten, så dekningen her tar det ikke med">' + names(r.npl) + ' er NPL</span>');
+  if (r.npl.length) say.push('<span title="Ikke i søkeeksporten, så dekningen her tar det ikke med">' + names(r.npl) + ' er NPL</span>');
   var h = say.length ? '<span class="kk-case-miss">' + say.join(' · ') + '</span>' : '';
   // Bare NPL (eller ingenting): en knapp ville aldri kunne brukes
   if (!r.ids.length && !r.missing.length) { el.innerHTML = h; return; }
