@@ -116,13 +116,14 @@ function kkRender() {
   var warn = '';
   if (c.missingCols.length) warn += '<p class="kk-msg kk-msg-warn">Fant ikke kolonnen for ' + c.missingCols.map(esc).join(', ') + ' i analysearket; cellene vises som uten kjent status.</p>';
   if (c.truncated) warn += '<p class="kk-msg kk-msg-warn">Eksporten er større enn kravkartet viser (høyst ' + KK_MAX_DOCS + ' dokumenter og ' + KK_MAX_FEATURES + ' trekk).</p>';
+  var top = '<div class="kk-top">' + note + '<div class="kk-case" id="kk-case-w"></div></div>' + warn;
   if (c.docs.length < 2) {
-    el.innerHTML = note + warn + '<p class="kk-msg">Eksporten har ' + (c.docs.length ? 'bare ett dokument' : 'ingen dokumenter') + ', så det er ingen kombinasjoner å vise.</p>' +
+    el.innerHTML = top + '<p class="kk-msg">Eksporten har ' + (c.docs.length ? 'bare ett dokument' : 'ingen dokumenter') + ', så det er ingen kombinasjoner å vise.</p>' +
       (c.docs.length ? '<section class="kk-card"><h3 class="kk-h">Alle dokumenter</h3>' + _kkTableCardHtml() + '</section>' : '');
-    if (c.docs.length) _kkRenderTable();
+    if (c.docs.length) { _kkRenderPick(); _kkRenderTable(); }
     return;
   }
-  el.innerHTML = '<div class="kk-top">' + note + '<div class="kk-case" id="kk-case-w"></div></div>' + warn +
+  el.innerHTML = top +
     '<div id="kk-banner"></div>' +
     '<section class="kk-card" aria-label="Forslag">' +
     '<div class="kk-sug-head"><h3 class="kk-h" id="kk-sug-h"></h3><span id="kk-target-w"></span></div>' +
@@ -234,7 +235,8 @@ function _kkRenderCase(docs) {
 function _kkRenderPick() {
   var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
-  if (!$('kk-banner')) return;   // bare tabellen vises (under to dokumenter)
+  _kkRenderCase(docs);
+  if (!$('kk-banner')) return;   // bare knappen og tabellen vises (under to dokumenter)
   $('sak-kk').style.setProperty('--kk-pnw', kkPnWidth(c.docs, docs) + 'px');
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
@@ -248,7 +250,6 @@ function _kkRenderPick() {
   var inds = kkIndependentClaims(c);
   $('kk-target-w').innerHTML = inds.length > 1 ? '<label class="kk-target">Rangér på <select id="kk-target" data-feature="kk-target">' +
     inds.map(function(ci) { return '<option value="' + ci + '"' + (ci === c.target ? ' selected' : '') + '>' + esc(c.claims[ci].label) + '</option>'; }).join('') + '</select></label>' : '';
-  _kkRenderCase(docs);
   _kkRenderSel(docs);
   $('kk-next-h').textContent = !_kk.sel.length ? 'Beste kombinasjoner' : (_kk.sel.length === 1 ? 'Beste D2 for ' + _kk.sel[0].pn : 'Beste neste dokument til de valgte');
   $('kk-labels').innerHTML = _kkLabels();
@@ -293,7 +294,7 @@ function _kkSetSel(sel) {
   _kkRenderTable();
   _kkRefocus(fk);
   if (fk && !document.getElementById('sak-kk').contains(document.activeElement)) {
-    var ul = document.getElementById('kk-dd-list');
+    var ul = document.getElementById('kk-dd-list') || document.getElementById('kk-wrap');
     if (ul) ul.focus();
   }
 }
@@ -337,7 +338,7 @@ function kkRefreshCited() {
   var c = _kk.chart;
   if (!c || !document.getElementById('kk-table')) return;
   var docs = _kkCaseDocs();
-  if (document.getElementById('kk-banner')) {
+  if (document.getElementById('kk-case-w')) {
     var fk = _kkFocusKey();
     _kkRenderPick();
     _kkRefocus(fk);

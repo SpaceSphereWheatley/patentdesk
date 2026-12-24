@@ -784,3 +784,26 @@ e2e('«Velg motholdene» ticks the mothold in the case with one click, and keeps
   assert.deepEqual(s.errors, []);
   await s.close();
 });
+
+e2e('«Velg motholdene» is grey when no mothold is in the export, and works for an export with one document', async () => {
+  const have = (id, ref, extra) => Object.assign({ id, ref, pubDate: '', effDate: '', p: false, e: false, d: false }, extra);
+  usePn();
+  let s = await open({ sakOver: { docs: [have('D1', 'US9999999B2'), have('D2', '', { npl: true, title: 'Nettside uten forfatter' })] } });
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-case-sel').isDisabled(), true);
+  assert.match(await s.page.locator('#kk-case-w').innerText(), /D1 og D2 er ikke i eksporten/);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+  useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': analysis([['EP1000021A1', 'Hit', '11100']]) });
+  s = await open({ sakOver: { docs: [have('D1', 'EP1000021A1'), have('D2', 'US9999999B2')] } });
+  await ready(s.page);
+  assert.match(await s.page.locator('#kk-case-w').innerText(), /D2 er ikke i eksporten/);
+  await s.page.click('#kk-case-sel');
+  assert.equal(await box(s.page, 'EP1000021A1').isChecked(), true);
+  assert.equal(await s.page.locator('#kk-case-sel').isDisabled(), true);
+  assert.equal(await s.page.evaluate(() => document.getElementById('sak-kk').contains(document.activeElement)), true, 'focus stays in the tab');
+  await box(s.page, 'EP1000021A1').click();
+  assert.equal(await s.page.locator('#kk-case-sel').isDisabled(), false);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+});
