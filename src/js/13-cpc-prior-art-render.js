@@ -377,9 +377,7 @@ function claimTreeText(c, claims) {
   var n = effectiveClaimValue(claims, c, 'novelty');
   var txt = 'nyhet og oppfinnelseshøyde';
   if (dot === 'kt-dot-null') txt = 'ikke ferdig vurdert';
-  else if (dot === 'kt-dot-no') {
-    txt = n === false ? 'mangler nyhet' : 'mangler oppfinnelseshøyde' + (n === true ? '' : ', nyhet ikke vurdert');
-  }
+  else if (dot === 'kt-dot-no') txt = n === false ? 'mangler nyhet' : 'mangler oppfinnelseshøyde';
   return 'Krav ' + c.num + ': ' + txt + (c.formal === true ? ', ' + formal : '');
 }
 

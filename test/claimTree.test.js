@@ -4,7 +4,9 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./loadClosure');
 
-const F = load(['claimDotClass', 'claimTreeFormalMark', 'claimTreeText', 'ktGroupClass', 'formalTypesText']);
+const treeEl = { innerHTML: '' };
+const F = load(['claimDotClass', 'claimTreeFormalMark', 'claimTreeText', 'ktGroupClass', 'renderSakClaimsTree', 'formalTypesText'],
+  { globals: { document: { getElementById: () => treeEl } } });
 
 const claim = (num, over) => Object.assign({ num, dep: null, novelty: null, inventive: null, formal: null, formalTypes: [] }, over);
 const look = (over) => {
@@ -28,7 +30,7 @@ test('nei: rød, med merke ved formelle feil', () => {
 });
 
 test('nei på oppfinnelseshøyde er rødt også før nyheten er satt', () => {
-  assert.deepStrictEqual(look({ inventive: false }), ['kt-dot-no', false, 'Krav 1: mangler oppfinnelseshøyde, nyhet ikke vurdert']);
+  assert.deepStrictEqual(look({ inventive: false }), ['kt-dot-no', false, 'Krav 1: mangler oppfinnelseshøyde']);
 });
 
 test('ikke ferdig: grå, med merke ved formelle feil', () => {
@@ -57,4 +59,17 @@ test('arvet ja fra tabellen vises som ja, uten egen tekst om arv', () => {
 test('feiltyper i ro vises ikke', () => {
   assert.deepStrictEqual(look({ novelty: true, inventive: true, formal: false, formalTypes: ['klarhet'] }),
     ['kt-dot-ok', false, 'Krav 1: nyhet og oppfinnelseshøyde']);
+});
+
+test('gruppestreken følger det selvstendige kravet', () => {
+  const group = (over) => { const cs = [claim(1, over), claim(2, { dep: 1, novelty: false, inventive: false })]; return F.ktGroupClass(cs[0], cs); };
+  assert.strictEqual(group({ novelty: true, inventive: true }), 'kt-group kt-group-ok');
+  assert.strictEqual(group({ novelty: true, inventive: true, ...ferdigFeil }), 'kt-group kt-group-formal');
+  assert.strictEqual(group({ novelty: false, inventive: false }), 'kt-group kt-group-no');
+  assert.strictEqual(group({}), 'kt-group kt-group-null');
+});
+
+test('uten krav viser treet «—»', () => {
+  F.renderSakClaimsTree({ numClaims: 0, claims: [] }, null);
+  assert.strictEqual(treeEl.innerHTML, '<div class="kt-empty">\u2014</div>');
 });
