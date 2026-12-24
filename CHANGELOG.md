@@ -7,6 +7,12 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.146.0] - 2026-12-24
+### Added
+- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.
+- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.
+- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**
+
 ## [4.145.2] - 2026-12-24
 ### Changed
 - **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.
