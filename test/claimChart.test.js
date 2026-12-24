@@ -515,14 +515,15 @@ test('motholdene i saken finnes i eksporten: D-rekkefølge, uten utgåtte, og hv
     { id: 'D4', ref: 'EP1000021B1' }, { id: 'D5', ref: 'US9999999B2' }, { id: 'D6', ref: ' ' }, null]);
   deq(r.docs.map((d) => d.pn), ['EP1000022A1', 'EP1000022B1', 'EP1000021A1'], 'alle kind-koder, D1 før D4');
   deq(r.ids, ['D1', 'D4']);
-  deq(r.missing, ['D2', 'D5']);
+  deq(r.missing, ['D5'], 'et patent som mangler');
+  deq(r.npl, ['D2'], 'NPL er aldri i eksporten og står for seg');
   // NPL uten forfatter er et mothold så lenge noe annet er fylt ut; en helt tom rad er det ikke
-  deq(F.kkCaseSel(chart, [{ id: 'D1', ref: '', npl: true, title: 'Nettside' }, { id: 'D2', ref: '', npl: true }]), { docs: [], ids: [], missing: ['D1'] });
+  deq(F.kkCaseSel(chart, [{ id: 'D1', ref: '', npl: true, title: 'Nettside' }, { id: 'D2', ref: '', npl: true }]), { docs: [], ids: [], missing: [], npl: ['D1'] });
   // Merket NPL, men med et nummer fra eksporten: samme svar som motholdsmerket i tabellen
   deq(F.kkCaseSel(chart, [{ id: 'D1', ref: 'EP1000021A1', npl: true }]).ids, ['D1']);
   // Samme nummer to ganger: dokumentet tas med én gang
   deq(F.kkCaseSel(chart, [{ id: 'D1', ref: 'EP1000021A1' }, { id: 'D2', ref: 'EP1000021A1' }]).docs.length, 1);
-  [[], undefined, null].forEach((v) => deq(F.kkCaseSel(chart, v), { docs: [], ids: [], missing: [] }));
+  [[], undefined, null].forEach((v) => deq(F.kkCaseSel(chart, v), { docs: [], ids: [], missing: [], npl: [] }));
 });
 
 test('et mothold skjules aldri, selv uten treff i kravet', () => {

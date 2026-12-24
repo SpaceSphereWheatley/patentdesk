@@ -788,10 +788,17 @@ e2e('«Velg motholdene» ticks the mothold in the case with one click, and keeps
 e2e('«Velg motholdene» is grey when no mothold is in the export, and works for an export with one document', async () => {
   const have = (id, ref, extra) => Object.assign({ id, ref, pubDate: '', effDate: '', p: false, e: false, d: false }, extra);
   usePn();
-  let s = await open({ sakOver: { docs: [have('D1', 'US9999999B2'), have('D2', '', { npl: true, title: 'Nettside uten forfatter' })] } });
+  let s = await open({ sakOver: { docs: [have('D1', 'US9999999B2'), have('D2', 'WO2020999999A1'), have('D3', 'Hansen', { npl: true, title: 'Artikkel' })] } });
   await ready(s.page);
   assert.equal(await s.page.locator('#kk-case-sel').isDisabled(), true);
-  assert.match(await s.page.locator('#kk-case-w').innerText(), /D1 og D2 er ikke i eksporten/);
+  assert.match(await s.page.locator('#kk-case-w').innerText(), /D1 og D2 er ikke i eksporten · D3 er NPL/);
+  assert.deepEqual(s.errors, []);
+  await s.close();
+  // Only NPL: the text, but no button that can never be used
+  s = await open({ sakOver: { docs: [have('D1', 'Hansen', { npl: true, title: 'Artikkel' }), have('D2', 'Olsen', { npl: true, title: 'Bok' })] } });
+  await ready(s.page);
+  assert.equal(await s.page.locator('#kk-case-w').innerText(), 'D1 og D2 er NPL');
+  assert.equal(await s.page.locator('#kk-case-sel').count(), 0);
   assert.deepEqual(s.errors, []);
   await s.close();
   useSheets({ 'Claims and Features': CLAIMS, 'Feature Chart - Full Analysis': analysis([['EP1000021A1', 'Hit', '11100']]) });

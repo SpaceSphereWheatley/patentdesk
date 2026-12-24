@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.145.2] - 2026-12-24
+### Changed
+- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.
+
 ## [4.145.1] - 2026-12-24
 ### Added
 - **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.
