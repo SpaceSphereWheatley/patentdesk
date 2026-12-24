@@ -10,6 +10,10 @@ The choice is a list (`_kk.sel`), ticked with checkboxes, not stored. Nothing
 chosen: the best pairs (`kkRankPairs`); otherwise the best next document
 (`kkBestNext`, the chosen ones counted as one). A click on a suggestion only
 adds (`kkSelAdd`). Table rows never move when ticked (`kkTableDocs`).
+«Velg motholdene» at the top (`_kkRenderCase`, 4.145.1) adds the case's
+mothold to the choice in D order (`kkCaseSel`; `docMatchKey`, so A1 and B1 are
+both ticked). Withdrawn ones are skipped; those not in the export (NPL, other
+searches) are named beside the button. No mothold in use: no button.
 «D1»/«D2» on a chip means the case's `docs[]` (`kkMothold`, matched on
 `docMatchKey`, no kind code). The only «D2» about the choice is the heading
 «Beste D2 for …» (owner's wording). A mothold is never hidden by the filter.

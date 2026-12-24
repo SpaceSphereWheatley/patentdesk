@@ -25,7 +25,7 @@ const F = loadFunctions([
   '_kkCell', '_kkHeaderRow', '_kkCol', '_kkColIndex', '_kkFormatErr', 'kkClaimIsIndependent', '_kkStatus', '_kkPlain', 'kkParseChart',
   'kkIndependentClaims', 'kkApplyTarget',
   '_kkAllInd', 'kkGain', '_kkPair', '_kkCmpPair', '_kkOrder', 'kkRankPairs', 'kkBestNext', 'kkSelAdd', 'kkPnWidth', 'kkNoveltyDocs', 'kkTableDocs',
-  'kkHiddenInfo', 'kkUnion', 'kkMothold',
+  'kkHiddenInfo', 'kkUnion', 'kkMothold', 'kkCaseSel', 'nplCitationText', 'citeSentence', 'formatCiteDate',
   'citedDocIdFor', 'docMatchKey', 'opsPubNumber', 'normalizePubNumber',
   '_kkNegated', 'kkInferred', 'kkMarkInferred', 'kkSameTitle', 'kkTableLayout',
   'docxParseXml', '_docxXmlDecode', '_docxKids', '_docxKid', '_docxAttr', '_docxRels', '_docxResolve', '_docxRelTarget',
@@ -506,6 +506,23 @@ test('motholdet finnes på nummeret, uansett kind-kode; et som er i bruk går fo
   assert.strictEqual(F.kkMothold(docs, 'US9999999B2'), null);
   assert.strictEqual(F.kkMothold([], 'EP1000022A1'), null);
   assert.strictEqual(F.kkMothold(undefined, 'ikke et nummer'), null);
+});
+
+test('motholdene i saken finnes i eksporten: D-rekkefølge, uten utgåtte, og hvilke som mangler', () => {
+  const chart = { docs: ['EP1000021A1', 'EP1000022A1', 'EP1000022B1', 'EP1000024A1'].map((pn) => ({ pn })) };
+  const r = F.kkCaseSel(chart, [
+    { id: 'D1', ref: 'EP 1 000 022 A1' }, { id: 'D2', ref: 'Hansen, artikkel', npl: true }, { id: 'D3', ref: 'EP1000024A1', withdrawn: true },
+    { id: 'D4', ref: 'EP1000021B1' }, { id: 'D5', ref: 'US9999999B2' }, { id: 'D6', ref: ' ' }, null]);
+  deq(r.docs.map((d) => d.pn), ['EP1000022A1', 'EP1000022B1', 'EP1000021A1'], 'alle kind-koder, D1 før D4');
+  deq(r.ids, ['D1', 'D4']);
+  deq(r.missing, ['D2', 'D5']);
+  // NPL uten forfatter er et mothold så lenge noe annet er fylt ut; en helt tom rad er det ikke
+  deq(F.kkCaseSel(chart, [{ id: 'D1', ref: '', npl: true, title: 'Nettside' }, { id: 'D2', ref: '', npl: true }]), { docs: [], ids: [], missing: ['D1'] });
+  // Merket NPL, men med et nummer fra eksporten: samme svar som motholdsmerket i tabellen
+  deq(F.kkCaseSel(chart, [{ id: 'D1', ref: 'EP1000021A1', npl: true }]).ids, ['D1']);
+  // Samme nummer to ganger: dokumentet tas med én gang
+  deq(F.kkCaseSel(chart, [{ id: 'D1', ref: 'EP1000021A1' }, { id: 'D2', ref: 'EP1000021A1' }]).docs.length, 1);
+  [[], undefined, null].forEach((v) => deq(F.kkCaseSel(chart, v), { docs: [], ids: [], missing: [] }));
 });
 
 test('et mothold skjules aldri, selv uten treff i kravet', () => {

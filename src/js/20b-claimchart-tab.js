@@ -116,13 +116,14 @@ function kkRender() {
   var warn = '';
   if (c.missingCols.length) warn += '<p class="kk-msg kk-msg-warn">Fant ikke kolonnen for ' + c.missingCols.map(esc).join(', ') + ' i analysearket; cellene vises som uten kjent status.</p>';
   if (c.truncated) warn += '<p class="kk-msg kk-msg-warn">Eksporten er større enn kravkartet viser (høyst ' + KK_MAX_DOCS + ' dokumenter og ' + KK_MAX_FEATURES + ' trekk).</p>';
+  var top = '<div class="kk-top">' + note + '<div class="kk-case" id="kk-case-w"></div></div>' + warn;
   if (c.docs.length < 2) {
-    el.innerHTML = note + warn + '<p class="kk-msg">Eksporten har ' + (c.docs.length ? 'bare ett dokument' : 'ingen dokumenter') + ', så det er ingen kombinasjoner å vise.</p>' +
+    el.innerHTML = top + '<p class="kk-msg">Eksporten har ' + (c.docs.length ? 'bare ett dokument' : 'ingen dokumenter') + ', så det er ingen kombinasjoner å vise.</p>' +
       (c.docs.length ? '<section class="kk-card"><h3 class="kk-h">Alle dokumenter</h3>' + _kkTableCardHtml() + '</section>' : '');
-    if (c.docs.length) _kkRenderTable();
+    if (c.docs.length) { _kkRenderPick(); _kkRenderTable(); }
     return;
   }
-  el.innerHTML = note + warn +
+  el.innerHTML = top +
     '<div id="kk-banner"></div>' +
     '<section class="kk-card" aria-label="Forslag">' +
     '<div class="kk-sug-head"><h3 class="kk-h" id="kk-sug-h"></h3><span id="kk-target-w"></span></div>' +
@@ -218,10 +219,24 @@ function _kkRenderSel(docs) {
     }).join('') + '<span class="kk-sum-n">' + u.c1 + '/' + c.ind.length + ' i krav ' + esc(_kkTno()) + '</span></span></div></div>';
 }
 
+// «Velg motholdene» øverst: krysser av motholdene i saken. Tom når saken ikke har noen i bruk.
+function _kkRenderCase(docs) {
+  var el = document.getElementById('kk-case-w');
+  if (!el) return;
+  var r = kkCaseSel(_kk.chart, docs), m = r.missing;
+  if (!r.ids.length && !m.length) { el.innerHTML = ''; return; }
+  var done = r.docs.every(function(d) { return _kk.sel.indexOf(d) >= 0; });
+  var tip = !r.ids.length ? 'Ingen av motholdene er i eksporten' : (done ? 'Alle motholdene i eksporten er valgt' : 'Kryss av motholdene i saken. Det du alt har valgt, blir stående.');
+  el.innerHTML = (m.length ? '<span class="kk-case-miss">' + esc((m.length > 1 ? m.slice(0, -1).join(', ') + ' og ' : '') + m[m.length - 1]) + ' er ikke i eksporten</span>' : '') +
+    '<button type="button" class="kk-btn" id="kk-case-sel" data-kk-case="1" data-feature="kk-select-cited" title="' + tip + '"' + (done ? ' disabled' : '') + '>' +
+    (r.ids.length === 1 ? 'Velg motholdet' : 'Velg motholdene') + (r.ids.length ? ' (' + esc(r.ids.join(', ')) + ')' : '') + '</button>';
+}
+
 function _kkRenderPick() {
   var c = _kk.chart, list = _kkList(), no = _kkTno(), docs = _kkCaseDocs();
   var $ = function(id) { return document.getElementById(id); };
-  if (!$('kk-banner')) return;   // bare tabellen vises (under to dokumenter)
+  _kkRenderCase(docs);
+  if (!$('kk-banner')) return;   // bare knappen og tabellen vises (under to dokumenter)
   $('sak-kk').style.setProperty('--kk-pnw', kkPnWidth(c.docs, docs) + 'px');
   // Nyhetsbanner: nøytral farge, og «mulig» fordi trekkartet ikke er en vurdering
   var nov = kkNoveltyDocs(c);
@@ -279,7 +294,7 @@ function _kkSetSel(sel) {
   _kkRenderTable();
   _kkRefocus(fk);
   if (fk && !document.getElementById('sak-kk').contains(document.activeElement)) {
-    var ul = document.getElementById('kk-dd-list');
+    var ul = document.getElementById('kk-dd-list') || document.getElementById('kk-wrap');
     if (ul) ul.focus();
   }
 }
@@ -323,7 +338,7 @@ function kkRefreshCited() {
   var c = _kk.chart;
   if (!c || !document.getElementById('kk-table')) return;
   var docs = _kkCaseDocs();
-  if (document.getElementById('kk-banner')) {
+  if (document.getElementById('kk-case-w')) {
     var fk = _kkFocusKey();
     _kkRenderPick();
     _kkRefocus(fk);
@@ -504,6 +519,7 @@ function _kkOpenWhy(btn) {
     if (ds.kkOpt != null) { _kkDdPick(+ds.kkOpt); return; }
     if (ds.kkMore) { _kk.showAll = !_kk.showAll; _kkRenderPick(); var mb = document.getElementById('kk-more'); if (mb && !mb.hidden) mb.focus(); return; }
     if (ds.kkClear) { _kkSetSel([]); return; }
+    if (ds.kkCase) { _kkSetSel(kkSelAdd(_kk.sel, kkCaseSel(c, _kkCaseDocs()).docs)); return; }
     if (ds.kkHide != null) {
       var fk = _kkFocusKey();
       _kk.hide = ds.kkHide === '1';

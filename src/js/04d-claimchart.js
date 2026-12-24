@@ -442,6 +442,21 @@ function kkMothold(caseDocs, pn) {
   var any = citedDocIdFor(list, pn);
   return any ? { id: any, withdrawn: true } : null;
 }
+// Motholdene i bruk som finnes i eksporten, i D-rekkefølge: { docs, ids, missing }.
+// missing er D-numrene eksporten ikke har (NPL, funn fra andre søk). En helt tom rad teller ikke;
+// et NPL-mothold kan mangle forfatter (ref) og likevel være fylt ut.
+function kkCaseSel(chart, caseDocs) {
+  var out = { docs: [], ids: [], missing: [] };
+  (Array.isArray(caseDocs) ? caseDocs : []).forEach(function(x, i) {
+    if (!x || x.withdrawn) return;
+    if (!String(x.ref || '').trim() && !(x.npl && nplCitationText(x))) return;
+    var id = x.id || 'D' + (i + 1), key = docMatchKey(x.ref);
+    var hits = key ? chart.docs.filter(function(d) { return docMatchKey(d.pn) === key; }) : [];
+    (hits.length ? out.ids : out.missing).push(id);
+    out.docs = kkSelAdd(out.docs, hits);
+  });
+  return out;
+}
 // Dokumentene i tabellen: flest treff i målkravet, så eksportens rekkefølge. Valg flytter ingen rader.
 // Et dokument uten treff skjules bare når alle cellene i målkravet er lest (ukjente celler skjules aldri).
 function kkTableDocs(chart, sel, hideNoHits, caseDocs) {
