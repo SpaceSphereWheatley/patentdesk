@@ -556,7 +556,6 @@ e2e('a document is added to the cited list with one click, undo takes it back', 
   usePn();
   const s = await open();
   await ready(s.page);
-  await s.page.click('#kk-table [data-kk-hide="0"]').catch(() => {});
   const ref = 'EP1000022A1';
   assert.match(await s.page.locator('#kk-table thead').innerText(), /Mothold/);
   assert.deepEqual(await savedDocs(s.page), [], 'nothing is written before the click');

@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -72,7 +72,7 @@ jobs:
 
       - name: Browser tests
         run: >
-          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/4
+          node --test --test-concurrency=1 --test-shard=${{ matrix.shard }}/8
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=tap --test-reporter-destination=e2e.tap
           test/e2e/*.e2e.js

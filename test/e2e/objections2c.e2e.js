@@ -126,8 +126,10 @@ async function openCase(opts, width) {
 }
 async function gotoCase(page) {
   await page.evaluate((id) => { navigateTo('sak/' + id); }, CASE_ID);
-  // Vent til innvendingene er tegnet (en fast pause på 150 ms var for kort på en travel maskin)
-  await page.waitForFunction(() => document.querySelectorAll('#sak-svar .ob-row').length > 0, null, { timeout: 5000 }).catch(() => {});
+  // Vent til saken er tegnet (en fast pause på 150 ms var for kort på en travel
+  // maskin). renderSak tegner alt i ett steg, så står saksnummeret der, er også
+  // innvendingene tegnet, eller det er bevist at det ikke er noen.
+  await page.waitForFunction(() => activePage === 'sak' && document.getElementById('sak-sticky-cn').textContent.trim() === '20261377', null, { timeout: 10000 });
 }
 // Vent til den lagrede saken oppfyller fn (i stedet for en fast pause etter et klikk)
 async function untilStored(page, fn) {
