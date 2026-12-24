@@ -49,10 +49,21 @@ e2e('Norsk er synlig, men uferdig: ingen tekst å kopiere; Engelsk gir teksten t
   await close();
 });
 
-e2e('skjult uten krav', async () => {
-  const { page, close } = await h.openCase(browser, 1400, { numClaims: 0 });
-  assert.equal(await page.locator('#sak-conclusion').isHidden(), true);
-  await close();
+e2e('skjult uten krav, og når ingen krav er vurdert', async () => {
+  for (const numClaims of [0, 3]) {
+    const { page, close } = await h.openCase(browser, 1400, { numClaims });
+    assert.equal(await page.locator('#sak-conclusion').count(), 1);
+    assert.equal(await page.locator('#sak-conclusion').isHidden(), true, numClaims + ' krav');
+    await close();
+  }
+});
+
+e2e('vises uansett status', async () => {
+  for (const status of ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet']) {
+    const { page, close } = await h.openCase(browser, 1400, { status });
+    assert.equal(await page.locator('#sak-conclusion').isVisible(), true, status);
+    await close();
+  }
 });
 
 e2e('går ikke utenfor boksen på smal skjerm', async () => {
