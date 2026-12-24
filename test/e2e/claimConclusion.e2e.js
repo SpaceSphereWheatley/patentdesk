@@ -38,13 +38,13 @@ e2e('Engelsk kopierer konklusjonen slik kravene står nå, og melder uferdige kr
   await close();
 });
 
-e2e('Norsk sier WIP og kopierer ingenting', async () => {
+e2e('Norsk kopierer den norske konklusjonen og melder uferdige krav', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   await stubClipboard(page);
-  assert.match(await page.locator('#btn-concl-no').textContent(), /WIP/);
+  assert.equal(await page.locator('#btn-concl-no').textContent(), 'Norsk');
   await page.click('#btn-concl-no');
-  await toastSays(page, 'Norsk konklusjon er ikke klar ennå');
-  assert.equal(await page.evaluate(() => window.__copied), null);
+  await toastSays(page, 'Norsk konklusjon kopiert. Ikke ferdig vurdert: krav 3–12');
+  assert.match(await page.evaluate(() => window.__copied), /^Krav 2 mangler nyhet, og krav 1 mangler oppfinnelseshøyde\. \[Kravene 3, 4/);
   await close();
 });
 
