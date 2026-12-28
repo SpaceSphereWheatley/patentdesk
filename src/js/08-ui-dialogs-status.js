@@ -125,14 +125,32 @@ function closeAllBackdrops() {
   pendingFristCallback = pendingMedlId = null;
 }
 
+// ── Advarsel ved utsending ─────────────────────────
+// Den gule boksen «Sjekklisten er ikke fullført» i dialogene som sender saken
+// ut. c = null skjuler den. Tekst, aldri markup; ingen knapper sperres.
+function showSendWarn(elId, c) {
+  var box = document.getElementById(elId);
+  var ul = box.querySelector('ul');
+  ul.textContent = '';
+  var lines = c ? sendWarnLines(c, loadSakData(c.id), getChecklistTemplate()) : [];
+  lines.forEach(function(t) {
+    var li = document.createElement('li');
+    li.textContent = t;
+    ul.appendChild(li);
+  });
+  box.hidden = !lines.length;
+}
+
 // ── Frist-modal ────────────────────────────────────
 var pendingFristCallback = null;
 
-function openFristModal(caseNumber, suggestedDate, descText, callback) {
+// warnCase: saken som sendes ut, når ingen tidligere dialog har advart om sjekklisten.
+function openFristModal(caseNumber, suggestedDate, descText, callback, warnCase) {
   pendingFristCallback = callback;
   document.getElementById('frist-case-number').textContent = caseNumber;
   document.getElementById('frist-desc').textContent = descText;
   document.getElementById('f-frist').value = toDisplay(suggestedDate);
+  showSendWarn('frist-send-warn', warnCase || null);
   openBackdrop('frist-backdrop');
   setTimeout(function() { document.getElementById('f-frist').focus(); }, 50);
 }
@@ -229,6 +247,7 @@ function openTagModal(id, toStatus, callback, opts) {
   var opCurrent = pendingTagNeedsOpOutcome ? ((theCase.op || {}).outcome || null) : null;
   document.querySelectorAll('#tag-op-outcome-group input[name="op-outcome"]').forEach(function(r) { r.checked = r.value === opCurrent; });
   syncTagConfirm();
+  showSendWarn('tag-send-warn', pendingTagStatus === 'fristarkiv' ? theCase : null);
   openBackdrop('tag-backdrop');
   setTimeout(function() {
     var first = pendingTagNeedsOutcome && !current
@@ -351,7 +370,8 @@ function runStatusTransition(id, toStatus, opts) {
     } else if (step === 'due' && isResponse) {
       openSvarModal(id, commit);
     } else if (step === 'due') {
-      openFristModal(theCase.caseNumber, monthsFromToday(t.suggestMonths), t.dueDateDesc, commit);
+      openFristModal(theCase.caseNumber, monthsFromToday(t.suggestMonths), t.dueDateDesc, commit,
+        toStatus === 'fristarkiv' && !t.needsTags && !opts.warned ? theCase : null);
     } else {
       commit(null);
     }
@@ -428,6 +448,7 @@ function openVidereChoice(id, caseNumber) {
   document.getElementById('videre-letter-sub').textContent = 'Til Fristarkiv med søkers frist (' +
     deadlines.laterLetter + (deadlines.laterLetter === 1 ? ' måned' : ' måneder') + ')';
   renderAvslagWarnings(c);
+  showSendWarn('videre-send-warn', c || null);
   openBackdrop('videre-choice-backdrop');
 }
 // Merknader under «Avslag» (tekst, aldri markup). Avslag kan alltid velges.
@@ -452,7 +473,7 @@ document.getElementById('btn-videre-fristarkiv').addEventListener('click', funct
   if (!pendingVidereId) return;
   var id = pendingVidereId;
   closeVidereChoice();
-  runStatusTransition(id, 'fristarkiv');
+  runStatusTransition(id, 'fristarkiv', { warned: true });
 });
 document.getElementById('btn-videre-avslutt').addEventListener('click', function() {
   if (!pendingVidereId) return;

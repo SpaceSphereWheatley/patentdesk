@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.149.1';
+var APP_VERSION    = 'v4.150.0';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -98,9 +98,7 @@ var CHECKLIST_DEFAULT = [
     { id: 'begrensninger',  label: 'Kommenter begrensninger',                        type: 'check' },
     { id: 'uttalelse-form', label: 'Skriv uttalelse - Formelle feil',                type: 'check' },
     { id: 'uttalelse-nyh',  label: 'Skriv uttalelse - Nyhet',                        type: 'check' },
-    { id: 'uttalelse-oh',   label: 'Skriv uttalelse - Oppfinnelseshøyde',            type: 'check' },
-    { id: 'utvalg',         label: 'Send utvalgsoppgave',                            type: 'check' },
-    { id: 'send-brev',      label: 'Send brev',                                      type: 'check' }
+    { id: 'uttalelse-oh',   label: 'Skriv uttalelse - Oppfinnelseshøyde',            type: 'check' }
   ]}
 ];
 

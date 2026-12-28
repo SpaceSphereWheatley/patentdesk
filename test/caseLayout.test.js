@@ -38,12 +38,13 @@ test('checklistOpenKey: uavhengig av store/små bokstaver og mellomrom', () => {
 
 // Rekkefølgen styres av markeringen i src/index.html; testen leser den derfra,
 // så en tilbakestilt rekkefølge feiler.
-test('saksvisningen: Vurdering står før Gransking, som står før Saken', () => {
+test('saksvisningen: Vurdering, Klasser, Notater og stikkord, Sjekkliste — uten tall', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
-  const pos = (name) => html.indexOf('<section class="sak-phase" data-phase="' + name + '"');
-  assert.ok(pos('vurdering') > -1 && pos('gransking') > -1 && pos('saken') > -1);
-  assert.ok(pos('vurdering') < pos('gransking'));
-  assert.ok(pos('gransking') < pos('saken'));
+  const phases = [...html.matchAll(/<section class="sak-phase" data-phase="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(phases, ['vurdering', 'gransking', 'saken', 'sjekkliste']);
+  const names = [...html.matchAll(/<span class="sak-phase-name">([^<]+)</g)].map((m) => m[1]);
+  assert.deepStrictEqual(names, ['Vurdering', 'Klasser', 'Notater og stikkord', 'Sjekkliste']);
+  assert.doesNotMatch(html, /sak-phase-key/);
 });
 test('fanelinjen er det første på saksiden og har ingen lenker til seksjonene', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');

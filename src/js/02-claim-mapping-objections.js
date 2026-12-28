@@ -887,7 +887,7 @@ function phaseCollapseKey(phase, status) {
 function isPhaseCollapsed(state, phase, status) {
   var key = phaseCollapseKey(phase, status);
   if (state && Object.prototype.hasOwnProperty.call(state, key)) return !!state[key];
-  return status === 'viderebehandling' && (phase === 'saken' || phase === 'gransking');
+  return status === 'viderebehandling' && (phase === 'gransking' || phase === 'sjekkliste');
 }
 
 // Sjekklisten for søkerens svar. Avkrysningene lagres per runde i
@@ -908,6 +908,25 @@ function responseChecked(data, round) {
     if (RESPONSE_CHECKLIST.some(function(i) { return i.id === id; })) out.push(id);
   });
   return out;
+}
+// Linjene i advarselen når saken sendes ut uten at sjekklisten er fullført:
+// gruppene som har åpne punkter, eller i Viderebehandling svarsjekklisten for
+// runden. Tom liste = ingen advarsel. Stopper aldri utsendingen.
+// Ren funksjon — se test/sendWarn.test.js.
+function sendWarnLines(c, data, template) {
+  if (!c || !isApplication(c)) return [];
+  function line(name, done, total) {
+    return done < total ? [name + ': ' + (total - done) + ' av ' + total + ' gjenstår'] : [];
+  }
+  if (c.status === 'viderebehandling') {
+    var round = examinationRound(c);
+    return line('Svar – runde ' + round, responseChecked(data, round).length, RESPONSE_CHECKLIST.length);
+  }
+  if (c.status !== 'ny') return [];
+  return checklistGroupsShown(template).reduce(function(out, g) {
+    var n = checklistGroupCounts(data, g);
+    return out.concat(line(g.phase, n.done, n.total));
+  }, []);
 }
 // Fremdriftslinjen øverst og i fanelinjen: hovedsjekklisten, eller i
 // Viderebehandling sjekklisten for svaret i runden saken er i.

@@ -23,10 +23,10 @@ function e2e(name, fn) {
 }
 const open = (w, opts) => h.openCase(browser, w, opts);
 
-e2e('AC1: Vurdering, Gransking, Saken in that order on screen', async () => {
+e2e('AC1: Vurdering, Klasser, Notater og stikkord, Sjekkliste in that order on screen', async () => {
   const s = await open(1440);
   const order = await s.page.evaluate(() => Array.from(document.querySelectorAll('.sak-phase')).map((p) => p.dataset.phase));
-  assert.deepEqual(order, ['vurdering', 'gransking', 'saken']);
+  assert.deepEqual(order, ['vurdering', 'gransking', 'saken', 'sjekkliste']);
   await s.close();
 });
 
@@ -53,7 +53,7 @@ e2e('AC4: folds start closed, open on click, ticking updates the count', async (
   assert.equal(await head.getAttribute('aria-expanded'), 'true');
   await fold.locator('.sak-checkbox').first().check();
   assert.match(await fold.locator('.sak-fold-count').textContent(), new RegExp('^1 / ' + total + '$'));
-  // the summary card follows the tick (35 items in the default template)
+  // the summary card follows the tick (33 items in the default template)
   assert.match(await p.locator('#sak-prog-checklist-pct').textContent(), /^1 \/ \d+$/);
   // open state survives a re-render
   await p.evaluate((id) => navigateTo('hjem') || navigateTo('sak/' + id), CASE_ID);
@@ -175,6 +175,7 @@ e2e('AC3: oppdrag shows no claim sections and no phase of only hidden sections',
   assert.equal(await p.locator('#sak-phase-vurdering').isVisible(), false);
   assert.match(await p.locator('#sak-meta-line').textContent(), /Varighet 3 arb\.dager/);
   assert.equal(await p.locator('#sak-phase-gransking').isVisible(), false);
+  assert.equal(await p.locator('#sak-phase-sjekkliste').isVisible(), false);
   assert.equal(await p.locator('.sak-fold').count(), 0);
   assert.equal(await p.locator('#sak-case-notes').isVisible(), true);
   await s.close();
@@ -204,5 +205,32 @@ e2e('meta line: only the title is styled as a title; empty fields are hidden', a
   assert.equal(small, sizes.withTitle[1].fs, 'the first field without a title has the size of a field, not of a title');
   assert.ok(sizes.noTitle.every((x) => !x.t.includes('—')), 'no placeholders: ' + JSON.stringify(sizes.noTitle));
   assert.notEqual(sizes.withTitle[0].fs, sizes.withTitle[1].fs, 'title is larger than the other fields');
+  await s.close();
+});
+
+e2e('the checklist groups stand together in work order; notes come before tags', async () => {
+  const s = await open(1440);
+  const r = await s.page.evaluate(() => ({
+    folds: Array.from(document.querySelectorAll('#sak-phase-sjekkliste .sak-fold')).map((f) => f.dataset.fold),
+    all: document.querySelectorAll('#view-sak .sak-fold').length,
+    desc: document.getElementById('sak-phase-desc-sjekkliste').textContent,
+    secs: Array.from(document.querySelectorAll('#sak-phase-saken .sak-section')).map((x) => x.dataset.sakSection)
+  }));
+  assert.deepEqual(r.folds, ['forberedelse', 'gransking', 'rapport']);
+  assert.equal(r.all, 3);
+  assert.equal(r.desc, 'Forberedelse, Gransking og Rapport');
+  assert.deepEqual(r.secs, ['notes', 'info']);
+  await s.close();
+});
+
+e2e('Viderebehandling: notes are open, Klasser and Sjekkliste are closed; an empty template hides Sjekkliste', async () => {
+  const s = await open(1440, { status: 'viderebehandling' });
+  const p = s.page;
+  assert.equal(await p.locator('#sak-notes').isVisible(), true);
+  assert.equal(await p.locator('#sak-phase-body-gransking').isVisible(), false);
+  assert.equal(await p.locator('#sak-phase-body-sjekkliste').isVisible(), false);
+  assert.equal(await p.locator('#sak-phase-sjekkliste').isVisible(), true);
+  await p.evaluate((id) => { saveChecklistTemplate([]); renderSak(id); }, CASE_ID);
+  assert.equal(await p.locator('#sak-phase-sjekkliste').isVisible(), false);
   await s.close();
 });

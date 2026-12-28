@@ -553,6 +553,7 @@ function openMedlSendModal(id) {
   document.getElementById('medl-send-error').textContent = '';
   document.getElementById('btn-medl-send-confirm').disabled = !active.length;
   document.getElementById('btn-medl-send-confirm').textContent = open ? 'Lagre' : 'Send';
+  showSendWarn('medl-send-warn', !open && c.status === 'ny' ? c : null);
   openBackdrop('medl-send-backdrop');
 }
 

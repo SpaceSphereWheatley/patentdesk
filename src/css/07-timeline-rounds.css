@@ -461,6 +461,12 @@ button.ob-del:hover { color: var(--text-on-no); }
 .ob-count { font-size: var(--text-xs); color: var(--muted-text); }
 .ob-warn  { margin: calc(var(--space-2) * -1) 0 0 0; box-sizing: border-box; padding: 8px 12px; background: var(--notice-warn-bg); border: 1px solid var(--badge-urgent-border);
   border-radius: var(--radius); font-size: var(--text-xs); color: var(--notice-warn-text); }
+/* «Sjekklisten er ikke fullført» i dialogene som sender saken ut */
+.send-warn { padding: 8px 12px; margin: var(--space-5) 0; background: var(--notice-warn-bg); border: 1px solid var(--badge-urgent-border);
+  border-radius: var(--radius); font-size: var(--text-sm); color: var(--notice-warn-text); }
+.send-warn[hidden] { display: none; }
+.send-warn ul { margin: 2px 0 0; padding-left: 16px; }
+.send-warn li { overflow-wrap: anywhere; }
 .ob-warn ul { margin: 0; padding-left: 16px; }
 .ob-warn li { margin: 2px 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .ob-row { flex-wrap: wrap; } .ob-text { flex-basis: 100%; } }

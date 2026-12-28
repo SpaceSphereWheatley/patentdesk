@@ -236,7 +236,7 @@ e2e('OP checklist: own template, current phase open, ticks kept across phases an
   assert.equal(await p.locator('#sak-op-checklist .op-task-group').count(), 5);
   assert.match(await group('Formalia').getAttribute('class'), /is-current/);
   assert.match(await group('Oppstart').getAttribute('class'), /is-later/);
-  assert.equal(await p.locator('#sak-checklist-saken .sak-fold').count(), 0);
+  assert.equal(await p.locator('#sak-checklist .sak-fold').count(), 0);
   // Et kryss lagres og endrer ingenting annet
   const before = await opCase(p);
   await p.check('#sak-op-checklist [data-item-id="op-formkrav"]');
@@ -276,7 +276,7 @@ e2e('AC1: an application shows its own checklist and no OP checklist; an empty O
   await p.waitForTimeout(150);
   assert.equal(await p.locator('#sak-op-checklist').isHidden(), true);
   assert.equal(await p.locator('#sak-op-checklist .sak-fold').count(), 0);
-  assert.ok(await p.locator('#sak-checklist-saken .sak-fold, #sak-checklist-vurdering .sak-fold, #sak-checklist-gransking .sak-fold').count() > 0);
+  assert.ok(await p.locator('#sak-checklist .sak-fold').count() > 0);
   // Tom OP-mal: lagres ikke
   await p.evaluate(() => navigateTo('innstillinger'));
   await p.evaluate(() => document.getElementById('btn-cle-open-op').click());

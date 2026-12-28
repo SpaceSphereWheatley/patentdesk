@@ -333,8 +333,13 @@ function saveSakData(id, data) {
 // beholdes; en lagret mal har sine egne tekster, så den gamle standardteksten
 // rettes når malen leses. Bare nøyaktig den gamle teksten på riktig id: en
 // tekst du har skrevet selv, røres ikke. Ingenting skrives; neste lagring av
-// malen tar med rettelsen. Ren funksjon — se test/checklistLabels.test.js.
-var CHECKLIST_LABEL_FIXES = [{ id: 'iprrally', from: 'Søk i IPRrally', to: 'Søk i IPRally' }];
+// malen tar med rettelsen. to: null fjerner punktet: medlesingen og «Brev sendt»
+// registrerer det selv. Ren funksjon — se test/checklistLabels.test.js.
+var CHECKLIST_LABEL_FIXES = [
+  { id: 'iprrally',  from: 'Søk i IPRrally',      to: 'Søk i IPRally' },
+  { id: 'utvalg',    from: 'Send utvalgsoppgave', to: null },
+  { id: 'send-brev', from: 'Send brev',           to: null }
+];
 function fixChecklistLabels(tpl) {
   if (!Array.isArray(tpl)) return tpl;
   var changed = false;
@@ -344,9 +349,12 @@ function fixChecklistLabels(tpl) {
       var fix = it && CHECKLIST_LABEL_FIXES.filter(function(f) { return f.id === it.id && f.from === it.label; })[0];
       if (!fix) return it;
       changed = true;
-      return Object.assign({}, it, { label: fix.to });
+      return fix.to === null ? null : Object.assign({}, it, { label: fix.to });
     });
-    return items.some(function(it, i) { return it !== phase.items[i]; }) ? Object.assign({}, phase, { items: items }) : phase;
+    var fixed = items.some(function(it, i) { return it !== phase.items[i]; });
+    // Bare punkter som ble fjernet her tas ut; et ugyldig null i malen røres ikke
+    items = items.filter(function(it, i) { return it !== null || phase.items[i] === null; });
+    return fixed ? Object.assign({}, phase, { items: items }) : phase;
   });
   return changed ? out : tpl;
 }
