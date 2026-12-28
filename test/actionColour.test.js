@@ -22,7 +22,7 @@ test('checkboxes and radios are never gold', () => {
 });
 
 test('the main action buttons are blue', () => {
-  ['.btn-sak-forward', '.s-btn-accent', '.cle-btn-save', '.undo-toast button', '.btn-add'].forEach((sel) => {
+  ['.btn-sak-forward', '.s-btn-accent', '.btn-primary', '.undo-toast button', '.btn-add'].forEach((sel) => {
     const r = rules.find((x) => x.sel === sel);
     assert.ok(r, sel + ' rule exists');
     assert.ok(/var\(--primary/.test(r.body), sel + ' uses --primary');
@@ -35,4 +35,10 @@ test('identity stays gold: case numbers and the active-case marker', () => {
     const r = rules.find((x) => x.sel === sel);
     assert.ok(r && usesGold(r), sel + ' keeps gold');
   });
+});
+
+test('the template editors use the ordinary dialog buttons', () => {
+  const want = { 'btn-cle-reset': 'btn-secondary', 'btn-cle-cancel': 'btn-secondary', 'btn-cle-save': 'btn-primary',
+    'btn-concl-tpl-reset': 'btn-secondary', 'btn-concl-tpl-cancel': 'btn-secondary', 'btn-concl-tpl-save': 'btn-primary' };
+  Object.keys(want).forEach((id) => assert.ok(html.includes('<button class="' + want[id] + '" id="' + id + '"'), id + ' is ' + want[id]));
 });

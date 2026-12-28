@@ -286,6 +286,18 @@ e2e('AC1: an application shows its own checklist and no OP checklist; an empty O
   await p.waitForTimeout(50);
   assert.equal(await p.locator('#cle-backdrop.open').count(), 1);
   assert.match(await p.textContent('#cle-status'), /minst én gruppe/);
+  // Meldingen skal ikke klemme knappene ut av dialogen, heller ikke på smal skjerm
+  for (const width of [1000, 420]) {
+    await p.setViewportSize({ width, height: 700 });
+    const out = await p.evaluate(() => {
+      const m = document.querySelector('#cle-backdrop .modal').getBoundingClientRect();
+      return ['btn-cle-reset', 'btn-cle-cancel', 'btn-cle-save'].filter((id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return r.left < m.left || r.right > m.right || r.bottom > m.bottom || r.height > 40;
+      });
+    });
+    assert.deepEqual(out, [], width + ' px');
+  }
   assert.equal(await p.evaluate(() => localStorage.getItem('pt_checklist_op_tpl')), null);
   assert.deepEqual(s.errors, []);
   await s.close();

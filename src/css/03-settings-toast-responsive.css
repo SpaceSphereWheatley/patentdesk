@@ -181,15 +181,10 @@
                           color: var(--muted-text); font-size: var(--text-xs); padding: var(--space-1) var(--space-4);
                           cursor: pointer; white-space: nowrap; transition: color var(--dur-base), border-color var(--dur-base); }
 .cle-btn-add-item:hover { color: var(--primary); border-color: var(--primary-dim); }
-.cle-btn-save           { background: var(--primary-dim); border: 1px solid var(--primary); color: var(--primary);
-                          border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
-                          padding: var(--space-2) var(--space-6); cursor: pointer; transition: background var(--dur-base); }
-.cle-btn-save:hover     { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.cle-btn-reset          { background: none; border: 1px solid var(--border2); color: var(--muted-text);
-                          border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-sm);
-                          padding: var(--space-2) var(--space-6); cursor: pointer; transition: color var(--dur-base); }
-.cle-btn-reset:hover    { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); }
-.cle-status             { font-size: var(--text-xs); color: var(--muted-text); margin-left: auto; }
+.cle-footer             { flex-wrap: wrap; gap: var(--space-4); }
+.cle-footer button      { white-space: nowrap; }
+.cle-status             { flex-basis: 100%; font-size: var(--text-sm); color: var(--text); }
+.cle-status:empty       { display: none; }
 
 /* Konklusjon-mal */
 .concl-modal        { max-width: 900px; }
