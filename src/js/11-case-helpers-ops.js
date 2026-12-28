@@ -143,12 +143,14 @@ function claimResultGroups(claims) {
 // ── Konklusjon til brevet ──────────────────────────
 // Rene funksjoner — se docs/claims.md og test/claimConclusion.test.js.
 
-// «claim 1», «claims 1, 2 and 8»: hvert krav listes, aldri som område.
+// «claim 1», «claims 1-3 and 8»: etterfølgende krav skrives som område, med
+// vanlig bindestrek i brevet (formatClaimRanges har tankestrek).
 // L er språket, standard engelsk.
 function claimNumList(nums, L) {
   L = L || CLAIM_CONCL.en;
-  var s = nums.slice().sort(function(a, b) { return a - b; });
-  if (s.length === 1) return L.one + ' ' + s[0];
+  if (nums.length === 1) return L.one + ' ' + nums[0];
+  var s = formatClaimRanges(nums).replace(/–/g, '-').split(', ');
+  if (s.length === 1) return L.many + ' ' + s[0];
   return L.many + ' ' + s.slice(0, -1).join(', ') + L.and + s[s.length - 1];
 }
 

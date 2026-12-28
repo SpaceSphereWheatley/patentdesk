@@ -231,6 +231,12 @@
 .undo-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--primary); transform-origin: left; }
 .undo-toast.toast-paused .undo-bar { animation-play-state: paused; }
 
+/* Kopiert tekst: høyere varsel som viser teksten */
+.copied-toast { width: min(420px, calc(100vw - 3rem)); box-sizing: border-box; overflow: hidden; pointer-events: auto; padding-bottom: var(--space-5); }
+.copied-toast-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); font-weight: 600; }
+.copied-toast-text { margin-top: var(--space-3); max-height: 40vh; overflow-y: auto; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copied-toast.toast-paused .undo-bar { animation-play-state: paused; }
+
 /* Bevegelse bare når brukeren ikke har bedt om mindre: utgang 16 px / 200 ms, og varslene over glir ned */
 @media (prefers-reduced-motion: no-preference) {
   .save-toast, .undo-toast { animation: toastIn var(--dur-slow) ease; transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }

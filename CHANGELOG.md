@@ -7,6 +7,14 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.152.1] - 2026-12-28
+### Changed
+- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.
+- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».
+
+### Fixed
+- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.
+
 ## [4.152.0] - 2026-12-28
 ### Added
 - **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.

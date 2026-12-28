@@ -867,11 +867,12 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
 });
 
 // Detaljer | Rapport i overskriften
-// Konklusjon: teksten vises ikke, så meldingen sier fra om uferdige krav
+// Konklusjon: varselet viser teksten som ble kopiert, og sier fra om uferdige krav
 function copyClaimConclusion(btn, lang) {
   if (!activeSakId) return;
   var claims = (loadSakData(activeSakId) || defaultSakData(0)).claims;
-  mhCopyValue(btn, lang === 'no' ? claimConclusionNo(claims) : claimConclusionEn(claims), claimConclusionToast(claims, lang));
+  var text = lang === 'no' ? claimConclusionNo(claims) : claimConclusionEn(claims);
+  mhCopyValue(btn, text, function() { showCopiedToast(claimConclusionToast(claims, lang), text, btn); });
 }
 document.getElementById('btn-concl-en').addEventListener('click', function() { copyClaimConclusion(this, 'en'); });
 document.getElementById('btn-concl-no').addEventListener('click', function() { copyClaimConclusion(this, 'no'); });
@@ -1031,11 +1032,12 @@ function mhToggleEdit(idx, forceDone) {
   }
 }
 
-// text: det som kopieres, når det ikke er det elementet viser. msg: egen melding.
+// text: det som kopieres, når det ikke er det elementet viser. msg: egen melding,
+// eller en funksjon som viser sitt eget varsel.
 function mhCopyValue(el, text, msg) {
   if (text == null) text = el.textContent;
   var ok = function() {
-    showToast(msg || copyToastText(text));
+    if (typeof msg === 'function') msg(); else showToast(msg || copyToastText(text));
     el.classList.add('mh-v-copied');
     setTimeout(function() { el.classList.remove('mh-v-copied'); }, 700);
   };

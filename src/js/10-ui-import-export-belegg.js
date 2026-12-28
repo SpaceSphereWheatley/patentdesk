@@ -908,10 +908,10 @@ function toastStackOffset(existingCount) {
 }
 
 // Hvor lenge et varsel står: vanlig 2,8 s, feil til det lukkes (null),
-// Angre minst 10 s.
-function toastDuration(isError, isUndo) {
+// Angre minst 10 s, og et varsel med tekst å lese 10 s.
+function toastDuration(isError, isUndo, hasText) {
   if (isError) return null;
-  return isUndo ? 10000 : 2800;
+  return isUndo || hasText ? 10000 : 2800;
 }
 
 // Tid igjen etter en periode der timeren gikk fra startedAt til now. Null (feil) forblir null.
@@ -964,19 +964,34 @@ function toastFocusTarget(returnTo, prevFocus, nextClose, isInsideToast) {
   return nextClose || null;
 }
 
-// Avstand fra bunnen for hvert av n synlige varsler, nederst først.
-function toastOffsets(n) {
-  var out = [];
-  for (var i = 0; i < n; i++) out.push(toastStackOffset(i));
+// Avstand fra bunnen for hvert av n synlige varsler, nederst først. Med
+// heights (px) skyver et høyt varsel dem over det opp.
+function toastOffsets(n, heights) {
+  var out = [], lift = 0;
+  var step = toastStackOffset(1) - toastStackOffset(0);
+  for (var i = 0; i < n; i++) {
+    out.push(toastStackOffset(i) + lift);
+    if (heights) lift += Math.max(0, heights[i] + 14 - step);
+  }
   return out;
+}
+
+// Hvor mye varslene til høyre må løftes for ikke å dekke Angre, som står midt
+// på nederst: 0 når ingen av dem (lefts = venstrekantene) rekker bort til det.
+function toastUndoLift(lefts, viewW, undoW, undoH) {
+  var undoRight = (viewW + undoW) / 2;
+  return lefts.some(function(x) { return x < undoRight; }) ? undoH + 14 : 0;
 }
 
 // Legg varslene (som ikke er på vei ut) på plass igjen; CSS glir dem ned.
 function toastRestack() {
   var list = document.querySelectorAll('.save-toast:not(.toast-leaving)');
-  var offs = toastOffsets(list.length);
+  var offs = toastOffsets(list.length, Array.prototype.map.call(list, function(t) { return t.offsetHeight; }));
+  var undo = document.querySelector('.undo-toast:not(.toast-leaving)');
+  var lift = undo ? toastUndoLift(Array.prototype.map.call(list, function(t) { return t.offsetLeft; }),
+    document.documentElement.clientWidth, undo.offsetWidth, undo.offsetHeight) : 0;
   for (var i = 0; i < list.length; i++) {
-    list[i].style.bottom = 'calc(' + offs[i] + 'px + var(--toast-lift, 0px))';
+    list[i].style.bottom = 'calc(' + (offs[i] + lift) + 'px + var(--toast-lift, 0px))';
   }
 }
 
@@ -1076,6 +1091,53 @@ function showToast(msg, isError) {
   if (announcer && !isError) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
 }
 
+// Varsel som viser teksten som ble kopiert. Bare ett om gangen; tiden står
+// stille mens musen eller fokus er på det. opener får fokus når det lukkes.
+var copiedToast = null; // { el, timer }
+
+function closeCopiedToast() {
+  if (!copiedToast) return;
+  copiedToast.timer.stop();
+  toastLeave(copiedToast.el);
+  copiedToast = null;
+}
+
+function showCopiedToast(msg, text, opener) {
+  closeCopiedToast();
+  var t = document.createElement('div');
+  t.className = 'save-toast copied-toast';
+  t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'Kopiert tekst');
+  var head = document.createElement('div');
+  head.className = 'copied-toast-head';
+  var span = document.createElement('span');
+  span.textContent = msg;
+  var close = document.createElement('button');
+  close.type = 'button'; close.className = 'toast-close'; close.dataset.feature = 'toast-close';
+  close.setAttribute('aria-label', 'Lukk'); close.textContent = '\u00d7';
+  head.appendChild(span); head.appendChild(close);
+  var body = document.createElement('div');
+  body.className = 'copied-toast-text'; body.tabIndex = 0;
+  body.textContent = text;
+  var ms = toastDuration(false, false, true);
+  var bar = document.createElement('div');
+  bar.className = 'undo-bar'; bar.style.animationDuration = ms + 'ms';
+  t.appendChild(head); t.appendChild(body); t.appendChild(bar);
+  document.body.appendChild(t);
+  toastRestack();
+  var dismiss = function() {
+    var hadFocus = t.contains(document.activeElement);
+    closeCopiedToast();
+    // Uten rulling: du kan ha gått videre på siden mens varselet sto
+    if (hadFocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
+  };
+  close.addEventListener('click', dismiss);
+  t.addEventListener('keydown', function(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
+  copiedToast = { el: t, timer: toastTimer(ms, closeCopiedToast) };
+  toastPauseOnHover(t, copiedToast.timer);
+  var announcer = document.getElementById('toast-announcer');
+  if (announcer) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = msg; }, 50); }
+}
+
 // ── Angre ──────────────────────────────────────────
 var undoSnapshot = null;
 
@@ -1101,6 +1163,7 @@ function showUndoToast(msg) {
   t.appendChild(undoBtn);
   t.appendChild(bar);
   document.body.appendChild(t);
+  toastRestack();
   undoBtn.addEventListener('click', doUndo);
   undoToastTimerObj = toastTimer(ms, function() {
     toastLeave(t);

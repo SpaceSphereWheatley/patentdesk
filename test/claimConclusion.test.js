@@ -24,19 +24,21 @@ test('eierens eksempel gir teksten i den godkjente spesifikasjonen', () => {
     cs.push(claim(n, Object.assign({}, base, [1, 8, 9, 14].includes(n) ? DEF : {})));
   }
   assert.strictEqual(F.claimConclusionNo(cs),
-    'Kravene 1, 2, 3, 4 og 8 mangler nyhet, og kravene 9, 12 og 13 mangler oppfinnelseshøyde. ' +
-    'Kravene 5, 6, 10, 11 og 14 er nye, og anses å inneha oppfinnelseshøyde. ' +
-    'Kravene 1, 7, 8, 9, 14 og 15 har formelle mangler som må rettes, og kravene 7 og 15 er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX]. [Tilleggsinformasjon her]');
+    'Kravene 1-4 og 8 mangler nyhet, og kravene 9 og 12-13 mangler oppfinnelseshøyde. ' +
+    'Kravene 5-6, 10-11 og 14 er nye, og anses å inneha oppfinnelseshøyde. ' +
+    'Kravene 1, 7-9 og 14-15 har formelle mangler som må rettes, og kravene 7 og 15 er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX]. [Tilleggsinformasjon her]');
   assert.strictEqual(F.claimConclusionEn(cs),
-    'The subject matter of claims 1, 2, 3, 4 and 8 is not novel, and the subject matter of claims 9, 12 and 13 does not involve an inventive step. ' +
-    'Claims 5, 6, 10, 11 and 14 are novel, and appear to involve an inventive step. ' +
-    'Claims 1, 7, 8, 9, 14 and 15 have formal deficiencies that need to be remedied, and claims 7 and 15 are not assessed with respect to novelty and inventive step, due to [XXX].' + END);
+    'The subject matter of claims 1-4 and 8 is not novel, and the subject matter of claims 9 and 12-13 does not involve an inventive step. ' +
+    'Claims 5-6, 10-11 and 14 are novel, and appear to involve an inventive step. ' +
+    'Claims 1, 7-9 and 14-15 have formal deficiencies that need to be remedied, and claims 7 and 15 are not assessed with respect to novelty and inventive step, due to [XXX].' + END);
 });
 
-test('kravnumre: alle listes, i nummerrekkefølge', () => {
+test('kravnumre: i nummerrekkefølge, etterfølgende krav som område', () => {
   assert.strictEqual(F.claimNumList([1]), 'claim 1');
-  assert.strictEqual(F.claimNumList([2, 1]), 'claims 1 and 2');
-  assert.strictEqual(F.claimNumList([10, 2, 3, 1]), 'claims 1, 2, 3 and 10');
+  assert.strictEqual(F.claimNumList([2, 1]), 'claims 1-2');
+  assert.strictEqual(F.claimNumList([10, 2, 3, 1]), 'claims 1-3 and 10');
+  assert.strictEqual(F.claimNumList([1, 3]), 'claims 1 and 3');
+  assert.strictEqual(F.claimNumList([1, 3, 5, 6, 7]), 'claims 1, 3 and 5-7');
 });
 
 test('tomme grupper utelates, og entall bøyes riktig', () => {
@@ -59,15 +61,15 @@ test('hvilende feiltyper (formal = nei) nevnes ikke', () => {
 });
 
 test('uselvstendige: arvede verdier regnes med, og «i.v.» følger overordnet krav', () => {
-  assert.match(F.claimConclusionEn([claim(1, OK), claim(2, { dep: 1 })]), /^Claims 1 and 2 are novel, and appear /);
+  assert.match(F.claimConclusionEn([claim(1, OK), claim(2, { dep: 1 })]), /^Claims 1-2 are novel, and appear /);
   const t = F.claimConclusionEn([claim(1, SKIP), claim(2, { dep: 1, novelty: false, inventive: false })]);
-  assert.match(t, /^Claim 1 has formal .*, and claims 1 and 2 are not assessed /);
+  assert.match(t, /^Claim 1 has formal .*, and claims 1-2 are not assessed /);
   assert.doesNotMatch(t, /not novel/);
 });
 
 test('uferdige krav nevnes i klammer, også når bare oppfinnelseshøyden mangler', () => {
   assert.strictEqual(F.claimConclusionEn([claim(1, NOT_NEW), claim(2), claim(3, { novelty: true })]),
-    'The subject matter of claim 1 is not novel. [Claims 2 and 3: assessment not completed]' + END);
+    'The subject matter of claim 1 is not novel. [Claims 2-3: assessment not completed]' + END);
 });
 
 test('vises først når minst ett krav er vurdert', () => {
@@ -92,7 +94,7 @@ test('norsk: entall, tomme grupper og uferdige krav', () => {
   assert.strictEqual(F.claimConclusionNo([claim(1, OK), claim(2)]),
     'Krav 1 er nytt, og anses å inneha oppfinnelseshøyde. [Krav 2: vurderingen er ikke fullført]' + NO_END);
   assert.strictEqual(F.claimConclusionNo([claim(1, OK), claim(2), claim(3)]),
-    'Krav 1 er nytt, og anses å inneha oppfinnelseshøyde. [Kravene 2 og 3: vurderingen er ikke fullført]' + NO_END);
+    'Krav 1 er nytt, og anses å inneha oppfinnelseshøyde. [Kravene 2-3: vurderingen er ikke fullført]' + NO_END);
   assert.strictEqual(F.claimConclusionNo([claim(1, SKIP)]),
     'Krav 1 har formelle mangler som må rettes, og krav 1 er ikke vurdert med hensyn til nyhet og oppfinnelseshøyde, på grunn av [XXX].' + NO_END);
 });
