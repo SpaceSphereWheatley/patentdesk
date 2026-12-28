@@ -57,13 +57,16 @@ the independent claim (dashed yellow for «i.v.»). There is no legend.
 `claimConclusionText(claims, lang)` builds the text (`en`, or `no` = bokmål) from
 `claimResultGroups`, with the phrases per language in `CLAIM_CONCL`. Two copy
 buttons under the claims table, «Engelsk» and «Norsk», show once one claim is
-`claimAssessed` (`claimConclusionReady`). The text itself is not shown (owner's
-decision) and nothing is stored; it is built on click.
+`claimAssessed` (`claimConclusionReady`). The text is not shown on the case (owner's
+decision) and nothing is stored; it is built on click. After copying,
+`showCopiedToast` shows the copied text for 10 s (see *Toasts* in
+`docs/settings.md`).
 - Order: not novel, no inventive step, novel and inventive, formal defects, «i.v.».
   A claim without novelty is never repeated under inventive step.
 - Formal defects are one fixed sentence («formal deficiencies that need to be
   remedied»), without the sub-types: owner's decision.
-- Claim numbers are listed one by one, never as ranges.
+- Consecutive claim numbers are a range with a plain hyphen: «claims 1-3 and 8»,
+  also for two in a row, «1-2» (`claimNumList`; owner's decision, 4.152.1).
 - What the app doesn't know stays in brackets for the letter: `[XXX]`,
   `[Additional info here]` / `[Tilleggsinformasjon her]`. Unfinished claims are also put in brackets, and named
   in the toast (`claimConclusionToast`), so they are never left out silently.

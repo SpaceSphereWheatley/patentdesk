@@ -160,3 +160,13 @@ test('toastFocusTarget: origin first, then focus at open, then another toast, el
   inside.add(from);
   assert.strictEqual(F.toastFocusTarget(from, prev, null, isIn), prev);
 });
+
+test('toastOffsets with heights: ordinary toasts keep their places, a tall one pushes the rest up', () => {
+  assert.deepStrictEqual(Array.from(F.toastOffsets(0, [])), []);
+  assert.deepStrictEqual(Array.from(F.toastOffsets(3, [36, 36, 36])), [24, 78, 132]);
+  assert.deepStrictEqual(Array.from(F.toastOffsets(3, [200, 36, 36])), [24, 238, 292]);
+});
+
+test('toastDuration: a popup with copied text stays 10 s', () => {
+  assert.strictEqual(F.toastDuration(false, false, true), 10000);
+});

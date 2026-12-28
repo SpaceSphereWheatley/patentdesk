@@ -58,6 +58,9 @@ buffering unwritten counts in `pt_usage_buf`. It never stores case content.
 `toastOffsets`). Normal toast: 2.8 s. Error toast (`toast-error`): stays until closed
 (× button, `role="alert"`). Angre toast: at least 10 s, paused while pointer or
 focus is on it (`toastTimer`, `toastPauseOnHover`), with a shrinking `.undo-bar`.
+Copied text (`showCopiedToast`, used by the conclusion buttons): shows the text for
+10 s, paused the same way; × or Esc closes it, and so does leaving the page. Only one
+at a time. `toastOffsets` stacks by real height, so a tall toast never overlaps.
 Ctrl/Cmd+Z runs `doUndo` only while the Angre toast is visible, no dialog is open and focus is not in a
 field. A leaving toast slides 16 px / 200 ms (`toast-leaving`) and the ones above
 glide down; all motion only under `prefers-reduced-motion: no-preference`.
