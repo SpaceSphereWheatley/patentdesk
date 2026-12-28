@@ -516,7 +516,8 @@ document.getElementById('sak-classes-list').addEventListener('change', function(
   dispatch('CPC_INUSE_TOGGLE', { id: id, idx: parseInt(cb.dataset.idx, 10), checked: cb.checked });
 });
 
-// CPC-klasser: kopier grovklasser (kind 'rough') eller hovedgrupper (kind 'low').
+// CPC-klasser: kopier grovklasser (kind 'rough'), hovedgrupper (kind 'low') eller
+// hele koden (kind 'full', bare én rad: klikk på koden).
 // scope: 'all', 'selected' («I bruk») eller 'one' (rad idx). Aldri mellomrom i teksten.
 function copyCpcClasses(btn, kind, scope, idx) {
   var id = activeSakId; if (!id) return;
@@ -527,7 +528,7 @@ function copyCpcClasses(btn, kind, scope, idx) {
   if (!list.length) { showToast(scope === 'selected' ? 'Ingen valgte klasser.' : 'Ingen klasser å kopiere.'); return; }
   var str = cpcCopyText(list, kind);
   if (!str) { showToast('Ingen gyldige klasser.'); return; }
-  var what = scope === 'one' ? (kind === 'rough' ? 'Grovklasse' : 'Hovedgruppe')
+  var what = scope === 'one' ? (kind === 'full' ? 'Klasse' : kind === 'rough' ? 'Grovklasse' : 'Hovedgruppe')
     : (kind === 'rough' ? 'Grovklasser' : 'Hovedgrupper') + (scope === 'selected' ? ' (valgte)' : ' (alle)');
   navigator.clipboard.writeText(str).then(function() {
     showToast(what + ' kopiert: ' + str);
@@ -539,7 +540,7 @@ function copyCpcClasses(btn, kind, scope, idx) {
   b.addEventListener('click', function() { copyCpcClasses(this, this.dataset.kind, this.dataset.scope); });
 });
 document.getElementById('sak-classes-list').addEventListener('click', function(e) {
-  var btn = e.target.closest('.btn-sak-class-copy'); if (!btn) return;
+  var btn = e.target.closest('.btn-sak-class-copy, .sak-class-tag'); if (!btn) return;
   copyCpcClasses(btn, btn.dataset.kind, 'one', parseInt(btn.dataset.idx, 10));
 });
 

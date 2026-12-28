@@ -209,12 +209,13 @@ function cpcCopyList(arr, scope, idx) {
     .map(function(x) { return x.c; });
 }
 
-// kind 'rough': fire tegn (H04L); 'low': hovedgruppe + /low. Deduplisert.
+// kind 'rough': fire tegn (H04L); 'low': hovedgruppe + /low; 'full': hele koden
+// (H04L9/0819). Deduplisert.
 function cpcCopyText(list, kind) {
   var seen = {};
   return (list || []).reduce(function(acc, cls) {
     var code = String((cls && cls.code) || '').replace(/\s+/g, '').toUpperCase();
-    var part = kind === 'rough' ? code.slice(0, 4) : (code.split('/')[0] ? code.split('/')[0] + '/low' : '');
+    var part = kind === 'full' ? code : kind === 'rough' ? code.slice(0, 4) : (code.split('/')[0] ? code.split('/')[0] + '/low' : '');
     if (part && !seen[part]) { seen[part] = true; acc.push(part); }
     return acc;
   }, []).join(', ');
@@ -314,7 +315,9 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
       '<input type="checkbox" class="sak-class-inuse-cb" data-idx="' + i + '"' + (cls.inUse ? ' checked' : '') + '  data-feature="cpc-in-use"/>' +
     '</label>' +
     roleHtml +
-    '<span class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '">' + esc(cpcDisplayCode(cls.code)) + '</span>' +
+    '<button type="button" class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '" data-idx="' + i + '" data-kind="full" data-feature="cpc-copy-one-full"' +
+      ' title="Klikk for å kopiere ' + esc(cpcCopyText([cls], 'full')) + '" aria-label="Kopier klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
+      (depth ? '<span class="sak-class-dot" aria-hidden="true"></span>' : '') + esc(cpcDisplayCode(cls.code)) + '</button>' +
     descHtml +
     '<input type="text" class="sak-class-note-input" data-idx="' + i + '" maxlength="500"' +
       ' placeholder="Notat" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '"' +

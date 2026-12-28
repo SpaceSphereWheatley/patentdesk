@@ -19,7 +19,11 @@
 #settings-cpc-row.cpc-drop-active { background: var(--s-oppdrag-bg); outline: 1px dashed var(--s-oppdrag-border); outline-offset: -1px; border-radius: var(--radius); }
 .sak-class-inuse-label  { display: flex; align-items: center; cursor: pointer; flex-shrink: 0; }
 .sak-class-inuse-label input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
-.sak-class-tag-active   { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
+.sak-class-tag          { border: 0; padding: 0; background: none; text-align: left; border-radius: var(--radius-sm); cursor: copy; position: relative; }
+.sak-class-tag::after   { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 100%; min-height: 24px; transform: translateY(-50%); }
+.sak-class-tag:hover    { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.sak-class-tag:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sak-class-tag-active, .sak-class-tag-active:hover { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
 .sak-class-desc         { font-size: var(--text-sm); color: var(--muted-text); flex: 1; padding-left: var(--space-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sak-class-desc-missing { font-style: italic; opacity: 0.7; }
 #btn-sort-classes[hidden] { display: none; }
@@ -55,7 +59,8 @@
 .sak-class-depth-2 .sak-class-tag { margin-left: 1.8rem; }
 .sak-class-depth-3 .sak-class-tag { margin-left: 2.7rem; }
 .sak-class-depth-4 .sak-class-tag { margin-left: 3.6rem; }
-.sak-class-row[class*="sak-class-depth-"] .sak-class-tag::before { content: '· '; color: var(--muted-text); }
+/* Eget element: knappens ::before er ✓ når koden er kopiert */
+.sak-class-dot::before  { content: '· '; color: var(--muted-text); }
 .sak-class-dragging     { opacity: 0.5; }
 .sak-class-drop-before  { box-shadow: 0 -2px 0 0 var(--primary); }
 .sak-class-drop-after   { box-shadow: 0 2px 0 0 var(--primary); }
