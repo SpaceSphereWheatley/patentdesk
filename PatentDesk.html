@@ -22754,12 +22754,22 @@ function toastOffsets(n, heights) {
   return out;
 }
 
+// Hvor mye varslene til høyre må løftes for ikke å dekke Angre, som står midt
+// på nederst: 0 når ingen av dem (lefts = venstrekantene) rekker bort til det.
+function toastUndoLift(lefts, viewW, undoW, undoH) {
+  var undoRight = (viewW + undoW) / 2;
+  return lefts.some(function(x) { return x < undoRight; }) ? undoH + 14 : 0;
+}
+
 // Legg varslene (som ikke er på vei ut) på plass igjen; CSS glir dem ned.
 function toastRestack() {
   var list = document.querySelectorAll('.save-toast:not(.toast-leaving)');
   var offs = toastOffsets(list.length, Array.prototype.map.call(list, function(t) { return t.offsetHeight; }));
+  var undo = document.querySelector('.undo-toast:not(.toast-leaving)');
+  var lift = undo ? toastUndoLift(Array.prototype.map.call(list, function(t) { return t.offsetLeft; }),
+    document.documentElement.clientWidth, undo.offsetWidth, undo.offsetHeight) : 0;
   for (var i = 0; i < list.length; i++) {
-    list[i].style.bottom = 'calc(' + offs[i] + 'px + var(--toast-lift, 0px))';
+    list[i].style.bottom = 'calc(' + (offs[i] + lift) + 'px + var(--toast-lift, 0px))';
   }
 }
 
@@ -22893,8 +22903,10 @@ function showCopiedToast(msg, text, opener) {
   document.body.appendChild(t);
   toastRestack();
   var dismiss = function() {
+    var hadFocus = t.contains(document.activeElement);
     closeCopiedToast();
-    if (opener && opener.isConnected) opener.focus();
+    // Uten rulling: du kan ha gått videre på siden mens varselet sto
+    if (hadFocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
   };
   close.addEventListener('click', dismiss);
   t.addEventListener('keydown', function(e) { if (e.key === 'Escape') { e.stopPropagation(); dismiss(); } });
@@ -22929,6 +22941,7 @@ function showUndoToast(msg) {
   t.appendChild(undoBtn);
   t.appendChild(bar);
   document.body.appendChild(t);
+  toastRestack();
   undoBtn.addEventListener('click', doUndo);
   undoToastTimerObj = toastTimer(ms, function() {
     toastLeave(t);

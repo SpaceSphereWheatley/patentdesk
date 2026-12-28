@@ -111,6 +111,14 @@ e2e('varselet lukkes av seg selv, venter mens musen er på det, og lukkes med ×
   await page.mouse.move(5, 5);
   await page.clock.runFor(2000);
   assert.equal(await page.locator(POP).count(), 0, 'lukket av tiden');
+  await page.click('#btn-concl-no');
+  await page.waitForSelector(POP);
+  await page.focus(POP + ' .copied-toast-text');
+  await page.clock.runFor(20000);
+  assert.equal(await page.locator(POP).count(), 1, 'pauset av fokus');
+  await page.focus('#btn-concl-no');
+  await page.clock.runFor(11000);
+  assert.equal(await page.locator(POP).count(), 0, 'lukket etter fokus');
   for (const how of ['click', 'Escape']) {
     await page.click('#btn-concl-no');
     await page.waitForSelector(POP);
@@ -142,5 +150,50 @@ e2e('varselet lukkes når du forlater saken, og vises ikke når kopieringen feil
   await page.click('#btn-concl-no');
   await toastSays(page, 'Kunne ikke kopiere');
   assert.equal(await page.locator(POP).count(), 0, 'feil');
+  await close();
+});
+
+e2e('et nytt klikk viser kravene slik de står nå', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  await stubClipboard(page);
+  await page.click('#btn-concl-no');
+  await page.waitForSelector(POP);
+  assert.match(await page.locator(POP + ' .copied-toast-text').textContent(), /Kravene 3-12: vurderingen/);
+  await page.focus(TRI(6, 'novelty'));
+  await page.keyboard.press('8');
+  await page.click('#btn-concl-no');
+  await page.waitForFunction((s) => /kravene 6-12 er ikke vurdert/.test((document.querySelector(s + ' .copied-toast-text') || {}).textContent), POP);
+  await close();
+});
+
+e2e('varselet og Angre dekker ikke hverandre, uansett rekkefølge', async () => {
+  for (const width of [420, 800, 1400]) for (const undoFirst of [false, true]) {
+    const { page, close } = await h.openCase(browser, width);
+    await stubClipboard(page);
+    const undo = () => page.evaluate(() => window.showUndoToast('Mothold D1 fjernet'));
+    if (undoFirst) await undo();
+    await page.click('#btn-concl-no');
+    await page.waitForSelector(POP);
+    if (!undoFirst) await undo();
+    // Vent til varslene har glidd på plass
+    await page.waitForFunction((s) => {
+      const a = document.querySelector(s).getBoundingClientRect(), b = document.getElementById('undo-toast').getBoundingClientRect();
+      return document.getAnimations().every((x) => x.animationName === 'undoShrink' || x.playState !== 'running') &&
+        (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+    }, POP, { timeout: 4000 });
+    await close();
+  }
+});
+
+e2e('× ruller ikke siden tilbake til knappen', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  await stubClipboard(page);
+  await page.click('#btn-concl-no');
+  await page.waitForSelector(POP);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const y = await page.evaluate(() => window.scrollY);
+  await page.click(POP + ' .toast-close');
+  assert.equal(await page.evaluate(() => window.scrollY), y);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-concl-no');
   await close();
 });

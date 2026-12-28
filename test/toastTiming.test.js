@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets', 'toastErrorText', 'toastFindDuplicate', 'toastFocusTarget']);
+const F = loadFunctions(['toastDuration', 'toastRemaining', 'toastIsTextField', 'toastUndoKeyApplies', 'toastStackOffset', 'toastOffsets', 'toastErrorText', 'toastFindDuplicate', 'toastFocusTarget', 'toastUndoLift']);
 
 test('toastDuration: normal 2.8 s, error sticky, undo at least 10 s', () => {
   assert.strictEqual(F.toastDuration(false, false), 2800);
@@ -169,4 +169,11 @@ test('toastOffsets with heights: ordinary toasts keep their places, a tall one p
 
 test('toastDuration: a popup with copied text stays 10 s', () => {
   assert.strictEqual(F.toastDuration(false, false, true), 10000);
+});
+
+test('toastUndoLift: lifts the toasts over Angre only when one of them reaches it', () => {
+  assert.strictEqual(F.toastUndoLift([956], 1400, 250, 40), 0);
+  assert.strictEqual(F.toastUndoLift([356], 800, 250, 40), 54);
+  assert.strictEqual(F.toastUndoLift([700, 356], 800, 250, 40), 54);
+  assert.strictEqual(F.toastUndoLift([], 800, 250, 40), 0);
 });
