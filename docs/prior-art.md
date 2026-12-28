@@ -86,13 +86,13 @@ field `npl`).
 | | Patent | NPL |
 |---|---|---|
 | `ref` | publication number | «Forfatter/organisasjon», free text (was «Kilde») |
-| Fields | Publisert, Prioritet/inng., Søker, Oppfinner, CPC/IPC, Tittel | Utgiver (`publisher`), Publisert, Hentet (`retrieved`), Tittel, URL (`url`), Relevante deler (`passage`) |
+| Fields | Publisert, Prioritet/inng., Søker, Oppfinner, CPC/IPC, Tittel, Relevante deler (`passage`, 4.151.0) | Utgiver (`publisher`), Publisert, Hentet (`retrieved`), Tittel, URL (`url`), Relevante deler (`passage`) |
 | ↗ | Espacenet (`espacenetUrl`) | `url`, only if `http(s)://` (`safeDocUrl`) |
 | OPS ⤓ and auto lookup | yes | never (`opsAutoAction` → `'none'`; a reply that arrives after the switch is dropped, `opsResultApplies`) |
 | Flags | P, E, D | P, D. E is cleared on the switch and by `ensureSakDocs`, and never suggested |
 | AbS export (.xft) | yes | no (`absExportableDocs`); tried in 4.134.0 with the citation line as value, but AbS and SANT do not accept it, rolled back in 4.134.2 |
 | «Sitert i andre saker» | yes | no (`buildCitationIndex`, `mhCitedFor`) |
-| Rapport view | Number, date, Søker | the whole citation as one field (`nplCitationText`, click copies); Søker kept in data |
+| Rapport view | Number, date, Søker; Relevante deler on its own line when filled (`.mr-passage`) | the whole citation as one field (`nplCitationText`, click copies); Søker kept in data |
 
 - Patent fields on an NPL citation are hidden, not deleted, so switching
   back restores them. `url` and `retrieved` likewise stay on a patent.
@@ -118,7 +118,15 @@ field `npl`).
   rejects it until a full date is typed. E counts it only when the whole period
   is on or after filing.
 - `publisher` and `passage` are free text (`capCiteText`, `CITE_MAX_LEN`),
-  edited with `.mh-cite-inp`, hidden but kept on a patent.
+  edited with `.mh-cite-inp`. `publisher` is hidden but kept on a patent;
+  `passage` is shown on both kinds (4.151.0).
+- In the .xft, `passage` is a new line under the categories in
+  `yellow-sticker-content` (`absStickerText`), without a label; the owner has
+  verified that AbS and SANT accept the line break. With no assessed claims the
+  sticker holds only the passage. An OPS reply never touches `passage`.
+  «Erstatt» empties it at the click (`closeMhReplace`), before the lookup, so
+  it is gone also when the lookup fails, and text typed while waiting is kept.
+  The dialog says so (`mhReplaceText`).
 - `url` is rendered via `esc` and only becomes an `href` through
   `safeDocUrl`; stored `url` is capped at `URL_MAX_LEN` (`capUrlText`) and
   `retrieved` must be an ISO date (`isoDateOrEmpty`), so imported files

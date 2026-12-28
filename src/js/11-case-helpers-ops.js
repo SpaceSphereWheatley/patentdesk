@@ -390,7 +390,7 @@ function capUrlText(s) {
   return sanitizeText(s).trim().slice(0, URL_MAX_LEN);
 }
 
-// Utgiver og relevante deler (NPL, schema 14): fri tekst, rengjort og kappet
+// Utgiver (NPL) og relevante deler (schema 14): fri tekst, rengjort og kappet
 // som søker/oppfinner.
 var CITE_MAX_LEN = 500;
 function capCiteText(s) {
@@ -746,10 +746,18 @@ function docHasDetails(d) {
 
 // Erstatt alt: brukes når nummeret er endret til et annet dokument og du har
 // sagt ja til å bytte. Det OPS ikke har, tømmes — det hørte til det gamle.
+// Relevante deler er ikke med her: de tømmes idet du svarer ja (closeMhReplace).
 function opsReplacePlan(dates) {
   var patch = {};
   MH_DETAIL_FIELDS.forEach(function(f) { patch[f] = (dates && dates[f]) || ''; });
   return { patch: patch, conflicts: [] };
+}
+
+// Spørsmålet i «Erstatte opplysningene?». Sier fra når relevante deler tømmes.
+function mhReplaceText(idx, prevRef, newRef, doc) {
+  return 'Erstatte opplysningene med data for nytt nummer? D' + (idx + 1) + ': ' + prevRef + ' → ' + newRef + '. ' +
+    'Datoer, søker, oppfinner, CPC og tittel byttes ut; det OPS ikke har, blir tomt.' +
+    (doc && doc.passage ? ' «Relevante deler» tømmes, siden teksten gjaldt det gamle dokumentet.' : '');
 }
 
 // Hva som skal skje når et nytt publikasjonsnummer er ført inn (Enter, Tab,
@@ -1123,7 +1131,7 @@ function docCategoryLabel(doc, cat) {
 
 // ── Eksport til AbS (.xft) ───────────────────────────
 // Samme «crossfile»-format som AbS eksporterer. Kategoriene og kravene står
-// på den gule lappen. Rene funksjoner — se test/absExport.test.js.
+// på den gule lappen, med relevante deler på ny linje under. Rene funksjoner — se test/absExport.test.js.
 
 // Nummeret slik AbS skriver det: «WO 2013/171333 A1» → «WO2013171333».
 // Et nummer som ikke kan tolkes, skrives normalisert med kind-koden.
@@ -1134,13 +1142,15 @@ function absPubNumber(ref) {
   return docMatchKey(ref) || normalizePubNumber(ref);
 }
 
-// Den gule lappen: «X 1-4; Y 5-6», eller '' når ingen krav er vurdert.
+// Den gule lappen: «X 1-4; Y 5-6», og relevante deler på neste linje. Det som
+// mangler, utelates; '' når ingen krav er vurdert og feltet er tomt.
 function absStickerText(doc, row) {
   row = row || {};
-  return ['X', 'Y', 'A'].filter(function(cat) { return row[cat] && row[cat].length; })
+  var cats = ['X', 'Y', 'A'].filter(function(cat) { return row[cat] && row[cat].length; })
     .map(function(cat) {
       return docCategoryLabel(doc, cat) + ' ' + formatClaimRanges(row[cat]).replace(/–/g, '-');
     }).join('; ');
+  return [cats, String(doc.passage || '').trim()].filter(Boolean).join('\n');
 }
 
 // Motholdene som tas med: ikke trukket og med et nummer. idx peker inn i docs.

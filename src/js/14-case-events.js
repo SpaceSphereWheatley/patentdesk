@@ -1077,15 +1077,13 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
   if (!doc || doc.withdrawn) return;
   var action = opsAutoAction(prevRef, newRef, doc, hasOpsCreds());
   if (action === 'fill') mhOpsFetch(id, idx, 'fill');
-  else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef);
+  else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef, doc);
 }
 
 var _mhReplace = null; // { id, idx, ref }
-function openMhReplace(id, idx, prevRef, newRef) {
+function openMhReplace(id, idx, prevRef, newRef, doc) {
   _mhReplace = { id: id, idx: idx, ref: newRef };
-  document.getElementById('mh-replace-text').textContent =
-    'Erstatte opplysningene med data for nytt nummer? D' + (idx + 1) + ': ' + prevRef + ' → ' + newRef + '. ' +
-    'Datoer, søker, oppfinner, CPC og tittel byttes ut; det OPS ikke har, blir tomt.';
+  document.getElementById('mh-replace-text').textContent = mhReplaceText(idx, prevRef, newRef, doc);
   openBackdrop('mh-replace-backdrop');
   document.getElementById('btn-mh-replace-ok').focus();
 }
@@ -1098,6 +1096,11 @@ function closeMhReplace(replace) {
   if (inp) inp.focus(); // tastaturet tilbake til nummeret
   if (!replace) return;
   if (!inp || inp.value.trim() !== r.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
+  // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
+  // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens
+  // du venter, beholdes.
+  dispatch('DOC_FIELD_CHANGE', { id: r.id, idx: r.idx, field: 'passage', value: '' });
+  refreshMhDetails(loadSakData(r.id), r.idx);
   mhOpsFetch(r.id, r.idx, 'replace');
 }
 document.getElementById('btn-mh-replace-keep').addEventListener('click', function() { closeMhReplace(false); });

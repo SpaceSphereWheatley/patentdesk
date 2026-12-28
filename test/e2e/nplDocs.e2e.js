@@ -115,6 +115,39 @@ e2e('NPL-sitering: delt dato, utgiver og relevante deler lagres, og Rapport vise
   await close();
 });
 
+e2e('Relevante deler på patent: lagres, vises i Rapport og kommer på ny linje i xft', async () => {
+  const { page, close } = await h.openCase(browser, 1400);
+  if (await page.locator(ROW(0) + ' .mh-cite-inp').count() === 0) await page.click(ROW(0) + ' [data-mh-edit]');
+  const inp = ROW(0) + ' [data-field="passage"]';
+  const text = 'avsnitt [0012]–[0018], fig. 3';
+  const width = (sel) => page.locator(ROW(0) + ' ' + sel).evaluate((e) => e.getBoundingClientRect().width);
+  assert.ok(await width('[data-field="passage"]') > 0.8 * await width('.mh-title-inp'), 'feltet er like bredt som Tittel');
+  await page.fill(inp, text);
+  // Rett til xft-knappen: det som nettopp er skrevet, skal være med
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btn-mh-abs-export')]);
+  const xml = require('node:fs').readFileSync(await dl.path(), 'utf8');
+  assert.match(xml, /<yellow-sticker-content>[XYA][^<\n]*\navsnitt \[0012\]–\[0018\], fig\. 3<\/yellow-sticker-content>/);
+  assert.equal((await stored(page))[0].passage, text);
+  await page.click('.sak-seg-btn[data-mh-view="report"]');
+  await page.waitForSelector('.mr-passage');
+  assert.equal(await page.locator('.mr-passage').count(), 1);
+  assert.equal(await page.textContent('.mr-passage .mh-v'), text);
+  for (const w of [1400, 1024, 700]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    assert.ok(await page.evaluate(() => {
+      const l = document.getElementById('sak-docs-mothold'); return l.scrollWidth <= l.clientWidth;
+    }), 'ingen overflyt ved ' + w);
+  }
+  if (process.env.SHOT) {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => { document.documentElement.dataset.palette = 'skog'; });
+    await page.locator('[data-sak-section="mothold"]').screenshot({ path: process.env.SHOT + '-rapport.png' });
+    await page.click('.sak-seg-btn[data-mh-view="full"]');
+    await page.locator('[data-sak-section="mothold"]').screenshot({ path: process.env.SHOT + '-detaljer.png' });
+  }
+  await close();
+});
+
 e2e('NPL → Patent: patentfeltene og OPS-knappen er tilbake', async () => {
   const { page, close } = await h.openCase(browser, 1400);
   await toNpl(page, 1);

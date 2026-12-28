@@ -169,12 +169,15 @@
                       font-size: var(--text-2xs); color: var(--muted-text); min-width: 0;
                       margin-top: calc(-1 * var(--space-2)); }
 .mh-title-inp,
+.mh-cite-inp,
 .mh-url-inp         { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm);
                       color: var(--text); font-family: var(--font-body); font-size: var(--text-xs);
                       padding: 1px var(--space-2); text-overflow: ellipsis; }
 .mh-url-inp:focus,
+.mh-cite-inp:focus,
 .mh-title-inp:focus { outline: none; border-color: var(--primary-dim); background: var(--surface); }
 .mh-url-inp::placeholder,
+.mh-cite-inp::placeholder,
 .mh-title-inp::placeholder { color: var(--muted-text); opacity: 0.5; }
 /* Opplysningene under nummeret: tekst, eller felt etter «Rediger» */
 .mh-details         { grid-column: 2 / -1; display: flex; flex-direction: column; gap: var(--space-2);
@@ -266,6 +269,9 @@
 .mr-row .mh-v       { overflow-wrap: normal; }
 .mr-row-npl .mr-cite { grid-column: 2 / 5; min-width: 0; font-size: var(--text-xs); }
 .mr-row-npl .mr-cite .mh-v { white-space: normal; overflow-wrap: anywhere; }
+.mr-passage         { grid-column: 2 / -1; display: flex; align-items: baseline; gap: var(--space-2); min-width: 0;
+                      font-size: var(--text-xs); }
+.mr-passage .mh-v   { min-width: 0; overflow-wrap: anywhere; }
 .mr-cats            { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; align-items: baseline; }
 .mr-row-withdrawn .mr-id  { color: var(--muted-text); }
 .mr-row-withdrawn .mr-ref { color: var(--muted-text); text-decoration: line-through; }

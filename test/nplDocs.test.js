@@ -433,7 +433,7 @@ test('feltverdien etter et oppslag: Hentet vises som åååå.mm.dd', () => {
 
 test('«✎ Rediger» nevner NPL-feltene for NPL', () => {
   assert.match(G.mhEditBtnHtml(npl(), 0, false), /title="Rediger utgiver, datoer, tittel, URL og relevante deler"/);
-  assert.match(G.mhEditBtnHtml(patent(), 0, false), /title="Rediger datoer, søker, oppfinner og tittel"/);
+  assert.match(G.mhEditBtnHtml(patent(), 0, false), /title="Rediger datoer, søker, oppfinner, tittel og relevante deler"/);
 });
 
 test('AC7 runden tar med NPL-motholdet, og X/Y/A virker for NPL', () => {
@@ -548,16 +548,15 @@ test('AC schema14 mhEditHtml for NPL: Utgiver, Publisert, Hentet, Tittel, URL og
   assert.match(html, /data-field="passage"/);
   assert.ok(!/<img/i.test(html), html);
   assert.ok(!/data-field="publisher"/.test(F.mhEditHtml(patent(), 0)), 'ikke på patent');
-  assert.ok(!/data-field="passage"/.test(F.mhEditHtml(patent(), 0)), 'ikke på patent');
 });
 
-test('AC schema14 mhReadHtml for NPL viser Utgiver og Relevante deler, escapet; patent har dem ikke', () => {
+test('AC schema14 mhReadHtml for NPL viser Utgiver og Relevante deler, escapet; patent har ikke Utgiver', () => {
   const html = F.mhReadHtml(npl({ publisher: 'Nature', passage: 'avsnitt 2' }), 0);
   ['Utgiver', 'Relevante deler', 'Sitering'].forEach((k) => assert.ok(html.includes('>' + k + '<'), k));
   const evil = F.mhReadHtml(npl({ publisher: EVIL, passage: EVIL }), 0);
   assert.ok(!/<img/i.test(evil), evil);
   const p = F.mhReadHtml(patent(), 0);
-  assert.ok(!p.includes('>Utgiver<') && !p.includes('>Relevante deler<'));
+  assert.ok(!p.includes('>Utgiver<'));
 });
 
 test('AC schema14 mhDetailInputValue: utgiver og relevante deler som skrevet', () => {
