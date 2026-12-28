@@ -968,7 +968,7 @@ function mhOpsFetch(id, idx, mode) {
     var curInp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + idx + '"]');
     // Bare når feltet fortsatt har nummeret vi slo opp, ingen nytt oppslag venter, og fanen kan lagre
     if (opsOffersAppLookup(err && err.kind, ref, cur && cur[idx]) && opsResultApplies(cur[idx], ref) && activeSakId === id &&
-        !_mhOpsPending[key] && curInp && curInp.value.trim() === ref && !isReadOnlyTab()) openMhApp(id, idx, ref);
+        !_mhOpsPending[key] && curInp && curInp.value.trim() === ref && !isReadOnlyTab()) openMhApp(id, idx, ref, mode);
     else showToast(opsErrorMessage(err && err.kind));
   }).then(function() {
     if (!opsBusyEnd(_mhOpsBusy, key, token)) return;
@@ -1110,9 +1110,10 @@ document.getElementById('mh-replace-backdrop').addEventListener('click', functio
 // «Slå opp som søknadsnummer»: etter 404 på et nummer som kan være et
 // søknadsnummer. Trinn 1 spør, trinn 2 lar deg velge blant publikasjonene.
 // Ingenting lagres før du trykker «Bruk».
-var _mhApp = null; // { id, idx, ref, hits, busy }
-function openMhApp(id, idx, ref) {
-  _mhApp = { id: id, idx: idx, ref: ref, hits: null, busy: false };
+// mode er oppslagets: har du sagt ja til «Erstatt», gjelder det også her.
+var _mhApp = null; // { id, idx, ref, mode, hits, busy }
+function openMhApp(id, idx, ref, mode) {
+  _mhApp = { id: id, idx: idx, ref: ref, mode: mode, hits: null, busy: false };
   document.getElementById('mh-app-text').textContent =
     'OPS fant ingen publikasjon med nummeret ' + ref + '. Det kan være et søknadsnummer. Slå opp som søknadsnummer?';
   document.getElementById('mh-app-list').textContent = '';
@@ -1197,7 +1198,7 @@ function mhAppOk() {
   var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + a.idx + '"]');
   if (!inp || inp.value.trim() !== a.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
   inp.value = hit.ref;
-  mhOpsFetch(a.id, a.idx, 'fill');
+  mhOpsFetch(a.id, a.idx, a.mode);
 }
 document.getElementById('btn-mh-app-cancel').addEventListener('click', closeMhApp);
 document.getElementById('btn-mh-app-ok').addEventListener('click', mhAppOk);

@@ -274,6 +274,47 @@ e2e('«Erstatt» tømmer relevante deler også når OPS ikke finner nummeret', a
   await close();
 });
 
+e2e('«Erstatt» gjelder også når nummeret slås opp som søknadsnummer: alt fra det gamle dokumentet byttes ut', async () => {
+  const { page, close } = await openWithOps({ search: TWO_HITS });
+  if (await page.locator(PASSAGE).count() === 0) await page.click(ROW + ' [data-mh-edit]');
+  for (const [f, v] of [['pubDate', '2001.02.03'], ['effDate', '2000.02.03'], ['applicants', 'Gammel søker'],
+    ['inventors', 'Gammel oppfinner'], ['cpc', 'G01F25/15']]) {
+    await page.fill(ROW + ' [data-field="' + f + '"]', v);
+    await page.press(ROW + ' [data-field="' + f + '"]', 'Tab');
+  }
+  await openReplace(page, 'US14647780A');
+  await page.click('#btn-mh-replace-ok');
+  await page.waitForFunction((sel) => document.querySelector(sel).classList.contains('open'), DIALOG);
+  await page.click('#btn-mh-app-ok');
+  await page.waitForSelector('#mh-app-list input[type="radio"]');
+  await page.click('#btn-mh-app-ok');
+  await waitTitle(page);
+  const d = await stored(page);
+  assert.equal(d.ref, 'US2015012345 A1');
+  assert.equal(d.pubDate, '2015-01-01');
+  // OPS har ikke disse for det nye dokumentet, så de blir tomme
+  assert.deepEqual([d.effDate, d.applicants, d.inventors, d.cpc], ['', '', '', '']);
+  await close();
+});
+
+e2e('uten «Erstatt» fyller oppslaget som søknadsnummer bare tomme felt', async () => {
+  const { page, close } = await openWithOps({ search: TWO_HITS });
+  await page.fill(REF, '');
+  await page.press(REF, 'Tab');
+  if (await page.locator(PASSAGE).count() === 0) await page.click(ROW + ' [data-mh-edit]');
+  await page.fill(ROW + ' .mh-title-inp', 'Min tittel');
+  await page.press(ROW + ' .mh-title-inp', 'Tab');
+  await typeRef(page, 'US14647780A');
+  await page.waitForFunction((sel) => document.querySelector(sel).classList.contains('open'), DIALOG);
+  await page.click('#btn-mh-app-ok');
+  await page.waitForSelector('#mh-app-list input[type="radio"]');
+  await page.click('#btn-mh-app-ok');
+  await page.waitForFunction((id) =>
+    JSON.parse(localStorage.getItem('pt_sak_' + id)).docs[0].pubDate === '2015-01-01', h.CASE_ID, { timeout: 5000 });
+  assert.equal((await stored(page)).title, 'Min tittel');
+  await close();
+});
+
 e2e('relevante deler skrevet mens OPS svarer, beholdes', async () => {
   const gate = deferred();
   const { page, close } = await openWithOps({ holdOk: gate.promise });
