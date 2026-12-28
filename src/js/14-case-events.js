@@ -1077,15 +1077,13 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
   if (!doc || doc.withdrawn) return;
   var action = opsAutoAction(prevRef, newRef, doc, hasOpsCreds());
   if (action === 'fill') mhOpsFetch(id, idx, 'fill');
-  else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef);
+  else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef, doc);
 }
 
 var _mhReplace = null; // { id, idx, ref }
-function openMhReplace(id, idx, prevRef, newRef) {
+function openMhReplace(id, idx, prevRef, newRef, doc) {
   _mhReplace = { id: id, idx: idx, ref: newRef };
-  document.getElementById('mh-replace-text').textContent =
-    'Erstatte opplysningene med data for nytt nummer? D' + (idx + 1) + ': ' + prevRef + ' → ' + newRef + '. ' +
-    'Datoer, søker, oppfinner, CPC og tittel byttes ut; det OPS ikke har, blir tomt.';
+  document.getElementById('mh-replace-text').textContent = mhReplaceText(idx, prevRef, newRef, doc);
   openBackdrop('mh-replace-backdrop');
   document.getElementById('btn-mh-replace-ok').focus();
 }

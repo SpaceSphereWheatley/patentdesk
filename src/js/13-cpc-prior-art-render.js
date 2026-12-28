@@ -840,7 +840,7 @@ function syncMhViewControls(view) {
 }
 
 // Rapport-visningen: én linje per mothold med nummer, publiseringsdato, søker
-// og kategoriene. NPL har i stedet hele siteringen (nplCitationText) som ett felt. Verdiene kopieres ved klikk; D-nummeret går til motholdet i
+// og kategoriene, og relevante deler på egen linje når de er fylt ut. NPL har i stedet hele siteringen (nplCitationText) som ett felt. Verdiene kopieres ved klikk; D-nummeret går til motholdet i
 // Detaljer. Ren — se test/mhReportView.test.js.
 function mhReportHtml(docs, rows, rounds) {
   return (docs || []).map(function(d, i) {
@@ -867,6 +867,8 @@ function mhReportHtml(docs, rows, rounds) {
       '<span class="mr-date">' + mhReadValueHtml(toDisplay(d.pubDate), 'Publisert') + '</span>' +
       '<span class="mr-app">' + mhReadValueHtml(d.applicants, 'Søker') + '</span>' +
       '<span class="mr-cats">' + mhRoundBadgeHtml(rounds, d.id) + mhCatsHtml(d, (rows || [])[i]) + '</span>' +
+      (d.passage ? '<span class="mr-passage"><span class="mh-k">Relevante deler</span> ' +
+        mhReadValueHtml(d.passage, 'Relevante deler') + '</span>' : '') +
     '</div>';
   }).join('');
 }
@@ -957,7 +959,7 @@ function mhIsEditing(d, explicit) {
 
 function mhEditBtnHtml(d, i, editing) {
   return '<button type="button" class="mh-edit" data-mh-edit="' + i + '" aria-pressed="' + (editing ? 'true' : 'false') + '"' +
-    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : docIsNpl(d) ? 'Rediger utgiver, datoer, tittel, URL og relevante deler' : 'Rediger datoer, søker, oppfinner og tittel') + '"' +
+    ' title="' + (editing ? 'Vis opplysningene som tekst (Esc)' : docIsNpl(d) ? 'Rediger utgiver, datoer, tittel, URL og relevante deler' : 'Rediger datoer, søker, oppfinner, tittel og relevante deler') + '"' +
     ' aria-label="' + esc((editing ? 'Ferdig med ' : 'Rediger ') + d.id) + '" data-feature="priorart-edit">' +
     (editing ? '✓ Ferdig' : '✎ Rediger') + '</button>';
 }
@@ -971,7 +973,7 @@ function mhReadValueHtml(value, label, cls) {
     ' title="Klikk for å kopiere" aria-label="' + esc(label + ': ' + value + ' – klikk for å kopiere') + '">' + esc(value) + '</span>';
 }
 
-// Lesevisningen: datoene, så søker og oppfinner, så tittelen sist. Ingenting
+// Lesevisningen: datoene, så søker og oppfinner, tittelen og relevante deler. Ingenting
 // kuttes; en lang tittel brytes.
 function mhReadHtml(d, i) {
   var k = function(t) { return '<span class="mh-k">' + esc(t) + '</span>'; };
@@ -983,6 +985,7 @@ function mhReadHtml(d, i) {
     k('Oppfinner') + mhReadValueHtml(d.inventors, 'Oppfinner') +
     mhClassRowHtml(d) +
     k('Tittel') + mhReadValueHtml(d.title, 'Tittel', 'mh-v-wide') +
+    k('Relevante deler') + mhReadValueHtml(d.passage, 'Relevante deler', 'mh-v-wide') +
   '</div>';
 }
 
@@ -1028,7 +1031,8 @@ function mhEditHtml(d, i) {
     '<label class="mh-title">Tittel ' +
       '<input class="mh-title-inp" type="text" data-idx="' + i + '" value="' + esc(d.title) + '"' +
       ' title="' + esc(d.title) + '" placeholder="hentes med ⤓, eller skriv selv" autocomplete="off"' +
-      ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>';
+      ' aria-label="' + esc('Tittel for ' + d.id) + '" /></label>' +
+    mhCiteInputHtml(d, i, 'passage', 'Relevante deler', 'f.eks. avsnitt [0012]–[0018], fig. 3');
 }
 
 // NPL-feltene: Publisert og Hentet (med advarsel når Hentet er tidligst),
@@ -1052,7 +1056,7 @@ function mhEditNplHtml(d, i) {
     mhCiteInputHtml(d, i, 'passage', 'Relevante deler', 'f.eks. avsnittet som begynner «…», eller pkt. 2.0–2.1');
 }
 
-// Utgiver og relevante deler (NPL): fri tekst, én linje.
+// Utgiver (NPL) og relevante deler: fri tekst, én linje.
 function mhCiteInputHtml(d, i, field, label, placeholder) {
   return '<label class="mh-title">' + esc(label) + ' ' +
     '<input class="mh-cite-inp" type="text" data-idx="' + i + '" data-field="' + field + '" value="' + esc(d[field]) + '"' +

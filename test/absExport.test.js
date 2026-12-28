@@ -60,6 +60,31 @@ test('absStickerText: ingen vurderte krav gir tom lapp', () => {
   assert.strictEqual(F.absStickerText(doc('D1'), undefined), '');
 });
 
+// ── Relevante deler (4.151.0): ny linje under kategoriene ───────
+test('absStickerText: relevante deler på ny linje under kategoriene, uten ledetekst', () => {
+  const d = doc('D1', { passage: 'avsnitt [0012]–[0018], fig. 3' });
+  assert.strictEqual(F.absStickerText(d, { X: [1, 2], Y: [5], A: [] }), 'X 1-2; Y 5\navsnitt [0012]–[0018], fig. 3');
+});
+
+test('absStickerText: uten vurderte krav står bare relevante deler; tomt felt gir lappen som før', () => {
+  assert.strictEqual(F.absStickerText(doc('D1', { passage: ' fig. 3 ' }), undefined), 'fig. 3');
+  assert.strictEqual(F.absStickerText(doc('D1', { passage: '  ' }), { X: [1], Y: [], A: [] }), 'X 1');
+  assert.strictEqual(F.absStickerText(doc('D1', { passage: '' }), undefined), '');
+});
+
+test('buildAbsCrossfile: relevante deler tas med og XML-escapes', () => {
+  const out = F.buildAbsCrossfile([doc('D1', { ref: 'EP 1000023 A1', passage: 's. 2 <b> & fig. 3' })],
+    [claim(1, { novelty: false, noveltyDoc: 'D1' })], '1');
+  assert.ok(out.xml.includes('<yellow-sticker-content>X 1\ns. 2 &lt;b&gt; &amp; fig. 3</yellow-sticker-content>'), out.xml);
+});
+
+test('buildAbsCrossfile: relevante deler på trukket mothold og NPL tas ikke med', () => {
+  const out = F.buildAbsCrossfile([doc('D1', { ref: 'EP 1000023 A1' }),
+    doc('D2', { ref: 'EP 1234567 B1', withdrawn: true, passage: 'TRUKKET' }),
+    doc('D3', { ref: 'Smith J', npl: true, passage: 'NPLTEKST' })], [], '1');
+  assert.doesNotMatch(out.xml, /TRUKKET|NPLTEKST/);
+});
+
 // ── Hvilke mothold som tas med ───────
 test('absExportableDocs: trukne mothold og mothold uten nummer tas ikke med', () => {
   const docs = [doc('D1', { ref: 'WO 2013/171333 A1' }), doc('D2', { ref: '' }),
