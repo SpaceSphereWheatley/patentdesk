@@ -317,7 +317,7 @@ function cpcRowHtml(cls, i, desc, tooltipHtml, opts) {
     roleHtml +
     '<button type="button" class="sak-class-tag' + (cls.inUse ? ' sak-class-tag-active' : '') + '" data-idx="' + i + '" data-kind="full" data-feature="cpc-copy-one-full"' +
       ' title="Klikk for å kopiere ' + esc(cpcCopyText([cls], 'full')) + '" aria-label="Kopier klasse ' + esc(cpcDisplayCode(cls.code)) + '">' +
-      esc(cpcDisplayCode(cls.code)) + '</button>' +
+      (depth ? '<span class="sak-class-dot" aria-hidden="true"></span>' : '') + esc(cpcDisplayCode(cls.code)) + '</button>' +
     descHtml +
     '<input type="text" class="sak-class-note-input" data-idx="' + i + '" maxlength="500"' +
       ' placeholder="Notat" aria-label="Notat til klasse ' + esc(cpcDisplayCode(cls.code)) + '"' +

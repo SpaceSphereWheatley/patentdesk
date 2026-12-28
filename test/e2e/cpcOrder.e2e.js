@@ -105,6 +105,29 @@ e2e('clicking a class code copies the whole code without a space', async () => {
   await s.close();
 });
 
+e2e('an indented class shows the check mark, keeps its text in place and has a 24 px target', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate((db) => _cpcLoaded(db), DB);
+  await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+  for (const code of ['H04L9/00', 'H04L9/08']) { await p.fill('#sak-class-assumed-input', code); await p.press('#sak-class-assumed-input', 'Enter'); }
+  const look = () => p.evaluate(() => {
+    const b = document.querySelector('.sak-class-depth-1 .sak-class-tag');
+    const n = [...b.childNodes].find((c) => c.nodeType === 3);
+    const g = document.createRange(); g.selectNodeContents(n);
+    return { x: g.getBoundingClientRect().x, mark: getComputedStyle(b, '::before').content };
+  });
+  const rest = await look();
+  // 11 px above the middle of the text is still the button.
+  const box = await p.locator('.sak-class-depth-1 .sak-class-tag').boundingBox();
+  await p.mouse.click(box.x + 40, box.y + box.height / 2 - 11);
+  await p.waitForSelector('.sak-class-depth-1 .sak-class-tag.pulse-ok');
+  const pulsing = await look();
+  assert.match(pulsing.mark, /✓/);
+  assert.equal(pulsing.x, rest.x);
+  await s.close();
+});
+
 e2e('copy buttons on a case with no classes say so', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
