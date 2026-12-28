@@ -83,6 +83,7 @@ const OLD_ACTION_TYPES = [
   'DOC_LAYOUT_SET',
   'SETTINGS_DOC_ROOT_CHANGE',
   'CHECKLIST_TEMPLATE_SAVE',
+  'CONCLUSION_TEMPLATE_SAVE',
   'MEDLESING_CREATE',
   'MEDLESING_COMPLETE_TOGGLE',
   'MEDLESING_ITEM_TOGGLE',
@@ -114,9 +115,9 @@ const handlerName = (t) => 'act_' + (t === 'CLAIM_DEP_RESET' ? 'CLAIM_DEP_TOGGLE
 const real = loadFunctions(OLD_ACTION_TYPES.map(handlerName), { vars: ['ACTION_HANDLERS'] });
 const MAP = real.ACTION_HANDLERS;
 
-test('the map has 84 old action types plus 9 added later', () => {
+test('the map has 84 old action types plus 10 added later', () => {
   assert.equal(new Set(OLD_ACTION_TYPES).size, OLD_ACTION_TYPES.length);
-  assert.equal(OLD_ACTION_TYPES.length, 93);
+  assert.equal(OLD_ACTION_TYPES.length, 94);
 });
 
 test('every old action type has a handler function in the map', () => {

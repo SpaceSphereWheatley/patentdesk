@@ -845,6 +845,13 @@
                     </div>
                     <button class="s-btn" id="btn-cle-open-op">Rediger</button>
                   </div>
+                  <div class="settings-row">
+                    <div class="settings-label">
+                      <span class="settings-label-title">Konklusjon-mal</span>
+                      <span class="settings-label-sub" id="concl-settings-summary"></span>
+                    </div>
+                    <button class="s-btn" id="btn-concl-tpl-open">Rediger</button>
+                  </div>
                 </div>
               </section>
 
@@ -2212,6 +2219,36 @@
     </div>
   </div>
 
+  <!-- Konklusjon-mal -->
+  <div class="modal-backdrop" id="concl-backdrop" aria-hidden="true">
+    <div class="modal modal-lg concl-modal" role="dialog" aria-modal="true" aria-labelledby="concl-modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="concl-modal-title">Rediger konklusjon-mal</h2>
+        <button class="modal-close" id="btn-concl-tpl-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="concl-bar">
+        <span class="concl-hint"><code>{k}</code> blir kravene, f.eks. «krav 4» eller «kravene 1-3». Punktum og «, og» settes inn av appen.</span>
+        <span class="sak-seg" role="group" aria-label="Språk">
+          <button type="button" class="sak-seg-btn is-on" data-feature="conclusion-tpl-no" data-concl-lang="no" aria-pressed="true">Norsk</button>
+          <button type="button" class="sak-seg-btn" data-feature="conclusion-tpl-en" data-concl-lang="en" aria-pressed="false">Engelsk</button>
+        </span>
+      </div>
+      <div class="modal-body modal-body-scroll"><div id="concl-fields"></div></div>
+      <div class="concl-preview" id="concl-preview" tabindex="0" role="group" aria-label="Eksempel">
+        <p><b class="concl-preview-tag">Eksempel, ett krav</b> <span id="concl-preview-one"></span></p>
+        <p><b class="concl-preview-tag">Eksempel, flere</b> <span id="concl-preview-many"></span></p>
+      </div>
+      <div class="concl-status" id="concl-status" role="status"></div>
+      <div class="modal-footer modal-footer-between">
+        <button class="btn-secondary" id="btn-concl-tpl-reset">Tilbakestill til standard</button>
+        <div class="modal-footer-gap">
+          <button class="btn-secondary" id="btn-concl-tpl-cancel">Avbryt</button>
+          <button class="btn-primary" id="btn-concl-tpl-save">Lagre endringer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Slett alt — steg 1 -->
   <div class="modal-backdrop" id="delete-all-backdrop-1" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-all-1-title">
@@ -2400,6 +2437,7 @@
 <!-- @include js/09c-tab-lock-banners.js -->
 <!-- @include js/10-ui-import-export-belegg.js -->
 <!-- @include js/11-case-helpers-ops.js -->
+<!-- @include js/11a-conclusion-template.js -->
 <!-- @include js/12-case-render.js -->
 <!-- @include js/13-cpc-prior-art-render.js -->
 <!-- @include js/14-case-events.js -->

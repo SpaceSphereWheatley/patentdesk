@@ -44,6 +44,7 @@ function init() {
   initCpcLoadButton();
   initOnboarding();
   _cleUpdateSummary();
+  _conclUpdateSummary();
   // Drawer collapse
   var _drawer = document.getElementById('main-drawer');
   var _toggleBtn = document.getElementById('drawer-toggle-btn');

@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.152.2] - 2026-12-28
+### Added
+- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.
+
 ## [4.152.1] - 2026-12-28
 ### Changed
 - **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.

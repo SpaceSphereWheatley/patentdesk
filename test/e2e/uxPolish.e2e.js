@@ -209,7 +209,7 @@ const FOCUS_ON_OPEN = {
   'fristarkiv-choice-backdrop': 'f-svar-received', 'videre-choice-backdrop': 'btn-videre-fristarkiv',
   'frist-backdrop': 'f-frist', 'medl-send-backdrop': 'medl-send-reader',
   'backup-restore-backdrop': 'btn-backup-restore-close', 'workfile-conflict-backdrop': 'btn-wf-keep-local',
-  'cle-backdrop': 'btn-cle-close', 'delete-all-backdrop-1': 'btn-delete-all-cancel1',
+  'cle-backdrop': 'btn-cle-close', 'concl-backdrop': 'btn-concl-tpl-close', 'delete-all-backdrop-1': 'btn-delete-all-cancel1',
   'delete-all-backdrop-2': 'btn-delete-all-cancel2', 'reset-backdrop': 'btn-reset-cancel',
   'about-backdrop': 'btn-about-close', 'import-backdrop': 'import-mode:replace', 'cle-reset-backdrop': 'btn-cle-reset-cancel',
   'search-backdrop': 'global-search-input', 'shortcuts-backdrop': 'btn-shortcuts-close',
