@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.152.4] - 2026-12-28
+### Changed
+- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.
+
 ## [4.152.3] - 2026-12-28
 ### Fixed
 - **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.
