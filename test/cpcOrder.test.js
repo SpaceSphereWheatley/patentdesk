@@ -128,6 +128,25 @@ test('cpcCopyText: grovklasse og hovedgruppe uten mellomrom i alle tre valg', ()
   assert.ok(!/\s(?!$)/.test(F.cpcCopyText(F.cpcCopyList(arr, 'one', 0), 'rough')));
 });
 
+test('cpcCopyText: hele koden uten mellomrom', () => {
+  const one = (code) => F.cpcCopyText(F.cpcCopyList([{ code }], 'one', 0), 'full');
+  assert.strictEqual(one('H04L 9/0819'), 'H04L9/0819');
+  assert.strictEqual(one('h04l9/0819'), 'H04L9/0819');
+  assert.strictEqual(one(' B63B\u00a035 / 00 '), 'B63B35/00');
+  assert.strictEqual(one('H04L'), 'H04L');       // uten hovedgruppe: det som står
+  assert.strictEqual(one(''), '');
+});
+
+test('cpcRowHtml: klassekoden er en knapp som kopierer hele koden, escapet', () => {
+  const html = F.cpcRowHtml({ code: 'H04L9/0819', inUse: true }, 2, '', '');
+  const tag = /<button type="button" class="sak-class-tag[^>]*>[^<]*<\/button>/.exec(html);
+  assert.ok(tag);
+  assert.match(tag[0], /data-idx="2" data-kind="full"/);
+  assert.match(tag[0], /title="Klikk for å kopiere H04L9\/0819"/);
+  assert.match(tag[0], />H04L 9\/0819<\/button>/);   // vises fortsatt med mellomrom
+  assert.doesNotMatch(F.cpcRowHtml({ code: '"><img src=x>' }, 0, '', ''), /<img/i);
+});
+
 test('cpcCopyText: grovklasser og /low, deduplisert i listerekkefølge', () => {
   const arr = cls(['H04L9/32', 'G06F21/60', 'H04L 9/08', 'H04L29/06']);
   assert.strictEqual(F.cpcCopyText(arr, 'rough'), 'H04L, G06F');

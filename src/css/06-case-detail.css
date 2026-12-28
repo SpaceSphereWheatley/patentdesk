@@ -19,7 +19,10 @@
 #settings-cpc-row.cpc-drop-active { background: var(--s-oppdrag-bg); outline: 1px dashed var(--s-oppdrag-border); outline-offset: -1px; border-radius: var(--radius); }
 .sak-class-inuse-label  { display: flex; align-items: center; cursor: pointer; flex-shrink: 0; }
 .sak-class-inuse-label input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
-.sak-class-tag-active   { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
+.sak-class-tag          { border: 0; padding: 0; background: none; text-align: left; border-radius: var(--radius-sm); cursor: copy; }
+.sak-class-tag:hover    { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.sak-class-tag:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sak-class-tag-active, .sak-class-tag-active:hover { background: var(--s-ny-bg); color: var(--s-ny-text) !important; border-radius: var(--radius-sm); padding: 1px var(--space-2); }
 .sak-class-desc         { font-size: var(--text-sm); color: var(--muted-text); flex: 1; padding-left: var(--space-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sak-class-desc-missing { font-style: italic; opacity: 0.7; }
 #btn-sort-classes[hidden] { display: none; }

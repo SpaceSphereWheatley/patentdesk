@@ -86,6 +86,25 @@ e2e('sort, indent, keyboard move, drag and copy only the selected', async () => 
   await s.close();
 });
 
+e2e('clicking a class code copies the whole code without a space', async () => {
+  const s = await h.openCase(browser, 1440);
+  const p = s.page;
+  await p.evaluate(() => { window._copied = []; navigator.clipboard.writeText = (t) => { window._copied.push(t); return Promise.resolve(); }; });
+  for (const code of ['H04L 9/32', 'G06F 21/60']) { await p.fill('#sak-class-assumed-input', code); await p.press('#sak-class-assumed-input', 'Enter'); }
+  const before = await p.evaluate((i) => JSON.stringify(loadSakData(i).classes), CASE_ID);
+  await p.click('.sak-class-tag[data-idx="0"]');
+  await p.waitForFunction(() => /Klasse kopiert: H04L9\/32/.test(document.body.textContent));
+  await p.focus('.sak-class-tag[data-idx="1"]');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => window._copied.length === 2);
+  assert.deepEqual(await p.evaluate(() => window._copied), ['H04L9/32', 'G06F21/60']);
+  assert.equal(await p.evaluate((i) => JSON.stringify(loadSakData(i).classes), CASE_ID), before); // only copies
+  await p.check('.sak-class-inuse-cb[data-idx="0"]');
+  await p.hover('.sak-class-tag[data-idx="1"]');
+  if (process.env.CPC_SHOT) await p.locator('[data-sak-section="cpc"]').screenshot({ path: process.env.CPC_SHOT });
+  await s.close();
+});
+
 e2e('copy buttons on a case with no classes say so', async () => {
   const s = await h.openCase(browser, 1440);
   const p = s.page;
