@@ -304,6 +304,7 @@ function makeExportPayload() {
     // fortsatt følger med når standardmalen endres i en ny versjon
     checklistTemplate: _customChecklistTemplate(),
     checklistTemplateOp: _customOpChecklistTemplate(),
+    conclusionTemplate: _customConclusionTemplate(),
     typeBuffers: typeBuffers,
     workWindows: workWindows,
     workWindowUnit: 'workdays',
@@ -381,6 +382,12 @@ function readImportSettings(d) {
   // Som for de andre feltene endrer en fil uten feltet ingenting.
   if (d.checklistTemplateOp === null) out.checklistTemplateOp = null;
   else if (isValidChecklistTemplate(d.checklistTemplateOp)) out.checklistTemplateOp = d.checklistTemplateOp;
+  // Konklusjon-malen: null = standardteksten, ellers bare språkene som er gyldige.
+  if (d.conclusionTemplate === null) out.conclusionTemplate = null;
+  else if (d.conclusionTemplate) {
+    var concl = normalizeConclusionTpl(d.conclusionTemplate);
+    if (concl) out.conclusionTemplate = concl;
+  }
   // Eldre eksportfiler har bare én global fristbuffer; den fyller begge typene.
   var legacyBuf = (typeof d.fristBuffer === 'number' && isFinite(d.fristBuffer) && d.fristBuffer >= 0) ? d.fristBuffer : undefined;
   if ((d.typeBuffers && typeof d.typeBuffers === 'object' && !Array.isArray(d.typeBuffers)) || legacyBuf !== undefined) {

@@ -51,7 +51,7 @@ var QUICK_DIALOGS = ['modal-backdrop', 'complete-backdrop', 'fristarkiv-choice-b
   'claims-reduce-backdrop', 'mh-replace-backdrop', 'mh-app-backdrop'];
 var STAGED_DIALOGS = ['about-backdrop', 'changelog-backdrop', 'onboarding-backdrop', 'import-backdrop',
   'backup-restore-backdrop', 'delete-all-backdrop-1', 'delete-all-backdrop-2', 'reset-backdrop',
-  'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'big-tl-backdrop',
+  'cle-reset-backdrop', 'shortcuts-backdrop', 'cle-backdrop', 'concl-backdrop', 'big-tl-backdrop',
   'workfile-conflict-backdrop', 'sant-backdrop', 'fd-backdrop'];
 
 // 'quick' eller 'staged'. Ukjente dialoger får den rolige standarden.
@@ -95,7 +95,7 @@ function closeBackdrop(id) {
 
 // Dialogene Esc lukker: alle unntatt konfliktdialogen for arbeidsfilen, som
 // krever et valg før noe skrives til datamappen. Se test/exportSearch.test.js.
-var CLOSABLE_BACKDROPS = ['cle-backdrop','modal-backdrop','confirm-backdrop','complete-backdrop','fristarkiv-choice-backdrop',
+var CLOSABLE_BACKDROPS = ['cle-backdrop','concl-backdrop','modal-backdrop','confirm-backdrop','complete-backdrop','fristarkiv-choice-backdrop',
    'videre-choice-backdrop','reset-backdrop','import-backdrop','tag-backdrop','frist-backdrop',
    'delete-all-backdrop-1','delete-all-backdrop-2','about-backdrop','onboarding-backdrop',
    'history-backdrop','backup-restore-backdrop','cle-reset-backdrop','search-backdrop',

@@ -871,7 +871,8 @@ document.getElementById('sak-docs-mothold').addEventListener('click', function(e
 function copyClaimConclusion(btn, lang) {
   if (!activeSakId) return;
   var claims = (loadSakData(activeSakId) || defaultSakData(0)).claims;
-  var text = lang === 'no' ? claimConclusionNo(claims) : claimConclusionEn(claims);
+  var tpl = getConclusionTemplate(lang);
+  var text = lang === 'no' ? claimConclusionNo(claims, tpl) : claimConclusionEn(claims, tpl);
   mhCopyValue(btn, text, function() { showCopiedToast(claimConclusionToast(claims, lang), text, btn); });
 }
 document.getElementById('btn-concl-en').addEventListener('click', function() { copyClaimConclusion(this, 'en'); });

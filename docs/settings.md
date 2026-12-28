@@ -33,6 +33,9 @@ Holds the firm/soft settings and the «Planlegg» menu choices,
 including `prioNoLimit` («Prio uten 3-månedersgrense», default false) (a setting,
 exported as `planRules`; no `SCHEMA_VERSION` impact). See `docs/planning.md`.
 
+## `pt_conclusion_tpl` — «Konklusjon-mal»
+Own wording for the conclusion, exported as `conclusionTemplate`. See `docs/claims.md`.
+
 ## `pt_last_seen_version` — «Hva er nytt»
 Holds the newest `APP_VERSION` this machine has started
 (`src/js/17a-changelog.js`, `whatsNewOnStart`, `checkWhatsNewOnStart`). The first

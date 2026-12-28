@@ -1492,6 +1492,7 @@ function act_DATA_IMPORT(payload) {
       else resetOpChecklistTemplate();
       _cleUpdateSummary();
     }
+    if ('conclusionTemplate' in s) { saveConclusionTemplate(s.conclusionTemplate); _conclUpdateSummary(); }
     if ('typeBuffers' in s) { typeBuffers = s.typeBuffers; saveTypeBuffers(typeBuffers); }
     if ('workWindows' in s) { workWindows = s.workWindows; saveWorkWindows(workWindows); }
     if ('deadlines' in s) { deadlines = s.deadlines; saveDeadlines(deadlines); }
@@ -1577,6 +1578,7 @@ function act_DATA_DELETE_ALL(payload) {
   planRules = normalizePlanRules(null);
   beleggCounts = normalizeBeleggCounts(null);
   _renderBeleggCountInputs();
+  _conclUpdateSummary(); // pt_conclusion_tpl er slettet
   applyPalette('standard'); // pt_palette er slettet
   homeDeadlineFilter = defaultHomeDeadlineFilter();
   docLayout = defaultDocLayout();
@@ -1672,6 +1674,7 @@ var ACTION_HANDLERS = {
   'DOC_LAYOUT_SET': act_DOC_LAYOUT_SET,
   'SETTINGS_DOC_ROOT_CHANGE': act_SETTINGS_DOC_ROOT_CHANGE,
   'CHECKLIST_TEMPLATE_SAVE': act_CHECKLIST_TEMPLATE_SAVE,
+  'CONCLUSION_TEMPLATE_SAVE': act_CONCLUSION_TEMPLATE_SAVE,
   'MEDLESING_CREATE': act_MEDLESING_CREATE,
   'MEDLESING_EDIT': act_MEDLESING_EDIT,
   'MEDLESING_COMPLETE_TOGGLE': act_MEDLESING_COMPLETE_TOGGLE,

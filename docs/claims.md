@@ -61,6 +61,13 @@ buttons under the claims table, «Engelsk» and «Norsk», show once one claim i
 decision) and nothing is stored; it is built on click. After copying,
 `showCopiedToast` shows the copied text for 10 s (see *Toasts* in
 `docs/settings.md`).
+- **Own wording** («Konklusjon-mal» in Innstillinger, `src/js/11a-conclusion-template.js`):
+  `pt_conclusion_tpl` = `{ no, en }`, only the languages that differ from `CLAIM_CONCL`;
+  a missing one follows the standard text. Each sentence is `[one claim, several]` and
+  must contain `{k}` (`conclInvalidFields`), so claims never drop out of the letter;
+  only «Avslutning» may be empty. Order and joining words are fixed. Exported as
+  `conclusionTemplate` (null = standard); an invalid language in a file is ignored.
+  No `SCHEMA_VERSION` impact: a setting, like the checklist template.
 - Order: not novel, no inventive step, novel and inventive, formal defects, «i.v.».
   A claim without novelty is never repeated under inventive step.
 - Formal defects are one fixed sentence («formal deficiencies that need to be

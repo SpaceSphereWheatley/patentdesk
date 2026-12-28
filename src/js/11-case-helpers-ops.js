@@ -192,13 +192,14 @@ function claimConclusionToast(claims, lang) {
 
 // Klammene fylles ut i brevet; uferdige krav står også i klammer, så de ikke
 // faller ut uten at det synes.
-function claimConclusionText(claims, lang) {
-  var L = CLAIM_CONCL[lang];
+// tpl er en egen mal (getConclusionTemplate); uten den brukes standardteksten.
+function claimConclusionText(claims, lang, tpl) {
+  var L = Object.assign({}, CLAIM_CONCL[lang], tpl);
   var g = claimResultGroups(claims);
   var noStep = g.inventiveNo.filter(function(n) { return g.noveltyNo.indexOf(n) === -1; });
   function part(nums, phrase) {
     if (!nums.length) return '';
-    return (Array.isArray(phrase) ? phrase[nums.length === 1 ? 0 : 1] : phrase).replace('{k}', claimNumList(nums, L));
+    return (Array.isArray(phrase) ? phrase[nums.length === 1 ? 0 : 1] : phrase).split('{k}').join(claimNumList(nums, L));
   }
   function upper(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   var out = [
@@ -208,12 +209,12 @@ function claimConclusionText(claims, lang) {
   ].map(function(parts) { return parts.filter(Boolean).join(',' + L.and); })
     .filter(Boolean).map(function(s) { return upper(s) + '.'; });
   if (g.notAssessed.length) out.push('[' + upper(part(g.notAssessed, L.open)) + ']');
-  out.push(L.end);
+  if (L.end) out.push(L.end);
   return out.join(' ');
 }
 
-function claimConclusionEn(claims) { return claimConclusionText(claims, 'en'); }
-function claimConclusionNo(claims) { return claimConclusionText(claims, 'no'); }
+function claimConclusionEn(claims, tpl) { return claimConclusionText(claims, 'en', tpl); }
+function claimConclusionNo(claims, tpl) { return claimConclusionText(claims, 'no', tpl); }
 
 // ── Kravs-cascade: arv nyhet/OH fra overordnet krav ──
 // Returnerer true hvis alle forfedre (transitivt) har field === true, ellers null.

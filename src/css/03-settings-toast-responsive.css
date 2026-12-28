@@ -191,6 +191,33 @@
 .cle-btn-reset:hover    { color: var(--danger); border-color: color-mix(in srgb, var(--tone-no-base) 50%, transparent); }
 .cle-status             { font-size: var(--text-xs); color: var(--muted-text); margin-left: auto; }
 
+/* Konklusjon-mal */
+.concl-modal        { max-width: 900px; }
+.concl-bar          { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); padding: var(--space-5) var(--space-7) 0; }
+.concl-hint         { font-size: var(--text-sm); color: var(--muted-text); }
+.concl-bar .sak-seg { flex-shrink: 0; }
+#concl-fields       { display: flex; flex-direction: column; gap: var(--space-4); }
+.concl-row          { display: grid; grid-template-columns: 130px 1fr 1fr; gap: var(--space-4); align-items: start; }
+.concl-row-end      { grid-template-columns: 130px 1fr; }
+.concl-head, .concl-label { font-size: var(--text-sm); color: var(--muted-text); }
+.concl-label        { padding-top: var(--space-3); }
+.concl-text         { resize: vertical; font-size: var(--text-sm); line-height: 1.4; min-width: 0; }
+.concl-text[aria-invalid="true"] { border-color: var(--color-error); }
+.concl-preview      { flex-shrink: 0; max-height: 24vh; overflow-y: auto; padding: var(--space-4) var(--space-7); border-top: 1px solid var(--border);
+                      background: var(--surface2); font-size: var(--text-sm); line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+.concl-preview p    { margin: 0; }
+.concl-preview p + p { margin-top: var(--space-3); }
+.concl-preview-tag  { color: var(--muted-text); font-weight: var(--weight-semibold); }
+.concl-preview span { white-space: pre-wrap; }
+.concl-status       { flex-shrink: 0; padding: 0 var(--space-7); font-size: var(--text-sm); color: var(--text); }
+.concl-status:not(:empty) { padding-top: var(--space-3); }
+@media (max-width: 700px) {
+  .concl-row, .concl-row-end { grid-template-columns: 1fr; gap: var(--space-2); }
+  .concl-head { display: none; }
+  .concl-bar { flex-wrap: wrap; }
+  .concl-modal .modal-footer { flex-wrap: wrap; gap: var(--space-3); }
+}
+
 /* ── 20. Toast og angre ───────────────────────────── */
 .save-toast {
   position: fixed; bottom: calc(1.5rem + var(--toast-lift, 0px)); right: 1.5rem;
