@@ -5,7 +5,7 @@ const { loadFunctions } = require('./extractFunctions');
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const { savedLabelText, checklistHtml, checklistGroupsShown, checklistGroupNames, checklistOpenKey } = loadFunctions(
   ['savedLabelText', 'checklistHtml', 'checklistGroupsShown', 'checklistGroupNames', 'checklistOpenKey', 'isChecklistOpen',
-    'checklistGroupCounts', '_checklistFoldHtml', '_checklistItemsHtml', 'esc']
+    'checklistGroupCounts', '_checklistFoldHtml', '_checklistItemsHtml', 'checklistFoldOpen', 'esc']
 );
 
 // ── Sjekklisten er én seksjon, i malens rekkefølge ───────────────────────────
@@ -36,6 +36,13 @@ test('checklistHtml: lukket som standard, og lagret valg per gruppe gjelder', ()
   const tpl = [{ phase: 'Forberedelse', items: [{ id: 'a', label: 'A' }] }, { phase: 'Rapport', items: [{ id: 'c', label: 'C' }] }];
   const html = checklistHtml(DATA, tpl, { [checklistOpenKey('Rapport')]: true });
   assert.deepStrictEqual([...html.matchAll(/aria-expanded="(\w+)"/g)].map((m) => m[1]), ['false', 'true']);
+});
+
+test('checklistHtml: egne grupper arver valget fra den gamle fellesraden til de får sitt eget', () => {
+  const tpl = [{ phase: 'Rapport', items: [{ id: 'a', label: 'A' }] }, { phase: 'Eget', items: [{ id: 'b', label: 'B' }] }];
+  const open = (st) => [...checklistHtml(DATA, tpl, st).matchAll(/aria-expanded="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(open({ sjekkliste: true }), ['false', 'true']); // standardgruppene hadde egne valg
+  assert.deepStrictEqual(open({ sjekkliste: true, eget: false }), ['false', 'false']);
 });
 
 test('checklistHtml: hver gruppe har sin egen id, også når navnene ligner', () => {

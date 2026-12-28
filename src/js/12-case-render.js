@@ -709,8 +709,15 @@ function _checklistFoldHtml(data, g, i, open) {
 
 function checklistHtml(data, template, openState) {
   return checklistGroupsShown(template).map(function(g, i) {
-    return _checklistFoldHtml(data, g, i, isChecklistOpen(openState, g.phase));
+    return _checklistFoldHtml(data, g, i, checklistFoldOpen(openState, g.phase));
   }).join('');
+}
+// Egne grupper lå før i én felles rad, «Sjekkliste». Var den åpen, står de åpne
+// til gruppen får sitt eget valg.
+function checklistFoldOpen(state, name) {
+  var key = checklistOpenKey(name);
+  if (!state || Object.prototype.hasOwnProperty.call(state, key)) return isChecklistOpen(state, name);
+  return ['forberedelse', 'gransking', 'rapport'].indexOf(key) === -1 && isChecklistOpen(state, 'Sjekkliste');
 }
 
 // ── Oppgaver for OP-saker ───────────────────────────

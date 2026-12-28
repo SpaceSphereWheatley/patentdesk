@@ -17,7 +17,11 @@ after(async () => { if (browser) await browser.close(); });
 function e2e(name, fn) {
   test(name, async (t) => { if (skipReason) { t.skip(skipReason); return; } await fn(t); });
 }
-const open = (opts) => h.openCase(browser, 1440, opts);
+const open = async (opts) => {
+  const s = await h.openCase(browser, 1440, opts);
+  await s.page.evaluate(() => window.scrollTo(0, 0)); // sakshodet med knappene er synlig
+  return s;
+};
 const tickAll = (p) => p.evaluate((id) => {
   const d = loadSakData(id); d.checklist = {};
   getChecklistTemplate().forEach((g) => g.items.forEach((i) => { d.checklist[i.id] = true; }));
@@ -91,5 +95,34 @@ e2e('a group name from the template is shown as text', async () => {
   assert.equal(await p.locator('#medl-send-warn img').count(), 0);
   assert.match(await p.locator('#medl-send-warn').textContent(), /<img src=x/);
   assert.equal(await p.evaluate(() => window.__pwned), undefined);
+  await s.close();
+});
+
+e2e('every way to Brev sendt from Ny shows the warning: main button, status menu, ⋯ menu', async () => {
+  const s = await open(); const p = s.page;
+  const warned = async (how) => {
+    await p.waitForSelector('#tag-backdrop.open');
+    assert.equal(await p.locator('#tag-send-warn').isVisible(), true, how);
+    await p.click('#btn-tag-cancel');
+  };
+  await p.click('#btn-sak-more');
+  await p.click('.btn-send-no-medl');
+  await warned('row menu');
+  await p.click('#sak-status-chip');
+  await p.click('#sak-status-btns [data-status="fristarkiv"]');
+  await warned('status menu');
+  // Etter medlesing er «Brev sendt» hovedknappen
+  await addReader(p);
+  await p.evaluate((id) => { dispatch('MEDL_SEND', { id, reader: 'Kari', sent: '2026-12-01' }); dispatch('MEDL_RETURN', { id }); renderSak(id); }, CASE_ID);
+  await p.click('#btn-sak-forward');
+  await warned('main button');
+  await s.close();
+});
+
+e2e('Viderebehandling: the status menu goes to the deadline dialog with the warning', async () => {
+  const s = await open({ status: 'viderebehandling' }); const p = s.page;
+  await p.click('#sak-status-chip');
+  await p.click('#sak-status-btns [data-status="fristarkiv"]');
+  assert.equal(await p.locator('#frist-send-warn').isVisible(), true);
   await s.close();
 });

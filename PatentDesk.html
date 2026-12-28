@@ -4975,7 +4975,7 @@ button.ob-del:hover { color: var(--text-on-no); }
 .ob-warn  { margin: calc(var(--space-2) * -1) 0 0 0; box-sizing: border-box; padding: 8px 12px; background: var(--notice-warn-bg); border: 1px solid var(--badge-urgent-border);
   border-radius: var(--radius); font-size: var(--text-xs); color: var(--notice-warn-text); }
 /* «Sjekklisten er ikke fullført» i dialogene som sender saken ut */
-.send-warn { padding: 8px 12px; margin: var(--space-5) 0; background: var(--notice-warn-bg); border: 1px solid var(--badge-urgent-border);
+.send-warn { padding: 8px 12px; background: var(--notice-warn-bg); border: 1px solid var(--badge-urgent-border);
   border-radius: var(--radius); font-size: var(--text-sm); color: var(--notice-warn-text); }
 .send-warn[hidden] { display: none; }
 .send-warn ul { margin: 2px 0 0; padding-left: 16px; }
@@ -9206,8 +9206,8 @@ function responseDueDate(received, months) {
   return addMonthsClamped(new Date(received + 'T00:00:00'), months);
 }
 
-// Fasekollaps: i Viderebehandling huskes valget for seg, og Saken og Gransking
-// starter lukket — da er det svaret og vurderingen som er arbeidet. I andre
+// Fasekollaps: i Viderebehandling huskes valget for seg, og Klasser (gransking)
+// og Sjekkliste starter lukket — da er det svaret og vurderingen som er arbeidet. I andre
 // statuser er nøkkelen bare fasenavnet, som før.
 function phaseCollapseKey(phase, status) {
   return status === 'viderebehandling' ? 'videre:' + phase : phase;
@@ -25084,8 +25084,15 @@ function _checklistFoldHtml(data, g, i, open) {
 
 function checklistHtml(data, template, openState) {
   return checklistGroupsShown(template).map(function(g, i) {
-    return _checklistFoldHtml(data, g, i, isChecklistOpen(openState, g.phase));
+    return _checklistFoldHtml(data, g, i, checklistFoldOpen(openState, g.phase));
   }).join('');
+}
+// Egne grupper lå før i én felles rad, «Sjekkliste». Var den åpen, står de åpne
+// til gruppen får sitt eget valg.
+function checklistFoldOpen(state, name) {
+  var key = checklistOpenKey(name);
+  if (!state || Object.prototype.hasOwnProperty.call(state, key)) return isChecklistOpen(state, name);
+  return ['forberedelse', 'gransking', 'rapport'].indexOf(key) === -1 && isChecklistOpen(state, 'Sjekkliste');
 }
 
 // ── Oppgaver for OP-saker ───────────────────────────

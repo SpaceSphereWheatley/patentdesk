@@ -234,3 +234,16 @@ e2e('Viderebehandling: notes are open, Klasser and Sjekkliste are closed; an emp
   assert.equal(await p.locator('#sak-phase-sjekkliste').isVisible(), false);
   await s.close();
 });
+
+e2e('AC1: the sections stand in the same order in every status, also overdue', async () => {
+  const s = await open(1440);
+  for (const st of ['ny', 'fristarkiv', 'viderebehandling', 'avsluttet']) {
+    const shown = await s.page.evaluate(([id, status]) => {
+      cases[0].status = status; cases[0].dueDate = '2020-01-10'; renderSak(id);
+      return Array.from(document.querySelectorAll('.sak-phase')).filter((p) => p.offsetHeight)
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((p) => p.querySelector('.sak-phase-name').textContent);
+    }, [CASE_ID, st]);
+    assert.deepEqual(shown, ['Vurdering', 'Klasser', 'Notater og stikkord', 'Sjekkliste'], st);
+  }
+  await s.close();
+});

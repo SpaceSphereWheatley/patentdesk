@@ -878,8 +878,8 @@ function responseDueDate(received, months) {
   return addMonthsClamped(new Date(received + 'T00:00:00'), months);
 }
 
-// Fasekollaps: i Viderebehandling huskes valget for seg, og Saken og Gransking
-// starter lukket — da er det svaret og vurderingen som er arbeidet. I andre
+// Fasekollaps: i Viderebehandling huskes valget for seg, og Klasser (gransking)
+// og Sjekkliste starter lukket — da er det svaret og vurderingen som er arbeidet. I andre
 // statuser er nøkkelen bare fasenavnet, som før.
 function phaseCollapseKey(phase, status) {
   return status === 'viderebehandling' ? 'videre:' + phase : phase;
