@@ -166,7 +166,8 @@ only, so an application number such as `US14647780A` (US 14/647,780) gives 404.
 - Dialog `#mh-app-backdrop` (`openMhApp`, `mhAppOk`): step 1 asks, step 2 lists
   the publications (`opsFetchApps` → `parseOpsAppHits`, earliest first, default
   selection). «Bruk» sets the field to the chosen publication and runs the
-  normal fill (`mhOpsFetch`, mode `fill`). Nothing is saved before «Bruk»; a
+  normal fetch (`mhOpsFetch`), in the mode of the lookup that gave 404:
+  `replace` after «Erstatt» (4.151.1), else `fill`. Nothing is saved before «Bruk»; a
   changed number drops the result. No hits: `opsErrorMessage('appnone')`.
 - `opsFetchApps` calls `published-data/search/biblio?q=ap=<CC><number>`
   (CQL), with only the `Authorization` and `Accept` headers (a custom header such
