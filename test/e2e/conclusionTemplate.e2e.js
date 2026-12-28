@@ -107,8 +107,12 @@ e2e('eksport og import tar malen med, og Slett alt fjerner den', async () => {
     const file = JSON.parse(JSON.stringify(window.makeExportPayload()));
     window.dispatch('DATA_DELETE_ALL', { scope: 'browser' });
     const gone = [localStorage.getItem('pt_conclusion_tpl'), document.getElementById('concl-settings-summary').textContent];
-    return { sent: file.conclusionTemplate.no.end, gone, read: window.readImportSettings(file).conclusionTemplate.no.end };
+    const now = () => [(JSON.parse(localStorage.getItem('pt_conclusion_tpl')) || { no: {} }).no.end || null, document.getElementById('concl-settings-summary').textContent];
+    window.dispatch('DATA_IMPORT', { mode: 'replace', data: file });
+    const back = now();
+    window.dispatch('DATA_IMPORT', { mode: 'replace', data: Object.assign({}, file, { conclusionTemplate: null }) });
+    return { sent: file.conclusionTemplate.no.end, gone, back, std: now() };
   });
-  assert.deepEqual(r, { sent: 'Min slutt', gone: [null, 'Standardtekst'], read: 'Min slutt' });
+  assert.deepEqual(r, { sent: 'Min slutt', gone: [null, 'Standardtekst'], back: ['Min slutt', 'Egen tekst: norsk'], std: [null, 'Standardtekst'] });
   await close();
 });
