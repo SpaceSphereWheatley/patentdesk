@@ -44,8 +44,11 @@ async function freshApp() {
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('pt_cases')));
 
 async function openEdit(page, id) {
-  await page.evaluate((cid) => openModal(cases.find((c) => c.id === cid)), id);
+  await page.evaluate((cid) => { document.activeElement.blur(); openModal(cases.find((c) => c.id === cid)); }, id);
   await page.waitForSelector('#modal-row-priority', { state: 'visible' });
+  // openModal setter markøren i saksnummeret litt etter åpning. Skjer det midt
+  // i en fill, havner teksten der i stedet for i feltet testen fyller ut.
+  await page.waitForFunction(() => document.activeElement.id === 'f-case-number');
 }
 
 e2e('save path: create with priority, keep a postponement on re-save, untick removes it', async () => {
