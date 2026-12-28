@@ -134,3 +134,57 @@ test('activeCaseAfterUndo: nothing marked before or after stays unmarked', () =>
   assert.strictEqual(activeCaseAfterUndo({ activeCase: null }, null), null);
   assert.strictEqual(activeCaseAfterUndo({}, null), null);
 });
+
+// ── Send til medlesing fjerner markeringen ──────────
+// marked: saken som er markert, log: medlesingsloggen, snap: angre-steget som ligger der
+
+function sendMedl(marked, opts) {
+  const o = Object.assign({ log: [], snap: null, cases: [c(), c({ id: 'b' })], id: 'a' }, opts);
+  const saved = { mark: undefined, log: undefined };
+  const AppState = { undoSnapshot: o.snap };
+  const api = loadFunctions(['act_MEDL_SEND', 'canSendToMedleser', 'isApplication', 'isUnassigned', 'canBeUnassigned',
+    'openMedlFor', 'sendToMedleser'], {
+    globals: { AppState, cases: o.cases, medlLog: o.log, activeCase: marked ? { id: marked, since: NOW } : null,
+      uid: () => 'new', render() {}, saveMedlLog(l) { saved.log = l; }, saveActiveCase(m) { saved.mark = m; } },
+  });
+  api.act_MEDL_SEND({ id: o.id, reader: 'Kari', sent: '2026-10-20' });
+  return { saved, AppState };
+}
+
+test('MEDL_SEND: clears the mark on the case that is sent (Ny and Viderebehandling)', () => {
+  ['ny', 'viderebehandling'].forEach((status) => {
+    const r = sendMedl('a', { cases: [c({ status })] });
+    assert.strictEqual(r.saved.mark, null, status);
+    assert.strictEqual(r.saved.log.length, 1);
+  });
+});
+
+test('MEDL_SEND: a case sent again after it came back is unmarked too', () => {
+  const log = [{ id: 'm1', caseId: 'a', reader: 'Ola', sent: '2026-10-01', returned: '2026-10-05' }];
+  assert.strictEqual(sendMedl('a', { log }).saved.mark, null);
+});
+
+test('MEDL_SEND: a mark on another case is left alone', () => {
+  assert.strictEqual(sendMedl('b').saved.mark, undefined);
+  assert.strictEqual(sendMedl(null).saved.mark, undefined);
+});
+
+test('MEDL_SEND: correcting an open medlesing keeps a mark set after sending', () => {
+  const log = [{ id: 'm1', caseId: 'a', reader: 'Ola', sent: '2026-10-19', returned: null }];
+  const r = sendMedl('a', { log });
+  assert.strictEqual(r.saved.log[0].reader, 'Kari');
+  assert.strictEqual(r.saved.mark, undefined);
+});
+
+test('MEDL_SEND: a case that cannot be sent keeps its mark', () => {
+  const r = sendMedl('a', { cases: [c({ type: 'oppdrag' })] });
+  assert.strictEqual(r.saved.log, undefined);
+  assert.strictEqual(r.saved.mark, undefined);
+});
+
+test('MEDL_SEND: undoing an earlier action does not bring the mark back', () => {
+  const r = sendMedl('a', { snap: { mode: 'patch', activeCase: { id: 'a', since: NOW } } });
+  assert.strictEqual(activeCaseAfterUndo(r.AppState.undoSnapshot, null), null);
+  const other = sendMedl('a', { snap: { mode: 'patch', activeCase: { id: 'b', since: NOW } } });
+  assert.strictEqual(other.AppState.undoSnapshot.activeCase.id, 'b');
+});

@@ -15,3 +15,8 @@ the timeline or «⇄ Planlegg». Edits go through `MEDLESING_EDIT`
 (`checkMedlesingFields`: an ongoing duplicate case number is refused); every
 medlesing action except the note has one undo step (snapshot `mode: 'medlesing'`,
 `medlesingAfterUndo`, which keeps the current note).
+
+Sending your own case to medlesing (`MEDL_SEND`) removes its «Pågår» mark
+(`activeCase`). Correcting an open medlesing doesn't, and neither does
+«Rediger sak» (`MEDL_SET`), which records a reading after the fact. The mark
+does not come back when the case is returned; it can be set again at any time.

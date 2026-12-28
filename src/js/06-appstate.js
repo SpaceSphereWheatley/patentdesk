@@ -132,6 +132,13 @@ function act_CASE_STATUS_CHANGE(payload) {
 function act_MEDL_SEND(payload) {
   var mc = cases.find(function(c) { return c.id === payload.id; });
   if (!canSendToMedleser(mc) || !payload.reader) return;
+  // En ny utsending fjerner «Pågår» fra saken; å rette en åpen gjør det ikke.
+  // Angre-steget for en tidligere handling skal heller ikke sette den tilbake.
+  if (!openMedlFor(medlLog, mc.id)) {
+    if (activeCase && activeCase.id === mc.id) { activeCase = null; saveActiveCase(null); }
+    var snap = AppState.undoSnapshot;
+    if (snap && snap.activeCase && snap.activeCase.id === mc.id) snap.activeCase = null;
+  }
   medlLog = sendToMedleser(medlLog, mc, payload.reader, payload.sent, uid());
   saveMedlLog(medlLog);
   render();
