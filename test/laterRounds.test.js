@@ -83,8 +83,9 @@ test('responseDueDate counts the configured months from the received date', () =
 
 // ── Fasekollaps per status ──
 
-test('in Viderebehandling, Saken and Gransking start collapsed by default', () => {
-  assert.strictEqual(isPhaseCollapsed({}, 'saken', 'viderebehandling'), true);
+test('in Viderebehandling, Klasser and Sjekkliste start collapsed; Notater og stikkord is open', () => {
+  assert.strictEqual(isPhaseCollapsed({}, 'saken', 'viderebehandling'), false);
+  assert.strictEqual(isPhaseCollapsed({}, 'sjekkliste', 'viderebehandling'), true);
   assert.strictEqual(isPhaseCollapsed({}, 'gransking', 'viderebehandling'), true);
   assert.strictEqual(isPhaseCollapsed({}, 'vurdering', 'viderebehandling'), false);
 });
@@ -93,6 +94,7 @@ test('in other statuses nothing is collapsed by default', () => {
   ['ny', 'fristarkiv', 'avsluttet'].forEach((s) => {
     assert.strictEqual(isPhaseCollapsed({}, 'saken', s), false, s);
     assert.strictEqual(isPhaseCollapsed({}, 'gransking', s), false, s);
+    assert.strictEqual(isPhaseCollapsed({}, 'sjekkliste', s), false, s);
   });
 });
 
@@ -101,7 +103,8 @@ test('a manual choice overrides the default, and is kept apart per status', () =
   state[phaseCollapseKey('gransking', 'viderebehandling')] = false; // opened by hand in round 2
   state[phaseCollapseKey('saken', 'ny')] = true;                     // collapsed by hand in round 1
   assert.strictEqual(isPhaseCollapsed(state, 'gransking', 'viderebehandling'), false);
-  assert.strictEqual(isPhaseCollapsed(state, 'saken', 'viderebehandling'), true); // still default
+  assert.strictEqual(isPhaseCollapsed(state, 'saken', 'viderebehandling'), false); // still default
+  assert.strictEqual(isPhaseCollapsed({ 'videre:saken': true }, 'saken', 'viderebehandling'), true); // closed by hand
   assert.strictEqual(isPhaseCollapsed(state, 'saken', 'ny'), true);
   assert.strictEqual(isPhaseCollapsed(state, 'gransking', 'ny'), false);
 });

@@ -2,117 +2,69 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
-// CHECKLIST_PHASE_MAP hentes fra filen, slik at testen følger den ekte tabellen.
-const fns = loadFunctions(
-  ['checklistGroupPhase', 'groupChecklistByPhase', 'savedLabelText'],
-  { vars: ['CHECKLIST_PHASE_MAP'] }
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const { savedLabelText, checklistHtml, checklistGroupsShown, checklistGroupNames, checklistOpenKey } = loadFunctions(
+  ['savedLabelText', 'checklistHtml', 'checklistGroupsShown', 'checklistGroupNames', 'checklistOpenKey', 'isChecklistOpen',
+    'checklistGroupCounts', '_checklistFoldHtml', '_checklistItemsHtml', 'checklistFoldOpen', 'esc']
 );
 
-const { checklistGroupPhase, groupChecklistByPhase, savedLabelText } = fns;
+// ── Sjekklisten er én seksjon, i malens rekkefølge ───────────────────────────
 
-// ── checklistGroupPhase ──────────────────────────────────────────────────────
+const folds = (html) => [...html.matchAll(/data-fold="([^"]*)"/g)].map((m) => m[1]);
+const ids = (html) => [...html.matchAll(/data-item-id="([^"]*)"/g)].map((m) => m[1]);
+const DATA = { checklist: {} };
 
-test('checklistGroupPhase: standardmalens tre grupper treffer hver sin fase', () => {
-  assert.strictEqual(checklistGroupPhase('Forberedelse'), 'saken');
-  assert.strictEqual(checklistGroupPhase('Gransking'), 'gransking');
-  assert.strictEqual(checklistGroupPhase('Rapport'), 'vurdering');
+test('checklistHtml: gruppene står i malens rekkefølge, også egne grupper', () => {
+  const html = checklistHtml(DATA, [
+    { phase: 'Forberedelse', items: [{ id: 'a', label: 'A' }] },
+    { phase: 'Mitt eget steg', items: [{ id: 'x', label: 'X' }] },
+    { phase: 'Gransking', items: [{ id: 'b', label: 'B' }] },
+    { phase: 'Rapport', items: [{ id: 'c', label: 'C' }] }
+  ], {});
+  assert.deepStrictEqual(folds(html), ['forberedelse', 'mitt eget steg', 'gransking', 'rapport']);
+  assert.deepStrictEqual(ids(html), ['a', 'x', 'b', 'c']); // ingen punkter går tapt
 });
 
-test('checklistGroupPhase: ser bort fra store/små bokstaver og mellomrom', () => {
-  assert.strictEqual(checklistGroupPhase('  GRANSKING '), 'gransking');
-  assert.strictEqual(checklistGroupPhase('rapport'), 'vurdering');
-});
-
-test('checklistGroupPhase: ukjent gruppenavn gir null', () => {
-  assert.strictEqual(checklistGroupPhase('Mine egne punkter'), null);
-  assert.strictEqual(checklistGroupPhase(''), null);
-  assert.strictEqual(checklistGroupPhase(null), null);
-  assert.strictEqual(checklistGroupPhase(undefined), null);
-});
-
-test('checklistGroupPhase: treffer ikke på delstreng', () => {
-  assert.strictEqual(checklistGroupPhase('Gransking av formalia'), null);
-  assert.strictEqual(checklistGroupPhase('Rapportutkast'), null);
-});
-
-// ── groupChecklistByPhase ────────────────────────────────────────────────────
-
-const std = [
-  { phase: 'Forberedelse', items: [{ id: 'a', label: 'A' }] },
-  { phase: 'Gransking',    items: [{ id: 'b', label: 'B' }] },
-  { phase: 'Rapport',      items: [{ id: 'c', label: 'C' }] }
-];
-
-test('groupChecklistByPhase: standardmalen fordeles på de tre fasene', () => {
-  const g = groupChecklistByPhase(std);
-  assert.strictEqual(g.saken.length, 1);
-  assert.strictEqual(g.gransking.length, 1);
-  assert.strictEqual(g.vurdering.length, 1);
-  assert.strictEqual(g.rest.length, 0);
-  assert.strictEqual(g.saken[0].phase, 'Forberedelse');
-  assert.strictEqual(g.vurdering[0].phase, 'Rapport');
-});
-
-test('groupChecklistByPhase: ukjente grupper havner i rest, ikke på gulvet', () => {
-  const g = groupChecklistByPhase([
-    { phase: 'Forberedelse', items: [{ id: 'a' }] },
-    { phase: 'Mitt eget steg', items: [{ id: 'x' }] },
-    { phase: 'Enda et', items: [{ id: 'y' }] }
-  ]);
-  assert.strictEqual(g.saken.length, 1);
-  assert.strictEqual(g.rest.length, 2);
-  assert.strictEqual(g.gransking.length, 0);
-  assert.strictEqual(g.vurdering.length, 0);
-});
-
-test('groupChecklistByPhase: en helt egendefinert mal havner samlet i rest', () => {
-  const custom = [
-    { phase: 'Steg 1', items: [{ id: '1' }] },
-    { phase: 'Steg 2', items: [{ id: '2' }] }
-  ];
-  const g = groupChecklistByPhase(custom);
-  assert.strictEqual(g.rest.length, 2);
-  assert.strictEqual(g.saken.length + g.gransking.length + g.vurdering.length, 0);
-});
-
-test('groupChecklistByPhase: ingen punkter går tapt uansett mal', () => {
-  const malen = [
-    { phase: 'Forberedelse', items: [{ id: 'a' }, { id: 'b' }] },
-    { phase: 'Ukjent',       items: [{ id: 'c' }] },
-    { phase: 'Rapport',      items: [{ id: 'd' }, { id: 'e' }, { id: 'f' }] }
-  ];
-  const g = groupChecklistByPhase(malen);
-  const alle = []
-    .concat(g.saken, g.gransking, g.vurdering, g.rest)
-    .reduce((n, grp) => n + grp.items.length, 0);
-  assert.strictEqual(alle, 6);
-});
-
-test('groupChecklistByPhase: flere grupper kan dele samme fase', () => {
-  const g = groupChecklistByPhase([
-    { phase: 'Gransking', items: [{ id: 'a' }] },
-    { phase: 'gransking', items: [{ id: 'b' }] }
-  ]);
-  assert.strictEqual(g.gransking.length, 2);
-});
-
-test('groupChecklistByPhase: tom eller manglende mal gir tomme lister', () => {
-  for (const inn of [[], null, undefined]) {
-    const g = groupChecklistByPhase(inn);
-    assert.strictEqual(g.saken.length, 0);
-    assert.strictEqual(g.gransking.length, 0);
-    assert.strictEqual(g.vurdering.length, 0);
-    assert.strictEqual(g.rest.length, 0);
+test('checklistHtml: grupper uten punkter vises ikke; tom eller manglende mal gir ingenting', () => {
+  assert.deepStrictEqual(folds(checklistHtml(DATA, [{ phase: 'Tom', items: [] }, { phase: 'B', items: [{ id: 'b', label: 'B' }] }], {})), ['b']);
+  for (const tpl of [[], null, undefined, [{ phase: 'Tom', items: [] }], [null, { phase: 'X' }]]) {
+    assert.strictEqual(checklistHtml(DATA, tpl, {}), '');
   }
 });
 
-test('groupChecklistByPhase: rekkefølgen innenfor en fase er malens egen', () => {
-  const g = groupChecklistByPhase([
-    { phase: 'Ukjent A', items: [] },
-    { phase: 'Ukjent B', items: [] },
-    { phase: 'Ukjent C', items: [] }
-  ]);
-  assert.deepStrictEqual(Array.from(g.rest.map(x => x.phase)), ['Ukjent A', 'Ukjent B', 'Ukjent C']);
+test('checklistHtml: lukket som standard, og lagret valg per gruppe gjelder', () => {
+  const tpl = [{ phase: 'Forberedelse', items: [{ id: 'a', label: 'A' }] }, { phase: 'Rapport', items: [{ id: 'c', label: 'C' }] }];
+  const html = checklistHtml(DATA, tpl, { [checklistOpenKey('Rapport')]: true });
+  assert.deepStrictEqual([...html.matchAll(/aria-expanded="(\w+)"/g)].map((m) => m[1]), ['false', 'true']);
+});
+
+test('checklistHtml: egne grupper arver valget fra den gamle fellesraden til de får sitt eget', () => {
+  const tpl = [{ phase: 'Rapport', items: [{ id: 'a', label: 'A' }] }, { phase: 'Eget', items: [{ id: 'b', label: 'B' }] }];
+  const open = (st) => [...checklistHtml(DATA, tpl, st).matchAll(/aria-expanded="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(open({ sjekkliste: true }), ['false', 'true']); // standardgruppene hadde egne valg
+  assert.deepStrictEqual(open({ sjekkliste: true, eget: false }), ['false', 'false']);
+});
+
+test('checklistHtml: hver gruppe har sin egen id, også når navnene ligner', () => {
+  const html = checklistHtml(DATA, [{ phase: 'Søk', items: [{ id: 'a', label: 'A' }] }, { phase: 'Såk', items: [{ id: 'b', label: 'B' }] }], {});
+  const bodies = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(bodies.length, 2);
+  assert.strictEqual(new Set(bodies).size, 2);
+  assert.deepStrictEqual([...html.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1]), bodies);
+});
+
+test('checklistHtml: gruppenavn og punkter fra malen escapes', () => {
+  const html = checklistHtml(DATA, [{ phase: '<img src=x>', items: [{ id: 'a', label: '<b>A</b>' }] }], {});
+  assert.doesNotMatch(html, /<img|<b>A/);
+});
+
+test('checklistGroupNames: undertittelen følger malens grupper', () => {
+  const g = (...n) => n.map((phase) => ({ phase, items: [{ id: phase }] }));
+  assert.strictEqual(checklistGroupNames(g('Forberedelse', 'Gransking', 'Rapport')), 'Forberedelse, Gransking og Rapport');
+  assert.strictEqual(checklistGroupNames(g('A', 'B')), 'A og B');
+  assert.strictEqual(checklistGroupNames(g('A')), 'A');
+  assert.strictEqual(checklistGroupNames([]), '');
+  assert.strictEqual(plain(checklistGroupsShown(null)).length, 0);
 });
 
 // ── savedLabelText ───────────────────────────────────────────────────────────
@@ -143,9 +95,9 @@ test('claimLabelAriaLabel: tom etikett sier at den ikke er satt', () => {
 
 const { CHECKLIST_DEFAULT } = loadFunctions([], { vars: ['CHECKLIST_DEFAULT'] });
 
-test('CHECKLIST_DEFAULT: Formalia 2 er første punkt i saken', () => {
+test('CHECKLIST_DEFAULT: Formalia 2 er første punkt i Forberedelse', () => {
   const first = CHECKLIST_DEFAULT[0];
-  assert.strictEqual(checklistGroupPhase(first.phase), 'saken');
+  assert.strictEqual(first.phase, 'Forberedelse');
   assert.strictEqual(first.items[0].id, 'formalia-2');
   assert.strictEqual(first.items[0].label, 'Formalia 2');
 });
@@ -153,4 +105,10 @@ test('CHECKLIST_DEFAULT: Formalia 2 er første punkt i saken', () => {
 test('CHECKLIST_DEFAULT: alle punkt-id-er er unike', () => {
   const ids = CHECKLIST_DEFAULT.flatMap((g) => g.items.map((i) => i.id));
   assert.strictEqual(new Set(ids).size, ids.length);
+});
+
+test('CHECKLIST_DEFAULT: punktene som statusen alt registrerer, er ikke med', () => {
+  const ids = CHECKLIST_DEFAULT.flatMap((g) => g.items.map((i) => i.id));
+  assert.ok(!ids.includes('send-brev') && !ids.includes('utvalg'));
+  assert.deepStrictEqual(Array.from(CHECKLIST_DEFAULT, (g) => g.items.length), [9, 17, 7]);
 });

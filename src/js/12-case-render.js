@@ -247,7 +247,7 @@ function sakHeadEditButton(key) {
 }
 
 // ── Faser: kollaps ────────────────────────────────
-// Valget huskes globalt, ikke per sak: kollapser du «Saken» én gang fordi du
+// Valget huskes globalt, ikke per sak: kollapser du «Klasser» én gang fordi du
 // sjelden trenger den, skal den være lukket på neste sak også.
 // Ikke pt_sak_-prefikset: det het tidligere pt_sak_phases_collapsed, og
 // oppryddingen av foreldreløse saksdetaljer slettet det ved hver oppstart.
@@ -586,34 +586,19 @@ function renderSakFileList(data) {
   }).join('');
 }
 
-// Sjekklistens egne grupper — Forberedelse, Gransking, Rapport — er de samme
-// stegene som sakssiden deler seg inn i som fase 1–3. Lå hele listen i
-// Gransking, sto «Rapport»-punktene en fase unna rapporten de gjelder. Gruppene
-// legges derfor i fasen de hører til. Malen er brukerens egen, så en gruppe vi
-// ikke kjenner igjen havner samlet i Gransking, der hele listen lå før — ingen
-// punkter forsvinner av at noen har døpt om en gruppe.
-var CHECKLIST_PHASE_MAP = {
-  'forberedelse': 'saken',
-  'gransking':    'gransking',
-  'rapport':      'vurdering'
-};
-
-function checklistGroupPhase(name) {
-  var key = String(name == null ? '' : name).trim().toLowerCase();
-  return Object.prototype.hasOwnProperty.call(CHECKLIST_PHASE_MAP, key)
-    ? CHECKLIST_PHASE_MAP[key] : null;
-}
-
-function groupChecklistByPhase(template) {
-  var out = { saken: [], gransking: [], vurdering: [], rest: [] };
-  (template || []).forEach(function(g) {
-    out[checklistGroupPhase(g.phase) || 'rest'].push(g);
+// Sjekklisten står samlet i sin egen seksjon, i malens rekkefølge, så den kan
+// leses som arbeidsgangen: Forberedelse, Gransking, Rapport. En gruppe uten
+// punkter vises ikke. Rene funksjoner — se test/sakChecklistPhases.test.js.
+function checklistGroupsShown(template) {
+  return (Array.isArray(template) ? template : []).filter(function(g) {
+    return g && Array.isArray(g.items) && g.items.length > 0;
   });
-  return out;
 }
-
-// Fasene står i denne rekkefølgen i src/index.html: det du jobber
-// mest med (Vurdering) øverst. test/caseLayout.test.js leser rekkefølgen derfra.
+// Undertittelen: «Forberedelse, Gransking og Rapport», fra malens egne navn.
+function checklistGroupNames(template) {
+  var names = checklistGroupsShown(template).map(function(g) { return g.phase; });
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' og ' + names[names.length - 1];
+}
 
 // Sjekklistene er oppslagsverk, ikke hovedarbeidet: de står lukket med én linje
 // (navn + framdrift) til du åpner dem. Valget huskes globalt, som fasene.
@@ -704,44 +689,35 @@ function _checklistItemsHtml(data, group) {
 
 // Hver gruppe er en sammenleggbar rad: navn, framdrift og en pil. Innholdet er
 // alltid i DOM-en (lukket via hidden), så avkryssing og tellere virker uendret.
-function _checklistFoldHtml(data, g, titleHtml, bodyHtml, open) {
+function _checklistFoldHtml(data, g, i, open) {
   var c = checklistGroupCounts(data, g);
   var key = esc(checklistOpenKey(g.phase));
-  var bodyId = 'sak-fold-body-' + key.replace(/[^a-z0-9]+/g, '-');
+  var bodyId = 'sak-fold-body-' + i;
   var pct = c.total ? Math.round(c.done / c.total * 100) : 0;
   return '<section class="sak-section sak-fold' + (open ? ' is-open' : '') + '" data-sak-section="checklist" data-fold="' + key + '">' +
     '<h2 class="sak-fold-h"><button type="button" class="sak-fold-head" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="' + bodyId + '" data-feature="section-fold">' +
-      '<span class="sak-fold-title">' + titleHtml + '</span>' +
+      '<span class="sak-fold-title">' + esc(g.phase) + '</span>' +
       '<span class="sak-fold-bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span>' +
       '<span class="sak-fold-count">' + c.done + ' / ' + c.total + '</span>' +
       '<span class="sak-fold-chev" aria-hidden="true">▸</span>' +
     '</button></h2>' +
-    '<div class="sak-fold-body" id="' + bodyId + '"' + (open ? '' : ' hidden') + '>' + bodyHtml + '</div>' +
+    '<div class="sak-fold-body" id="' + bodyId + '"' + (open ? '' : ' hidden') + '>' +
+      '<div class="sak-checklist sak-checklist-flat">' + _checklistItemsHtml(data, g) + '</div>' +
+    '</div>' +
   '</section>';
 }
 
-// Én gruppe per fase er normalen, og da er gruppenavnet radens overskrift.
-// Reserveplassen i Gransking kan ha flere, og beholder da gruppetitlene inni.
-function _checklistSlotHtml(data, groups, fallbackTitle) {
-  if (!groups.length) return '';
-  var state = loadChecklistOpen();
-  if (fallbackTitle) {
-    var inner = groups.map(function(g) {
-      return '<div class="sak-check-phase">' +
-        '<div class="sak-check-phase-title">' + esc(g.phase) + '</div>' +
-        _checklistItemsHtml(data, g) +
-      '</div>';
-    }).join('');
-    var all = { phase: fallbackTitle, items: [] };
-    groups.forEach(function(g) { all.items = all.items.concat(g.items); });
-    return _checklistFoldHtml(data, all, esc(fallbackTitle),
-      '<div class="sak-checklist">' + inner + '</div>', isChecklistOpen(state, fallbackTitle));
-  }
-  return groups.map(function(g) {
-    return _checklistFoldHtml(data, g, esc(g.phase),
-      '<div class="sak-checklist sak-checklist-flat">' + _checklistItemsHtml(data, g) + '</div>',
-      isChecklistOpen(state, g.phase));
+function checklistHtml(data, template, openState) {
+  return checklistGroupsShown(template).map(function(g, i) {
+    return _checklistFoldHtml(data, g, i, checklistFoldOpen(openState, g.phase));
   }).join('');
+}
+// Egne grupper lå før i én felles rad, «Sjekkliste». Var den åpen, står de åpne
+// til gruppen får sitt eget valg.
+function checklistFoldOpen(state, name) {
+  var key = checklistOpenKey(name);
+  if (!state || Object.prototype.hasOwnProperty.call(state, key)) return isChecklistOpen(state, name);
+  return ['forberedelse', 'gransking', 'rapport'].indexOf(key) === -1 && isChecklistOpen(state, 'Sjekkliste');
 }
 
 // ── Oppgaver for OP-saker ───────────────────────────
@@ -1097,20 +1073,9 @@ document.getElementById('sak-svar').addEventListener('keydown', function(e) {
 });
 
 function renderSakChecklist(data) {
-  if (!data) {
-    ['saken', 'gransking', 'vurdering', 'rest'].forEach(function(slot) {
-      var el = document.getElementById('sak-checklist-' + slot);
-      if (el) el.innerHTML = '';
-    });
-    return;
-  }
-  var g = groupChecklistByPhase(getChecklistTemplate());
-  ['saken', 'gransking', 'vurdering'].forEach(function(phase) {
-    var el = document.getElementById('sak-checklist-' + phase);
-    if (el) el.innerHTML = _checklistSlotHtml(data, g[phase], null);
-  });
-  var rest = document.getElementById('sak-checklist-rest');
-  if (rest) rest.innerHTML = _checklistSlotHtml(data, g.rest, 'Sjekkliste');
+  var tpl = data ? getChecklistTemplate() : [];
+  document.getElementById('sak-checklist').innerHTML = checklistHtml(data, tpl, loadChecklistOpen());
+  document.getElementById('sak-phase-desc-sjekkliste').textContent = checklistGroupNames(tpl);
 }
 
 // ── Medlesing ───────────────────────────────────────

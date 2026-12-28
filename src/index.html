@@ -1249,10 +1249,9 @@
           </div>
         </section>
 
-        <!-- ══ FASE 1 — Vurdering ══ -->
+        <!-- ══ Vurdering ══ -->
         <section class="sak-phase" data-phase="vurdering" id="sak-phase-vurdering">
           <button class="sak-phase-head" id="sak-phase-head-vurdering" aria-expanded="true" aria-controls="sak-phase-body-vurdering">
-            <span class="sak-phase-key">1</span>
             <span class="sak-phase-name">Vurdering</span>
             <span class="sak-phase-desc">Krav, mothold og rapport</span>
             <span class="sak-phase-chev" aria-hidden="true">▾</span>
@@ -1321,17 +1320,14 @@
               <button class="mh-add" id="btn-mothold-add"><svg class="ti" aria-hidden="true"><use href="#ti-plus"/></svg> Legg til mothold</button>
             </section>
 
-            <div class="sak-checklist-slot" id="sak-checklist-vurdering"></div>
-
           </div>
         </section>
 
-        <!-- ══ FASE 2 — Gransking ══ -->
+        <!-- ══ Klasser (data-phase «gransking»: nøkkelen for lagret åpen/lukket) ══ -->
         <section class="sak-phase" data-phase="gransking" id="sak-phase-gransking">
           <button class="sak-phase-head" id="sak-phase-head-gransking" aria-expanded="true" aria-controls="sak-phase-body-gransking">
-            <span class="sak-phase-key">2</span>
-            <span class="sak-phase-name">Gransking</span>
-            <span class="sak-phase-desc">Klasser og søk</span>
+            <span class="sak-phase-name">Klasser</span>
+            <span class="sak-phase-desc">CPC</span>
             <span class="sak-phase-chev" aria-hidden="true">▾</span>
           </button>
           <div class="sak-phase-body" id="sak-phase-body-gransking">
@@ -1370,25 +1366,45 @@
               </div>
             </section>
 
-            <div class="sak-checklist-slot" id="sak-checklist-gransking"></div>
-            <div class="sak-checklist-slot" id="sak-checklist-rest"></div>
-
           </div>
         </section>
 
-        <!-- ══ FASE 3 — Saken ══ -->
+        <!-- ══ Notater og stikkord (data-phase «saken»: nøkkelen for lagret åpen/lukket) ══ -->
         <section class="sak-phase" data-phase="saken" id="sak-phase-saken">
           <button class="sak-phase-head" id="sak-phase-head-saken" aria-expanded="true" aria-controls="sak-phase-body-saken">
-            <span class="sak-phase-key">3</span>
-            <span class="sak-phase-name">Saken</span>
-            <span class="sak-phase-desc">Frist, status og metadata</span>
+            <span class="sak-phase-name">Notater og stikkord</span>
             <span class="sak-phase-chev" aria-hidden="true">▾</span>
           </button>
           <div class="sak-phase-body" id="sak-phase-body-saken">
 
+            <section class="sak-section" data-sak-section="notes">
+              <h2 class="sak-section-title">Notater</h2>
+              <div class="sak-notes-stack">
+                <div class="sak-note-field">
+                  <div class="sak-note-head">
+                    <label for="sak-case-notes">Synlig i oversikten</label>
+                    <span class="sak-note-hint">Vises som flagg i sakslistene</span>
+                    <span class="sak-note-count" id="sak-case-notes-count" aria-live="polite"></span>
+                  </div>
+                  <textarea class="field-input sak-info-input sak-note-oneline" id="sak-case-notes" rows="1" maxlength="40" placeholder="Kort notat, maks 40 tegn…"></textarea>
+                  <div class="sak-note-warn" id="sak-case-notes-warn" hidden>
+                    <span id="sak-case-notes-warn-text"></span>
+                    <button type="button" class="btn-secondary btn-sm" id="btn-note-to-int" data-feature="note-to-internal">Flytt hele notatet til Intern</button>
+                  </div>
+                </div>
+                <div class="sak-note-field">
+                  <div class="sak-note-head">
+                    <label for="sak-notes">Intern</label>
+                    <span class="sak-note-hint">Kun her</span>
+                  </div>
+                  <textarea class="field-input sak-notes-area" id="sak-notes" rows="4" placeholder="Interne notater for denne saken…"></textarea>
+                </div>
+              </div>
+            </section>
+
             <section class="sak-section" data-sak-section="info">
               <h2 class="sak-section-title sak-section-title-row">
-                <span class="sak-section-title-left">Saksinformasjon</span>
+                <label class="sak-section-title-left" for="sak-tags">Stikkord</label>
                 <span class="sak-section-title-right">
                   <button class="btn-icon btn-icon-sm" id="btn-sak-edit-fields" title="Rediger saksopplysninger"><svg class="ti" aria-hidden="true"><use href="#ti-pencil"/></svg> Rediger sak</button>
                 </span>
@@ -1418,7 +1434,6 @@
               </dl>
 
               <div class="sak-info-block">
-                <label class="sak-info-label" for="sak-tags">Stikkord</label>
                 <div class="sak-tags-wrap" id="sak-tags-wrap">
                   <div class="tag-pill-editor" id="sak-tags-editor">
                     <div id="sak-tags-pills" class="tag-pill-list"></div>
@@ -1430,33 +1445,18 @@
               </div>
             </section>
 
-            <section class="sak-section" data-sak-section="notes">
-              <h2 class="sak-section-title">Notater</h2>
-              <div class="sak-notes-stack">
-                <div class="sak-note-field">
-                  <div class="sak-note-head">
-                    <label for="sak-case-notes">Synlig i oversikten</label>
-                    <span class="sak-note-hint">Vises som flagg i sakslistene</span>
-                    <span class="sak-note-count" id="sak-case-notes-count" aria-live="polite"></span>
-                  </div>
-                  <textarea class="field-input sak-info-input sak-note-oneline" id="sak-case-notes" rows="1" maxlength="40" placeholder="Kort notat, maks 40 tegn…"></textarea>
-                  <div class="sak-note-warn" id="sak-case-notes-warn" hidden>
-                    <span id="sak-case-notes-warn-text"></span>
-                    <button type="button" class="btn-secondary btn-sm" id="btn-note-to-int" data-feature="note-to-internal">Flytt hele notatet til Intern</button>
-                  </div>
-                </div>
-                <div class="sak-note-field">
-                  <div class="sak-note-head">
-                    <label for="sak-notes">Intern</label>
-                    <span class="sak-note-hint">Kun her</span>
-                  </div>
-                  <textarea class="field-input sak-notes-area" id="sak-notes" rows="4" placeholder="Interne notater for denne saken…"></textarea>
-                </div>
-              </div>
-            </section>
+          </div>
+        </section>
 
-            <div class="sak-checklist-slot" id="sak-checklist-saken"></div>
-
+        <!-- ══ Sjekkliste: alle gruppene i malens rekkefølge (renderSakChecklist) ══ -->
+        <section class="sak-phase" data-phase="sjekkliste" id="sak-phase-sjekkliste">
+          <button class="sak-phase-head" id="sak-phase-head-sjekkliste" aria-expanded="true" aria-controls="sak-phase-body-sjekkliste">
+            <span class="sak-phase-name">Sjekkliste</span>
+            <span class="sak-phase-desc" id="sak-phase-desc-sjekkliste"></span>
+            <span class="sak-phase-chev" aria-hidden="true">▾</span>
+          </button>
+          <div class="sak-phase-body" id="sak-phase-body-sjekkliste">
+            <div class="sak-checklist-slot" id="sak-checklist"></div>
           </div>
         </section>
 
@@ -2005,6 +2005,7 @@
         <h2 class="modal-title" id="videre-modal-title">Avgjør — <span id="videre-case-number"></span></h2>
       </div>
       <div class="modal-body">
+        <div class="send-warn" id="videre-send-warn" role="note" hidden><strong>Sjekklisten er ikke fullført</strong><ul></ul></div>
         <p class="modal-text modal-text-mb">Hva blir utfallet av behandlingen?</p>
         <div class="choice-list">
           <button class="choice-btn" id="btn-videre-fristarkiv">
@@ -2070,6 +2071,7 @@
           <input class="field-input" id="f-tags" type="text" placeholder="f.eks. bioteknologi, avslag, krav endret" />
           <span class="field-hint">Skill med komma</span>
         </div>
+        <div class="send-warn" id="tag-send-warn" role="note" hidden><strong>Sjekklisten er ikke fullført</strong><ul></ul></div>
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" id="btn-tag-cancel">Avbryt</button>
@@ -2090,6 +2092,7 @@
           <label class="field-label" for="f-frist">Forfallsdato</label>
           <input class="field-input" id="f-frist" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
         </div>
+        <div class="send-warn" id="frist-send-warn" role="note" hidden><strong>Sjekklisten er ikke fullført</strong><ul></ul></div>
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" id="btn-frist-cancel">Avbryt</button>
@@ -2116,6 +2119,7 @@
           <input class="field-input" id="medl-send-date" type="text" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" />
           <span class="field-error" id="medl-send-error"></span>
         </div>
+        <div class="send-warn" id="medl-send-warn" role="note" hidden><strong>Sjekklisten er ikke fullført</strong><ul></ul></div>
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" id="btn-medl-send-cancel">Avbryt</button>

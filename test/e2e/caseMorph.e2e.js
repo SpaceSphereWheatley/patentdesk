@@ -342,9 +342,18 @@ e2e('AC10: a button inside a card neither opens nor animates', async () => {
 e2e('AC11: back during the opening animation ends on the list, no error', async () => {
   const s = await newPage();
   await s.page.evaluate(() => {
+    // Back as soon as the case is in the history, while the animation runs. A
+    // fixed pause could go back before that on a busy machine, and leave the app.
+    const timer = setInterval(() => {
+      if (!location.hash.startsWith('#sak/')) return;
+      clearInterval(timer);
+      window.__morphRunning = !!_caseMorphVt;
+      history.back();
+    }, 5);
     document.querySelector('#case-list .case-card[data-id="ny2"]').click();
-    setTimeout(() => history.back(), 30);
   });
+  await s.page.waitForFunction(() => window.__morphRunning !== undefined && location.hash === '#ny');
+  assert.equal(await s.page.evaluate(() => window.__morphRunning), true, 'went back during the animation');
   await s.page.waitForTimeout(500);
   await quiet(s.page);
   const st = await onCase(s.page);

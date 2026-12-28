@@ -37,3 +37,13 @@ test('the fix does not change its input, and odd input passes through', () => {
   assert.strictEqual(t[0].items[0].label, 'Søk i IPRrally');
   [null, undefined, 'x', [], [{ phase: 'A' }], [{ items: [null] }]].forEach((v) => assert.strictEqual(fixChecklistLabels(v), v));
 });
+
+// «Send brev» og «Send utvalgsoppgave»: statusbyttet og medlesingen registrerer det.
+test('retired default items are dropped from a saved template; an edited text or another id stays', () => {
+  const t = [{ phase: 'Rapport', items: [
+    { id: 'uttalelse-oh', label: 'OH' }, { id: 'utvalg', label: 'Send utvalgsoppgave' }, { id: 'send-brev', label: 'Send brev' }] }];
+  assert.deepStrictEqual(plain(fixChecklistLabels(t))[0].items.map((i) => i.id), ['uttalelse-oh']);
+  assert.strictEqual(t[0].items.length, 3, 'input unchanged');
+  const own = [{ phase: 'Rapport', items: [{ id: 'send-brev', label: 'Send brev i SANT' }, { id: 'ci123', label: 'Send brev' }] }];
+  assert.strictEqual(fixChecklistLabels(own), own);
+});
