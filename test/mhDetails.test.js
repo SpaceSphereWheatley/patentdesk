@@ -97,7 +97,7 @@ test('opsAutoAction fills the gaps when a first valid number is entered on a par
 test('opsReplacePlan replaces all detail fields (IPC too), clearing what OPS does not have', () => {
   const plan = F.opsReplacePlan({ pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', kind: 'A1' });
   assert.deepStrictEqual(plain(plan.patch),
-    { pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', cpc: '', ipc: '', passage: '' });
+    { pubDate: '2020-01-02', effDate: '', title: 'NEW', applicants: 'B AS', inventors: '', cpc: '', ipc: '' });
   assert.deepStrictEqual(plain(plan.conflicts), []);
 });
 

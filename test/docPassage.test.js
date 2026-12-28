@@ -46,9 +46,10 @@ test('Rapport: NPL (står i siteringen) og trukket mothold får ingen egen linje
   assert.doesNotMatch(F.mhReportHtml([doc({ withdrawn: true, passage: 'x' })], NONE, []), /mr-passage/);
 });
 
-test('OPS: vanlig henting rører ikke relevante deler, bytte av dokument tømmer dem', () => {
+// Tømmingen ved «Erstatt» skjer idet du svarer ja: test/e2e/opsAppLookup.e2e.js
+test('OPS-svaret rører aldri relevante deler', () => {
   assert.ok(!('passage' in F.opsFillPlan(doc({ passage: 'fig. 3' }), { title: 'T' }).patch));
-  assert.strictEqual(F.opsReplacePlan({ title: 'T' }).patch.passage, '');
+  assert.ok(!('passage' in F.opsReplacePlan({ title: 'T' }).patch));
 });
 
 test('spørsmålet om å erstatte sier fra når relevante deler tømmes', () => {

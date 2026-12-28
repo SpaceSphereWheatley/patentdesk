@@ -746,11 +746,10 @@ function docHasDetails(d) {
 
 // Erstatt alt: brukes når nummeret er endret til et annet dokument og du har
 // sagt ja til å bytte. Det OPS ikke har, tømmes — det hørte til det gamle.
-// Det gjelder også relevante deler, som du har skrevet selv.
+// Relevante deler er ikke med her: de tømmes idet du svarer ja (closeMhReplace).
 function opsReplacePlan(dates) {
   var patch = {};
   MH_DETAIL_FIELDS.forEach(function(f) { patch[f] = (dates && dates[f]) || ''; });
-  patch.passage = '';
   return { patch: patch, conflicts: [] };
 }
 

@@ -52,7 +52,7 @@ const biblioBody = (kind, pub, title) => ({ 'ops:world-patent-data': { 'exchange
 const UNKNOWN = /\/(epodoc\/(US14647780|EP1000000)([A-Z]\d?)?|docdb\/(US\.14647780|EP\.1000000)\.[A-Z]\d?)\//;
 
 // Stubs OPS. opts.search: array of exchange-documents (200) or null (404).
-// opts.holdSearch / opts.holdBiblio: a promise the answer waits for.
+// opts.holdSearch / opts.holdBiblio / opts.holdOk: a promise the answer waits for.
 async function openWithOps(opts) {
   opts = opts || {};
   const { page, close } = await h.openCase(browser, 1400);
@@ -71,6 +71,7 @@ async function openWithOps(opts) {
       if (opts.holdBiblio && url.includes('/epodoc/US14647780/')) await opts.holdBiblio;
       return route.fulfill({ status: 404, body: '' });
     }
+    if (opts.holdOk) await opts.holdOk;
     return route.fulfill(json(biblioBody('A1', '20150101', 'Widget for testing')));
   });
   await page.evaluate(() => { localStorage.setItem(OPS_KEY_KEY, 'k'); localStorage.setItem(OPS_SECRET_KEY, 's'); });
@@ -224,5 +225,64 @@ e2e('nummeret endres mens oppslaget pågår: den gamle 404-en åpner ikke dialog
   await page.waitForSelector('.save-toast', { timeout: 5000 });
   assert.equal(await dialogOpen(page), false);
   assert.equal(seen.search, 0);
+  await close();
+});
+
+// ── «Erstatt» tømmer relevante deler (4.151.0) ───────
+// D1 får tittel og relevante deler; så byttes nummeret og du svarer på spørsmålet.
+const PASSAGE = ROW + ' [data-field="passage"]';
+async function openReplace(page, newRef) {
+  if (await page.locator(PASSAGE).count() === 0) await page.click(ROW + ' [data-mh-edit]');
+  await page.fill(ROW + ' .mh-title-inp', 'Gammel tittel');
+  await page.press(ROW + ' .mh-title-inp', 'Tab');
+  await page.fill(PASSAGE, 'gammel tekst');
+  await page.press(PASSAGE, 'Tab');
+  assert.equal((await stored(page)).passage, 'gammel tekst');
+  await typeRef(page, newRef);
+  await page.waitForSelector('#mh-replace-backdrop.open');
+  assert.match(await page.textContent('#mh-replace-text'), /«Relevante deler» tømmes/);
+  assert.equal((await stored(page)).passage, 'gammel tekst', 'urørt før du har svart');
+}
+const waitTitle = (page) => page.waitForFunction((id) =>
+  JSON.parse(localStorage.getItem('pt_sak_' + id)).docs[0].title === 'Widget for testing', h.CASE_ID, { timeout: 5000 });
+
+e2e('«Erstatt» tømmer relevante deler; «behold» gjør det ikke', async () => {
+  const { page, close } = await openWithOps();
+  await openReplace(page, 'EP 2000000 A1');
+  await page.click('#btn-mh-replace-keep');
+  assert.equal((await stored(page)).passage, 'gammel tekst');
+  await openReplace(page, 'EP 3000000 A1');
+  await page.click('#btn-mh-replace-ok');
+  await waitTitle(page);
+  assert.equal((await stored(page)).passage, '');
+  await close();
+});
+
+e2e('«Erstatt» tømmer relevante deler også når OPS ikke finner nummeret', async () => {
+  const { page, close } = await openWithOps({ search: TWO_HITS });
+  await openReplace(page, 'US14647780A');
+  await page.click('#btn-mh-replace-ok');
+  await page.waitForFunction((sel) => document.querySelector(sel).classList.contains('open'), DIALOG);
+  assert.equal((await stored(page)).passage, '');
+  assert.equal(await page.locator(PASSAGE).inputValue(), '', 'feltet på skjermen er også tomt');
+  await page.click('#btn-mh-app-ok');
+  await page.waitForSelector('#mh-app-list input[type="radio"]');
+  await page.click('#btn-mh-app-ok');
+  await page.waitForFunction((id) =>
+    JSON.parse(localStorage.getItem('pt_sak_' + id)).docs[0].ref === 'US2015012345 A1', h.CASE_ID, { timeout: 5000 });
+  assert.equal((await stored(page)).passage, '');
+  await close();
+});
+
+e2e('relevante deler skrevet mens OPS svarer, beholdes', async () => {
+  const gate = deferred();
+  const { page, close } = await openWithOps({ holdOk: gate.promise });
+  await openReplace(page, 'EP 3000000 A1');
+  await page.click('#btn-mh-replace-ok');
+  await page.fill(PASSAGE, 'ny tekst');
+  await page.press(PASSAGE, 'Tab');
+  gate.resolve();
+  await waitTitle(page);
+  assert.equal((await stored(page)).passage, 'ny tekst');
   await close();
 });

@@ -1096,6 +1096,11 @@ function closeMhReplace(replace) {
   if (inp) inp.focus(); // tastaturet tilbake til nummeret
   if (!replace) return;
   if (!inp || inp.value.trim() !== r.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
+  // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
+  // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens
+  // du venter, beholdes.
+  dispatch('DOC_FIELD_CHANGE', { id: r.id, idx: r.idx, field: 'passage', value: '' });
+  refreshMhDetails(loadSakData(r.id), r.idx);
   mhOpsFetch(r.id, r.idx, 'replace');
 }
 document.getElementById('btn-mh-replace-keep').addEventListener('click', function() { closeMhReplace(false); });

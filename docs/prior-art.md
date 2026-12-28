@@ -123,9 +123,10 @@ field `npl`).
 - In the .xft, `passage` is a new line under the categories in
   `yellow-sticker-content` (`absStickerText`), without a label; the owner has
   verified that AbS and SANT accept the line break. With no assessed claims the
-  sticker holds only the passage. A normal OPS fill never touches `passage`;
-  «Erstatt» (`opsReplacePlan`) empties it, and the dialog says so
-  (`mhReplaceText`).
+  sticker holds only the passage. An OPS reply never touches `passage`.
+  «Erstatt» empties it at the click (`closeMhReplace`), before the lookup, so
+  it is gone also when the lookup fails, and text typed while waiting is kept.
+  The dialog says so (`mhReplaceText`).
 - `url` is rendered via `esc` and only becomes an `href` through
   `safeDocUrl`; stored `url` is capped at `URL_MAX_LEN` (`capUrlText`) and
   `retrieved` must be an ISO date (`isoDateOrEmpty`), so imported files
