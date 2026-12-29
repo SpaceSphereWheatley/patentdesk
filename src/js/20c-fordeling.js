@@ -1,8 +1,8 @@
 // ════════════════════════════════════════════════════
 // «Til fordeling»: popupen (logikken: 04e-fordeling.js)
 // ════════════════════════════════════════════════════
-// Tabellen og avkrysningen ligger bare i minnet og lagres aldri. Avkryssede
-// saker vises som utkast i tidslinjen nederst. «Legg til N saker» oppretter dem
+// Tabellen og avkrysningen ligger bare i minnet og lagres aldri (bare at
+// bokmerket virker). Avkryssede saker vises som utkast i tidslinjen nederst. «Legg til N saker» oppretter dem
 // direkte (Ny, ikke fordelt); de uten gyldig frist går til «Flere saker».
 // «Opprett sak» fyller ut «Legg til sak»; saken lagres først når du lagrer der.
 
@@ -139,6 +139,7 @@ function fdRenderTimeline(keep) {
   var idxs = fdSelectedRows(_fd.data, _fd.sel, fdExistingKeys(cases));
   var sc = document.getElementById('fd-tl-scroll');
   var left = sc.scrollLeft, top = sc.scrollTop, ppd = sc._tlPxPerDay;
+  fdLockHeight(false);
   renderTimeline({ target: 'fd-timeline', draftRows: fdDraftRows(_fd.data, idxs), draftLanes: true });
   if (keep && ppd && ppd === sc._tlPxPerDay) {
     sc.scrollLeft = left;
@@ -171,13 +172,19 @@ function fdToggleRow(box) {
 
 // Raden du peker på (eller har fokus i) markeres i tidslinjen. Ligger utkastet
 // utenfor utsnittet, rulles det fram når du blir stående, ikke mens du farer over.
+// Høyden låses da: ellers flytter tabellen seg under musen, en annen rad blir
+// pekt på, og visningen hopper fram og tilbake. Ny avkrysning låser opp.
+function fdLockHeight(on) {
+  var sc = document.getElementById('fd-tl-scroll');
+  sc.style.height = on ? sc.offsetHeight + 'px' : '';
+}
 var FD_REVEAL_MS = 250;
 var _fdRevealTimer = null, _fdLinked = null;
 function fdLinkDraft(key) {
   if (key !== _fdLinked) {
     clearTimeout(_fdRevealTimer);
     _fdLinked = key;
-    if (key) _fdRevealTimer = setTimeout(function() { fdRevealDraft(key); }, FD_REVEAL_MS);
+    if (key) _fdRevealTimer = setTimeout(function() { fdLockHeight(true); fdRevealDraft(key); }, FD_REVEAL_MS);
   }
   document.querySelectorAll('#fd-timeline .tl-bar-draft').forEach(function(el) {
     el.classList.toggle('is-linked', !!key && el.dataset.key === key);
@@ -227,9 +234,17 @@ function _fdTime(d) {
     String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
+function _fdLoadBmOk() { try { return localStorage.getItem(FD_BM_OK_KEY); } catch(e) { return null; } }
+function _fdSaveBmOk() {
+  if (_fdLoadBmOk() === String(FD_VERSION)) return;
+  try { pdSetItem(FD_BM_OK_KEY, String(FD_VERSION)); } catch(e) { /* bare et visningsvalg */ }
+}
+function _fdSyncSetup() {
+  document.getElementById('fd-setup').open = fdSetupOpen(_fdLoadBmOk(), !!_fd.data, _fd.outdated);
+}
+
 function openFordeling() {
-  // Første gang i økten (eller etter et utdatert bokmerke): vis oppsettet
-  document.getElementById('fd-setup').open = !_fd.data || _fd.outdated;
+  _fdSyncSetup();
   document.getElementById('fd-tl-host').hidden = true; // åpnes med standardutsnittet
   openBackdrop('fd-backdrop');
   fdRender();
@@ -263,7 +278,7 @@ function fdOnMessage(ev) {
   clearTimeout(_fd.timer);
   _fd.waiting = false; _fd.timedOut = false; _fd.blocked = false;
   if (p.error) { _fd.error = p.error; _fd.outdated = !!p.outdated; }
-  else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; }
+  else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; _fdSaveBmOk(); }
   var bd = document.getElementById('fd-backdrop');
   if (!bd.classList.contains('open')) {
     // En annen dialog er åpen (f.eks. «Legg til sak»): ikke legg popupen over den
@@ -274,7 +289,8 @@ function fdOnMessage(ev) {
     }
     openFordeling();
   } else {
-    if (_fd.outdated) document.getElementById('fd-setup').open = true;
+    // Bokmerket virket: lukk oppsettet. Utdatert: åpne det. Andre feil: la det stå.
+    if (_fd.outdated || !_fd.error) _fdSyncSetup();
     fdRender();
   }
   window.focus();

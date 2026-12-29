@@ -96,9 +96,9 @@ async function fetchViaBookmarklet(ctx, page) {
   await closed;
 }
 
-e2e('fetch through the bookmarklet: table, «Finnes», window closes, nothing stored', async () => {
+e2e('fetch through the bookmarklet: table, «Finnes», window closes, no list data stored', async () => {
   const { ctx, page, close } = await openApp();
-  const before = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+  const before = await page.evaluate(() => Object.assign({}, localStorage));
   await fetchViaBookmarklet(ctx, page);
   await page.waitForSelector('.fd-table');
   assert.equal(await page.locator('.fd-table tbody tr').count(), 3);
@@ -112,8 +112,39 @@ e2e('fetch through the bookmarklet: table, «Finnes», window closes, nothing st
   // Saken som finnes har ingen knapp
   assert.equal(await page.locator('.fd-table tbody tr:nth-child(3) .fd-create').count(), 0);
   assert.match(await page.textContent('.fd-table tbody tr:nth-child(3)'), /Finnes/);
-  const after = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
-  assert.equal(after, before);
+  // Bare flagget «bokmerket virker» lagres, aldri noe fra listen
+  const after = await page.evaluate(() => Object.assign({}, localStorage));
+  const version = await page.evaluate(() => String(FD_VERSION));
+  assert.deepEqual(after, Object.assign({}, before, { pt_fd_bm_ok: version }));
+  await close();
+});
+
+e2e('the bookmarklet box: open until a fetch works, then closed also after a reload; outdated opens it', async () => {
+  const { ctx, page, close } = await openApp();
+  const isOpen = () => page.evaluate(() => document.getElementById('fd-setup').open);
+  await page.click('#fd-open-home');
+  assert.equal(await isOpen(), true);
+  await page.click('#btn-fd-close');
+  await fetchViaBookmarklet(ctx, page);
+  await page.waitForSelector('.fd-table');
+  assert.equal(await isOpen(), false);
+  await page.reload();
+  await page.waitForFunction(() => typeof openFordeling === 'function');
+  await page.click('#fd-open-home');
+  assert.equal(await isOpen(), false);
+  assert.equal(await page.isVisible('#fd-setup summary'), true);
+  await page.click('#btn-fd-close');
+  // Appen venter en nyere melding enn bokmerket sender
+  await page.click('#fd-open-home');
+  const code = await page.evaluate(() => decodeURIComponent(document.getElementById('fd-bm').href.slice('javascript:'.length)));
+  await page.evaluate(() => { FD_VERSION += 1; });
+  const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click('#btn-fd-fetch')]);
+  await sp.waitForLoadState('domcontentloaded');
+  const closed = sp.waitForEvent('close');
+  await sp.evaluate(code);
+  await closed;
+  await page.waitForSelector('#fd-result .fd-empty:has-text("utdatert")');
+  assert.equal(await isOpen(), true);
   await close();
 });
 
@@ -361,21 +392,23 @@ e2e('read-only tab: checking works, adding does not', async () => {
 async function draftInView(page, cn) {
   const r = await page.evaluate((n) => new Promise((done) => {
     let last = '', since = 0;
+    const t0 = performance.now();
     const step = () => {
       const el = document.querySelector('#fd-timeline .tl-bar-draft[data-cn="' + n + '"]');
       const sc = document.getElementById('fd-tl-scroll');
       const d = el && el.getBoundingClientRect(), b = sc.getBoundingClientRect();
       const now = JSON.stringify([d, b, sc.scrollTop, sc.scrollLeft]);
+      if (performance.now() - t0 > 6000) { done({ ok: false, moving: true }); return; }
       if (now !== last) { last = now; since = performance.timeOrigin + performance.now(); }
       if (performance.timeOrigin + performance.now() - since < 500) { requestAnimationFrame(step); return; }
       const t = sc.querySelector('.tl-track').getBoundingClientRect();
       done({ ok: !!d && d.top >= b.top && d.bottom <= b.bottom && d.left >= b.left && d.right <= b.right,
-        spare: b.bottom - t.bottom, d, b });
+        empty: b.bottom - t.bottom > 40 && sc.scrollTop > 0, d, b });
     };
     step();
   }), cn);
   assert.ok(r.ok, cn + ' er utenfor: ' + JSON.stringify(r));
-  assert.ok(r.spare <= 40, 'tomt område under sporet: ' + JSON.stringify(r)); // bare aksen
+  assert.ok(!r.empty, 'rullet til tomt område: ' + JSON.stringify(r));
 }
 const iso = (d) => '2027-01-' + String(d).padStart(2, '0');
 const MANY = Array.from({ length: 13 }, (_, i) => ({ id: 'm' + i, caseNumber: '2025 ' + (1000 + i), title: 'Egen', status: 'ny',
@@ -450,7 +483,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 650
       await checkRow(page, 1); await draftInView(page, '2025 0201');
       await checkRow(page, 2); await draftInView(page, '2025 0202');
       await checkRow(page, 3); await draftInView(page, '2025 0203');
+      const h0 = await page.evaluate(() => document.getElementById('fd-tl-host').offsetHeight);
       await over(2); await draftInView(page, '2025 0202');
+      // Høyden står fast mens du peker, så tabellen ikke flytter seg under musen
+      assert.equal(await page.evaluate(() => document.getElementById('fd-tl-host').offsetHeight), h0);
       await over(1); await draftInView(page, '2025 0201');
       await over(2); await draftInView(page, '2025 0202');
       await close();

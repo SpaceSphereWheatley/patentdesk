@@ -50,6 +50,7 @@ var TL_VIEW_KEY       = 'pt_tl_view';
 var MH_VIEW_KEY       = 'pt_mh_view';   // Detaljer | Rapport under Mothold
 var BIG_TL_LAYOUT_KEY = 'pt_big_tl_layout'; // stor visning: «rows» = Én per linje; ingen verdi = Pakket (enhetslokal)
 var CASE_SOURCE_KEY   = 'pt_case_source';
+var FD_BM_OK_KEY      = 'pt_fd_bm_ok';   // FD_VERSION da bokmerket sist virket (enhetslokal, ikke i eksport)
 // EPO OPS-nøklene. Bare i denne nettleseren: de er bevisst utelatt fra
 // makeExportPayload(), så de havner aldri i eksport, backup eller arbeidsfil.
 var OPS_KEY_KEY       = 'pt_ops_key';

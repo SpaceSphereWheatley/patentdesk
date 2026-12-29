@@ -11,7 +11,7 @@ const { loadFunctions } = require('./extractFunctions');
 const F = loadFunctions(
   ['fdAppOrigin', 'fdOpenButton', 'caseSourceTitle', 'fdSourceOrigin', 'fdAcceptMessage', 'fdCellText', 'fdParsePayload',
    'fdDateIso', 'fdCaseKey', 'fdCaseNumberForApp', 'fdColumnIndex', 'fdRowPrefill',
-   '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref'],
+   '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref', 'fdSetupOpen'],
   { vars: ['FD_VERSION', 'FD_MAX_ROWS', 'FD_MAX_FIELDS', 'FD_TEXT_MAX', 'FD_COLS'] }
 );
 
@@ -620,4 +620,14 @@ test('timelineDraftLanes: no height without drafts, one lane each', () => {
   const T = loadFunctions(['timelineDraftLanes'], { vars: ['TL_LANE'] });
   assert.deepEqual(plain(T.timelineDraftLanes(0)), { h: 0, tops: [] });
   assert.deepEqual(plain(T.timelineDraftLanes(2)), { h: 47, tops: [4, 25] });
+});
+
+test('fdSetupOpen: the bookmarklet box stays closed once a fetch has worked', () => {
+  const v = F.FD_VERSION;
+  assert.equal(F.fdSetupOpen(null, false, false), true, 'never fetched');
+  assert.equal(F.fdSetupOpen(String(v), false, false), false, 'worked before, page reloaded');
+  assert.equal(F.fdSetupOpen(null, true, false), false, 'fetched this session, flag not stored (read-only tab)');
+  assert.equal(F.fdSetupOpen(String(v - 1), false, false), true, 'the message format has changed since');
+  assert.equal(F.fdSetupOpen(String(v), true, true), true, 'outdated bookmarklet');
+  assert.equal(F.fdSetupOpen('garbage', false, false), true);
 });
