@@ -58,13 +58,13 @@ test('Ny → Fristarkiv: bekreftelse, stikkord og ny frist — og teller som nyb
   assert.strictEqual(t.needsConfirm, true);
   assert.strictEqual(t.needsTags, true);
   assert.strictEqual(t.needsDueDate, true);
-  assert.strictEqual(t.suggestMonths, 3);
+  assert.strictEqual(t.suggestMonths, 6);
   assert.strictEqual(t.logType, 'ny');
 });
 
 test('Ny → Fristarkiv: fristteksten nevner det foreslåtte antallet måneder', () => {
   const t = statusTransition('ny', 'fristarkiv', false);
-  assert.match(t.dueDateDesc, /Foreslått frist er 3 måneder fra i dag/);
+  assert.match(t.dueDateDesc, /Foreslått frist er 6 måneder fra i dag/);
   assert.match(t.confirmDesc, /nybehandlet/);
 });
 

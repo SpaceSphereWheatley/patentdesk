@@ -1,7 +1,7 @@
 'use strict';
 // Fristene som foreslås i dialogene kan endres under Innstillinger → Frister.
-// Standard er 3 måneder for alle tre: søkers frist etter 1. og senere
-// realitetsbrev, og egen frist for å behandle svaret.
+// Standard er 6 måneder for søkers frist etter 1. realitetsbrev, og 3 måneder
+// etter senere brev og for egen frist til å behandle svaret.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
@@ -16,8 +16,8 @@ const { normalizeDeadlines, statusTransition, readImportSettings, DEADLINE_DEFAU
 
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
-test('the defaults are 3 months for all three deadlines', () => {
-  assert.deepStrictEqual(plain(DEADLINE_DEFAULTS), { firstLetter: 3, laterLetter: 3, response: 3 });
+test('the defaults are 6 months after the first letter, otherwise 3', () => {
+  assert.deepStrictEqual(plain(DEADLINE_DEFAULTS), { firstLetter: 6, laterLetter: 3, response: 3 });
 });
 
 test('normalizeDeadlines fills in defaults for missing or broken input', () => {
@@ -27,14 +27,14 @@ test('normalizeDeadlines fills in defaults for missing or broken input', () => {
 });
 
 test('normalizeDeadlines validates each value on its own', () => {
-  assert.deepStrictEqual(plain(normalizeDeadlines({ firstLetter: 6, laterLetter: 0, response: 'x' })),
-    { firstLetter: 6, laterLetter: 3, response: 3 });
+  assert.deepStrictEqual(plain(normalizeDeadlines({ firstLetter: 4, laterLetter: 0, response: 'x' })),
+    { firstLetter: 4, laterLetter: 3, response: 3 });
   assert.deepStrictEqual(plain(normalizeDeadlines({ firstLetter: 25, laterLetter: 2.7, response: 24 })),
-    { firstLetter: 3, laterLetter: 2, response: 24 });
+    { firstLetter: 6, laterLetter: 2, response: 24 });
 });
 
 test('statusTransition uses the default deadlines when none are passed', () => {
-  assert.strictEqual(statusTransition('ny', 'fristarkiv', false).suggestMonths, 3);
+  assert.strictEqual(statusTransition('ny', 'fristarkiv', false).suggestMonths, 6);
   assert.strictEqual(statusTransition('viderebehandling', 'fristarkiv', false).suggestMonths, 3);
   assert.strictEqual(statusTransition('fristarkiv', 'viderebehandling', false).suggestMonths, 3);
 });

@@ -3,7 +3,7 @@
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.154.0';
+var APP_VERSION    = 'v4.154.1';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -217,7 +217,7 @@ function medlesingProgress(template, checklist) {
 // Fristene som foreslås i dialogene, i måneder. Kan endres under
 // Innstillinger → Frister. firstLetter/laterLetter er søkerens frist etter
 // første og senere realitetsbrev; response er egen frist for å behandle svaret.
-var DEADLINE_DEFAULTS = { firstLetter: 3, laterLetter: 3, response: 3 };
+var DEADLINE_DEFAULTS = { firstLetter: 6, laterLetter: 3, response: 3 };
 var DEADLINE_MAX = 24;
 
 // Tar lagrede/importerte frister og returnerer et fullstendig sett. Hver verdi
