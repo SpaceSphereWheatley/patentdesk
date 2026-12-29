@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.153.2] - 2026-12-29
+### Changed
+- **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.
+
 ## [4.153.1] - 2026-12-29
 ### Fixed
 - **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.
