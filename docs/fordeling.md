@@ -21,6 +21,12 @@ bookmarklet then gets «utdatert». «Opprett sak» only prefills «Legg til sak
 (`fdRowPrefill`: «yyyy nnnn», Saksbeskrivelse, Leveringsfrist, Ny, Ikke
 tildelt). Needs an http(s) origin (Start-Apper), not `file://`.
 
+The app can't see the favourites bar, so a successful fetch is the proof that
+the bookmarklet is installed: `pt_fd_bm_ok` (device-local, not exported) then
+stores `FD_VERSION`, and nothing from the list. `fdSetupOpen` keeps the
+bookmarklet box closed from then on, also after a reload; its heading stays. The
+box opens again when `FD_VERSION` is bumped or the bookmarklet is outdated.
+
 The button by «Legg til saker» follows `fdOpenButton`: under `file://` it is a
 direct link (label from the settings, `noopener`, no popup); with an http(s)
 origin it is «Til fordeling» and opens the popup, which has no separate link to
