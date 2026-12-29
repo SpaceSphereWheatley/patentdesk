@@ -127,8 +127,8 @@ e2e('AC1: dialogen bruker widgeten — etikett, ingen sakstypechips, utkastforkl
   assert.equal(await page.locator(sec + ' .tl-type-chip').count(), 0, 'ingen sakstypechips');
   assert.match(await page.locator(sec + ' .tl-header').innerText(), /forhåndsvisning/i);
   const legend = await page.locator(sec + ' .tl-legend').innerText();
-  assert.match(legend, /Eksisterende saker/);
-  assert.match(legend, /Nye \(ikke lagret ennå\)/);
+  assert.match(legend, /Viderebehandling/);
+  assert.match(legend, /Utkast \(ikke lagret\)/);
   // de gamle håndskrevne kontrollene er borte
   assert.equal(await page.locator('[data-modal-horizon], #modal-axis-toggle').count(), 0);
   await close();

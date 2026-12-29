@@ -163,7 +163,8 @@ function openHistoryModal(id) {
           ? 'Ingen sakshendelser ennå.' : 'Ingen historikk registrert.') + '</p>';
       return;
     }
-    body.innerHTML = '<ol class="tl-list">' + rows.map(function(ev) {
+    var theirs = isApplication(cas) && cas.status === 'fristarkiv';
+    body.innerHTML = '<ol class="tl-list' + (theirs ? ' is-applicant' : '') + '">' + rows.map(function(ev) {
       var origIdx = ev.histIdx;
       var cls = 'hist-modal-item' + (ev.next ? ' tl-next' + (ev.overdue ? ' is-overdue' : '') : ev.major ? '' : ' tl-minor');
       // Datoer fra «Rediger sak» og medlesing rettes der; bare historikken her

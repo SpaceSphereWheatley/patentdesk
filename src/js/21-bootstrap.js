@@ -125,6 +125,7 @@ function init() {
     legendBufferId: 'big-legend-buffer',
     layoutToggle:   true,
     beleggLegend:   true,
+    historyToggle:  true,
   });
   // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
   buildTimelineWidget(document.getElementById('modal-tl-host'), {
@@ -133,10 +134,8 @@ function init() {
     configKey:   'modal-timeline',
     label:       'Arbeidsplan — forhåndsvisning',
     typeChips:   false,
-    legendItems: [
-      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
-      { swatch: 'bulk-legend-dot-new',   text: 'Nye (ikke lagret ennå)' }
-    ],
+    legendItems: dialogTimelineLegend('Utkast (ikke lagret)'),
+    legendBufferId: 'modal-legend-buffer',
     rerender:    renderModalTimeline,
   });
   // «Til fordeling»: samme visning, med de avkryssede sakene i egne rader
@@ -146,10 +145,8 @@ function init() {
     configKey:   'modal-timeline',
     label:       'Arbeidsplan — forhåndsvisning',
     typeChips:   false,
-    legendItems: [
-      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
-      { swatch: 'bulk-legend-dot-new',   text: 'Avkrysset (ikke lagt til ennå)' }
-    ],
+    legendItems: dialogTimelineLegend('Avkrysset (ikke lagt til ennå)'),
+    legendBufferId: 'fd-legend-buffer',
     rerender:    function() { fdRenderTimeline(false); },
   });
   render();

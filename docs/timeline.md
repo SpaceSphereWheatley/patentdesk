@@ -12,6 +12,14 @@ Shown on hover or keyboard focus; click opens the case.
 for looking at (`inDialog` in `renderTimeline`: no drag, no click). Drafts:
 `docs/fordeling.md`.
 
+## Legends
+- The dialog previews («Legg til saker», «Til fordeling») have no type chips, so their legend
+  (`dialogTimelineLegend`) names the bar colours
+  (Ny, Viderebehandling, Oppdrag, OP-sak; no Fristarkiv there), the draft, Ferie, Fridag
+  and Forfalt.
+- The big view has the «Historikk» chip and «Utført» only when opened from Hjem
+  (`.no-history` on the wrap). The choice there does not change Hjem.
+
 ## Big view (⤢, `#big-timeline`)
 Opened from Hjem or a case list with the same horizon, axis and types
 (`openBigTimeline`). It has **no popup**: `showFor`/`request` hand the bar to the
