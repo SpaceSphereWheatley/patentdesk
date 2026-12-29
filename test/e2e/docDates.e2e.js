@@ -168,3 +168,20 @@ e2e('«Erstatt» som feiler: E følger likevel det nye nummeret', async () => {
   assert.equal(await page.locator(ROW(0) + ' .mh-late').isVisible(), true);
   await close();
 });
+
+e2e('«Erstatt» til et NO-nummer: de gamle datoene tar ikke motholdet ut av oppfinnelseshøyden', async () => {
+  const { page, close } = await open();
+  await typeRef(page, 0, 'US 9123456 B2');
+  await typeDate(page, 0, 'effDate', '2023.01.01');
+  await typeDate(page, 0, 'pubDate', '2025.06.01');
+  const before = (await sak(page)).claims[0].inventiveDocs;
+  assert.ok(before.includes('D1'));
+  await stubOps(page, () => '20200101');
+  await typeRef(page, 0, 'NO 345678 B1');
+  await page.click('#btn-mh-replace-ok');
+  await waitDoc(page, 'pubDate', '2020-01-01');
+  const d = await sak(page);
+  assert.equal(d.docs[0].e, false);
+  assert.deepEqual(d.claims[0].inventiveDocs, before);
+  await close();
+});

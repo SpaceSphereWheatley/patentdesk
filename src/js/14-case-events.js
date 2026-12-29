@@ -1088,13 +1088,13 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
 }
 
 // Nytt nummer, samme datoer: landkoden avgjør om E gjelder.
-function mhRefAutoFlags(id, idx, prevRef) {
+function mhRefAutoFlags(id, idx, prevRef, clearOnly) {
   var data = loadSakData(id);
   if (!data || !data.docs || !data.docs[idx]) return;
   ensureSakDocs(data);
   if (data.docs[idx].ref === prevRef) return;
   var prevDocs = data.docs.map(function(d, i) { return Object.assign({}, d, i === idx ? { ref: prevRef } : null); });
-  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs });
+  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs, clearOnly: !!clearOnly });
 }
 
 var _mhReplace = null; // { id, idx, ref, prevRef }
@@ -1116,8 +1116,9 @@ function closeMhReplace(replace) {
   // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
   // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens
   // du venter, beholdes.
-  // Flaggene følger det nye nummeret også om oppslaget feiler
-  mhRefAutoFlags(r.id, r.idx, r.prevRef);
+  // Feiler oppslaget, skal ikke en E bli stående på et annet lands nummer.
+  // Datoene hører til det gamle dokumentet, så ingenting settes ut fra dem.
+  mhRefAutoFlags(r.id, r.idx, r.prevRef, true);
   dispatch('DOC_FIELD_CHANGE', { id: r.id, idx: r.idx, field: 'passage', value: '' });
   refreshMhDetails(loadSakData(r.id), r.idx);
   mhOpsFetch(r.id, r.idx, 'replace');

@@ -17350,7 +17350,8 @@ function act_DOC_RESTORE(payload) {
 
 // P og E settes av seg selv når en dato endres (autoDocFlags). Aldri etter
 // første brev. Tar E mothold ut av oppfinnelseshøyden, kan det angres.
-// opts: replacedIdx (motholdet er byttet ut), notify (si fra med en melding).
+// opts: replacedIdx (motholdet er byttet ut), notify (si fra med en melding),
+// clearOnly (bare fjern flagg).
 function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
   opts = opts || {};
   var c = cases.find(function(x) { return x.id === caseId; });
@@ -17360,6 +17361,7 @@ function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
   data.docs.forEach(function(d, i) {
     if (d.withdrawn || !prevDocs[i]) return;
     var patch = autoDocFlags(prevDocs[i], d, prevApp, app, opts.replacedIdx === i);
+    if (opts.clearOnly) Object.keys(patch).forEach(function(f) { if (patch[f]) delete patch[f]; });
     if (Object.keys(patch).length) changes.push({ idx: i, patch: patch });
   });
   if (!changes.length) return;
@@ -17396,7 +17398,7 @@ function act_DOC_AUTO_FLAGS(payload) {
   ensureSakDocs(data);
   var app = { filingDate: data.filingDate, priorityDate: data.priorityDate };
   applyAutoDocFlags(payload.id, data, payload.prevDocs, app,
-    { replacedIdx: payload.replaced ? payload.idx : -1 });
+    { replacedIdx: payload.replaced ? payload.idx : -1, clearOnly: payload.clearOnly });
   return;
 }
 
@@ -28993,13 +28995,13 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
 }
 
 // Nytt nummer, samme datoer: landkoden avgjør om E gjelder.
-function mhRefAutoFlags(id, idx, prevRef) {
+function mhRefAutoFlags(id, idx, prevRef, clearOnly) {
   var data = loadSakData(id);
   if (!data || !data.docs || !data.docs[idx]) return;
   ensureSakDocs(data);
   if (data.docs[idx].ref === prevRef) return;
   var prevDocs = data.docs.map(function(d, i) { return Object.assign({}, d, i === idx ? { ref: prevRef } : null); });
-  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs });
+  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs, clearOnly: !!clearOnly });
 }
 
 var _mhReplace = null; // { id, idx, ref, prevRef }
@@ -29021,8 +29023,9 @@ function closeMhReplace(replace) {
   // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
   // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens
   // du venter, beholdes.
-  // Flaggene følger det nye nummeret også om oppslaget feiler
-  mhRefAutoFlags(r.id, r.idx, r.prevRef);
+  // Feiler oppslaget, skal ikke en E bli stående på et annet lands nummer.
+  // Datoene hører til det gamle dokumentet, så ingenting settes ut fra dem.
+  mhRefAutoFlags(r.id, r.idx, r.prevRef, true);
   dispatch('DOC_FIELD_CHANGE', { id: r.id, idx: r.idx, field: 'passage', value: '' });
   refreshMhDetails(loadSakData(r.id), r.idx);
   mhOpsFetch(r.id, r.idx, 'replace');

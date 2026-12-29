@@ -734,7 +734,8 @@ function act_DOC_RESTORE(payload) {
 
 // P og E settes av seg selv når en dato endres (autoDocFlags). Aldri etter
 // første brev. Tar E mothold ut av oppfinnelseshøyden, kan det angres.
-// opts: replacedIdx (motholdet er byttet ut), notify (si fra med en melding).
+// opts: replacedIdx (motholdet er byttet ut), notify (si fra med en melding),
+// clearOnly (bare fjern flagg).
 function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
   opts = opts || {};
   var c = cases.find(function(x) { return x.id === caseId; });
@@ -744,6 +745,7 @@ function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
   data.docs.forEach(function(d, i) {
     if (d.withdrawn || !prevDocs[i]) return;
     var patch = autoDocFlags(prevDocs[i], d, prevApp, app, opts.replacedIdx === i);
+    if (opts.clearOnly) Object.keys(patch).forEach(function(f) { if (patch[f]) delete patch[f]; });
     if (Object.keys(patch).length) changes.push({ idx: i, patch: patch });
   });
   if (!changes.length) return;
@@ -780,7 +782,7 @@ function act_DOC_AUTO_FLAGS(payload) {
   ensureSakDocs(data);
   var app = { filingDate: data.filingDate, priorityDate: data.priorityDate };
   applyAutoDocFlags(payload.id, data, payload.prevDocs, app,
-    { replacedIdx: payload.replaced ? payload.idx : -1 });
+    { replacedIdx: payload.replaced ? payload.idx : -1, clearOnly: payload.clearOnly });
   return;
 }
 
