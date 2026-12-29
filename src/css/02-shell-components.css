@@ -181,6 +181,9 @@ a:focus-visible,
 .bulk-preview-cell { font-size: var(--text-sm); color: var(--text);
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-preview-cell.err { color: var(--danger); font-size: var(--text-xs); }
+/* Datofelt på rader uten gyldig dato */
+.bulk-date { width: 100%; font-size: var(--text-xs); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.bulk-date[aria-invalid="true"] { border-color: var(--danger); }
 .bulk-preview-row.is-dup { background: var(--surface2); }
 .bulk-preview-row.is-dup .bulk-preview-cell { color: var(--text-subtle); }
 .bulk-dup-title { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -195,6 +198,7 @@ a:focus-visible,
   border: 1px solid var(--color-warn); border-radius: var(--radius);
   font-size: var(--text-sm); line-height: var(--line-normal); color: var(--notice-warn-text);
 }
+.bulk-dup-notice[hidden] { display: none; }
 .bulk-dup-notice .ti { flex-shrink: 0; margin-top: 2px; }
 .claims-reduce-list { margin: var(--space-3) 0; padding-left: 1.25rem; font-size: var(--text-sm); line-height: 1.7; color: var(--text); }
 .claims-reduce-note { margin: 0; font-size: var(--text-xs); color: var(--text-subtle); }

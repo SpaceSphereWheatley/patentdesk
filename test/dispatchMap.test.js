@@ -109,7 +109,7 @@ const OLD_ACTION_TYPES = [
   'DOC_MOVE',
   // Added after the refactor (4.138.0): «Samme nummer for resten»
   'CLAIM_MAPPING_SAME_REST',
-  // Added after the refactor (4.153.0): P/E fra datoene etter et OPS-oppslag
+  // Added after the refactor (4.154.0): P/E fra datoene etter et OPS-oppslag
   'DOC_AUTO_FLAGS'
 ];
 

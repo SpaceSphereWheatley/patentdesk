@@ -7,12 +7,21 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
-## [4.153.0] - 2026-12-29
+## [4.154.0] - 2026-12-29
 ### Added
 - **Motholdene sjekkes mot innleveringsdatoen.** Er et mothold publisert på innleveringsdagen eller senere, og ikke kan være en eldre søknad (E), står det «Ikke kjent teknikk» i rødt under det.
 
 ### Changed
 - **P og E settes av seg selv fra datoene.** Det skjer når en dato skrives inn eller hentes fra OPS, og når søknadens innleverings- eller prioritetsdato endres. Du kan slå dem av igjen med knappen. E settes bare av seg selv for NO-dokumenter; for EP og WO vises det som forslag, og andre land foreslås ikke lenger som E. Etter første brev endres ingenting automatisk. Tar E et mothold ut av oppfinnelseshøyden, kan du angre.
+
+## [4.153.0] - 2026-12-29
+### Added
+- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.
+- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.
+- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.
+
+### Fixed
+- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.
 
 ## [4.152.5] - 2026-12-29
 ### Changed

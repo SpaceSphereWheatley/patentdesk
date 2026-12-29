@@ -148,6 +148,87 @@ function fdRowPrefill(p, idx) {
     dueDate: fdDateIso(cell(FD_COLS.due)) };
 }
 
+// ── Avkrysning ──
+// Nøkkel per rad: saksnummeret og hvilken gang det forekommer i listen (samme
+// sak kan stå der to ganger). Rader uten saksnummer får '' og kan ikke velges.
+function fdRowKeys(p) {
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), seen = {};
+  return p.rows.map(function(r) {
+    var k = ci === -1 ? '' : fdCaseKey(r[ci]);
+    if (!k) return '';
+    var id = '#' + k;
+    seen[id] = (seen[id] || 0) + 1;
+    return k + '#' + seen[id];
+  });
+}
+
+// Radene som er krysset av (sel: { nøkkel: true }) og fortsatt kan legges til:
+// i listen nå, og ikke i PatentDesk fra før. Et filter påvirker dem ikke.
+function fdSelectedRows(p, sel, existing) {
+  if (!p) return [];
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), out = [];
+  fdRowKeys(p).forEach(function(k, i) {
+    if (k && sel[k] && !existing[fdCaseKey(p.rows[i][ci])]) out.push(i);
+  });
+  return out;
+}
+
+// Avkrysningen uten rader som er borte fra listen eller er lagt inn i PatentDesk.
+function fdPruneSelection(p, sel, existing) {
+  var keys = fdRowKeys(p), out = {};
+  fdSelectedRows(p, sel, existing).forEach(function(i) { out[keys[i]] = true; });
+  return out;
+}
+
+// Utkastene til tidslinjen. Rader uten gyldig leveringsfrist har ingen plass der.
+function fdDraftRows(p, idxs) {
+  var keys = p ? fdRowKeys(p) : [];
+  return idxs.map(function(i) {
+    var pre = fdRowPrefill(p, i);
+    return { key: keys[i], cn: pre.caseNumber, title: pre.title, date: pre.dueDate, checked: true };
+  }).filter(function(d) { return !!d.date; });
+}
+
+// Hva «Legg til N saker» gjør: create opprettes direkte, og missing (uten gyldig
+// frist) går til «Flere saker». skipped er saker som finnes fra før, repeated er
+// samme sak valgt flere ganger; da brukes raden som har en frist.
+function fdAddPlan(p, idxs, existing) {
+  var byKey = Object.create(null), order = [], plan = { create: [], missing: [], skipped: 0, repeated: 0 };
+  idxs.forEach(function(i) {
+    var pre = fdRowPrefill(p, i);
+    var k = pre ? fdCaseKey(pre.caseNumber) : '';
+    if (!k) return;
+    if (existing[k]) { plan.skipped++; return; }
+    if (!byKey[k]) { byKey[k] = pre; order.push(k); return; }
+    plan.repeated++;
+    if (!byKey[k].dueDate && pre.dueDate) byKey[k] = pre;
+  });
+  order.forEach(function(k) { (byKey[k].dueDate ? plan.create : plan.missing).push(byKey[k]); });
+  return plan;
+}
+
+function _fdCases(n) { return n + (n === 1 ? ' sak' : ' saker'); }
+function fdAddLabel(n) { return n ? 'Legg til ' + _fdCases(n) : 'Legg til saker'; }
+
+// Bekreftelsen etter «Legg til N saker».
+function fdAddMessage(created, missing, skipped, repeated) {
+  var parts = [];
+  if (created) parts.push('\u2713 ' + _fdCases(created) + ' lagt til som ikke fordelt.');
+  if (missing) parts.push(_fdCases(missing) + ' mangler frist: fyll inn datoen her.');
+  if (skipped) parts.push(_fdCases(skipped) + ' fantes fra før og ble hoppet over.');
+  if (repeated) parts.push('Samme sak var krysset av flere ganger og er tatt med bare én gang.');
+  return parts.join(' ');
+}
+
+// Ny scrollposisjon (px) som får [from, to) inn i utsnittet [pos, pos + size),
+// med pad luft. Er det alt synlig, endres ingenting; er det større enn
+// utsnittet, vises starten.
+function fdRevealScroll(pos, size, from, to, pad) {
+  if (from - pad < pos || to - from + 2 * pad > size) return Math.max(0, from - pad);
+  if (to + pad > pos + size) return to + pad - size;
+  return pos;
+}
+
 function _fdGroupValues(p, i) {
   return (Array.isArray(p.groups) && Array.isArray(p.groups[i])) ? p.groups[i] : [];
 }

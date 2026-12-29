@@ -31,3 +31,30 @@ The button by «Legg til saker» follows `fdOpenButton`: under `file://` it is a
 direct link (label from the settings, `noopener`, no popup); with an http(s)
 origin it is «Til fordeling» and opens the popup, which has no separate link to
 the page.
+
+## Checked cases and the timeline (4.153.0)
+- The selection is `_fd.sel`, in memory only, keyed per row (`fdRowKeys`: case
+  number + occurrence). It survives filtering, closing the popup and a new fetch;
+  `fdPruneSelection` drops rows that left the list or are now in PatentDesk.
+- Checking a row redraws only the footer and the timeline (`fdRenderSelection`),
+  never the table, so the checkbox keeps focus.
+- The timeline (`#fd-timeline`) shares its settings with «Legg til saker»
+  (`_tlConfig['fd-timeline']` is the same object as `'modal-timeline'`). It is
+  hidden until a case is checked, and drawn only while the popup is open (a
+  hidden track has no width). Drafts get their own lanes with case numbers
+  below the cases (`draftLanes`, `timelineDraftLanes`); in «Legg til saker» a
+  draft still covers the full height.
+- The timeline scrolls inside a fixed height. It opens at the bottom (drafts and
+  axis), keeps its position when the selection changes, and brings a checked
+  draft, or one whose row is pointed at for 250 ms, into view (`fdRevealDraft`).
+  The popup (`.fd-modal.has-list`) and the timeline have fixed heights, so checking
+  or pointing never moves the table under the mouse (a second click would hit
+  another case). Hiding the timeline while scrolled down adds padding instead.
+  Two things keep that position right: no transitions in `#fd-timeline` (the draft
+  is measured straight after the lanes are laid out), and bars in lanes outside the
+  view are placed in the last visible lane (`_setTimelineLanes`), so there is no
+  empty area below the track to scroll into.
+- «Legg til N saker» (`fdAddSelected`, `fdAddPlan`) creates cases with a valid
+  Leveringsfrist directly (Ny, ikke fordelt), skips existing or repeated case
+  numbers, and sends the rest to «Flere saker», where a row without a valid date
+  has a date field. Those stay checked until they are saved.

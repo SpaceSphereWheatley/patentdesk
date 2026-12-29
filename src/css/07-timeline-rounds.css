@@ -147,8 +147,8 @@
   box-shadow: 0 1px 4px rgba(0,0,0,0.18);
 }
 /* Forhåndsvisningen i sak-dialogen er bare til å se på */
-#modal-timeline .tl-bar { cursor: default; }
-#modal-timeline .tl-bar:hover { opacity: 1; }
+#modal-timeline .tl-bar, #fd-timeline .tl-bar { cursor: default; }
+#modal-timeline .tl-bar:hover, #fd-timeline .tl-bar:hover { opacity: 1; }
 .tl-bar.draggable:active { cursor: grabbing; }
 .tl-bar.at-limit { box-shadow: var(--shadow-ring) var(--danger); }
 .tl-bar-ny               { background: color-mix(in srgb, var(--tl-ny) 65%, transparent); }
@@ -342,6 +342,13 @@
   background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
   pointer-events: none;
 }
+/* Utkast i egne rader («Til fordeling»): saksnummeret på bjelken */
+.tl-bar-draft.is-lane { display: flex; align-items: center; overflow: hidden; min-width: 4px; pointer-events: auto; }
+.tl-bar-draft.is-lane .tl-bar-label { color: var(--text); }
+.tl-bar-draft.is-linked { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
+/* Uten animasjon: fdRevealDraft måler hvor utkastet ligger rett etter at radene er lagt */
+#fd-timeline .tl-track, #fd-timeline .tl-track * { transition: none; }
+.tl-draft-sep { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border2); pointer-events: none; }
 .tl-legend { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
 .tl-legend-item { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--muted-text); }
 .tl-legend-swatch { display: inline-block; width: 12px; height: 8px; border-radius: 2px; flex-shrink: 0; }

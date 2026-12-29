@@ -77,7 +77,7 @@ also when the claim has novelty / inventive step. Pure functions in
 - «Som krav n» / key `C` copies novelty only onto claims that pick their own (`claimOwnsNoveltyDoc`);
   inventive copy is allowed unless the claim lacks novelty.
 
-## Dates against the application (4.153.0)
+## Dates against the application (4.154.0)
 - `suggestDocFlags` gives P and E from the dates. E is suggested only for NO,
   EP, WO or an unrecognised number (`docMayBeE`, patentloven § 2 third ledd),
   and `eAuto` is true only for NO.
