@@ -1999,6 +1999,14 @@ body.mr-dragging *        { cursor: inherit !important; }
 .copied-toast-text { margin-top: var(--space-3); max-height: 40vh; overflow-y: auto; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copied-toast.toast-paused .undo-bar { animation-play-state: paused; }
 
+/* En sak som havnet utenfor synsfeltet i lista, med «Vis» */
+.move-notice { display: flex; align-items: center; gap: var(--space-5); pointer-events: auto; }
+.move-notice button {
+  background: var(--primary); color: var(--on-primary); border: none; border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-4); font-family: var(--font-body); font-size: var(--text-xs); cursor: pointer;
+}
+.move-notice button:hover { opacity: 0.82; }
+
 /* Bevegelse bare når brukeren ikke har bedt om mindre: utgang 16 px / 200 ms, og varslene over glir ned */
 @media (prefers-reduced-motion: no-preference) {
   .save-toast, .undo-toast { animation: toastIn var(--dur-slow) ease; transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }
@@ -5441,6 +5449,13 @@ button.pulse-ok::before {
     to   { background: var(--surface); }
   }
   .case-card.case-due-changed { animation: caseDueChanged .7s ease-out; }
+  /* Krav som viser noe nytt fordi et annet krav ble endret (07a-list-motion.js).
+     Innvendig skygge, så radfargen under er uendret. */
+  @keyframes cascadeLit {
+    from { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--accent) 34%, transparent); }
+    to   { box-shadow: inset 0 0 0 99px transparent; }
+  }
+  .cascade-lit { animation: cascadeLit .6s ease-out; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7856,7 +7871,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.154.2';
+var APP_VERSION    = 'v4.155.0';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -17105,12 +17120,15 @@ function act_CLAIM_MAPPING_CHANGE(payload) {
       activeCase: activeCase, medlLog: medlLog
     };
   }
+  var before = claimShownValues(cmData.claims);
   cmData.claims = cmData.claims.slice();
   cmData.claims[cmIdx] = cmRes.claim;
   saveSakData(payload.id, cmData);
   if (activeSakId === payload.id) {
-    if (!claimVerdictsEqual(cmOld, cmRes.claim)) renderSakAssessment(cmData);
-    else if (!payload.quiet) renderClaimRows(cmData, [payload.claimNum]);
+    if (!claimVerdictsEqual(cmOld, cmRes.claim)) {
+      renderSakAssessment(cmData);
+      lightClaimCascade(payload.id, before, cmData.claims, payload.claimNum);
+    } else if (!payload.quiet) renderClaimRows(cmData, [payload.claimNum]);
     renderSakResponse(cmCase, cmData);
   }
   if (cmRes.lost) showUndoToast('Krav ' + payload.claimNum + ': vurderingen er endret');
@@ -17217,6 +17235,7 @@ function act_CLAIM_TOGGLE(payload) {
   var data = loadSakData(id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === claimNum; });
   if (!claim) return;
+  var before = claimShownValues(data.claims);
   if (field === 'formal') {
     setClaimFormal(claim, triToggleFormal(claim.formal));
   } else {
@@ -17225,6 +17244,7 @@ function act_CLAIM_TOGGLE(payload) {
   }
   saveSakData(id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
+  lightClaimCascade(id, before, data.claims, claimNum);
   return;
 }
 
@@ -17244,9 +17264,11 @@ function act_CLAIM_SKIP_TOGGLE(payload) {
   var skData = loadSakData(payload.id) || defaultSakData(0);
   var skClaim = (skData.claims || []).find(function(c) { return c.num === payload.claimNum; });
   if (!skClaim) return;
+  var before = claimShownValues(skData.claims);
   toggleClaimSkip(skData.claims, skClaim);
   saveSakData(payload.id, skData);
   renderSakAssessmentRows(skData, claimsAffectedBy(skData.claims, payload.claimNum));
+  lightClaimCascade(payload.id, before, skData.claims, payload.claimNum);
   return;
 }
 
@@ -17306,8 +17328,23 @@ function act_DOC_MOVE(payload) {
   data.docs = next.docs;
   data.claims = next.claims;
   saveSakData(payload.id, data);
+  var mhList = document.getElementById('sak-docs-mothold');
+  var mhRows = function() { return mhList.querySelectorAll('.mh-row'); };
+  var mhBase = mhList.getBoundingClientRect().top;
+  var mhOnGrip = !!(act && act.closest && act.closest('.mh-grip') && mhList.contains(act));
+  var mhTops = docTopsAfterMove(rowTops(mhRows()), payload.from, payload.to);
   renderSakDocs(data);
   renderSakClaimsTable(data);
+  // Fokus før glidet: mens raden glir, står den på gammel plass, og da ruller
+  // ikke nettleseren den nye plassen inn i synsfeltet
+  var mhGrip = mhOnGrip && mhList.querySelector('.mh-grip[data-idx="' + payload.to + '"]');
+  if (mhGrip) mhGrip.focus();
+  var mhShift = mhList.getBoundingClientRect().top - mhBase; // siden kan ha rullet
+  mhTops = mhTops.map(function(t) { return t + mhShift; });
+  // Radene glir til ny plass. Dratt med musen står raden alt der du slapp den.
+  var mhNow = mhRows(), mhLead = mhNow[payload.to];
+  if (payload.dragged) mhTops[payload.to] = null;
+  slideRows(mhNow, mhTops, { top: 0, bottom: window.innerHeight }, mhLead);
   showUndoToast(toast);
   return;
 }
@@ -17509,30 +17546,36 @@ function act_CLAIM_SET(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
+  var before = claimShownValues(data.claims);
   if (payload.field === 'formal') setClaimFormal(claim, payload.value);
   else if (!setClaimAssessment(data.claims, claim, payload.field, payload.value)) return;
   saveSakData(payload.id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, payload.claimNum));
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 
 function act_CLAIM_DEP_CHANGE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   if (!isValidDep(payload.claimNum, payload.dep)) return;
+  var before = claimShownValues(data.claims);
   if (!applyDepChange(data.claims, payload.claimNum, payload.dep).length) return;
   saveSakData(payload.id, data);
   // Avhengigheten styrer cascaden, som styrer de effektive verdiene — altså
   // sammendraget, rapporten og fremdriften, ikke bare tabellraden.
   renderSakAssessment(data);
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 
 function act_CLAIM_DEP_TOGGLE(payload, action) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var fn = action === 'CLAIM_DEP_RESET' ? resetDep : toggleDepIndependent;
+  var before = claimShownValues(data.claims);
   if (!fn(data.claims, payload.claimNum).length) return;
   saveSakData(payload.id, data);
   renderSakAssessment(data);
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 
@@ -19401,17 +19444,22 @@ function captureLeavingRows(listEl, snap, nextIds, markedId) {
   return out;
 }
 
+// Et speilbilde kan verken klikkes, få fokus eller telles som en rad.
+function inertCaseGhost(g) {
+  g.classList.add('case-ghost');
+  g.removeAttribute('data-id');
+  g.removeAttribute('role');
+  g.removeAttribute('aria-label');
+  g.tabIndex = -1;
+  g.setAttribute('aria-hidden', 'true');
+  g.setAttribute('inert', '');
+  Array.prototype.forEach.call(g.querySelectorAll('[data-id]'), function(n) { n.removeAttribute('data-id'); });
+}
+
 function playLeavingRows(listEl, leaving) {
   leaving.forEach(function(l) {
     var g = l.node;
-    g.classList.add('case-ghost');
-    g.removeAttribute('data-id');
-    g.removeAttribute('role');
-    g.removeAttribute('aria-label');
-    g.tabIndex = -1;
-    g.setAttribute('aria-hidden', 'true');
-    g.setAttribute('inert', '');
-    Array.prototype.forEach.call(g.querySelectorAll('[data-id]'), function(n) { n.removeAttribute('data-id'); });
+    inertCaseGhost(g);
     var ref = null;
     if (l.anchor) {
       Array.prototype.forEach.call(listEl.children, function(k) { if (!ref && k.dataset && k.dataset.id === l.anchor) ref = k; });
@@ -19486,6 +19534,10 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     };
   });
 
+  // Ny frist på den merkede saken: husk plassene før tegningen (07a-list-motion.js)
+  if (snap) dueChangedIds(snap.rows, _caseListSnap.rows, mark).forEach(function(id) { captureCaseMove(listEl, snap, id); });
+  syncCaseMoveNotice(snapKey, rowIds);
+
   updateFilterCount(rows.length, sorted.length, filter);
   listEl.classList.toggle('is-filter-fade', _filterFadePending && !!filter && rows.length > 0);
   _filterFadePending = false;
@@ -19556,15 +19608,235 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   setRovingRow(listEl, ri);
   if (hadFocus && ri !== -1) listEl.children[ri].focus();
   playLeavingRows(listEl, leaving);
-  if (snap && _rowMotionOk()) {
-    dueChangedIds(snap.rows, _caseListSnap.rows, mark).forEach(function(id) {
-      var card = null;
-      Array.prototype.forEach.call(listEl.children, function(k) { if (!card && k.dataset && k.dataset.id === id) card = k; });
-      if (card) animateDueChange(card, snap.rows[id].cls, _caseListSnap.rows[id].cls);
-    });
-  }
 }
 
+// ── Bevegelse når noe flytter seg eller arves ──────
+// Dataene og tegningen skjer straks som før; her vises bare hva som endret
+// seg et annet sted enn der du klikket. Beskrevet i docs/claims.md,
+// docs/prior-art.md og docs/case-list.md. Rene funksjoner — se
+// test/listMotion.test.js.
+var SLIDE_MS = 180;
+
+// ── Kravene som arver ──────────────────────────────
+// Det kravtabellen og kravtreet viser per krav, før eller etter en endring.
+function claimShownValues(claims) {
+  var out = {};
+  (claims || []).forEach(function(c) {
+    var skip = claimSkipSource(claims, c) !== null;
+    out[c.num] = {
+      novelty:   skip ? 'skip' : effectiveClaimValue(claims, c, 'novelty'),
+      inventive: skip ? 'skip' : effectiveClaimValue(claims, c, 'inventive'),
+      dot: claimDotClass(c, claims)
+    };
+  });
+  return out;
+}
+
+// Kravene som viser noe nytt fordi krav num ble endret, uten kravet selv.
+function claimCascadeChanges(before, after, num) {
+  return Object.keys(after).filter(function(k) { return Number(k) !== Number(num) && before[k]; }).map(function(k) {
+    return {
+      num: Number(k),
+      fields: ['novelty', 'inventive'].filter(function(f) { return before[k][f] !== after[k][f]; }),
+      dot: before[k].dot !== after[k].dot
+    };
+  }).filter(function(x) { return x.fields.length || x.dot; });
+}
+
+// Kort lys i cellene og på radene i kravtreet som fulgte med. Kalles etter at
+// verdiene er tegnet, og rører verken fokus eller innhold.
+function lightClaimCascade(caseId, before, claims, num) {
+  if (caseId !== activeSakId) return;
+  var root = document.getElementById('view-sak');
+  if (!root) return;
+  root.querySelectorAll('.cascade-lit').forEach(function(el) { el.classList.remove('cascade-lit'); });
+  if (!_rowMotionOk()) return;
+  claimCascadeChanges(before, claimShownValues(claims), num).forEach(function(x) {
+    var n = claimSelVal(x.num);
+    x.fields.forEach(function(f) {
+      var btn = root.querySelector('#sak-claims-tbody .sak-tri-btn[data-claim="' + n + '"][data-field="' + f + '"]');
+      if (btn) lightOnce(btn.closest('td'));
+    });
+    if (x.dot) lightOnce(root.querySelector('#sak-claims-tree [data-kt-num="' + n + '"]'));
+  });
+}
+
+function lightOnce(el) {
+  if (!el) return;
+  el.classList.add('cascade-lit');
+  el.addEventListener('animationend', function done(e) {
+    if (e.target !== el) return;
+    el.removeEventListener('animationend', done);
+    el.classList.remove('cascade-lit');
+  });
+}
+
+// ── Rader som glir ─────────────────────────────────
+// Hvor langt en rad skal gli (px fra ny til gammel plass). 0 når den står
+// stille eller er utenfor synsfeltet begge steder; aldri lenger enn feltet.
+function slideDelta(oldTop, newTop, height, viewTop, viewBottom) {
+  var d = oldTop - newTop;
+  var seen = function(top) { return top + height > viewTop && top < viewBottom; };
+  if (Math.abs(d) < 1 || (!seen(oldTop) && !seen(newTop))) return 0;
+  var max = Math.max(0, viewBottom - viewTop);
+  return Math.max(-max, Math.min(max, d));
+}
+
+// Står hele raden i synsfeltet?
+function rowFullyInView(top, height, viewTop, viewBottom) {
+  return top >= viewTop && top + height <= viewBottom;
+}
+
+// Raden på ny plass i sto på gammel plass n i lista før from ble flyttet til to.
+function docTopsAfterMove(tops, from, to) {
+  var out = [];
+  (tops || []).forEach(function(top, i) { out[docIndexAfterMove(i, from, to)] = top; });
+  return out;
+}
+
+function rowTops(rows) {
+  return Array.prototype.map.call(rows, function(r) { return r.getBoundingClientRect().top; });
+}
+
+// Lar radene gli fra der de sto (oldTops, samme rekkefølge som rows) til der
+// de står nå. lead er raden som ble flyttet; den ligger øverst mens den glir.
+function slideRows(rows, oldTops, bounds, lead) {
+  if (!_rowMotionOk()) return;
+  // Mål alt først, så animasjonene ikke tvinger fram en utregning per rad
+  var plan = Array.prototype.map.call(rows, function(el, i) {
+    if (oldTops[i] == null || !el.animate) return 0;
+    var r = el.getBoundingClientRect();
+    return slideDelta(oldTops[i], r.top, r.height, bounds.top, bounds.bottom);
+  });
+  Array.prototype.forEach.call(rows, function(el, i) {
+    if (!plan[i]) return;
+    var z = el === lead ? 2 : 1;
+    el.animate([{ transform: 'translateY(' + plan[i] + 'px)', position: 'relative', zIndex: z },
+                { transform: 'none', position: 'relative', zIndex: z }],
+      { duration: SLIDE_MS, easing: 'cubic-bezier(.4,0,.2,1)' });
+  });
+}
+
+// ── Sakslista: ny frist, ny plass ──────────────────
+// Lagringen i «Rediger sak» tegner lista flere ganger på rad. Plassene før den
+// første tegningen huskes, og bevegelsen spilles én gang når alt er tegnet.
+var _caseMove = null;       // { id, key, idx, cls, tops, ghost, seen }
+var _caseMoveNotice = null; // { el, timer, id, key }
+
+// Den synlige delen av lista: over Arbeidsplan-feltet når det vises.
+function caseListBounds() {
+  var dock = document.getElementById('cases-tl-dock');
+  var bottom = window.innerHeight;
+  if (dock && !dock.hidden && dock.offsetHeight) bottom = Math.min(bottom, dock.getBoundingClientRect().top);
+  return { top: 0, bottom: bottom };
+}
+
+function caseListRow(listEl, id) {
+  return Array.prototype.find.call(listEl.children, function(k) { return k.dataset && k.dataset.id === id; }) || null;
+}
+
+// Kalles før lista tegnes på nytt, for raden som får ny frist.
+function captureCaseMove(listEl, snap, id) {
+  if (_caseMove && _caseMove.id === id && _caseMove.key === snap.key) return;
+  var queued = !!_caseMove;
+  _caseMove = null;
+  var row = listEl.offsetParent ? caseListRow(listEl, id) : null;
+  if (row) {
+    var b = caseListBounds(), tops = {}, r = row.getBoundingClientRect();
+    Array.prototype.forEach.call(listEl.children, function(k) {
+      if (k.dataset && k.dataset.id) tops[k.dataset.id] = k.getBoundingClientRect().top;
+    });
+    var ghost = row.cloneNode(true);
+    ghost.style.cssText = 'position:absolute;margin:0;top:' + row.offsetTop + 'px;left:' + row.offsetLeft + 'px;width:' + row.offsetWidth + 'px';
+    _caseMove = { id: id, key: snap.key, idx: snap.ids.indexOf(id), cls: snap.rows[id].cls, tops: tops,
+                  ghost: ghost, seen: rowFullyInView(r.top, r.height, b.top, b.bottom) };
+  }
+  if (_caseMove && !queued) requestAnimationFrame(playCaseMove);
+}
+
+function playCaseMove() {
+  var m = _caseMove;
+  _caseMove = null;
+  var listEl = document.getElementById('case-list');
+  // Et sidebytte, et nytt filter eller en dialog til: ingenting å vise
+  if (!m || !listEl || !listEl.offsetParent || !_caseListSnap || _caseListSnap.key !== m.key) return;
+  if (document.querySelector('.modal-backdrop.open')) return;
+  var row = caseListRow(listEl, m.id);
+  if (!row) return;
+  var newIdx = _caseListSnap.ids.indexOf(m.id);
+  var b = caseListBounds(), r = row.getBoundingClientRect();
+  var inView = rowFullyInView(r.top, r.height, b.top, b.bottom);
+  // «Alle saker» har sin egen sortering: bare lyset, ingen flytting
+  var moves = newIdx !== m.idx && !(PAGES[activePage] && PAGES[activePage].showAll);
+  if (moves) {
+    var rows = Array.prototype.filter.call(listEl.children, function(k) { return k.dataset && k.dataset.id && (inView || k !== row); });
+    slideRows(rows, rows.map(function(k) { return m.tops[k.dataset.id]; }), b, row);
+    if (!inView) {
+      if (m.seen) fadeCaseGhost(listEl, m.ghost);
+      showCaseMoveNotice(m.id, newIdx > m.idx);
+    }
+  }
+  if (_rowMotionOk()) animateDueChange(row, m.cls, _caseListSnap.rows[m.id].cls);
+}
+
+// Den gamle raden toner ut der den sto, mens naboene lukker hullet.
+function fadeCaseGhost(listEl, g) {
+  if (!_rowMotionOk() || !g.animate) return;
+  inertCaseGhost(g);
+  listEl.appendChild(g);
+  g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLIDE_MS, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(function() { if (g.parentNode) g.parentNode.removeChild(g); }, SLIDE_MS + 40);
+}
+
+function caseMoveText(caseNumber, down) {
+  return caseNumber + ' er flyttet ' + (down ? 'ned' : 'opp') + ' i lista';
+}
+
+function closeCaseMoveNotice() {
+  if (!_caseMoveNotice) return;
+  _caseMoveNotice.timer.stop();
+  toastLeave(_caseMoveNotice.el);
+  _caseMoveNotice = null;
+}
+
+// Varselet gjelder bare så lenge saken står i den samme lista.
+function syncCaseMoveNotice(key, ids) {
+  if (_caseMoveNotice && (_caseMoveNotice.key !== key || ids.indexOf(_caseMoveNotice.id) === -1)) closeCaseMoveNotice();
+}
+
+// Raden havnet utenfor synsfeltet. Siden ruller aldri av seg selv; «Vis» gjør det.
+function showCaseMoveNotice(id, down) {
+  closeCaseMoveNotice();
+  var c = cases.find(function(x) { return x.id === id; });
+  if (!c) return;
+  var t = document.createElement('div');
+  t.className = 'save-toast move-notice';
+  // Saksnummeret er skrevet av brukeren: settes med textContent
+  var span = document.createElement('span');
+  span.textContent = caseMoveText(c.caseNumber, down);
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = 'Vis'; btn.dataset.feature = 'case-moved-show';
+  btn.setAttribute('aria-label', 'Vis ' + c.caseNumber + ' i lista');
+  btn.addEventListener('click', function() { closeCaseMoveNotice(); revealCaseRow(id); });
+  t.appendChild(span); t.appendChild(btn);
+  document.body.appendChild(t);
+  toastRestack();
+  _caseMoveNotice = { el: t, id: id, key: _caseListSnap.key, timer: toastTimer(toastDuration(false, false, true), closeCaseMoveNotice) };
+  toastPauseOnHover(t, _caseMoveNotice.timer);
+  var announcer = document.getElementById('toast-announcer');
+  if (announcer) { announcer.textContent = ''; setTimeout(function() { announcer.textContent = span.textContent; }, 50); }
+}
+
+function revealCaseRow(id) {
+  var listEl = document.getElementById('case-list');
+  var row = listEl && caseListRow(listEl, id);
+  if (!row) return;
+  var b = caseListBounds(), r = row.getBoundingClientRect();
+  window.scrollBy(0, (r.top + r.height / 2) - (b.top + b.bottom) / 2);
+  setRovingRow(listEl, _caseListSnap.ids.indexOf(id));
+  row.focus({ preventScroll: true });
+  if (_rowMotionOk()) animateDueChange(row, '', _caseListSnap.rows[id].cls || 'ok');
+}
 // ── Popup-hjelpere ─────────────────────────────────
 // ── Focus trap ─────────────────────────────────────
 var _focusTrapHandler = null;
@@ -20763,6 +21035,7 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'toast-close': 'Lukk feilvarsel',
+  'case-moved-show': 'Vis flyttet sak i lista',
   'mh-app-pick': 'Mothold: Velg publikasjon for søknadsnummer',
   'kk-espacenet': 'Kravkart: Åpne dokument i Espacenet',
   'kk-head-claim': 'Kravkart: Vis kravtekst',
@@ -28727,7 +29000,7 @@ document.getElementById('sak-docs-mothold').addEventListener('keydown', function
     var from = dragFrom, to = cpcInsertToIndex(dragFrom, insertPos(e));
     dragFrom = -1;
     clearMarks();
-    if (activeSakId && to !== from) dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to });
+    if (activeSakId && to !== from) dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to, dragged: true });
   });
   list.addEventListener('dragend', function() {
     dragFrom = -1;
@@ -33416,7 +33689,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.154.2] - 2026-12-29\n### Fixed\n- **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.\n\n## [4.154.1] - 2026-12-29\n### Changed\n- **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.\n\n## [4.154.0] - 2026-12-29\n### Added\n- **Motholdene sjekkes mot innleveringsdatoen.** Er et mothold publisert på innleveringsdagen eller senere, og ikke kan være en eldre søknad (E), står det «Ikke kjent teknikk» i rødt under det.\n\n### Changed\n- **P og E settes av seg selv fra datoene.** Det skjer når en dato skrives inn eller hentes fra OPS, og når søknadens innleverings- eller prioritetsdato endres. Du kan slå dem av igjen med knappen. E settes bare av seg selv for NO-dokumenter; for EP og WO vises det som forslag, og andre land foreslås ikke lenger som E. Etter første brev endres ingenting automatisk. Tar E et mothold ut av oppfinnelseshøyden, kan du angre.\n\n## [4.153.1] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» og «Til fordeling» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n\n## [4.153.0] - 2026-12-29\n### Added\n- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.\n- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.\n- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.\n\n### Fixed\n- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n\n## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n\n## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n\n## [4.143.1] - 2026-12-23\n### Fixed\n- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.\n";
+var CHANGELOG_EMBEDDED = "## [4.155.0] - 2026-12-29\n### Added\n- **Krav som følger med, lyser kort.** Når du endrer et krav og andre krav viser noe nytt fordi de arver, lyser cellene deres og raden i kravtreet i 0,6 sekunder. Krav du har satt selv, står stille.\n- **Mothold glir til ny plass** når du flytter dem med Alt + ↑/↓. Drar du med musen, glir de andre radene.\n- **Saken glir til ny plass i lista når fristen endres.** Havner den utenfor det du ser, for eksempel bak Arbeidsplan, står det «20261002 er flyttet ned i lista» med knappen «Vis». Siden ruller ikke av seg selv.\n- **Med redusert bevegelse** står alt dette stille, men varselet med «Vis» kommer fortsatt.\n\n### Fixed\n- **Lyset på raden når fristen endres, synes nå også når du lagrer i «Rediger sak».** Før ble det slettet med en gang, fordi lista ble tegnet flere ganger.\n\n## [4.154.2] - 2026-12-29\n### Fixed\n- **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.\n\n## [4.154.1] - 2026-12-29\n### Changed\n- **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.\n\n## [4.154.0] - 2026-12-29\n### Added\n- **Motholdene sjekkes mot innleveringsdatoen.** Er et mothold publisert på innleveringsdagen eller senere, og ikke kan være en eldre søknad (E), står det «Ikke kjent teknikk» i rødt under det.\n\n### Changed\n- **P og E settes av seg selv fra datoene.** Det skjer når en dato skrives inn eller hentes fra OPS, og når søknadens innleverings- eller prioritetsdato endres. Du kan slå dem av igjen med knappen. E settes bare av seg selv for NO-dokumenter; for EP og WO vises det som forslag, og andre land foreslås ikke lenger som E. Etter første brev endres ingenting automatisk. Tar E et mothold ut av oppfinnelseshøyden, kan du angre.\n\n## [4.153.1] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» og «Til fordeling» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n\n## [4.153.0] - 2026-12-29\n### Added\n- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.\n- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.\n- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.\n\n### Fixed\n- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n\n## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n\n## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -33669,6 +33942,7 @@ function navigateTo(page, addToHistory) {
   usageRecordNav(page);
   closeBeleggWhy();
   closeCopiedToast();
+  closeCaseMoveNotice();
   flushPendingSakEdits();
   if (activePage === 'sak') document.title = 'PatentDesk — Sakslogg';
   // Saksliste-filteret nullstilles ved sidebytte (gjelder nå alle sakslister).
@@ -33746,6 +34020,7 @@ function initialHistoryEntry(page, sakId, medlesingId, hash) {
 
 window.addEventListener('popstate', function(e) {
   closeCopiedToast();
+  closeCaseMoveNotice();
   flushPendingSakEdits();
   var leaving = { page: activePage, sakId: activeSakId };
   if (e.state && e.state.page === 'sak') {

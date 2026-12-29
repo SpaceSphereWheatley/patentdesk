@@ -813,7 +813,7 @@ document.getElementById('sak-docs-mothold').addEventListener('keydown', function
     var from = dragFrom, to = cpcInsertToIndex(dragFrom, insertPos(e));
     dragFrom = -1;
     clearMarks();
-    if (activeSakId && to !== from) dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to });
+    if (activeSakId && to !== from) dispatch('DOC_MOVE', { id: activeSakId, from: from, to: to, dragged: true });
   });
   list.addEventListener('dragend', function() {
     dragFrom = -1;

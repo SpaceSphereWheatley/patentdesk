@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.155.0] - 2026-12-29
+### Added
+- **Krav som følger med, lyser kort.** Når du endrer et krav og andre krav viser noe nytt fordi de arver, lyser cellene deres og raden i kravtreet i 0,6 sekunder. Krav du har satt selv, står stille.
+- **Mothold glir til ny plass** når du flytter dem med Alt + ↑/↓. Drar du med musen, glir de andre radene.
+- **Saken glir til ny plass i lista når fristen endres.** Havner den utenfor det du ser, for eksempel bak Arbeidsplan, står det «20261002 er flyttet ned i lista» med knappen «Vis». Siden ruller ikke av seg selv.
+- **Med redusert bevegelse** står alt dette stille, men varselet med «Vis» kommer fortsatt.
+
+### Fixed
+- **Lyset på raden når fristen endres, synes nå også når du lagrer i «Rediger sak».** Før ble det slettet med en gang, fordi lista ble tegnet flere ganger.
+
 ## [4.154.2] - 2026-12-29
 ### Fixed
 - **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.

@@ -97,6 +97,7 @@ function navigateTo(page, addToHistory) {
   usageRecordNav(page);
   closeBeleggWhy();
   closeCopiedToast();
+  closeCaseMoveNotice();
   flushPendingSakEdits();
   if (activePage === 'sak') document.title = 'PatentDesk — Sakslogg';
   // Saksliste-filteret nullstilles ved sidebytte (gjelder nå alle sakslister).
@@ -174,6 +175,7 @@ function initialHistoryEntry(page, sakId, medlesingId, hash) {
 
 window.addEventListener('popstate', function(e) {
   closeCopiedToast();
+  closeCaseMoveNotice();
   flushPendingSakEdits();
   var leaving = { page: activePage, sakId: activeSakId };
   if (e.state && e.state.page === 'sak') {

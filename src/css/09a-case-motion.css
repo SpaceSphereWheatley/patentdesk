@@ -63,6 +63,13 @@
     to   { background: var(--surface); }
   }
   .case-card.case-due-changed { animation: caseDueChanged .7s ease-out; }
+  /* Krav som viser noe nytt fordi et annet krav ble endret (07a-list-motion.js).
+     Innvendig skygge, så radfargen under er uendret. */
+  @keyframes cascadeLit {
+    from { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--accent) 34%, transparent); }
+    to   { box-shadow: inset 0 0 0 99px transparent; }
+  }
+  .cascade-lit { animation: cascadeLit .6s ease-out; }
 }
 
 @media (prefers-reduced-motion: reduce) {
