@@ -346,6 +346,8 @@
 .tl-bar-draft.is-lane { display: flex; align-items: center; overflow: hidden; min-width: 4px; pointer-events: auto; }
 .tl-bar-draft.is-lane .tl-bar-label { color: var(--text); }
 .tl-bar-draft.is-linked { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
+/* Uten animasjon: fdRevealDraft måler hvor utkastet ligger rett etter at radene er lagt */
+#fd-timeline .tl-track, #fd-timeline .tl-track * { transition: none; }
 .tl-draft-sep { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border2); pointer-events: none; }
 .tl-legend { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
 .tl-legend-item { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--muted-text); }

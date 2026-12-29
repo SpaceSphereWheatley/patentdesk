@@ -843,7 +843,11 @@ function _setTimelineLanes(track, lanes) {
   var geo = timelineLaneGeometry(lanes, g.bands, laneH);
   track.style.height = (geo.trackH + g.draftLanes.h) + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
-    var top = TL_LANE.pad + parseInt(el.dataset.row, 10) * (geo.barH + TL_LANE.gap);
+    var row = parseInt(el.dataset.row, 10);
+    // Med utkastfelt ruller boksen loddrett. En rad utenfor utsnittet (sidelengs)
+    // legges da i nederste rad, ellers kan boksen rulles til tomt område under sporet.
+    if (g.draftLanes.h) row = Math.min(row, Math.max(1, lanes) - 1);
+    var top = TL_LANE.pad + row * (geo.barH + TL_LANE.gap);
     if (el.classList.contains('tl-actual-line')) {
       el.style.top = (top + Math.round(geo.barH / 2)) + 'px';
     } else if (el.classList.contains('tl-actual-mark')) {

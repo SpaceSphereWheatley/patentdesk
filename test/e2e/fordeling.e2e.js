@@ -356,13 +356,27 @@ e2e('read-only tab: checking works, adding does not', async () => {
   await close();
 });
 
-// Ligger bjelken innenfor det synlige feltet i tidslinjen?
-const draftInView = (page, cn) => page.waitForFunction((n) => {
-  const el = document.querySelector('#fd-timeline .tl-bar-draft[data-cn="' + n + '"]');
-  if (!el) return false;
-  const d = el.getBoundingClientRect(), b = document.getElementById('fd-tl-scroll').getBoundingClientRect();
-  return d.top >= b.top && d.bottom <= b.bottom && d.left >= b.left && d.right <= b.right;
-}, cn, { timeout: 3000 });
+// Ligger bjelken innenfor det synlige feltet når alt står stille (uendret i 500 ms:
+// lenger enn animasjonene og ventetiden før et utkast rulles fram)?
+async function draftInView(page, cn) {
+  const r = await page.evaluate((n) => new Promise((done) => {
+    let last = '', since = 0;
+    const step = () => {
+      const el = document.querySelector('#fd-timeline .tl-bar-draft[data-cn="' + n + '"]');
+      const sc = document.getElementById('fd-tl-scroll');
+      const d = el && el.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      const now = JSON.stringify([d, b, sc.scrollTop, sc.scrollLeft]);
+      if (now !== last) { last = now; since = performance.timeOrigin + performance.now(); }
+      if (performance.timeOrigin + performance.now() - since < 500) { requestAnimationFrame(step); return; }
+      const t = sc.querySelector('.tl-track').getBoundingClientRect();
+      done({ ok: !!d && d.top >= b.top && d.bottom <= b.bottom && d.left >= b.left && d.right <= b.right,
+        spare: b.bottom - t.bottom, d, b });
+    };
+    step();
+  }), cn);
+  assert.ok(r.ok, cn + ' er utenfor: ' + JSON.stringify(r));
+  assert.ok(r.spare <= 40, 'tomt område under sporet: ' + JSON.stringify(r)); // bare aksen
+}
 const iso = (d) => '2027-01-' + String(d).padStart(2, '0');
 const MANY = Array.from({ length: 13 }, (_, i) => ({ id: 'm' + i, caseNumber: '2025 ' + (1000 + i), title: 'Egen', status: 'ny',
   dueDate: iso(11 + i), createdAt: '2026-12-01T10:00:00.000Z', history: [] }));
@@ -421,3 +435,35 @@ e2e('a new fetch keeps checked cases that are still in the list', async () => {
   assert.equal(await page.isChecked('.fd-table tbody tr:nth-child(1) .fd-check'), true);
   await close();
 });
+
+const cluster = (month) => Array.from({ length: 14 }, (_, i) => ({ id: 'k' + i, caseNumber: '2025 ' + (2000 + i), title: 'Egen',
+  status: 'ny', dueDate: '2027-' + month + '-' + String(8 + (i % 4)).padStart(2, '0'), createdAt: '2026-12-01T10:00:00.000Z', history: [] }));
+const FAR = [row('20250201', 'Februar', ['Skip'], '05.01.2027', '10.02.2027'), row('20250202', 'September', ['Skip'], '05.01.2027', '15.09.2027'),
+  row('20250203', 'Februar 2', ['Skip'], '05.01.2027', '12.02.2027')];
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 650 }]) {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    e2e(`drafts settle in view when the lanes change: ${viewport.width}x${viewport.height}, motion ${reducedMotion}`, async () => {
+      const { ctx, page, close } = await openApp({ rows: FAR, cases: cluster('02'), viewport });
+      await page.emulateMedia({ reducedMotion });
+      await fetchViaBookmarklet(ctx, page);
+      const over = async (n) => { await page.hover(`.fd-table tbody tr:nth-child(${n})`); };
+      await checkRow(page, 1); await draftInView(page, '2025 0201');
+      await checkRow(page, 2); await draftInView(page, '2025 0202');
+      await checkRow(page, 3); await draftInView(page, '2025 0203');
+      await over(2); await draftInView(page, '2025 0202');
+      await over(1); await draftInView(page, '2025 0201');
+      await over(2); await draftInView(page, '2025 0202');
+      await close();
+    });
+    e2e(`reopening with a checked case shows it: ${viewport.width}x${viewport.height}, motion ${reducedMotion}`, async () => {
+      const { ctx, page, close } = await openApp({ rows: FAR, cases: cluster('06'), viewport });
+      await page.emulateMedia({ reducedMotion });
+      await fetchViaBookmarklet(ctx, page);
+      await checkRow(page, 1); await draftInView(page, '2025 0201');
+      await page.click('#btn-fd-close');
+      await page.click('#fd-open-home');
+      await draftInView(page, '2025 0201');
+      await close();
+    });
+  }
+}
