@@ -12,7 +12,7 @@ const F = loadFunctions([
   'effectiveClaimValue', 'getClaimCascadeValue', 'formatClaimRanges', 'toggleClaimDoc', 'setClaimNoveltyDoc',
   'ensureSakDocs', 'capPartyText', 'capCpcText', 'sanitizeText',
   'mhViewMode', 'mhReportHtml', 'mhCatsHtml', 'mhReadValueHtml', 'mhRoundBadgeHtml', 'docFirstRound',
-  'mhFlagsHtml', 'mhFlagHtml', 'suggestDocFlags',
+  'mhFlagsHtml', 'mhFlagHtml', 'suggestDocFlags', 'docCountry', 'docMayBeE',
   'normalizeImportSakDetails', 'normalizeClaimMapping', 'isPositiveInt',
   'esc', 'toDisplay',
 ], { vars: ['MAX_INVENTIVE_DOCS', 'PARTY_MAX_LEN', 'CPC_MAX_LEN', 'CPC_MAX_CLASSES'],

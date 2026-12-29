@@ -955,8 +955,9 @@ function mhOpsFetch(id, idx, mode) {
       return;
     }
     var plan = mode === 'replace' ? opsReplacePlan(dates) : opsFillPlan(doc, dates);
+    var prevDocs = data.docs.map(function(d) { return Object.assign({}, d); });
     Object.keys(plan.patch).forEach(function(f) {
-      dispatch('DOC_FIELD_CHANGE', { id: id, idx: idx, field: f, value: plan.patch[f] });
+      dispatch('DOC_FIELD_CHANGE', { id: id, idx: idx, field: f, value: plan.patch[f], noAuto: true });
     });
     if (activeSakId === id) {
       var det = document.querySelector('#sak-docs-mothold .mh-details[data-idx="' + idx + '"]');
@@ -966,6 +967,7 @@ function mhOpsFetch(id, idx, mode) {
     }
     showToast(mode === 'replace' ? '✓ Opplysningene er byttet ut med data fra OPS (' + dates.kind + ')'
                                  : opsFillMessage(plan, dates));
+    dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs, replaced: mode === 'replace' });
   }).catch(function(err) {
     var cur = (loadSakData(id) || defaultSakData(0)).docs;
     var curInp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + idx + '"]');

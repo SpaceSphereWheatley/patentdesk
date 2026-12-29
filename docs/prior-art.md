@@ -77,6 +77,22 @@ also when the claim has novelty / inventive step. Pure functions in
 - «Som krav n» / key `C` copies novelty only onto claims that pick their own (`claimOwnsNoveltyDoc`);
   inventive copy is allowed unless the claim lacks novelty.
 
+## Dates against the application (4.153.0)
+- `suggestDocFlags` gives P and E from the dates. E is suggested only for NO,
+  EP, WO or an unrecognised number (`docMayBeE`, patentloven § 2 third ledd),
+  and `eAuto` is true only for NO.
+- `autoDocFlags` sets P and E (NO only) when `pubDate`/`effDate` or the
+  application's filing/priority date changes. A flag is touched only when the
+  conclusion from the dates changes, so a manual click stays. After an
+  «Erstatt» lookup the flags follow the new dates. Never after the first
+  letter. No stored data change.
+- E set this way removes the doc from `inventiveDocs`; then the toast has
+  «Angre».
+- `docDateWarning` (`.mh-late`, edit list only, not Rapport) warns when the
+  document is not published before the filing date and is neither marked E nor
+  an E candidate. A partial NPL date that straddles the filing date asks for a
+  check. Tests: `test/docFlagSuggest.test.js`.
+
 ## Patent and NPL (4.128.0)
 `npl: true` (schema 13) marks non-patent literature: an article, a web
 page and the like (`docIsNpl`). The «Patent | NPL» switch in front of the

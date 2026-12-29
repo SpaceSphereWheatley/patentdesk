@@ -141,6 +141,8 @@
 .mh-kind-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary-dim); cursor: default; }
 .mh-kind-btn:hover:not([aria-pressed="true"]) { color: var(--primary); }
 .mh-npl-warn        { font-size: var(--text-2xs); color: var(--danger); align-self: center; }
+.mh-late            { grid-column: 2 / -1; font-size: var(--text-2xs); color: var(--danger); }
+.mh-cat-slot        { display: contents; }
 .mh-v-url           { word-break: break-all; }
 
 /* Utledet kategori per mothold — overtar kolonnen tittelfeltet hadde */
@@ -359,7 +361,7 @@
 @media (max-width: 720px) {
   .mh-row           { grid-template-columns: 2.2rem 1fr; row-gap: var(--space-2); }
   .mh-list-movable .mh-row { grid-template-columns: 3.4rem 1fr; }
-  .mh-cats, .mh-flags, .mh-restore, .mh-edit, .mh-details { grid-column: 2; }
+  .mh-cats, .mh-flags, .mh-restore, .mh-edit, .mh-late, .mh-details { grid-column: 2; }
   .mh-read          { grid-template-columns: max-content minmax(0, 1fr); }
   .mh-v-wide        { grid-column: 2; }
   .mh-cited-list    { min-width: 16rem; }
@@ -377,7 +379,7 @@
   .mh-row           { grid-template-columns: 2.2rem minmax(0, 1fr) auto; row-gap: var(--space-2); }
   .mh-list-movable .mh-row { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
   .mh-row > .btn-sak-class-del { grid-column: 3; grid-row: 1; }
-  .mh-cats, .mh-flags, .mh-restore, .mh-details { grid-column: 2 / -1; }
+  .mh-cats, .mh-flags, .mh-restore, .mh-late, .mh-details { grid-column: 2 / -1; }
   .mh-edit          { grid-column: 2 / -1; justify-self: start; }
   .mh-read          { grid-template-columns: max-content minmax(0, 1fr); }
   .mh-v-wide        { grid-column: 2; }

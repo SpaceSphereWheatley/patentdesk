@@ -280,9 +280,12 @@ function act_CASE_EDIT(payload) {
     var editData = loadSakData(p.id) || defaultSakData(0);
     var priorityDate = typeof p.priorityDate === 'string' ? p.priorityDate : (editData.priorityDate || '');
     if ((editData.filingDate || '') !== p.filingDate || (editData.priorityDate || '') !== priorityDate) {
+      var prevApp = { filingDate: editData.filingDate, priorityDate: editData.priorityDate };
       editData.filingDate = p.filingDate;
       editData.priorityDate = priorityDate;
       saveSakData(p.id, editData);
+      ensureSakDocs(editData);
+      applyAutoDocFlags(p.id, editData, editData.docs, prevApp, { notify: true });
     }
   }
   render();
@@ -578,8 +581,11 @@ function act_ROUND_BACKFILL(payload) {
 
 function act_SAK_FILING_DATE_CHANGE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
+  var prevApp = { filingDate: data.filingDate, priorityDate: data.priorityDate };
   data.filingDate = payload.date;
   saveSakData(payload.id, data);
+  ensureSakDocs(data);
+  applyAutoDocFlags(payload.id, data, data.docs, prevApp, { notify: true });
   return;
 }
 
@@ -726,6 +732,56 @@ function act_DOC_RESTORE(payload) {
   return;
 }
 
+// P og E settes av seg selv når en dato endres (autoDocFlags). Aldri etter
+// første brev. Tar E mothold ut av oppfinnelseshøyden, kan det angres.
+// opts: replacedIdx (motholdet er byttet ut), notify (si fra med en melding).
+function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
+  opts = opts || {};
+  var c = cases.find(function(x) { return x.id === caseId; });
+  if (!c || lettersSent(c.history) > 0) return;
+  var app = { filingDate: data.filingDate, priorityDate: data.priorityDate };
+  var changes = [];
+  data.docs.forEach(function(d, i) {
+    if (d.withdrawn || !prevDocs[i]) return;
+    var patch = autoDocFlags(prevDocs[i], d, prevApp, app, opts.replacedIdx === i);
+    if (Object.keys(patch).length) changes.push({ idx: i, patch: patch });
+  });
+  if (!changes.length) return;
+  var before = { docs: JSON.parse(JSON.stringify(data.docs)), claims: JSON.parse(JSON.stringify(data.claims || [])) };
+  var lost = [];
+  var parts = changes.map(function(ch) {
+    var d = data.docs[ch.idx];
+    if (ch.patch.e) lost = lost.concat(docsLosingInventive(data.claims, d.id));
+    Object.assign(d, ch.patch);
+    return d.id + ' ' + Object.keys(ch.patch).map(function(f) {
+      return (ch.patch[f] ? '' : 'ikke ') + f.toUpperCase();
+    }).join(', ');
+  });
+  ensureSakDocs(data);
+  saveSakData(caseId, data);
+  if (activeSakId === caseId) { refreshMhFlags(data); renderSakClaimsTable(data); }
+  var msg = 'Satt fra datoene: ' + parts.join('; ');
+  if (lost.length) {
+    AppState.undoSnapshot = { mode: 'docs', caseId: caseId, logIds: [], label: c.caseNumber,
+      before: before, activeCase: activeCase, medlLog: medlLog };
+    lost.sort(function(a, b) { return a - b; });
+    showUndoToast(msg + '. Tatt ut av oppfinnelseshøyde for krav ' + formatClaimRanges(lost));
+  } else if (opts.notify) {
+    showToast(msg);
+  }
+}
+
+// Etter et OPS-oppslag: flaggene regnes én gang, når alle datoene er ført inn.
+function act_DOC_AUTO_FLAGS(payload) {
+  var data = loadSakData(payload.id);
+  if (!data) return;
+  ensureSakDocs(data);
+  var app = { filingDate: data.filingDate, priorityDate: data.priorityDate };
+  applyAutoDocFlags(payload.id, data, payload.prevDocs, app,
+    { replacedIdx: payload.replaced ? payload.idx : -1 });
+  return;
+}
+
 function act_DOC_FIELD_CHANGE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   ensureSakDocs(data);
@@ -747,6 +803,8 @@ function act_DOC_FIELD_CHANGE(payload) {
   var isCpc   = payload.field === 'cpc' || payload.field === 'ipc';
   var isCite  = payload.field === 'publisher' || payload.field === 'passage';
   var isText = payload.field === 'ref' || payload.field === 'title' || isParty || isCpc || isCite;
+  var autoFlags = !payload.noAuto && (payload.field === 'pubDate' || payload.field === 'effDate');
+  var prevDocs = autoFlags ? data.docs.map(function(d) { return Object.assign({}, d); }) : null;
   doc[payload.field] = isUrl                   ? capUrlText(payload.value)
                      : isCpc                   ? capCpcText(payload.value)
                      : isParty                 ? capPartyText(payload.value)
@@ -762,6 +820,7 @@ function act_DOC_FIELD_CHANGE(payload) {
   // på nytt midt i redigeringen ville flyttet markøren.
   if (isDate) {
     refreshMhFlags(data);
+    if (autoFlags) applyAutoDocFlags(payload.id, data, prevDocs, { filingDate: data.filingDate, priorityDate: data.priorityDate });
   } else if (payload.field === 'ref') {
     refreshMhCited(data);
     syncMhAbsExport(data.docs);
@@ -1636,6 +1695,7 @@ var ACTION_HANDLERS = {
   'DOC_MOVE': act_DOC_MOVE,
   'DOC_RESTORE': act_DOC_RESTORE,
   'DOC_FIELD_CHANGE': act_DOC_FIELD_CHANGE,
+  'DOC_AUTO_FLAGS': act_DOC_AUTO_FLAGS,
   'CLAIM_DOC_TOGGLE': act_CLAIM_DOC_TOGGLE,
   'CLAIM_DOC_COPY': act_CLAIM_DOC_COPY,
   'CLAIM_NOTE_CHANGE': act_CLAIM_NOTE_CHANGE,
