@@ -747,6 +747,8 @@ function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
     if (Object.keys(patch).length) changes.push({ idx: i, patch: patch });
   });
   if (!changes.length) return;
+  // Et eldre angresteg for motholdene ville overskrevet flaggene
+  if (undoSnapshot && undoSnapshot.mode === 'docs' && undoSnapshot.caseId === caseId) dropUndo();
   var before = { docs: JSON.parse(JSON.stringify(data.docs)), claims: JSON.parse(JSON.stringify(data.claims || [])) };
   var lost = [];
   var parts = changes.map(function(ch) {
@@ -822,6 +824,7 @@ function act_DOC_FIELD_CHANGE(payload) {
     refreshMhFlags(data);
     if (autoFlags) applyAutoDocFlags(payload.id, data, prevDocs, { filingDate: data.filingDate, priorityDate: data.priorityDate });
   } else if (payload.field === 'ref') {
+    refreshMhFlags(data); // E-forslaget og varselet avhenger av landkoden
     refreshMhCited(data);
     syncMhAbsExport(data.docs);
   } else if (!isText && !isUrl) {

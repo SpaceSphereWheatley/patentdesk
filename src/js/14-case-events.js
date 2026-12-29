@@ -1084,11 +1084,22 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
   var action = opsAutoAction(prevRef, newRef, doc, hasOpsCreds());
   if (action === 'fill') mhOpsFetch(id, idx, 'fill');
   else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef, doc);
+  if (action !== 'ask') mhRefAutoFlags(id, idx, prevRef);
 }
 
-var _mhReplace = null; // { id, idx, ref }
+// Nytt nummer, samme datoer: landkoden avgjør om E gjelder.
+function mhRefAutoFlags(id, idx, prevRef) {
+  var data = loadSakData(id);
+  if (!data || !data.docs || !data.docs[idx]) return;
+  ensureSakDocs(data);
+  if (data.docs[idx].ref === prevRef) return;
+  var prevDocs = data.docs.map(function(d, i) { return Object.assign({}, d, i === idx ? { ref: prevRef } : null); });
+  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs });
+}
+
+var _mhReplace = null; // { id, idx, ref, prevRef }
 function openMhReplace(id, idx, prevRef, newRef, doc) {
-  _mhReplace = { id: id, idx: idx, ref: newRef };
+  _mhReplace = { id: id, idx: idx, ref: newRef, prevRef: prevRef };
   document.getElementById('mh-replace-text').textContent = mhReplaceText(idx, prevRef, newRef, doc);
   openBackdrop('mh-replace-backdrop');
   document.getElementById('btn-mh-replace-ok').focus();
@@ -1100,7 +1111,7 @@ function closeMhReplace(replace) {
   if (!r || activeSakId !== r.id) return;
   var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + r.idx + '"]');
   if (inp) inp.focus(); // tastaturet tilbake til nummeret
-  if (!replace) return;
+  if (!replace) { mhRefAutoFlags(r.id, r.idx, r.prevRef); return; }
   if (!inp || inp.value.trim() !== r.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
   // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
   // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens

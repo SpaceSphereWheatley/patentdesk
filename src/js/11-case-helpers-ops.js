@@ -857,7 +857,10 @@ function autoDocFlags(prevDoc, doc, prevApp, app, replaced) {
   var was = suggestDocFlags(prevDoc, prevApp), now = suggestDocFlags(doc, app);
   var patch = {};
   if ((replaced || was.p !== now.p) && !!doc.p !== now.p) patch.p = now.p;
-  if ((replaced || was.eAuto !== now.eAuto) && !!doc.e !== now.eAuto) patch.e = now.eAuto;
+  // E: settes bare når eAuto blir sann, men fjernes når datoene eller nummeret
+  // ikke lenger gir E i det hele tatt (også på EP/WO)
+  var e = replaced ? now.eAuto : was.e && !now.e ? false : !was.eAuto && now.eAuto ? true : null;
+  if (e !== null && !!doc.e !== e) patch.e = e;
   return patch;
 }
 
@@ -870,10 +873,8 @@ function docDateWarning(doc, app) {
   if (doc.withdrawn || doc.e || !filing || !pr || pr.end < filing) return '';
   var shown = 'Publisert ' + toDisplay(doc.pubDate);
   if (pr.start < filing) return shown + ' kan være etter innlevering. Kontroller datoen.';
-  if (docMayBeE(doc)) {
-    if (!doc.effDate) return shown + ', ikke før innlevering. Fyll inn Prioritet/inng. for å se om det er E.';
-    if (doc.effDate < (app.priorityDate || filing)) return '';
-  }
+  // Uten egen dato kan et NO/EP/WO-dokument være E: ikke noe å si ennå
+  if (docMayBeE(doc) && (!doc.effDate || doc.effDate < (app.priorityDate || filing))) return '';
   return shown + ', ikke før innlevering (' + toDisplay(filing) + '). Ikke kjent teknikk.';
 }
 

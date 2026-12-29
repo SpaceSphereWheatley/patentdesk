@@ -17359,6 +17359,8 @@ function applyAutoDocFlags(caseId, data, prevDocs, prevApp, opts) {
     if (Object.keys(patch).length) changes.push({ idx: i, patch: patch });
   });
   if (!changes.length) return;
+  // Et eldre angresteg for motholdene ville overskrevet flaggene
+  if (undoSnapshot && undoSnapshot.mode === 'docs' && undoSnapshot.caseId === caseId) dropUndo();
   var before = { docs: JSON.parse(JSON.stringify(data.docs)), claims: JSON.parse(JSON.stringify(data.claims || [])) };
   var lost = [];
   var parts = changes.map(function(ch) {
@@ -17434,6 +17436,7 @@ function act_DOC_FIELD_CHANGE(payload) {
     refreshMhFlags(data);
     if (autoFlags) applyAutoDocFlags(payload.id, data, prevDocs, { filingDate: data.filingDate, priorityDate: data.priorityDate });
   } else if (payload.field === 'ref') {
+    refreshMhFlags(data); // E-forslaget og varselet avhenger av landkoden
     refreshMhCited(data);
     syncMhAbsExport(data.docs);
   } else if (!isText && !isUrl) {
@@ -24340,7 +24343,10 @@ function autoDocFlags(prevDoc, doc, prevApp, app, replaced) {
   var was = suggestDocFlags(prevDoc, prevApp), now = suggestDocFlags(doc, app);
   var patch = {};
   if ((replaced || was.p !== now.p) && !!doc.p !== now.p) patch.p = now.p;
-  if ((replaced || was.eAuto !== now.eAuto) && !!doc.e !== now.eAuto) patch.e = now.eAuto;
+  // E: settes bare når eAuto blir sann, men fjernes når datoene eller nummeret
+  // ikke lenger gir E i det hele tatt (også på EP/WO)
+  var e = replaced ? now.eAuto : was.e && !now.e ? false : !was.eAuto && now.eAuto ? true : null;
+  if (e !== null && !!doc.e !== e) patch.e = e;
   return patch;
 }
 
@@ -24353,10 +24359,8 @@ function docDateWarning(doc, app) {
   if (doc.withdrawn || doc.e || !filing || !pr || pr.end < filing) return '';
   var shown = 'Publisert ' + toDisplay(doc.pubDate);
   if (pr.start < filing) return shown + ' kan være etter innlevering. Kontroller datoen.';
-  if (docMayBeE(doc)) {
-    if (!doc.effDate) return shown + ', ikke før innlevering. Fyll inn Prioritet/inng. for å se om det er E.';
-    if (doc.effDate < (app.priorityDate || filing)) return '';
-  }
+  // Uten egen dato kan et NO/EP/WO-dokument være E: ikke noe å si ennå
+  if (docMayBeE(doc) && (!doc.effDate || doc.effDate < (app.priorityDate || filing))) return '';
   return shown + ', ikke før innlevering (' + toDisplay(filing) + '). Ikke kjent teknikk.';
 }
 
@@ -28980,11 +28984,22 @@ function mhAfterRefCommit(id, idx, prevRef, newRef) {
   var action = opsAutoAction(prevRef, newRef, doc, hasOpsCreds());
   if (action === 'fill') mhOpsFetch(id, idx, 'fill');
   else if (action === 'ask') openMhReplace(id, idx, prevRef, newRef, doc);
+  if (action !== 'ask') mhRefAutoFlags(id, idx, prevRef);
 }
 
-var _mhReplace = null; // { id, idx, ref }
+// Nytt nummer, samme datoer: landkoden avgjør om E gjelder.
+function mhRefAutoFlags(id, idx, prevRef) {
+  var data = loadSakData(id);
+  if (!data || !data.docs || !data.docs[idx]) return;
+  ensureSakDocs(data);
+  if (data.docs[idx].ref === prevRef) return;
+  var prevDocs = data.docs.map(function(d, i) { return Object.assign({}, d, i === idx ? { ref: prevRef } : null); });
+  dispatch('DOC_AUTO_FLAGS', { id: id, idx: idx, prevDocs: prevDocs });
+}
+
+var _mhReplace = null; // { id, idx, ref, prevRef }
 function openMhReplace(id, idx, prevRef, newRef, doc) {
-  _mhReplace = { id: id, idx: idx, ref: newRef };
+  _mhReplace = { id: id, idx: idx, ref: newRef, prevRef: prevRef };
   document.getElementById('mh-replace-text').textContent = mhReplaceText(idx, prevRef, newRef, doc);
   openBackdrop('mh-replace-backdrop');
   document.getElementById('btn-mh-replace-ok').focus();
@@ -28996,7 +29011,7 @@ function closeMhReplace(replace) {
   if (!r || activeSakId !== r.id) return;
   var inp = document.querySelector('#sak-docs-mothold .mh-ref-inp[data-idx="' + r.idx + '"]');
   if (inp) inp.focus(); // tastaturet tilbake til nummeret
-  if (!replace) return;
+  if (!replace) { mhRefAutoFlags(r.id, r.idx, r.prevRef); return; }
   if (!inp || inp.value.trim() !== r.ref) { showToast('Nummeret er endret igjen — ingenting er byttet ut.'); return; }
   // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
   // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens

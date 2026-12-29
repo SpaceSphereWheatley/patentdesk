@@ -83,14 +83,16 @@ also when the claim has novelty / inventive step. Pure functions in
   and `eAuto` is true only for NO.
 - `autoDocFlags` sets P and E (NO only) when `pubDate`/`effDate` or the
   application's filing/priority date changes. A flag is touched only when the
-  conclusion from the dates changes, so a manual click stays. After an
+  conclusion from the dates or the number changes, so a manual click stays.
+  A changed number is handled when it is committed (`mhRefAutoFlags`). After an
   «Erstatt» lookup the flags follow the new dates. Never after the first
   letter. No stored data change.
 - E set this way removes the doc from `inventiveDocs`; then the toast has
   «Angre».
 - `docDateWarning` (`.mh-late`, edit list only, not Rapport) warns when the
   document is not published before the filing date and is neither marked E nor
-  an E candidate. A partial NPL date that straddles the filing date asks for a
+  an E candidate (a NO/EP/WO patent without its own date may be one, so
+  nothing is said). A partial NPL date that straddles the filing date asks for a
   check. Tests: `test/docFlagSuggest.test.js`.
 
 ## Patent and NPL (4.128.0)

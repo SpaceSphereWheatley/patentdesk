@@ -182,8 +182,8 @@ test('no warning before filing, for E candidates, marked E, missing dates or wit
   assert.strictEqual(docDateWarning(ed('US1', ...LATE, { withdrawn: true }), APP), '');
 });
 
-test('without the document date a NO/EP/WO patent asks for it', () => {
-  assert.match(docDateWarning(ed('EP1234567', '2023-06-01', ''), APP), /Prioritet\/inng\./);
+test('without the document date a NO/EP/WO patent may be E: nothing is said', () => {
+  assert.strictEqual(docDateWarning(ed('EP1234567', '2023-06-01', ''), APP), '');
 });
 
 test('NPL is warned about, and a partial date that may be too late asks for a check', () => {
@@ -196,4 +196,23 @@ test('NPL is warned about, and a partial date that may be too late asks for a ch
 test('docsLosingInventive lists the claims that cite a doc that becomes E', () => {
   const claims = [{ num: 1, inventiveDocs: ['D1'] }, { num: 2, inventiveDocs: ['D2'] }, { num: 3, inventiveDocs: ['D1', 'D2'] }];
   assert.deepStrictEqual([...docsLosingInventive(claims, 'D1')], [1, 3]);
+});
+
+// ── E som ikke lenger passer ────────────────────────
+
+const flags = (a, b) => ({ ...autoDocFlags(a, b, APP, APP) });
+
+test('E on an EP/WO document is cleared when the dates no longer support it', () => {
+  ['EP1234567A1', 'WO 2020/123456 A1'].forEach(ref => {
+    const was = ed(ref, '2025-06-01', '2022-01-01', { e: true, p: false });
+    assert.deepStrictEqual(flags(was, { ...was, effDate: '2023-01-01' }), { e: false }, ref);
+    assert.strictEqual(flags(was, { ...was, pubDate: '2020-01-01' }).e, false, ref);
+  });
+});
+
+test('E follows the document number: cleared for another country, set for NO', () => {
+  const no = ed('NO 345678 B1', '2023-06-01', '2022-01-10', { e: true, p: false });
+  assert.deepStrictEqual(flags(no, { ...no, ref: 'US 1234567 B2' }), { e: false });
+  const blank = ed('', '2023-06-01', '2022-01-10', { e: false, p: false });
+  assert.deepStrictEqual(flags(blank, { ...blank, ref: 'NO 345678 B1' }), { e: true });
 });
