@@ -47,6 +47,7 @@
 .fd-table tr.is-selected td { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .fd-nodue { padding: 1px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--badge-urgent-border);
   background: var(--badge-urgent-bg); color: var(--badge-urgent-text); font-size: var(--text-xs); }
+.fd-tl { border-top: 1px solid var(--border); padding: var(--space-3) var(--space-8) var(--space-2); flex-shrink: 0; }
 .fd-tl[hidden], .fd-sel[hidden], .fd-foot-hint[hidden], #btn-fd-add[hidden] { display: none; }
 /* Mange utkast: tidslinjen ruller, så tabellen beholder plassen sin */
 .fd-tl .tl-scroll-wrap { max-height: 32vh; overflow-y: auto; }

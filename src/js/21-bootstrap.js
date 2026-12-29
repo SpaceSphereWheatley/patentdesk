@@ -150,7 +150,7 @@ function init() {
       { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
       { swatch: 'bulk-legend-dot-new',   text: 'Avkrysset (ikke lagt til ennå)' }
     ],
-    rerender:    fdRenderTimeline,
+    rerender:    function() { fdRenderTimeline(false); },
   });
   render();
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);

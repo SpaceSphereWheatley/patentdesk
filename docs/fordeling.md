@@ -38,6 +38,9 @@ the page.
   hidden track has no width). Drafts get their own lanes with case numbers
   below the cases (`draftLanes`, `timelineDraftLanes`); in «Legg til saker» a
   draft still covers the full height.
+- The timeline scrolls inside a capped height. It opens at the bottom (drafts and
+  axis), keeps its position when the selection changes, and brings a checked
+  draft, or one whose row is pointed at for 250 ms, into view (`fdRevealDraft`).
 - «Legg til N saker» (`fdAddSelected`, `fdAddPlan`) creates cases with a valid
   Leveringsfrist directly (Ny, ikke fordelt), skips existing or repeated case
   numbers, and sends the rest to «Flere saker», where a row without a valid date

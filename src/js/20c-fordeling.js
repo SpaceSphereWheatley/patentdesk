@@ -38,7 +38,8 @@ function fdTableHtml(p, idxs, existing, opts) {
         var soon = j === fi && iso && opts.dueSoon && opts.dueSoon(iso);
         return '<td class="fd-nw">' + (soon ? '<span class="fd-soon" title="Snart frist for tilbakemelding">' + esc(txt) + '</span>' : esc(txt)) + '</td>';
       }
-      if (j === ci) return '<td class="fd-nw fd-num">' + esc(v) + '</td>';
+      // Uten kolonnen Leveringsfrist i visningen står merket ved saksnummeret
+      if (j === ci) return '<td class="fd-nw fd-num">' + esc(v) + (di === -1 && !exists && v ? ' <span class="fd-nodue" title="Listen har ingen leveringsfrist">Mangler frist</span>' : '') + '</td>';
       if (j === ti) return '<td class="fd-desc">' + esc(v) + '</td>';
       if (v.length > 40) return '<td><span class="fd-cut" title="' + esc(v) + '">' + esc(v) + '</span></td>';
       return '<td>' + esc(v) + '</td>';
@@ -106,7 +107,7 @@ function fdRender() {
 
 // Bunnlinjen og tidslinjen etter avkrysningen. Tabellen tegnes ikke på nytt,
 // så avkrysningsboksen beholder fokus.
-function fdRenderSelection() {
+function fdRenderSelection(revealKey) {
   var p = _fd.data;
   var idxs = fdSelectedRows(p, _fd.sel, fdExistingKeys(cases));
   var n = idxs.length;
@@ -123,25 +124,61 @@ function fdRenderSelection() {
   add.textContent = fdAddLabel(n);
   add.disabled = !n || ro;
   add.title = ro ? 'Fanen er skrivebeskyttet' : '';
-  document.getElementById('fd-tl-host').hidden = !n;
+  var host = document.getElementById('fd-tl-host');
+  var wasShown = !host.hidden;
+  host.hidden = !n;
   // En skjult tidslinje har ingen bredde å tegne i
-  if (n && document.getElementById('fd-backdrop').classList.contains('open')) fdRenderTimeline();
+  if (n && document.getElementById('fd-backdrop').classList.contains('open')) {
+    fdRenderTimeline(wasShown);
+    fdRevealDraft(revealKey);
+  }
 }
-function fdRenderTimeline() {
+// keep: utsnittet beholdes når bare avkrysningen er endret. Et bytte av horisont
+// endrer tettheten, og da gjelder standardutsnittet.
+function fdRenderTimeline(keep) {
   var idxs = fdSelectedRows(_fd.data, _fd.sel, fdExistingKeys(cases));
+  var sc = document.getElementById('fd-tl-scroll');
+  var left = sc.scrollLeft, top = sc.scrollTop, ppd = sc._tlPxPerDay;
   renderTimeline({ target: 'fd-timeline', draftRows: fdDraftRows(_fd.data, idxs), draftLanes: true });
+  if (keep && ppd && ppd === sc._tlPxPerDay) {
+    sc.scrollLeft = left;
+    _layoutTimelineLanes(sc);
+    _updateOverduePin(sc);
+    sc.scrollTop = top;
+  } else sc.scrollTop = sc.scrollHeight; // utkastene og aksen ligger nederst
+}
+
+// Ruller tidslinjen så utkastet synes (sidelengs først: det kan endre radene)
+function fdRevealDraft(key) {
+  var el = key && Array.prototype.find.call(document.querySelectorAll('#fd-timeline .tl-bar-draft'), function(d) { return d.dataset.key === key; });
+  if (!el) return;
+  var sc = document.getElementById('fd-tl-scroll');
+  sc.scrollLeft = fdRevealScroll(sc.scrollLeft, sc.clientWidth, el.offsetLeft, el.offsetLeft + el.offsetWidth, 40);
+  _layoutTimelineLanes(sc);
+  _updateOverduePin(sc);
+  var y = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+  // 26 px under: måneden på aksen synes når utkastet ligger nederst
+  sc.scrollTop = fdRevealScroll(sc.scrollTop, sc.clientHeight, y, y + el.offsetHeight, 26);
 }
 
 function fdToggleRow(box) {
   var k = box.getAttribute('data-fd-key');
   if (box.checked) _fd.sel[k] = true; else delete _fd.sel[k];
   box.closest('tr').classList.toggle('is-selected', box.checked);
-  fdRenderSelection();
+  fdRenderSelection(box.checked ? k : null);
   fdLinkDraft(box.checked ? k : null);
 }
 
-// Raden du peker på (eller har fokus i) markeres i tidslinjen
+// Raden du peker på (eller har fokus i) markeres i tidslinjen. Ligger utkastet
+// utenfor utsnittet, rulles det fram når du blir stående, ikke mens du farer over.
+var FD_REVEAL_MS = 250;
+var _fdRevealTimer = null, _fdLinked = null;
 function fdLinkDraft(key) {
+  if (key !== _fdLinked) {
+    clearTimeout(_fdRevealTimer);
+    _fdLinked = key;
+    if (key) _fdRevealTimer = setTimeout(function() { fdRevealDraft(key); }, FD_REVEAL_MS);
+  }
   document.querySelectorAll('#fd-timeline .tl-bar-draft').forEach(function(el) {
     el.classList.toggle('is-linked', !!key && el.dataset.key === key);
   });
@@ -163,7 +200,7 @@ function fdAddSelected() {
   });
   // Tegner på nytt: de opprettede er nå «Finnes», og de uten frist er fortsatt krysset av
   fdRender();
-  var msg = fdAddMessage(plan.create.length, plan.missing.length, plan.skipped);
+  var msg = fdAddMessage(plan.create.length, plan.missing.length, plan.skipped, plan.repeated);
   if (msg) showToast(msg);
   if (plan.missing.length) fdOpenBulk(plan.missing);
   else document.getElementById('btn-fd-close').focus();
@@ -193,6 +230,7 @@ function _fdTime(d) {
 function openFordeling() {
   // Første gang i økten (eller etter et utdatert bokmerke): vis oppsettet
   document.getElementById('fd-setup').open = !_fd.data || _fd.outdated;
+  document.getElementById('fd-tl-host').hidden = true; // åpnes med standardutsnittet
   openBackdrop('fd-backdrop');
   fdRender();
 }

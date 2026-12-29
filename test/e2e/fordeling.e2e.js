@@ -63,21 +63,21 @@ async function fakeSharePoint(ctx, rows) {
 
 async function openApp(opts) {
   opts = opts || {};
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 } });
   await serveApp(ctx);
   await fakeSharePoint(ctx, opts.rows || ROWS);
   const page = await ctx.newPage();
   await page.clock.setFixedTime(TODAY);
-  await page.addInitScript(([src]) => {
+  await page.addInitScript(([src, extra]) => {
     if (window.name === '__seeded') return;
     window.name = '__seeded';
     localStorage.clear();
     localStorage.setItem('pt_onboarding_completed', '1');
     localStorage.setItem('pt_schema_version', '11');
     localStorage.setItem('pt_cases', JSON.stringify([{ id: 'c1', caseNumber: '2024 1090', title: 'Girkasse', status: 'ny',
-      dueDate: '2027-02-28', createdAt: '2026-12-01T10:00:00.000Z', history: [] }]));
+      dueDate: '2027-02-28', createdAt: '2026-12-01T10:00:00.000Z', history: [] }].concat(extra)));
     if (src) localStorage.setItem('pt_case_source', src);
-  }, [opts.noSource ? '' : JSON.stringify({ url: PAGE, label: 'Oppgavefordeling' })]);
+  }, [opts.noSource ? '' : JSON.stringify({ url: PAGE, label: 'Oppgavefordeling' }), opts.cases || []]);
   await page.goto(APP_URL);
   await page.waitForFunction(() => typeof openFordeling === 'function');
   return { ctx, page, close: () => ctx.close() };
@@ -286,7 +286,7 @@ e2e('checked cases are drafts in their own lanes below the cases; nothing is sto
 });
 
 e2e('«Legg til N saker» creates the cases directly as Ny and unassigned, and the popup stays open', async () => {
-  const { ctx, page, close } = await openApp();
+  const { ctx, page, close } = await openApp({ rows: ROWS.concat([row('20241301', 'Ny rad', ['Skip'], '05.01.2027', '10.03.2027')]) });
   await fetchViaBookmarklet(ctx, page);
   await checkRow(page, 1); await checkRow(page, 2);
   await page.click('#btn-fd-add');
@@ -297,6 +297,10 @@ e2e('«Legg til N saker» creates the cases directly as Ny and unassigned, and t
   assert.equal(await page.locator('.fd-exists-pill').count(), 3);
   assert.equal(await page.isDisabled('#btn-fd-add'), true);
   assert.equal(await page.evaluate(() => window.__xss), undefined);
+  // De er nå vanlige saker i tidslinjen
+  await checkRow(page, 4);
+  assert.equal(await page.locator('#fd-timeline .tl-bar[data-cn="2024 1187"]').count(), 1);
+  assert.equal(await page.locator('#fd-timeline .tl-bar-draft').count(), 1);
   await page.waitForSelector('.save-toast:has-text("2 saker lagt til som ikke fordelt")');
   await close();
 });
@@ -349,5 +353,71 @@ e2e('read-only tab: checking works, adding does not', async () => {
   assert.equal(await page.isDisabled('#btn-fd-add'), true);
   await page.evaluate(() => fdAddSelected());
   assert.equal(await page.evaluate(() => cases.length), 1);
+  await close();
+});
+
+// Ligger bjelken innenfor det synlige feltet i tidslinjen?
+const draftInView = (page, cn) => page.waitForFunction((n) => {
+  const el = document.querySelector('#fd-timeline .tl-bar-draft[data-cn="' + n + '"]');
+  if (!el) return false;
+  const d = el.getBoundingClientRect(), b = document.getElementById('fd-tl-scroll').getBoundingClientRect();
+  return d.top >= b.top && d.bottom <= b.bottom && d.left >= b.left && d.right <= b.right;
+}, cn, { timeout: 3000 });
+const iso = (d) => '2027-01-' + String(d).padStart(2, '0');
+const MANY = Array.from({ length: 13 }, (_, i) => ({ id: 'm' + i, caseNumber: '2025 ' + (1000 + i), title: 'Egen', status: 'ny',
+  dueDate: iso(11 + i), createdAt: '2026-12-01T10:00:00.000Z', history: [] }));
+const LONG = Array.from({ length: 30 }, (_, i) => row(String(20250100 + i), 'Sak ' + i, ['Skip'], '05.01.2027',
+  i === 0 ? '15.01.2027' : i === 1 ? '15.09.2027' : String(12 + (i % 14)).padStart(2, '0') + '.01.2027'));
+
+e2e('many cases and a low window: a checked draft and a hovered one are always in view; the timeline stays put', async () => {
+  const { ctx, page, close } = await openApp({ rows: LONG, cases: MANY, viewport: { width: 1366, height: 650 } });
+  await fetchViaBookmarklet(ctx, page);
+  await checkRow(page, 1);
+  await draftInView(page, '2025 0100');
+  await checkRow(page, 2); // september: langt utenfor 3 mnd
+  await draftInView(page, '2025 0101');
+  // Tabellen ruller, tidslinjen står
+  const y = () => page.evaluate(() => document.getElementById('fd-tl-host').getBoundingClientRect().top);
+  const y0 = await y();
+  await page.evaluate(() => { document.querySelector('.fd-body').scrollTop = 400; });
+  assert.ok(await page.evaluate(() => document.querySelector('.fd-body').scrollTop) > 0);
+  assert.equal(await y(), y0);
+  await page.hover('.fd-table tbody tr:nth-child(1)');
+  await draftInView(page, '2025 0100');
+  // Samme saker som i «Legg til saker»
+  const same = await page.evaluate(() => {
+    renderTimeline({ target: 'modal-timeline' });
+    const ids = (s) => [...document.querySelectorAll(s + ' .tl-bar')].map((e) => e.dataset.id).sort().join();
+    return ids('#fd-timeline') === ids('#modal-timeline');
+  });
+  assert.equal(same, true);
+  await close();
+});
+
+e2e('unchecking keeps the horizontal position; a new horizon resets it', async () => {
+  const { ctx, page, close } = await openApp({ rows: LONG, cases: MANY });
+  await fetchViaBookmarklet(ctx, page);
+  await checkRow(page, 1); await checkRow(page, 2);
+  await draftInView(page, '2025 0101');
+  const left = () => page.evaluate(() => document.getElementById('fd-tl-scroll').scrollLeft);
+  const x = await left();
+  await page.evaluate(() => { const b = document.querySelector('.fd-check'); b.checked = false; fdToggleRow(b); });
+  assert.equal(await left(), x);
+  await page.click('#fd-tl-host [data-tl-horizon="180"]');
+  assert.notEqual(await left(), x);
+  await close();
+});
+
+e2e('a new fetch keeps checked cases that are still in the list', async () => {
+  const { ctx, page, close } = await openApp();
+  await fetchViaBookmarklet(ctx, page);
+  await checkRow(page, 1); await checkRow(page, 2);
+  await ctx.unroute(SP + '/**');
+  await fakeSharePoint(ctx, [ROWS[1], ROWS[2]]);
+  await page.click('#btn-fd-close');
+  await fetchViaBookmarklet(ctx, page);
+  await page.waitForFunction(() => document.querySelectorAll('.fd-table tbody tr').length === 2);
+  assert.deepEqual(await page.evaluate(() => Object.keys(_fd.sel)), ['20241203#1']);
+  assert.equal(await page.isChecked('.fd-table tbody tr:nth-child(1) .fd-check'), true);
   await close();
 });

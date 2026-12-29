@@ -543,7 +543,7 @@ test('Faggruppe: a choice that contains a comma stays one value', () => {
 
 // ── Avkrysning og «Legg til N saker» ────────────────
 
-const S = loadFunctions(['fdRowKeys', 'fdSelectedRows', 'fdPruneSelection', 'fdDraftRows', 'fdAddPlan', '_fdCases', 'fdAddLabel', 'fdAddMessage',
+const S = loadFunctions(['fdRowKeys', 'fdSelectedRows', 'fdPruneSelection', 'fdDraftRows', 'fdAddPlan', 'fdRevealScroll', '_fdCases', 'fdAddLabel', 'fdAddMessage',
   'fdRowPrefill', 'fdCaseNumberForApp', 'fdCaseKey', 'fdDateIso', 'fdColumnIndex', 'fdExistingKeys'], { vars: ['FD_COLS'] });
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const list = () => F.fdParsePayload(payload([row(), row({ LinkTitle: '20241203', Leveringsfrist: '' }),
@@ -570,7 +570,30 @@ test('fdAddPlan: creates with a deadline, sends the rest to «Flere saker», ski
   const plan = plain(S.fdAddPlan(list(), [0, 1, 2, 4], S.fdExistingKeys([{ caseNumber: '20241090' }])));
   assert.deepEqual(plan.create.map((c) => [c.caseNumber, c.dueDate]), [['2024 1187', '2027-03-15']]);
   assert.deepEqual(plan.missing.map((c) => c.caseNumber), ['2024 1203']);
-  assert.strictEqual(plan.skipped, 2);
+  assert.strictEqual(plan.skipped, 1);
+  assert.strictEqual(plan.repeated, 1);
+});
+
+test('fdAddPlan: the same case twice uses the row that has a deadline', () => {
+  const p = F.fdParsePayload(payload([row({ Leveringsfrist: '' }), row()]));
+  const plan = plain(S.fdAddPlan(p, [0, 1], {}));
+  assert.deepEqual([plan.create.map((c) => c.dueDate), plan.missing, plan.skipped, plan.repeated], [['2027-03-15'], [], 0, 1]);
+  assert.match(S.fdAddMessage(1, 0, 0, 1), /flere ganger/);
+  assert.doesNotMatch(S.fdAddMessage(1, 0, 0, 1), /fantes fra før/);
+});
+
+test('fdRevealScroll: moves only as far as needed', () => {
+  assert.strictEqual(S.fdRevealScroll(100, 200, 150, 200, 10), 100); // synlig
+  assert.strictEqual(S.fdRevealScroll(100, 200, 50, 90, 10), 40);
+  assert.strictEqual(S.fdRevealScroll(100, 200, 400, 450, 10), 260);
+  assert.strictEqual(S.fdRevealScroll(100, 200, 5, 20, 10), 0);
+  assert.strictEqual(S.fdRevealScroll(0, 200, 300, 600, 10), 290); // større enn utsnittet
+});
+
+test('fdTableHtml: «Mangler frist» is shown by the case number when the view has no Leveringsfrist column', () => {
+  const p = V.fdParsePayload(payload([row(), row({ LinkTitle: '20241090' })], { fields: FIELDS.filter((f) => f.name !== 'Leveringsfrist') }));
+  const html = V.fdTableHtml(p, [0, 1], V.fdExistingKeys([{ caseNumber: '2024 1090' }]), {});
+  assert.strictEqual((html.match(/Mangler frist/g) || []).length, 1);
 });
 
 test('fdAddLabel and fdAddMessage: singular, plural and only what happened', () => {

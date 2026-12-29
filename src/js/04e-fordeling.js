@@ -182,18 +182,21 @@ function fdDraftRows(p, idxs) {
   }).filter(function(d) { return !!d.date; });
 }
 
-// Hva «Legg til N saker» gjør: create opprettes direkte, missing (uten gyldig
-// frist) går til «Flere saker», og skipped er saker som finnes fra før eller
-// er valgt to ganger.
+// Hva «Legg til N saker» gjør: create opprettes direkte, og missing (uten gyldig
+// frist) går til «Flere saker». skipped er saker som finnes fra før, repeated er
+// samme sak valgt flere ganger; da brukes raden som har en frist.
 function fdAddPlan(p, idxs, existing) {
-  var seen = Object.assign({}, existing), plan = { create: [], missing: [], skipped: 0 };
+  var byKey = Object.create(null), order = [], plan = { create: [], missing: [], skipped: 0, repeated: 0 };
   idxs.forEach(function(i) {
     var pre = fdRowPrefill(p, i);
     var k = pre ? fdCaseKey(pre.caseNumber) : '';
-    if (!k || seen[k]) { plan.skipped++; return; }
-    seen[k] = true;
-    (pre.dueDate ? plan.create : plan.missing).push(pre);
+    if (!k) return;
+    if (existing[k]) { plan.skipped++; return; }
+    if (!byKey[k]) { byKey[k] = pre; order.push(k); return; }
+    plan.repeated++;
+    if (!byKey[k].dueDate && pre.dueDate) byKey[k] = pre;
   });
+  order.forEach(function(k) { (byKey[k].dueDate ? plan.create : plan.missing).push(byKey[k]); });
   return plan;
 }
 
@@ -201,12 +204,22 @@ function _fdCases(n) { return n + (n === 1 ? ' sak' : ' saker'); }
 function fdAddLabel(n) { return n ? 'Legg til ' + _fdCases(n) : 'Legg til saker'; }
 
 // Bekreftelsen etter «Legg til N saker».
-function fdAddMessage(created, missing, skipped) {
+function fdAddMessage(created, missing, skipped, repeated) {
   var parts = [];
   if (created) parts.push('\u2713 ' + _fdCases(created) + ' lagt til som ikke fordelt.');
   if (missing) parts.push(_fdCases(missing) + ' mangler frist: fyll inn datoen her.');
   if (skipped) parts.push(_fdCases(skipped) + ' fantes fra før og ble hoppet over.');
+  if (repeated) parts.push('Samme sak var krysset av flere ganger og er tatt med bare én gang.');
   return parts.join(' ');
+}
+
+// Ny scrollposisjon (px) som får [from, to) inn i utsnittet [pos, pos + size),
+// med pad luft. Er det alt synlig, endres ingenting; er det større enn
+// utsnittet, vises starten.
+function fdRevealScroll(pos, size, from, to, pad) {
+  if (from - pad < pos || to - from + 2 * pad > size) return Math.max(0, from - pad);
+  if (to + pad > pos + size) return to + pad - size;
+  return pos;
 }
 
 function _fdGroupValues(p, i) {
