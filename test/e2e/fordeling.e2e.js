@@ -96,9 +96,9 @@ async function fetchViaBookmarklet(ctx, page) {
   await closed;
 }
 
-e2e('fetch through the bookmarklet: table, «Finnes», window closes, nothing stored', async () => {
+e2e('fetch through the bookmarklet: table, «Finnes», window closes, no list data stored', async () => {
   const { ctx, page, close } = await openApp();
-  const before = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+  const before = await page.evaluate(() => Object.assign({}, localStorage));
   await fetchViaBookmarklet(ctx, page);
   await page.waitForSelector('.fd-table');
   assert.equal(await page.locator('.fd-table tbody tr').count(), 3);
@@ -112,8 +112,39 @@ e2e('fetch through the bookmarklet: table, «Finnes», window closes, nothing st
   // Saken som finnes har ingen knapp
   assert.equal(await page.locator('.fd-table tbody tr:nth-child(3) .fd-create').count(), 0);
   assert.match(await page.textContent('.fd-table tbody tr:nth-child(3)'), /Finnes/);
-  const after = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
-  assert.equal(after, before);
+  // Bare flagget «bokmerket virker» lagres, aldri noe fra listen
+  const after = await page.evaluate(() => Object.assign({}, localStorage));
+  const version = await page.evaluate(() => String(FD_VERSION));
+  assert.deepEqual(after, Object.assign({}, before, { pt_fd_bm_ok: version }));
+  await close();
+});
+
+e2e('the bookmarklet box: open until a fetch works, then closed also after a reload; outdated opens it', async () => {
+  const { ctx, page, close } = await openApp();
+  const isOpen = () => page.evaluate(() => document.getElementById('fd-setup').open);
+  await page.click('#fd-open-home');
+  assert.equal(await isOpen(), true);
+  await page.click('#btn-fd-close');
+  await fetchViaBookmarklet(ctx, page);
+  await page.waitForSelector('.fd-table');
+  assert.equal(await isOpen(), false);
+  await page.reload();
+  await page.waitForFunction(() => typeof openFordeling === 'function');
+  await page.click('#fd-open-home');
+  assert.equal(await isOpen(), false);
+  assert.equal(await page.isVisible('#fd-setup summary'), true);
+  await page.click('#btn-fd-close');
+  // Appen venter en nyere melding enn bokmerket sender
+  await page.click('#fd-open-home');
+  const code = await page.evaluate(() => decodeURIComponent(document.getElementById('fd-bm').href.slice('javascript:'.length)));
+  await page.evaluate(() => { FD_VERSION += 1; });
+  const [sp] = await Promise.all([ctx.waitForEvent('page'), page.click('#btn-fd-fetch')]);
+  await sp.waitForLoadState('domcontentloaded');
+  const closed = sp.waitForEvent('close');
+  await sp.evaluate(code);
+  await closed;
+  await page.waitForSelector('#fd-result .fd-empty:has-text("utdatert")');
+  assert.equal(await isOpen(), true);
   await close();
 });
 

@@ -11,7 +11,7 @@ const { loadFunctions } = require('./extractFunctions');
 const F = loadFunctions(
   ['fdAppOrigin', 'fdOpenButton', 'caseSourceTitle', 'fdSourceOrigin', 'fdAcceptMessage', 'fdCellText', 'fdParsePayload',
    'fdDateIso', 'fdCaseKey', 'fdCaseNumberForApp', 'fdColumnIndex', 'fdRowPrefill',
-   '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref'],
+   '_fdGroupValues', '_fdSearchText', 'fdGroups', 'fdFilterRows', 'fdExistingKeys', 'fdDueSoon', 'fdBookmarklet', 'fdBookmarkletHref', 'fdSetupOpen'],
   { vars: ['FD_VERSION', 'FD_MAX_ROWS', 'FD_MAX_FIELDS', 'FD_TEXT_MAX', 'FD_COLS'] }
 );
 
@@ -539,4 +539,14 @@ test('Faggruppe: a choice that contains a comma stays one value', () => {
   assert.deepEqual(F.fdFilterRows(p, { group: 'Bygg' }, {}), [2]);
   // Teksten i tabellen er den samme som før
   assert.strictEqual(p.rows[0][3], 'Maskin, bygg, Skip');
+});
+
+test('fdSetupOpen: the bookmarklet box stays closed once a fetch has worked', () => {
+  const v = F.FD_VERSION;
+  assert.equal(F.fdSetupOpen(null, false, false), true, 'never fetched');
+  assert.equal(F.fdSetupOpen(String(v), false, false), false, 'worked before, page reloaded');
+  assert.equal(F.fdSetupOpen(null, true, false), false, 'fetched this session, flag not stored (read-only tab)');
+  assert.equal(F.fdSetupOpen(String(v - 1), false, false), true, 'the message format has changed since');
+  assert.equal(F.fdSetupOpen(String(v), true, true), true, 'outdated bookmarklet');
+  assert.equal(F.fdSetupOpen('garbage', false, false), true);
 });

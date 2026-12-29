@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════
 // «Til fordeling»: popupen (logikken: 04e-fordeling.js)
 // ════════════════════════════════════════════════════
-// Tabellen ligger bare i minnet og lagres aldri. «Opprett sak» fyller ut
+// Tabellen ligger bare i minnet og lagres aldri (bare at bokmerket virker). «Opprett sak» fyller ut
 // «Legg til sak» (status Ny, «Ikke tildelt»); saken lagres først når du
 // lagrer skjemaet, som før.
 
@@ -95,9 +95,17 @@ function _fdTime(d) {
     String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
+function _fdLoadBmOk() { try { return localStorage.getItem(FD_BM_OK_KEY); } catch(e) { return null; } }
+function _fdSaveBmOk() {
+  if (_fdLoadBmOk() === String(FD_VERSION)) return;
+  try { pdSetItem(FD_BM_OK_KEY, String(FD_VERSION)); } catch(e) { /* bare et visningsvalg */ }
+}
+function _fdSyncSetup() {
+  document.getElementById('fd-setup').open = fdSetupOpen(_fdLoadBmOk(), !!_fd.data, _fd.outdated);
+}
+
 function openFordeling() {
-  // Første gang i økten (eller etter et utdatert bokmerke): vis oppsettet
-  document.getElementById('fd-setup').open = !_fd.data || _fd.outdated;
+  _fdSyncSetup();
   fdRender();
   openBackdrop('fd-backdrop');
 }
@@ -130,7 +138,7 @@ function fdOnMessage(ev) {
   clearTimeout(_fd.timer);
   _fd.waiting = false; _fd.timedOut = false; _fd.blocked = false;
   if (p.error) { _fd.error = p.error; _fd.outdated = !!p.outdated; }
-  else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; }
+  else { _fd.data = p; _fd.at = new Date(); _fd.error = ''; _fd.outdated = false; _fdSaveBmOk(); }
   var bd = document.getElementById('fd-backdrop');
   if (!bd.classList.contains('open')) {
     // En annen dialog er åpen (f.eks. «Legg til sak»): ikke legg popupen over den
@@ -141,7 +149,8 @@ function fdOnMessage(ev) {
     }
     openFordeling();
   } else {
-    if (_fd.outdated) document.getElementById('fd-setup').open = true;
+    // Bokmerket virket: lukk oppsettet. Utdatert: åpne det. Andre feil: la det stå.
+    if (_fd.outdated || !_fd.error) _fdSyncSetup();
     fdRender();
   }
   window.focus();

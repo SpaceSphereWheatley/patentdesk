@@ -6,7 +6,7 @@
 // brukerens egen innlogging: det leser listen og visningen siden viser, og
 // sender radene med postMessage til PatentDesk-vinduet som åpnet siden.
 // Appen godtar bare meldinger fra sidens opphav og fra vinduet den selv åpnet,
-// svarer med en kvittering (da lukker bokmerket vinduet) og lagrer ingenting.
+// svarer med en kvittering (da lukker bokmerket vinduet) og lagrer ingenting fra listen.
 // Rene funksjoner — se test/fordeling.test.js. Visningen: 20c-fordeling.js.
 
 // Øk når meldingsformatet endres; et eldre bokmerke må da dras inn på nytt.
@@ -37,6 +37,13 @@ function fdOpenButton(src, appOrigin) {
   if (!src.url) return { hidden: true, direct: false, text: 'Til fordeling' };
   if (!appOrigin) return { hidden: false, direct: true, text: caseSourceTitle(src) + ' ↗' };
   return { hidden: false, direct: false, text: 'Til fordeling' };
+}
+
+// Skal boksen med bokmerket stå åpen? Appen ser ikke favorittlinjen, men en
+// vellykket henting viser at bokmerket er der. okVersion er det lagrede
+// flagget (FD_BM_OK_KEY): en ny FD_VERSION krever et nytt bokmerke.
+function fdSetupOpen(okVersion, hasData, outdated) {
+  return !!outdated || (!hasData && okVersion !== String(FD_VERSION));
 }
 
 // Opphavet til siden i «Lenke til nye saker» (bare https).
