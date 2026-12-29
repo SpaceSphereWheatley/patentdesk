@@ -141,6 +141,74 @@ function fdRowPrefill(p, idx) {
     dueDate: fdDateIso(cell(FD_COLS.due)) };
 }
 
+// ── Avkrysning ──
+// Nøkkel per rad: saksnummeret og hvilken gang det forekommer i listen (samme
+// sak kan stå der to ganger). Rader uten saksnummer får '' og kan ikke velges.
+function fdRowKeys(p) {
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), seen = {};
+  return p.rows.map(function(r) {
+    var k = ci === -1 ? '' : fdCaseKey(r[ci]);
+    if (!k) return '';
+    var id = '#' + k;
+    seen[id] = (seen[id] || 0) + 1;
+    return k + '#' + seen[id];
+  });
+}
+
+// Radene som er krysset av (sel: { nøkkel: true }) og fortsatt kan legges til:
+// i listen nå, og ikke i PatentDesk fra før. Et filter påvirker dem ikke.
+function fdSelectedRows(p, sel, existing) {
+  if (!p) return [];
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), out = [];
+  fdRowKeys(p).forEach(function(k, i) {
+    if (k && sel[k] && !existing[fdCaseKey(p.rows[i][ci])]) out.push(i);
+  });
+  return out;
+}
+
+// Avkrysningen uten rader som er borte fra listen eller er lagt inn i PatentDesk.
+function fdPruneSelection(p, sel, existing) {
+  var keys = fdRowKeys(p), out = {};
+  fdSelectedRows(p, sel, existing).forEach(function(i) { out[keys[i]] = true; });
+  return out;
+}
+
+// Utkastene til tidslinjen. Rader uten gyldig leveringsfrist har ingen plass der.
+function fdDraftRows(p, idxs) {
+  var keys = p ? fdRowKeys(p) : [];
+  return idxs.map(function(i) {
+    var pre = fdRowPrefill(p, i);
+    return { key: keys[i], cn: pre.caseNumber, title: pre.title, date: pre.dueDate, checked: true };
+  }).filter(function(d) { return !!d.date; });
+}
+
+// Hva «Legg til N saker» gjør: create opprettes direkte, missing (uten gyldig
+// frist) går til «Flere saker», og skipped er saker som finnes fra før eller
+// er valgt to ganger.
+function fdAddPlan(p, idxs, existing) {
+  var seen = Object.assign({}, existing), plan = { create: [], missing: [], skipped: 0 };
+  idxs.forEach(function(i) {
+    var pre = fdRowPrefill(p, i);
+    var k = pre ? fdCaseKey(pre.caseNumber) : '';
+    if (!k || seen[k]) { plan.skipped++; return; }
+    seen[k] = true;
+    (pre.dueDate ? plan.create : plan.missing).push(pre);
+  });
+  return plan;
+}
+
+function _fdCases(n) { return n + (n === 1 ? ' sak' : ' saker'); }
+function fdAddLabel(n) { return n ? 'Legg til ' + _fdCases(n) : 'Legg til saker'; }
+
+// Bekreftelsen etter «Legg til N saker».
+function fdAddMessage(created, missing, skipped) {
+  var parts = [];
+  if (created) parts.push('\u2713 ' + _fdCases(created) + ' lagt til som ikke fordelt.');
+  if (missing) parts.push(_fdCases(missing) + ' mangler frist: fyll inn datoen her.');
+  if (skipped) parts.push(_fdCases(skipped) + ' fantes fra før og ble hoppet over.');
+  return parts.join(' ');
+}
+
 function _fdGroupValues(p, i) {
   return (Array.isArray(p.groups) && Array.isArray(p.groups[i])) ? p.groups[i] : [];
 }

@@ -7,6 +7,15 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.153.0] - 2026-12-29
+### Added
+- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.
+- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.
+- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.
+
+### Fixed
+- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.
+
 ## [4.152.4] - 2026-12-28
 ### Changed
 - **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.

@@ -33,6 +33,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-cite': 'Kravkart: Legg dokument til i motholdslisten',
   'kk-target': 'Kravkart: Rangér på annet krav',
   'fd-create': 'Til fordeling: Opprett sak',
+  'fd-select-row': 'Til fordeling: Kryss av sak',
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
   'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
   'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',

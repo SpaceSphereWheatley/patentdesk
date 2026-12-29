@@ -245,3 +245,109 @@ e2e('opened as a file: both buttons are a direct link to the page, no popup', as
   }
   await ctx.close();
 });
+
+// ── Avkrysning, tidslinje og «Legg til N saker» ─────
+
+const checkRow = (page, n) => page.click(`.fd-table tbody tr:nth-child(${n}) .fd-check`);
+const NODUE = [ROWS[0], ROWS[1], ROWS[2], row('20241300', 'Uten frist', ['Skip'], '05.01.2027', '')];
+
+e2e('checked cases are drafts in their own lanes below the cases; nothing is stored', async () => {
+  const { ctx, page, close } = await openApp();
+  await fetchViaBookmarklet(ctx, page);
+  const before = await page.evaluate(() => localStorage.getItem('pt_cases'));
+  assert.equal(await page.isVisible('#fd-tl-host'), false);
+  assert.equal(await page.isDisabled('#btn-fd-add'), true);
+  await checkRow(page, 1);
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'fd-check'); // fokus beholdes
+  await page.click('.fd-table tbody tr:nth-child(2) .fd-desc'); // hele raden kan klikkes
+  assert.equal(await page.isChecked('.fd-table tbody tr:nth-child(2) .fd-check'), true);
+  assert.equal(await page.locator('#fd-timeline .tl-bar-draft.is-lane').count(), 2);
+  const g = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const track = r('#fd-timeline .tl-track');
+    return { bar: r('#fd-timeline .tl-bar[data-cn="2024 1090"]').bottom, track: track.bottom,
+      drafts: [...document.querySelectorAll('#fd-timeline .tl-bar-draft')].map((e) => [e.getBoundingClientRect().top, e.getBoundingClientRect().bottom, e.textContent]) };
+  });
+  g.drafts.forEach((d) => { assert.ok(d[0] >= g.bar && d[1] <= g.track, JSON.stringify(g)); });
+  assert.deepEqual(g.drafts.map((d) => d[2]), ['2024 1187', '2024 1203']);
+  await page.hover('.fd-table tbody tr:nth-child(1)');
+  assert.equal(await page.getAttribute('#fd-timeline .is-linked', 'data-cn'), '2024 1187');
+  assert.equal(await page.textContent('#btn-fd-add'), 'Legg til 2 saker');
+  // Et filter skjuler raden, men fjerner ikke valget; lukking heller ikke
+  await page.fill('#fd-search', 'haster');
+  assert.equal(await page.textContent('#fd-sel-count'), '2 valgte (1 skjult av filteret)');
+  await page.click('#btn-fd-close');
+  await page.click('#fd-open-home');
+  assert.equal(await page.textContent('#btn-fd-add'), 'Legg til 2 saker');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pt_cases')), before);
+  await page.click('#btn-fd-clear');
+  assert.equal(await page.isVisible('#fd-tl-host'), false);
+  await close();
+});
+
+e2e('«Legg til N saker» creates the cases directly as Ny and unassigned, and the popup stays open', async () => {
+  const { ctx, page, close } = await openApp();
+  await fetchViaBookmarklet(ctx, page);
+  await checkRow(page, 1); await checkRow(page, 2);
+  await page.click('#btn-fd-add');
+  const saved = await page.evaluate(() => cases.slice(1)
+    .map((c) => [c.caseNumber, c.dueDate, c.status, c.type, isUnassigned(c)]));
+  assert.deepEqual(saved, [['2024 1187', '2027-03-15', 'ny', 'sak', true], ['2024 1203', '2027-04-02', 'ny', 'sak', true]]);
+  assert.equal(await page.isVisible('#fd-backdrop.open'), true);
+  assert.equal(await page.locator('.fd-exists-pill').count(), 3);
+  assert.equal(await page.isDisabled('#btn-fd-add'), true);
+  assert.equal(await page.evaluate(() => window.__xss), undefined);
+  await page.waitForSelector('.save-toast:has-text("2 saker lagt til som ikke fordelt")');
+  await close();
+});
+
+e2e('a case without a deadline goes to «Flere saker» with a date field; the others are created', async () => {
+  const { ctx, page, close } = await openApp({ rows: NODUE });
+  await fetchViaBookmarklet(ctx, page);
+  assert.match(await page.textContent('.fd-table tbody tr:nth-child(4)'), /Mangler frist/);
+  await checkRow(page, 1); await checkRow(page, 4);
+  assert.equal(await page.locator('#fd-timeline .tl-bar-draft').count(), 1);
+  await page.click('#btn-fd-add');
+  await page.waitForSelector('#modal-backdrop.open .bulk-date');
+  assert.equal(await page.isVisible('#fd-backdrop.open'), false);
+  assert.equal(await page.isChecked('#f-bulk-unassigned'), true);
+  assert.equal(await page.locator('.bulk-preview-row').count(), 1);
+  assert.equal(await page.evaluate(() => cases.length), 2);
+  // Avbryt: saken er fortsatt krysset av
+  await page.click('#btn-cancel');
+  await page.click('#fd-open-home');
+  assert.equal(await page.textContent('#btn-fd-add'), 'Legg til 1 sak');
+  await page.click('#btn-fd-add');
+  await page.fill('.bulk-date', '20270420');
+  assert.equal(await page.inputValue('.bulk-date'), '2027.04.20');
+  assert.equal(await page.locator('#modal-timeline .tl-bar-draft').count(), 1);
+  await page.click('#btn-save');
+  assert.deepEqual(await page.evaluate(() => { const c = cases[2]; return [c.caseNumber, c.dueDate, isUnassigned(c)]; }), ['2024 1300', '2027-04-20', true]);
+  await close();
+});
+
+e2e('a pasted row without a date gets a date field, also from the calendar', async () => {
+  const { page, close } = await openApp();
+  await page.click('#btn-home-add');
+  await page.fill('#modal-bulk-paste', '20261450\tMed dato\t20.04.2027\n20261451\tUten dato\t');
+  assert.equal(await page.locator('.bulk-date').count(), 1);
+  assert.equal(await page.isVisible('#modal-bulk-dups'), false); // ingen duplikater, ingen boks
+  await page.click('.bulk-preview .dp-trigger, #modal-bulk-preview .dp-trigger');
+  await page.click('.dp-popup [data-day="21"]');
+  assert.equal(await page.inputValue('.bulk-date'), '2026.12.21');
+  await page.click('#btn-save');
+  assert.deepEqual(await page.evaluate(() => cases.slice(1).map((c) => c.dueDate)), ['2027-04-20', '2026-12-21']);
+  await close();
+});
+
+e2e('read-only tab: checking works, adding does not', async () => {
+  const { ctx, page, close } = await openApp();
+  await fetchViaBookmarklet(ctx, page);
+  await page.evaluate(() => { window.isReadOnlyTab = () => true; fdRender(); });
+  await checkRow(page, 1);
+  assert.equal(await page.locator('#fd-timeline .tl-bar-draft').count(), 1);
+  assert.equal(await page.isDisabled('#btn-fd-add'), true);
+  await page.evaluate(() => fdAddSelected());
+  assert.equal(await page.evaluate(() => cases.length), 1);
+  await close();
+});

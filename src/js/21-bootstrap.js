@@ -139,6 +139,19 @@ function init() {
     ],
     rerender:    renderModalTimeline,
   });
+  // «Til fordeling»: samme visning, med de avkryssede sakene i egne rader
+  buildTimelineWidget(document.getElementById('fd-tl-host'), {
+    tlId:        'fd-timeline',
+    scrollId:    'fd-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: [
+      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
+      { swatch: 'bulk-legend-dot-new',   text: 'Avkrysset (ikke lagt til ennå)' }
+    ],
+    rerender:    fdRenderTimeline,
+  });
   render();
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
   // Etter en oppdatering: «Hva er nytt» for versjonene siden sist (én gang)
@@ -338,7 +351,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline', 'big-timeline'].forEach(refitTimelineScroll);
+      ['home-timeline', 'cases-timeline', 'modal-timeline', 'fd-timeline', 'big-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

@@ -1,28 +1,37 @@
 // ════════════════════════════════════════════════════
 // «Til fordeling»: popupen (logikken: 04e-fordeling.js)
 // ════════════════════════════════════════════════════
-// Tabellen ligger bare i minnet og lagres aldri. «Opprett sak» fyller ut
-// «Legg til sak» (status Ny, «Ikke tildelt»); saken lagres først når du
-// lagrer skjemaet, som før.
+// Tabellen og avkrysningen ligger bare i minnet og lagres aldri. Avkryssede
+// saker vises som utkast i tidslinjen nederst. «Legg til N saker» oppretter dem
+// direkte (Ny, ikke fordelt); de uten gyldig frist går til «Flere saker».
+// «Opprett sak» fyller ut «Legg til sak»; saken lagres først når du lagrer der.
 
 var FD_WAIT_MS = 60000;
 var _fd = { data: null, at: null, win: null, waiting: false, timedOut: false, blocked: false,
-  error: '', outdated: false, timer: null, query: '', group: '', hideExisting: false };
+  error: '', outdated: false, timer: null, query: '', group: '', hideExisting: false, sel: {} };
 
 // Tabellen som HTML. Ren funksjon — se test/fordeling.test.js.
-// opts: { readOnly, dueSoon(iso) → bool }
+// opts: { readOnly, dueSoon(iso) → bool, sel: { nøkkel: true } }
 function fdTableHtml(p, idxs, existing, opts) {
   opts = opts || {};
   var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber);
   var fi = fdColumnIndex(p.fields, FD_COLS.feedback);
   var ti = fdColumnIndex(p.fields, FD_COLS.title);
-  var head = p.fields.map(function(f) { return '<th scope="col">' + esc(f.title) + '</th>'; }).join('') +
+  var di = fdColumnIndex(p.fields, FD_COLS.due);
+  var keys = fdRowKeys(p), sel = opts.sel || {};
+  var head = '<th scope="col" class="fd-chk"><span class="sr-only">Velg</span></th>' + p.fields.map(function(f) { return '<th scope="col">' + esc(f.title) + '</th>'; }).join('') +
     '<th scope="col" class="fd-act"><span class="sr-only">Handling</span></th>';
   var body = idxs.map(function(i) {
     var r = p.rows[i];
     var exists = ci !== -1 && !!existing[fdCaseKey(r[ci])];
+    var on = !exists && !!keys[i] && !!sel[keys[i]];
+    var check = '<td class="fd-chk">' + (exists || !keys[i] ? '' : '<input type="checkbox" class="fd-check" data-feature="fd-select-row" data-fd-key="' +
+      esc(keys[i]) + '" aria-label="' + esc('Velg ' + fdCaseNumberForApp(r[ci])) + '"' + (on ? ' checked' : '') + '>') + '</td>';
     var cells = r.map(function(v, j) {
       var type = p.fields[j].type;
+      if (j === di && !exists && !fdDateIso(v)) {
+        return '<td class="fd-nw"><span class="fd-nodue" title="' + esc(v || 'Ingen leveringsfrist i listen') + '">Mangler frist</span></td>';
+      }
       if (type === 'DateTime') {
         var iso = fdDateIso(v);
         var txt = iso ? toDisplay(iso) : v;
@@ -37,7 +46,7 @@ function fdTableHtml(p, idxs, existing, opts) {
     var action = exists ? '<span class="fd-exists-pill">Finnes</span>'
       : '<button type="button" class="btn-secondary fd-create" data-feature="fd-create" data-fd-row="' + i + '"' +
         (opts.readOnly ? ' disabled title="Fanen er skrivebeskyttet"' : '') + '>Opprett sak</button>';
-    return '<tr' + (exists ? ' class="fd-exists"' : '') + '>' + cells + '<td class="fd-nw fd-act">' + action + '</td></tr>';
+    return '<tr' + (exists ? ' class="fd-exists"' : on ? ' class="is-selected"' : '') + '>' + check + cells + '<td class="fd-nw fd-act">' + action + '</td></tr>';
   }).join('');
   return '<div class="fd-wrap"><table class="fd-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
@@ -76,17 +85,103 @@ function fdRender() {
   }).join('');
   document.getElementById('fd-tools').hidden = !p || !p.rows.length;
   var existing = fdExistingKeys(cases);
+  if (p) _fd.sel = fdPruneSelection(p, _fd.sel, existing);
   var idxs = p ? fdFilterRows(p, { query: _fd.query, group: _fd.group, hideExisting: _fd.hideExisting }, existing) : [];
   var status = fdStatusHtml({ sourceOk: !!fdSourceOrigin(url), appOk: !!app, waiting: _fd.waiting, timedOut: _fd.timedOut,
     blocked: _fd.blocked, error: _fd.error, hasData: !!p, total: p ? p.rows.length : 0, shown: idxs.length });
   var table = p && idxs.length ? fdTableHtml(p, idxs, existing, { readOnly: isReadOnlyTab(),
-    dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
+    sel: _fd.sel, dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
   document.getElementById('fd-result').innerHTML = status + table;
   var fetchBtn = document.getElementById('btn-fd-fetch');
   fetchBtn.disabled = !fdSourceOrigin(url) || !app;
   var bm = document.getElementById('fd-bm');
   if (app) bm.href = fdBookmarkletHref(app, FD_VERSION); else bm.removeAttribute('href');
   document.getElementById('btn-fd-copy').disabled = !app;
+  // «Legg til» er hovedknappen når det er saker å velge
+  var hasRows = !!p && !!p.rows.length;
+  fetchBtn.className = hasRows ? 'btn-secondary' : 'btn-primary';
+  document.getElementById('btn-fd-add').hidden = !hasRows;
+  fdRenderSelection();
+}
+
+// Bunnlinjen og tidslinjen etter avkrysningen. Tabellen tegnes ikke på nytt,
+// så avkrysningsboksen beholder fokus.
+function fdRenderSelection() {
+  var p = _fd.data;
+  var idxs = fdSelectedRows(p, _fd.sel, fdExistingKeys(cases));
+  var n = idxs.length;
+  var hint = document.getElementById('fd-hint');
+  hint.textContent = p && p.rows.length ? 'Kryss av saker for å se dem i tidslinjen. «Opprett sak» åpner skjemaet for én sak.'
+    : '«Hent fra SharePoint» lagrer ingenting.';
+  hint.hidden = !!n;
+  document.getElementById('fd-sel').hidden = !n;
+  var visible = p ? fdFilterRows(p, { query: _fd.query, group: _fd.group, hideExisting: _fd.hideExisting }, fdExistingKeys(cases)) : [];
+  var hiddenN = idxs.filter(function(i) { return visible.indexOf(i) === -1; }).length;
+  document.getElementById('fd-sel-count').textContent = n + (n === 1 ? ' valgt' : ' valgte') + (hiddenN ? ' (' + hiddenN + ' skjult av filteret)' : '');
+  var add = document.getElementById('btn-fd-add');
+  var ro = isReadOnlyTab();
+  add.textContent = fdAddLabel(n);
+  add.disabled = !n || ro;
+  add.title = ro ? 'Fanen er skrivebeskyttet' : '';
+  document.getElementById('fd-tl-host').hidden = !n;
+  // En skjult tidslinje har ingen bredde å tegne i
+  if (n && document.getElementById('fd-backdrop').classList.contains('open')) fdRenderTimeline();
+}
+function fdRenderTimeline() {
+  var idxs = fdSelectedRows(_fd.data, _fd.sel, fdExistingKeys(cases));
+  renderTimeline({ target: 'fd-timeline', draftRows: fdDraftRows(_fd.data, idxs), draftLanes: true });
+}
+
+function fdToggleRow(box) {
+  var k = box.getAttribute('data-fd-key');
+  if (box.checked) _fd.sel[k] = true; else delete _fd.sel[k];
+  box.closest('tr').classList.toggle('is-selected', box.checked);
+  fdRenderSelection();
+  fdLinkDraft(box.checked ? k : null);
+}
+
+// Raden du peker på (eller har fokus i) markeres i tidslinjen
+function fdLinkDraft(key) {
+  document.querySelectorAll('#fd-timeline .tl-bar-draft').forEach(function(el) {
+    el.classList.toggle('is-linked', !!key && el.dataset.key === key);
+  });
+}
+function _fdRowKeyAt(target) {
+  var tr = target && target.closest && target.closest('tr');
+  var box = tr && tr.querySelector('.fd-check');
+  return box ? box.getAttribute('data-fd-key') : null;
+}
+
+function fdAddSelected() {
+  if (isReadOnlyTab()) return;
+  var existing = fdExistingKeys(cases);
+  // Alle avkryssede, også en som er kommet inn i mellomtiden: den telles som hoppet over
+  var plan = fdAddPlan(_fd.data, fdSelectedRows(_fd.data, _fd.sel, {}), existing);
+  plan.create.forEach(function(pre) {
+    dispatch('CASE_CREATE', { caseNumber: pre.caseNumber, dueDate: pre.dueDate, status: 'ny', title: pre.title,
+      notes: '', tags: '', type: 'sak', unassigned: true });
+  });
+  // Tegner på nytt: de opprettede er nå «Finnes», og de uten frist er fortsatt krysset av
+  fdRender();
+  var msg = fdAddMessage(plan.create.length, plan.missing.length, plan.skipped);
+  if (msg) showToast(msg);
+  if (plan.missing.length) fdOpenBulk(plan.missing);
+  else document.getElementById('btn-fd-close').focus();
+}
+
+// Saker uten frist: «Flere saker» med et datofelt på hver rad
+function fdOpenBulk(list) {
+  closeFordeling();
+  openModal(null);
+  _modalSwitchTab('bulk');
+  document.getElementById('f-bulk-unassigned').checked = true;
+  _setModalBulkRows(list.map(function(pre) {
+    return { id: _bulkRowId(), cn: pre.caseNumber, title: pre.title, date: '', checked: true };
+  }));
+  setTimeout(function() {
+    var el = document.querySelector('#modal-bulk-preview .bulk-date');
+    if (el) el.focus();
+  }, 60);
 }
 
 function _fdTime(d) {
@@ -98,8 +193,8 @@ function _fdTime(d) {
 function openFordeling() {
   // Første gang i økten (eller etter et utdatert bokmerke): vis oppsettet
   document.getElementById('fd-setup').open = !_fd.data || _fd.outdated;
-  fdRender();
   openBackdrop('fd-backdrop');
+  fdRender();
 }
 function closeFordeling() { closeBackdrop('fd-backdrop'); }
 
@@ -176,8 +271,30 @@ document.getElementById('fd-group').addEventListener('change', function() { _fd.
 document.getElementById('fd-hide-existing').addEventListener('change', function() { _fd.hideExisting = this.checked; fdRender(); });
 document.getElementById('fd-result').addEventListener('click', function(e) {
   var b = e.target.closest('.fd-create');
-  if (b && !b.disabled) fdCreateCase(+b.getAttribute('data-fd-row'));
+  if (b) { if (!b.disabled) fdCreateCase(+b.getAttribute('data-fd-row')); return; }
+  // Klikk på raden krysser av; ikke når du merker tekst
+  if (e.target.closest('input') || String(window.getSelection())) return;
+  var tr = e.target.closest('tr');
+  var box = tr && tr.querySelector('.fd-check');
+  if (!box) return;
+  box.checked = !box.checked;
+  fdToggleRow(box);
 });
+document.getElementById('fd-result').addEventListener('change', function(e) {
+  if (e.target.classList.contains('fd-check')) fdToggleRow(e.target);
+});
+['mouseover', 'focusin'].forEach(function(t) {
+  document.getElementById('fd-result').addEventListener(t, function(e) { fdLinkDraft(_fdRowKeyAt(e.target)); });
+});
+['mouseleave', 'focusout'].forEach(function(t) {
+  document.getElementById('fd-result').addEventListener(t, function() { fdLinkDraft(null); });
+});
+document.getElementById('btn-fd-clear').addEventListener('click', function() {
+  _fd.sel = {};
+  fdRender();
+  document.getElementById('fd-search').focus();
+});
+document.getElementById('btn-fd-add').addEventListener('click', fdAddSelected);
 // Bokmerket skal dras til favorittlinjen, ikke kjøres her
 document.getElementById('fd-bm').addEventListener('click', function(e) {
   e.preventDefault();

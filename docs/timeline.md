@@ -7,6 +7,11 @@ No `SCHEMA_VERSION` impact.
 `.tl-popup` (`src/js/19-events-modal-home.js`, placement `timelinePopupPosition`).
 Shown on hover or keyboard focus; click opens the case.
 
+## Previews in dialogs
+`#modal-timeline` («Legg til saker») and `#fd-timeline` («Til fordeling») are only
+for looking at (`inDialog` in `renderTimeline`: no drag, no click). Drafts:
+`docs/fordeling.md`.
+
 ## Big view (⤢, `#big-timeline`)
 Opened from Hjem or a case list with the same horizon, axis and types
 (`openBigTimeline`). It has **no popup**: `showFor`/`request` hand the bar to the
