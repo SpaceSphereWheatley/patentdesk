@@ -7,6 +7,16 @@ No `SCHEMA_VERSION` impact.
 `.tl-popup` (`src/js/19-events-modal-home.js`, placement `timelinePopupPosition`).
 Shown on hover or keyboard focus; click opens the case.
 
+## Dock height (Hjem, case lists)
+- The track grows with the lanes, and each overdue case adds a band row, so
+  `.tl-dock .tl-scroll-wrap` has a `max-height` (`--tl-dock-max`,
+  `src/css/04-home-lists.css`) and scrolls vertically. Header, chips and legend
+  don't scroll. The big view and dialog previews have no limit.
+- The month labels sit under the track, so `_updateAxisLift` lifts them to the
+  bottom of the visible area (`--tl-axis-lift`).
+- Hovering a case row scrolls its bar into view (`tlRevealScrollTop`).
+- Tests: `test/timelineDockScroll.test.js`, `test/e2e/dockHeight.e2e.js`.
+
 ## Previews in dialogs
 `#modal-timeline` («Legg til saker») and `#fd-timeline` («Til fordeling») are only
 for looking at (`inDialog` in `renderTimeline`: no drag, no click). Drafts:

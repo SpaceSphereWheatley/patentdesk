@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.154.2] - 2026-12-29
+### Fixed
+- **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.
+
 ## [4.154.1] - 2026-12-29
 ### Changed
 - **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.
