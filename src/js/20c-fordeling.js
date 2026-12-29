@@ -102,6 +102,9 @@ function fdRender() {
   var hasRows = !!p && !!p.rows.length;
   fetchBtn.className = hasRows ? 'btn-secondary' : 'btn-primary';
   document.getElementById('btn-fd-add').hidden = !hasRows;
+  // Fast høyde når listen er hentet: tabellen skal ikke flytte seg under musen
+  document.querySelector('.fd-modal').classList.toggle('has-list', hasRows);
+  document.querySelector('.fd-body').style.paddingBottom = '';
   fdRenderSelection();
 }
 
@@ -139,7 +142,6 @@ function fdRenderTimeline(keep) {
   var idxs = fdSelectedRows(_fd.data, _fd.sel, fdExistingKeys(cases));
   var sc = document.getElementById('fd-tl-scroll');
   var left = sc.scrollLeft, top = sc.scrollTop, ppd = sc._tlPxPerDay;
-  fdLockHeight(false);
   renderTimeline({ target: 'fd-timeline', draftRows: fdDraftRows(_fd.data, idxs), draftLanes: true });
   if (keep && ppd && ppd === sc._tlPxPerDay) {
     sc.scrollLeft = left;
@@ -166,25 +168,28 @@ function fdToggleRow(box) {
   var k = box.getAttribute('data-fd-key');
   if (box.checked) _fd.sel[k] = true; else delete _fd.sel[k];
   box.closest('tr').classList.toggle('is-selected', box.checked);
+  var body = document.querySelector('.fd-body');
+  var top = body.scrollTop;
   fdRenderSelection(box.checked ? k : null);
+  // Skjules tidslinjen når du er rullet langt ned, blir feltet høyere og
+  // tabellen ville sklidd ned. Luft nederst holder raden der den er.
+  if (body.scrollTop < top) {
+    var end = document.getElementById('fd-result').getBoundingClientRect().bottom - body.getBoundingClientRect().top + body.scrollTop;
+    body.style.paddingBottom = Math.ceil(top + body.clientHeight - end) + 'px';
+    body.scrollTop = top;
+  }
   fdLinkDraft(box.checked ? k : null);
 }
 
 // Raden du peker på (eller har fokus i) markeres i tidslinjen. Ligger utkastet
 // utenfor utsnittet, rulles det fram når du blir stående, ikke mens du farer over.
-// Høyden låses da: ellers flytter tabellen seg under musen, en annen rad blir
-// pekt på, og visningen hopper fram og tilbake. Ny avkrysning låser opp.
-function fdLockHeight(on) {
-  var sc = document.getElementById('fd-tl-scroll');
-  sc.style.height = on ? sc.offsetHeight + 'px' : '';
-}
 var FD_REVEAL_MS = 250;
 var _fdRevealTimer = null, _fdLinked = null;
 function fdLinkDraft(key) {
   if (key !== _fdLinked) {
     clearTimeout(_fdRevealTimer);
     _fdLinked = key;
-    if (key) _fdRevealTimer = setTimeout(function() { fdLockHeight(true); fdRevealDraft(key); }, FD_REVEAL_MS);
+    if (key) _fdRevealTimer = setTimeout(function() { fdRevealDraft(key); }, FD_REVEAL_MS);
   }
   document.querySelectorAll('#fd-timeline .tl-bar-draft').forEach(function(el) {
     el.classList.toggle('is-linked', !!key && el.dataset.key === key);

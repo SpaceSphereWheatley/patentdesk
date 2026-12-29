@@ -514,12 +514,42 @@ e2e('only cases without a draft checked (no deadline, or over a year ahead): the
       const g = await page.evaluate(() => {
         const sc = document.getElementById('fd-tl-scroll');
         const b = sc.getBoundingClientRect(), t = sc.querySelector('.tl-track').getBoundingClientRect();
-        return { drafts: sc.querySelectorAll('.tl-bar-draft').length, spare: b.bottom - t.bottom, shown: t.bottom > b.top };
+        return { drafts: sc.querySelectorAll('.tl-bar-draft').length, empty: b.bottom - t.bottom > 40 && sc.scrollTop > 0, shown: t.bottom > b.top };
       });
       assert.equal(g.drafts, 0);
-      assert.ok(g.shown && g.spare <= 40, JSON.stringify(g));
+      assert.ok(g.shown && !g.empty, JSON.stringify(g));
       await page.click('#btn-fd-clear');
     }
     await close();
   }
 });
+
+for (const [n, viewport] of [[4, { width: 1440, height: 900 }], [4, { width: 1920, height: 1080 }], [8, { width: 1920, height: 1080 }], [30, { width: 1366, height: 650 }]]) {
+  e2e(`checking never moves the row under the mouse: ${n} rows, ${viewport.width}x${viewport.height}`, async () => {
+    const rows = [FAR[0], FAR[1]].concat(LONG.slice(2, n));
+    const { ctx, page, close } = await openApp({ rows, cases: cluster('02'), viewport });
+    await fetchViaBookmarklet(ctx, page);
+    await page.waitForFunction(() => document.querySelector('.fd-modal').getAnimations().length === 0);
+    const y = (i) => page.evaluate((k) => document.querySelector(`.fd-table tbody tr:nth-child(${k})`).getBoundingClientRect().top, i);
+    await page.locator('.fd-table tbody tr:nth-child(2) .fd-check').scrollIntoViewIfNeeded();
+    const y1 = await y(1);
+    await checkRow(page, 1); await draftInView(page, '2025 0201');
+    assert.equal(await y(1), y1);
+    await page.locator('.fd-table tbody tr:nth-child(2) .fd-check').scrollIntoViewIfNeeded();
+    const y2 = await y(2);
+    await checkRow(page, 2); await draftInView(page, '2025 0202');
+    assert.equal(await y(2), y2);
+    // Et klikk til uten å flytte musen treffer samme sak
+    await page.mouse.down(); await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => Object.keys(_fd.sel)), ['20250201#1']);
+    // Siste valg fjernes mens tabellen er rullet helt ned
+    await page.click('#btn-fd-clear');
+    await checkRow(page, n);
+    await page.evaluate(() => { const b = document.querySelector('.fd-body'); b.scrollTop = b.scrollHeight; });
+    const yn = await y(n);
+    await checkRow(page, n);
+    assert.equal(await page.isVisible('#fd-tl-host'), false);
+    assert.ok(Math.abs(await y(n) - yn) <= 1);
+    await close();
+  });
+}

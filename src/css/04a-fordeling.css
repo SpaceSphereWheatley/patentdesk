@@ -49,8 +49,10 @@
   background: var(--badge-urgent-bg); color: var(--badge-urgent-text); font-size: var(--text-xs); }
 .fd-tl { border-top: 1px solid var(--border); padding: var(--space-3) var(--space-8) var(--space-2); flex-shrink: 0; }
 .fd-tl[hidden], .fd-sel[hidden], .fd-foot-hint[hidden], #btn-fd-add[hidden] { display: none; }
-/* Mange utkast: tidslinjen ruller, så tabellen beholder plassen sin */
-.fd-tl .tl-scroll-wrap { max-height: 32vh; overflow-y: auto; }
+/* Fast høyde på vinduet og tidslinjen: antall rader i tidslinjen skal ikke
+   flytte tabellen under musen. Mange rader ruller inni tidslinjen. */
+.fd-modal.has-list { height: min(90vh, 860px); }
+.fd-tl .tl-scroll-wrap { height: clamp(130px, 22vh, 200px); overflow-y: auto; }
 .fd-footer { flex-shrink: 0; flex-wrap: wrap; align-items: center; }
 .fd-sel { margin-right: auto; font-size: var(--text-sm); color: var(--text); }
 .fd-clear { margin-left: var(--space-3); padding: 0; background: none; border: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }

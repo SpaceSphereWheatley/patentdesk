@@ -44,11 +44,12 @@ the page.
   hidden track has no width). Drafts get their own lanes with case numbers
   below the cases (`draftLanes`, `timelineDraftLanes`); in «Legg til saker» a
   draft still covers the full height.
-- The timeline scrolls inside a capped height. It opens at the bottom (drafts and
+- The timeline scrolls inside a fixed height. It opens at the bottom (drafts and
   axis), keeps its position when the selection changes, and brings a checked
   draft, or one whose row is pointed at for 250 ms, into view (`fdRevealDraft`).
-  While pointing, the height is locked (`fdLockHeight`): a height change would move
-  the table under the mouse and make the view jump between rows.
+  The popup (`.fd-modal.has-list`) and the timeline have fixed heights, so checking
+  or pointing never moves the table under the mouse (a second click would hit
+  another case). Hiding the timeline while scrolled down adds padding instead.
   Two things keep that position right: no transitions in `#fd-timeline` (the draft
   is measured straight after the lanes are laid out), and bars in lanes outside the
   view are placed in the last visible lane (`_setTimelineLanes`), so there is no
