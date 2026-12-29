@@ -134,18 +134,20 @@ function init() {
     configKey:   'modal-timeline',
     label:       'Arbeidsplan — forhåndsvisning',
     typeChips:   false,
-    legendItems: [
-      { swatch: 'tl-legend-swatch tl-bar-ny',               text: 'Ny' },
-      { swatch: 'tl-legend-swatch tl-bar-viderebehandling', text: 'Viderebehandling' },
-      { swatch: 'tl-legend-swatch tl-bar-oppdrag',          text: 'Oppdrag' },
-      { swatch: 'tl-legend-swatch tl-bar-op',               text: 'OP-sak' },
-      { swatch: 'bulk-legend-dot-new',                      text: 'Utkast (ikke lagret)' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-holiday', text: 'Fridag' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
-    ],
+    legendItems: dialogTimelineLegend('Utkast (ikke lagret)'),
     legendBufferId: 'modal-legend-buffer',
     rerender:    renderModalTimeline,
+  });
+  // «Til fordeling»: samme visning, med de avkryssede sakene i egne rader
+  buildTimelineWidget(document.getElementById('fd-tl-host'), {
+    tlId:        'fd-timeline',
+    scrollId:    'fd-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: dialogTimelineLegend('Avkrysset (ikke lagt til ennå)'),
+    legendBufferId: 'fd-legend-buffer',
+    rerender:    function() { fdRenderTimeline(false); },
   });
   render();
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
@@ -346,7 +348,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline', 'big-timeline'].forEach(refitTimelineScroll);
+      ['home-timeline', 'cases-timeline', 'modal-timeline', 'fd-timeline', 'big-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

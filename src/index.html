@@ -1853,9 +1853,13 @@
         </div>
         <div id="fd-result" aria-live="polite"></div>
       </div>
-      <div class="modal-footer">
-        <span class="fd-foot-hint">«Opprett sak» fyller ut «Legg til sak» som Ny og ikke tildelt. Ingenting lagres før du lagrer saken.</span>
+      <!-- Tidslinjen med de avkryssede sakene (bygges av buildTimelineWidget) -->
+      <div class="fd-tl" id="fd-tl-host" hidden></div>
+      <div class="modal-footer fd-footer">
+        <span class="fd-foot-hint" id="fd-hint"></span>
+        <span class="fd-sel" id="fd-sel" hidden><b id="fd-sel-count" aria-live="polite"></b> <button type="button" class="fd-clear" id="btn-fd-clear">Fjern valg</button></span>
         <button type="button" class="btn-primary" id="btn-fd-fetch">⟳ Hent fra SharePoint</button>
+        <button type="button" class="btn-primary" id="btn-fd-add" hidden>Legg til saker</button>
       </div>
     </div>
   </div>

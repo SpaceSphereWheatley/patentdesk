@@ -1136,6 +1136,9 @@ a:focus-visible,
 .bulk-preview-cell { font-size: var(--text-sm); color: var(--text);
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-preview-cell.err { color: var(--danger); font-size: var(--text-xs); }
+/* Datofelt på rader uten gyldig dato */
+.bulk-date { width: 100%; font-size: var(--text-xs); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.bulk-date[aria-invalid="true"] { border-color: var(--danger); }
 .bulk-preview-row.is-dup { background: var(--surface2); }
 .bulk-preview-row.is-dup .bulk-preview-cell { color: var(--text-subtle); }
 .bulk-dup-title { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -2812,7 +2815,7 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .fd-open-btn[hidden] { display: none; }
 .fd-open-link { text-decoration: none; line-height: normal; }
 .fd-modal { position: relative; width: min(1240px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
-.fd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
+.fd-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; gap: var(--space-5); }
 .fd-sub { margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
 .fd-sub:empty { display: none; }
 .fd-setup { border: 1px dashed var(--border2); border-radius: var(--radius-lg); background: var(--surface2);
@@ -2850,6 +2853,23 @@ div.bw-excl-row   { padding-left: 1.1em; }
 .fd-table th.fd-act { background: var(--surface2); z-index: 1; }
 .fd-create { padding: var(--space-1) var(--space-4); font-size: var(--text-xs); }
 .fd-foot-hint { margin-right: auto; align-self: center; font-size: var(--text-xs); color: var(--muted-text); }
+/* Avkrysning og tidslinje */
+.fd-table .fd-chk { width: 34px; padding-right: 0; }
+.fd-check { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; vertical-align: -3px; }
+.fd-table tbody tr:not(.fd-exists) { cursor: pointer; }
+.fd-table tr.is-selected td { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.fd-nodue { padding: 1px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--badge-urgent-border);
+  background: var(--badge-urgent-bg); color: var(--badge-urgent-text); font-size: var(--text-xs); }
+.fd-tl { border-top: 1px solid var(--border); padding: var(--space-3) var(--space-8) var(--space-2); flex-shrink: 0; }
+.fd-tl[hidden], .fd-sel[hidden], .fd-foot-hint[hidden], #btn-fd-add[hidden] { display: none; }
+/* Fast høyde på vinduet og tidslinjen: antall rader i tidslinjen skal ikke
+   flytte tabellen under musen. Mange rader ruller inni tidslinjen. */
+.fd-modal.has-list { height: min(90vh, 860px); }
+.fd-tl .tl-scroll-wrap { height: clamp(130px, 22vh, 200px); overflow-y: auto; }
+.fd-footer { flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+.fd-sel { margin-right: auto; font-size: var(--text-sm); color: var(--text); }
+.fd-clear { margin-left: var(--space-3); padding: 0; background: none; border: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.fd-clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* ── 26. Kortlayout for sakslister ────────────────── */
 .case-list          { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); }
 
@@ -4702,8 +4722,8 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
   box-shadow: 0 1px 4px rgba(0,0,0,0.18);
 }
 /* Forhåndsvisningen i sak-dialogen er bare til å se på */
-#modal-timeline .tl-bar { cursor: default; }
-#modal-timeline .tl-bar:hover { opacity: 1; }
+#modal-timeline .tl-bar, #fd-timeline .tl-bar { cursor: default; }
+#modal-timeline .tl-bar:hover, #fd-timeline .tl-bar:hover { opacity: 1; }
 .tl-bar.draggable:active { cursor: grabbing; }
 .tl-bar.at-limit { box-shadow: var(--shadow-ring) var(--danger); }
 .tl-bar-ny               { background: color-mix(in srgb, var(--tl-ny) 65%, transparent); }
@@ -4899,6 +4919,13 @@ details.op-task-group > summary.op-task-ph { cursor: pointer; list-style: revert
   background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
   pointer-events: none;
 }
+/* Utkast i egne rader («Til fordeling»): saksnummeret på bjelken */
+.tl-bar-draft.is-lane { display: flex; align-items: center; overflow: hidden; min-width: 4px; pointer-events: auto; }
+.tl-bar-draft.is-lane .tl-bar-label { color: var(--text); }
+.tl-bar-draft.is-linked { box-shadow: 0 0 0 2px var(--surface2), 0 0 0 4px var(--text); z-index: 3; }
+/* Uten animasjon: fdRevealDraft måler hvor utkastet ligger rett etter at radene er lagt */
+#fd-timeline .tl-track, #fd-timeline .tl-track * { transition: none; }
+.tl-draft-sep { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border2); pointer-events: none; }
 .tl-legend { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
 .tl-legend-item { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--muted-text); }
 .tl-legend-swatch { display: inline-block; width: 12px; height: 8px; border-radius: 2px; flex-shrink: 0; }
@@ -7234,9 +7261,13 @@ button.pulse-ok::before {
         </div>
         <div id="fd-result" aria-live="polite"></div>
       </div>
-      <div class="modal-footer">
-        <span class="fd-foot-hint">«Opprett sak» fyller ut «Legg til sak» som Ny og ikke tildelt. Ingenting lagres før du lagrer saken.</span>
+      <!-- Tidslinjen med de avkryssede sakene (bygges av buildTimelineWidget) -->
+      <div class="fd-tl" id="fd-tl-host" hidden></div>
+      <div class="modal-footer fd-footer">
+        <span class="fd-foot-hint" id="fd-hint"></span>
+        <span class="fd-sel" id="fd-sel" hidden><b id="fd-sel-count" aria-live="polite"></b> <button type="button" class="fd-clear" id="btn-fd-clear">Fjern valg</button></span>
         <button type="button" class="btn-primary" id="btn-fd-fetch">⟳ Hent fra SharePoint</button>
+        <button type="button" class="btn-primary" id="btn-fd-add" hidden>Legg til saker</button>
       </div>
     </div>
   </div>
@@ -7816,7 +7847,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.152.6';
+var APP_VERSION    = 'v4.153.1';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -13520,6 +13551,87 @@ function fdRowPrefill(p, idx) {
     dueDate: fdDateIso(cell(FD_COLS.due)) };
 }
 
+// ── Avkrysning ──
+// Nøkkel per rad: saksnummeret og hvilken gang det forekommer i listen (samme
+// sak kan stå der to ganger). Rader uten saksnummer får '' og kan ikke velges.
+function fdRowKeys(p) {
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), seen = {};
+  return p.rows.map(function(r) {
+    var k = ci === -1 ? '' : fdCaseKey(r[ci]);
+    if (!k) return '';
+    var id = '#' + k;
+    seen[id] = (seen[id] || 0) + 1;
+    return k + '#' + seen[id];
+  });
+}
+
+// Radene som er krysset av (sel: { nøkkel: true }) og fortsatt kan legges til:
+// i listen nå, og ikke i PatentDesk fra før. Et filter påvirker dem ikke.
+function fdSelectedRows(p, sel, existing) {
+  if (!p) return [];
+  var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber), out = [];
+  fdRowKeys(p).forEach(function(k, i) {
+    if (k && sel[k] && !existing[fdCaseKey(p.rows[i][ci])]) out.push(i);
+  });
+  return out;
+}
+
+// Avkrysningen uten rader som er borte fra listen eller er lagt inn i PatentDesk.
+function fdPruneSelection(p, sel, existing) {
+  var keys = fdRowKeys(p), out = {};
+  fdSelectedRows(p, sel, existing).forEach(function(i) { out[keys[i]] = true; });
+  return out;
+}
+
+// Utkastene til tidslinjen. Rader uten gyldig leveringsfrist har ingen plass der.
+function fdDraftRows(p, idxs) {
+  var keys = p ? fdRowKeys(p) : [];
+  return idxs.map(function(i) {
+    var pre = fdRowPrefill(p, i);
+    return { key: keys[i], cn: pre.caseNumber, title: pre.title, date: pre.dueDate, checked: true };
+  }).filter(function(d) { return !!d.date; });
+}
+
+// Hva «Legg til N saker» gjør: create opprettes direkte, og missing (uten gyldig
+// frist) går til «Flere saker». skipped er saker som finnes fra før, repeated er
+// samme sak valgt flere ganger; da brukes raden som har en frist.
+function fdAddPlan(p, idxs, existing) {
+  var byKey = Object.create(null), order = [], plan = { create: [], missing: [], skipped: 0, repeated: 0 };
+  idxs.forEach(function(i) {
+    var pre = fdRowPrefill(p, i);
+    var k = pre ? fdCaseKey(pre.caseNumber) : '';
+    if (!k) return;
+    if (existing[k]) { plan.skipped++; return; }
+    if (!byKey[k]) { byKey[k] = pre; order.push(k); return; }
+    plan.repeated++;
+    if (!byKey[k].dueDate && pre.dueDate) byKey[k] = pre;
+  });
+  order.forEach(function(k) { (byKey[k].dueDate ? plan.create : plan.missing).push(byKey[k]); });
+  return plan;
+}
+
+function _fdCases(n) { return n + (n === 1 ? ' sak' : ' saker'); }
+function fdAddLabel(n) { return n ? 'Legg til ' + _fdCases(n) : 'Legg til saker'; }
+
+// Bekreftelsen etter «Legg til N saker».
+function fdAddMessage(created, missing, skipped, repeated) {
+  var parts = [];
+  if (created) parts.push('\u2713 ' + _fdCases(created) + ' lagt til som ikke fordelt.');
+  if (missing) parts.push(_fdCases(missing) + ' mangler frist: fyll inn datoen her.');
+  if (skipped) parts.push(_fdCases(skipped) + ' fantes fra før og ble hoppet over.');
+  if (repeated) parts.push('Samme sak var krysset av flere ganger og er tatt med bare én gang.');
+  return parts.join(' ');
+}
+
+// Ny scrollposisjon (px) som får [from, to) inn i utsnittet [pos, pos + size),
+// med pad luft. Er det alt synlig, endres ingenting; er det større enn
+// utsnittet, vises starten.
+function fdRevealScroll(pos, size, from, to, pad) {
+  if (from - pad < pos || to - from + 2 * pad > size) return Math.max(0, from - pad);
+  if (to + pad > pos + size) return to + pad - size;
+  return pos;
+}
+
 function _fdGroupValues(p, i) {
   return (Array.isArray(p.groups) && Array.isArray(p.groups[i])) ? p.groups[i] : [];
 }
@@ -15804,6 +15916,16 @@ function timelineLaneGeometry(lanes, bands, laneH) {
   return { barH: barH, contentH: contentH, bandsH: bandsH, trackH: TL_LANE.pad + contentH + bandsH + TL_LANE.pad };
 }
 
+// Utkast i egne rader («Til fordeling»): radene ligger i et felt under sakene.
+// h er høyden feltet legger til sporet, tops er radenes avstand fra feltets
+// topp. Ingen utkast gir ingen høyde. Ren funksjon — se test/fordeling.test.js.
+function timelineDraftLanes(rows) {
+  rows = Math.max(0, rows || 0);
+  var tops = [];
+  for (var i = 0; i < rows; i++) tops.push(TL_LANE.pad + i * (TL_LANE.lane + TL_LANE.gap));
+  return { h: rows ? 2 * TL_LANE.pad + rows * TL_LANE.lane + (rows - 1) * TL_LANE.gap : 0, tops: tops };
+}
+
 // Stor visning (⤢): radene strekkes for å fylle høyden, men aldri lavere enn
 // min (da scroller visningen loddrett) eller høyere enn max.
 var TL_BIG_LANE = { min: 28, max: 48 };
@@ -16140,6 +16262,8 @@ var _tlConfig = {
   // Stor visning (⤢): kopieres fra tidslinjen den åpnes fra, lagres ikke
   'big-timeline':   { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: [] },
 };
+// «Til fordeling» viser det samme som «Legg til saker»: samme innstillinger
+_tlConfig['fd-timeline'] = _tlConfig['modal-timeline'];
 // Saksliste-tidslinjen forhåndskrysser av sakstypen(e) som svarer til siden du
 // står på; brukeren kan fritt overstyre valget mens den står på siden.
 // Nullstilles kun når aktiv side faktisk endres, ikke ved hver render().
@@ -20581,6 +20705,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'kk-cite': 'Kravkart: Legg dokument til i motholdslisten',
   'kk-target': 'Kravkart: Rangér på annet krav',
   'fd-create': 'Til fordeling: Opprett sak',
+  'fd-select-row': 'Til fordeling: Kryss av sak',
   'home-row-more': 'Hjem: Flere handlinger (⋯)',
   'belegg-why-case': 'Hjem: Hva teller? Åpne sak',
   'belegg-why-group': 'Hjem: Hva teller? Vis saker som ikke teller',
@@ -30252,6 +30377,24 @@ function buildTimelineDiv(opts) {
     }
   });
 
+  // Utkast med plass i sporet; med draftLanes får de egne rader under sakene
+  var drafts = (opts.draftRows || []).filter(function(row) {
+    return row.checked && row.date && isValidDate(row.date);
+  }).map(function(row) {
+    // Saker fra «Flere saker» opprettes alltid som Ny og har ingen status;
+    // «Én sak» har statusen som er valgt. Utkastet får samme arbeidsvindu
+    // og frist-tidspunkt som en lagret bjelke med samme status.
+    return { draft: row, end: tlDueOffset(row.date, now),
+      start: timelineBarStart({ type: row.type || 'sak', status: row.status || 'ny', duration: row.duration }, row.date, now) };
+  }).filter(function(d) { return d.end >= -PAST && d.start <= HORIZON; });
+  var draftRowCount = 0;
+  if (opts.draftLanes) {
+    var laid = assignTimelineRows(drafts);
+    drafts = laid.ranges;
+    draftRowCount = laid.laneCount;
+  }
+  var draftLanes = timelineDraftLanes(draftRowCount);
+
   bands.forEach(function(b, i) {
     b.segments.forEach(function(seg) {
       // Et langt vindu kan gå forbi horisonten: tegn bare det som synes
@@ -30262,7 +30405,7 @@ function buildTimelineDiv(opts) {
       el.style.width  = pctW(Math.min(seg[1], HORIZON) - seg[0]);
       // Én per linje: båndet ligger under bjelken i sakens egen rad (_setTimelineRows)
       if (onePerLine && rowOfCase[b.id] != null) el.dataset.bandRow = String(rowOfCase[b.id]);
-      else el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
+      else el.style.bottom = (draftLanes.h + TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
       el.dataset.id = b.id;
       el.dataset.cn = b.caseNumber;
       el.dataset.days = String(b.days);
@@ -30273,17 +30416,17 @@ function buildTimelineDiv(opts) {
     });
   });
 
-  if (opts.draftRows) {
-    opts.draftRows.forEach(function(row) {
-      if (!row.checked || !row.date || !isValidDate(row.date)) return;
-      // Saker fra «Flere saker» opprettes alltid som Ny og har ingen status;
-      // «Én sak» har statusen som er valgt. Utkastet får samme arbeidsvindu
-      // og frist-tidspunkt som en lagret bjelke med samme status.
-      var e2 = tlDueOffset(row.date, now);
-      var s  = timelineBarStart({ type: row.type || 'sak', status: row.status || 'ny', duration: row.duration }, row.date, now);
-      if (e2 < -PAST || s > HORIZON) return;
-      s  = Math.max(-PAST, s);
-      e2 = Math.min(HORIZON, e2);
+  if (draftRowCount) {
+    var draftSep = document.createElement('div');
+    draftSep.className = 'tl-draft-sep';
+    draftSep.style.bottom = draftLanes.h + 'px';
+    track.appendChild(draftSep);
+  }
+  if (drafts.length) {
+    drafts.forEach(function(d) {
+      var row = d.draft;
+      var s  = Math.max(-PAST, d.start);
+      var e2 = Math.min(HORIZON, d.end);
       var draft = document.createElement('div');
       draft.className = 'tl-bar-draft';
       draft.style.left  = pct(s);
@@ -30292,6 +30435,17 @@ function buildTimelineDiv(opts) {
       // ikke en egen rad. Høyden settes av _layoutTimelineLanes.
       draft.dataset.cn    = row.cn || '?';
       draft.dataset.title = row.title || '';
+      if (opts.draftLanes) {
+        // Egen rad med saksnummer (teksten tilpasses i _applyTimelineScroll)
+        draft.classList.add('is-lane');
+        draft.dataset.key = row.key || '';
+        draft.dataset.draftRow = String(d.row);
+        draft.dataset.spanDays = String(e2 - s);
+        draft.title = (row.cn || '?') + (row.title ? ' — ' + row.title : '') + ' · frist ' + toDisplay(row.date);
+        var dLbl = document.createElement('span');
+        dLbl.className = 'tl-bar-label';
+        draft.appendChild(dLbl);
+      }
       track.appendChild(draft);
     });
   }
@@ -30405,7 +30559,8 @@ function buildTimelineDiv(opts) {
     ranges: busyRanges, bands: bands.length, lanes: null,
     // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
     fill: !!opts.fill && !onePerLine, fillH: 0, laneH: null,
-    onePerLine: onePerLine, rows: laneCount
+    onePerLine: onePerLine, rows: laneCount, draftLanes: draftLanes,
+    clampRows: !!opts.draftLanes
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -30425,9 +30580,13 @@ function _setTimelineLanes(track, lanes) {
   g.lanes = lanes;
   g.laneH = laneH;
   var geo = timelineLaneGeometry(lanes, g.bands, laneH);
-  track.style.height = geo.trackH + 'px';
+  track.style.height = (geo.trackH + g.draftLanes.h) + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
-    var top = TL_LANE.pad + parseInt(el.dataset.row, 10) * (geo.barH + TL_LANE.gap);
+    var row = parseInt(el.dataset.row, 10);
+    // «Til fordeling» (draftLanes) ruller loddrett, også uten utkast å vise. En rad utenfor utsnittet (sidelengs)
+    // legges da i nederste rad, ellers kan boksen rulles til tomt område under sporet.
+    if (g.clampRows) row = Math.min(row, Math.max(1, lanes) - 1);
+    var top = TL_LANE.pad + row * (geo.barH + TL_LANE.gap);
     if (el.classList.contains('tl-actual-line')) {
       el.style.top = (top + Math.round(geo.barH / 2)) + 'px';
     } else if (el.classList.contains('tl-actual-mark')) {
@@ -30439,6 +30598,11 @@ function _setTimelineLanes(track, lanes) {
     }
   });
   track.querySelectorAll('.tl-bar-draft').forEach(function(el) {
+    if (el.dataset.draftRow) {
+      el.style.top = (geo.trackH + g.draftLanes.tops[+el.dataset.draftRow]) + 'px';
+      el.style.height = TL_LANE.lane + 'px';
+      return;
+    }
     el.style.top = TL_LANE.pad + 'px';
     el.style.height = geo.contentH + 'px';
   });
@@ -30567,6 +30731,9 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
     var lblPx = parseFloat(bar.dataset.spanDays) * pxPerDay - reserved;
     if (lbl) lbl.textContent = bar.dataset.lbl ? timelineBarLabel(bar.dataset.lbl, lblPx) : timelineBarText(bar.dataset.cn, bar.dataset.prio === '1', lblPx);
   });
+  trackEl.querySelectorAll('.tl-bar-draft.is-lane').forEach(function(el) {
+    el.firstChild.textContent = timelineBarLabel(el.dataset.cn, parseFloat(el.dataset.spanDays) * pxPerDay);
+  });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
   _updateOverduePin(scrollEl);
@@ -30689,6 +30856,21 @@ var TIMELINE_TYPE_META = {
   oppdrag:          { label: 'Oppdrag',           color: 'var(--tl-oppdrag)' },
   op:               { label: 'OP-sak',            color: 'var(--tl-op)' }
 };
+
+// Forklaringen i dialogenes forhåndsvisning: der er det ingen sakstypebrikker,
+// så fargene på stolpene må navngis her. Fristarkiv vises ikke der.
+function dialogTimelineLegend(draftText) {
+  return [
+    { swatch: 'tl-legend-swatch tl-bar-ny',               text: 'Ny' },
+    { swatch: 'tl-legend-swatch tl-bar-viderebehandling', text: 'Viderebehandling' },
+    { swatch: 'tl-legend-swatch tl-bar-oppdrag',          text: 'Oppdrag' },
+    { swatch: 'tl-legend-swatch tl-bar-op',               text: 'OP-sak' },
+    { swatch: 'bulk-legend-dot-new',                      text: draftText },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-holiday', text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
+  ];
+}
 
 function buildTimelineWidget(hostEl, opts) {
   var tlId      = opts.tlId;
@@ -31142,6 +31324,7 @@ function renderTimeline(opts) {
     var wrap = document.getElementById(id);
     if (!wrap) return;
     var preview = id === PLAN_TL ? _planPreview : null;
+    var inDialog = id === 'modal-timeline' || id === 'fd-timeline';
     var track = buildTimelineDiv({
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
@@ -31150,14 +31333,15 @@ function renderTimeline(opts) {
       // Historikk hører til Hjem; stor visning åpnet derfra arver valget
       showHistory: (id === 'home-timeline' || id === BIG_TL) && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
+      draftLanes:  !!cfg.draftLanes,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting
-      draggable:   id !== 'modal-timeline' && !preview,
-      // Forhåndsvisningen i sak-dialogen er bare til å se på: klikk der ville
+      draggable:   !inDialog && !preview,
+      // Forhåndsvisningen i dialogene er bare til å se på: klikk der ville
       // lukket dialogen og kastet det som er skrevet inn.
-      interactive: id !== 'modal-timeline',
+      interactive: !inDialog,
       // Datovelgeren i sak-dialogen trenger ikke markeringen
-      activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
+      activeId:    inDialog ? null : (activeCase && activeCase.id),
       fill:        id === 'big-timeline',
       onePerLine:  id === BIG_TL && !!cfg.onePerLine,
     });
@@ -31178,7 +31362,7 @@ function renderTimeline(opts) {
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
   var legendOn = showBufferLegend(cases);
   var lateOn   = cases.some(function(c) { return postponedDaysFor(c) > 0; });
-  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer', 'modal-legend-buffer'].forEach(function(lid) {
+  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer', 'modal-legend-buffer', 'fd-legend-buffer'].forEach(function(lid) {
     var el = document.getElementById(lid); if (el) el.style.display = legendOn ? '' : 'none';
     var late = document.getElementById(lid + '-late'); if (late) late.style.display = lateOn ? '' : 'none';
   });
@@ -33056,7 +33240,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.152.6] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n- **«Legg til saker» viser ikke lenger en tom gul boks** under tekstfeltet.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n\n## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n\n## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n\n## [4.143.1] - 2026-12-23\n### Fixed\n- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.\n\n## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n\n## [4.140.0] - 2026-12-22\n### Changed\n- **Linjen ved tittelen på en søknad viser bare tittelen.** Innlevert, prioritet og medlesing står i tidslinjen, med blyanten der. Oppdrag og OP-saker er som før.\n- **Datoene i tidslinjen og i Historikk kopieres med ett klikk.**\n";
+var CHANGELOG_EMBEDDED = "## [4.153.1] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» og «Til fordeling» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n\n## [4.153.0] - 2026-12-29\n### Added\n- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.\n- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.\n- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.\n\n### Fixed\n- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n\n## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n\n## [4.143.2] - 2026-12-23\n### Fixed\n- **«Slett alt» glemmer også mappen du har valgt for saksdokumenter.** Før ble mappenavnet og tilgangen liggende i nettleseren. Filene i mappen røres ikke. Import beholder mappen, så du slipper å velge den på nytt.\n\n## [4.143.1] - 2026-12-23\n### Fixed\n- **«Synk mappe» sier fra når nettleseren ikke gir tilgang til mappen.** Før skjedde det ingenting. Nå står det en kort forklaring under knappen, med hva du kan gjøre. Den forsvinner når tilgangen gis, når du velger en ny mappe, eller når du forlater saken.\n\n## [4.143.0] - 2026-12-23\n### Added\n- **Fokus på hele saken.** «Fokus» står fast øverst til høyre på Oversikt, Kravkart og Dokumenter, og følger med når du bytter fane eller sak. Fokus skjuler sakshodet og trekker inn sidemenyen. Fristen, «kun lesing» og røde lagringsvarsler vises fortsatt; gule varsler skjules på saksiden så lenge fokus er på.\n\n### Changed\n- **Fanene står fast øverst på saksiden**, på samme sted på Oversikt, Kravkart og Dokumenter, også når du blar. Når sakshodet er bladd bort, viser linjen saksnummer, status, saksmappe og neste handling, og fremdriften på Oversikt når det er plass.\n- **Sidemenyen trekkes inn i fokus**, ikke lenger av seg selv på Dokumenter.\n- Knappen «Dokumenter» i sakshodet heter nå **«Saksmappe»**, så den ikke forveksles med fanen.\n\n### Removed\n- Snarveiene Vurdering, Gransking og Saken i linjen øverst. Fanene har tatt plassen.\n\n## [4.142.0] - 2026-12-23\n### Added\n- **Krav kan merkes «ikke vurdert pga. formelle feil».** Velg «Nyhet og OH ikke vurdert» i menyen for formelle feil, eller trykk 8 i kravtabellen. Nyhet og oppfinnelseshøyde viser da «i.v.», og kravet teller som ferdig. Krav som avhenger av det, følger med. Setter du nyhet eller oppfinnelseshøyde på et av dem, vurderes det likevel; tømmer du verdiene, følger det igjen.\n- **Sammendraget har linjen «Ikke vurdert pga. formelle feil»**, og merket blir med i rundene og i eksporten. Tidligere vurdering og mothold skjules, men slettes ikke.\n\n### Changed\n- **Dataformat (schema 15).** Eldre saker endres ikke, og ingenting gjettes.\n\n### Fixed\n- **«Formelle feil» i sammendraget viser alle krav med formelle feil**, også de som ikke er vurdert for nyhet og oppfinnelseshøyde.\n\n## [4.141.0] - 2026-12-22\n### Added\n- **Nøkkeldatoer i fristblokken.** Når søknaden har innleverings- eller prioritetsdato, ser du når den blir offentlig tilgjengelig (18 måneder) og hvor gammel saken er.\n\n### Changed\n- **Tidslinjen viser bare sakshendelser:** prioritet, innlevering, sendt til medlesing, uttalelser sendt til søker, mottatt svar, avsluttet og gjenåpnet. «Lagt inn» og «Medlest» vises ikke der. Neste frist er uthevet.\n- **Historikk ser ut som tidslinjen**, med eldste øverst. «Vis alle endringer» viser resten (lagt inn, medlest, fristendringer og rettelser). Oppdrag og OP-saker viser alltid alt.\n- Forklaringen til fristen ligger bak ⓘ ved «Din frist».\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -34527,7 +34711,10 @@ var _modalBulkDupInfo = null;
 
 // Leser inn nye rader: merker dem som finnes, og tegner forhåndsvisningen.
 function _setModalBulkRows(rows) {
-  var res = markBulkDuplicates(rows, cases);
+  // Rader uten gyldig dato får et datofelt, og beholder det mens du skriver
+  var res = markBulkDuplicates(rows.map(function(r) {
+    return Object.assign({}, r, { editDate: !r.date || !isValidDate(r.date) });
+  }), cases);
   _modalBulkParsed = res.rows;
   _modalBulkDupInfo = res;
   _renderModalBulkPreview();
@@ -34552,11 +34739,15 @@ function _renderModalBulkPreview() {
       '<div class="bulk-check-cell"><input type="checkbox" class="bulk-check" data-rid="' + row.id + '"' + (row.checked ? ' checked' : '') + ' aria-label="' + esc(checkLabel) + '" data-feature="bulk-select-row"/></div>' +
       '<div class="bulk-preview-cell' + (cnOk ? '' : ' err') + '">' + esc(row.cn || '—') + '</div>' +
       titleHtml +
-      '<div class="bulk-preview-cell' + (dateOk ? '' : ' err') + '">' + esc(dateDisp) + '</div>' +
+      (row.editDate
+        ? '<div class="bulk-date-cell"><input type="text" class="field-input bulk-date" data-rid="' + row.id + '" value="' + esc(toDisplay(row.date || '')) +
+            '" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" aria-label="' + esc('Forfallsdato for ' + (row.cn || 'raden')) + '" aria-invalid="' + !dateOk + '"/></div>'
+        : '<div class="bulk-preview-cell">' + esc(dateDisp) + '</div>') +
       '<button class="bulk-del" data-rid="' + row.id + '" title="Fjern rad" data-feature="bulk-delete-row">×</button>' +
     '</div>';
   }).join('');
   container.innerHTML = hdr + rows;
+  container.querySelectorAll('.bulk-date').forEach(_dp.init);
   renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r){ return r.checked; }) });
   _updateModalBulkCount();
 }
@@ -34624,6 +34815,15 @@ document.getElementById('modal-bulk-preview').addEventListener('change', functio
   if (!e.target.classList.contains('bulk-check')) return;
   var row = _modalBulkParsed.find(function(r) { return r.id === e.target.dataset.rid; });
   if (row) { row.checked = e.target.checked; _updateModalBulkCount(); renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r){return r.checked;}) }); }
+});
+document.getElementById('modal-bulk-preview').addEventListener('input', function(e) {
+  if (!e.target.classList.contains('bulk-date')) return;
+  var row = _modalBulkParsed.find(function(r) { return r.id === e.target.dataset.rid; });
+  if (!row) return;
+  row.date = parseDate(e.target.value);
+  e.target.setAttribute('aria-invalid', String(!isValidDate(row.date)));
+  document.getElementById('modal-bulk-error').textContent = '';
+  renderModalTimeline();
 });
 document.getElementById('modal-bulk-preview').addEventListener('click', function(e) {
   var del = e.target.closest('.bulk-del');
@@ -38045,35 +38245,45 @@ function _kkOpenWhy(btn) {
 // ════════════════════════════════════════════════════
 // «Til fordeling»: popupen (logikken: 04e-fordeling.js)
 // ════════════════════════════════════════════════════
-// Tabellen ligger bare i minnet og lagres aldri (bare at bokmerket virker). «Opprett sak» fyller ut
-// «Legg til sak» (status Ny, «Ikke tildelt»); saken lagres først når du
-// lagrer skjemaet, som før.
+// Tabellen og avkrysningen ligger bare i minnet og lagres aldri (bare at
+// bokmerket virker). Avkryssede saker vises som utkast i tidslinjen nederst. «Legg til N saker» oppretter dem
+// direkte (Ny, ikke fordelt); de uten gyldig frist går til «Flere saker».
+// «Opprett sak» fyller ut «Legg til sak»; saken lagres først når du lagrer der.
 
 var FD_WAIT_MS = 60000;
 var _fd = { data: null, at: null, win: null, waiting: false, timedOut: false, blocked: false,
-  error: '', outdated: false, timer: null, query: '', group: '', hideExisting: false };
+  error: '', outdated: false, timer: null, query: '', group: '', hideExisting: false, sel: {} };
 
 // Tabellen som HTML. Ren funksjon — se test/fordeling.test.js.
-// opts: { readOnly, dueSoon(iso) → bool }
+// opts: { readOnly, dueSoon(iso) → bool, sel: { nøkkel: true } }
 function fdTableHtml(p, idxs, existing, opts) {
   opts = opts || {};
   var ci = fdColumnIndex(p.fields, FD_COLS.caseNumber);
   var fi = fdColumnIndex(p.fields, FD_COLS.feedback);
   var ti = fdColumnIndex(p.fields, FD_COLS.title);
-  var head = p.fields.map(function(f) { return '<th scope="col">' + esc(f.title) + '</th>'; }).join('') +
+  var di = fdColumnIndex(p.fields, FD_COLS.due);
+  var keys = fdRowKeys(p), sel = opts.sel || {};
+  var head = '<th scope="col" class="fd-chk"><span class="sr-only">Velg</span></th>' + p.fields.map(function(f) { return '<th scope="col">' + esc(f.title) + '</th>'; }).join('') +
     '<th scope="col" class="fd-act"><span class="sr-only">Handling</span></th>';
   var body = idxs.map(function(i) {
     var r = p.rows[i];
     var exists = ci !== -1 && !!existing[fdCaseKey(r[ci])];
+    var on = !exists && !!keys[i] && !!sel[keys[i]];
+    var check = '<td class="fd-chk">' + (exists || !keys[i] ? '' : '<input type="checkbox" class="fd-check" data-feature="fd-select-row" data-fd-key="' +
+      esc(keys[i]) + '" aria-label="' + esc('Velg ' + fdCaseNumberForApp(r[ci])) + '"' + (on ? ' checked' : '') + '>') + '</td>';
     var cells = r.map(function(v, j) {
       var type = p.fields[j].type;
+      if (j === di && !exists && !fdDateIso(v)) {
+        return '<td class="fd-nw"><span class="fd-nodue" title="' + esc(v || 'Ingen leveringsfrist i listen') + '">Mangler frist</span></td>';
+      }
       if (type === 'DateTime') {
         var iso = fdDateIso(v);
         var txt = iso ? toDisplay(iso) : v;
         var soon = j === fi && iso && opts.dueSoon && opts.dueSoon(iso);
         return '<td class="fd-nw">' + (soon ? '<span class="fd-soon" title="Snart frist for tilbakemelding">' + esc(txt) + '</span>' : esc(txt)) + '</td>';
       }
-      if (j === ci) return '<td class="fd-nw fd-num">' + esc(v) + '</td>';
+      // Uten kolonnen Leveringsfrist i visningen står merket ved saksnummeret
+      if (j === ci) return '<td class="fd-nw fd-num">' + esc(v) + (di === -1 && !exists && v ? ' <span class="fd-nodue" title="Listen har ingen leveringsfrist">Mangler frist</span>' : '') + '</td>';
       if (j === ti) return '<td class="fd-desc">' + esc(v) + '</td>';
       if (v.length > 40) return '<td><span class="fd-cut" title="' + esc(v) + '">' + esc(v) + '</span></td>';
       return '<td>' + esc(v) + '</td>';
@@ -38081,7 +38291,7 @@ function fdTableHtml(p, idxs, existing, opts) {
     var action = exists ? '<span class="fd-exists-pill">Finnes</span>'
       : '<button type="button" class="btn-secondary fd-create" data-feature="fd-create" data-fd-row="' + i + '"' +
         (opts.readOnly ? ' disabled title="Fanen er skrivebeskyttet"' : '') + '>Opprett sak</button>';
-    return '<tr' + (exists ? ' class="fd-exists"' : '') + '>' + cells + '<td class="fd-nw fd-act">' + action + '</td></tr>';
+    return '<tr' + (exists ? ' class="fd-exists"' : on ? ' class="is-selected"' : '') + '>' + check + cells + '<td class="fd-nw fd-act">' + action + '</td></tr>';
   }).join('');
   return '<div class="fd-wrap"><table class="fd-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
@@ -38120,17 +38330,151 @@ function fdRender() {
   }).join('');
   document.getElementById('fd-tools').hidden = !p || !p.rows.length;
   var existing = fdExistingKeys(cases);
+  if (p) _fd.sel = fdPruneSelection(p, _fd.sel, existing);
   var idxs = p ? fdFilterRows(p, { query: _fd.query, group: _fd.group, hideExisting: _fd.hideExisting }, existing) : [];
   var status = fdStatusHtml({ sourceOk: !!fdSourceOrigin(url), appOk: !!app, waiting: _fd.waiting, timedOut: _fd.timedOut,
     blocked: _fd.blocked, error: _fd.error, hasData: !!p, total: p ? p.rows.length : 0, shown: idxs.length });
   var table = p && idxs.length ? fdTableHtml(p, idxs, existing, { readOnly: isReadOnlyTab(),
-    dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
+    sel: _fd.sel, dueSoon: function(iso) { return fdDueSoon(iso, workDaysUntil, MEDL_DUE_WARN_WORKDAYS); } }) : '';
   document.getElementById('fd-result').innerHTML = status + table;
   var fetchBtn = document.getElementById('btn-fd-fetch');
   fetchBtn.disabled = !fdSourceOrigin(url) || !app;
   var bm = document.getElementById('fd-bm');
   if (app) bm.href = fdBookmarkletHref(app, FD_VERSION); else bm.removeAttribute('href');
   document.getElementById('btn-fd-copy').disabled = !app;
+  // «Legg til» er hovedknappen når det er saker å velge
+  var hasRows = !!p && !!p.rows.length;
+  fetchBtn.className = hasRows ? 'btn-secondary' : 'btn-primary';
+  document.getElementById('btn-fd-add').hidden = !hasRows;
+  // Fast høyde når listen er hentet: tabellen skal ikke flytte seg under musen
+  document.querySelector('.fd-modal').classList.toggle('has-list', hasRows);
+  document.querySelector('.fd-body').style.paddingBottom = '';
+  fdRenderSelection();
+}
+
+// Bunnlinjen og tidslinjen etter avkrysningen. Tabellen tegnes ikke på nytt,
+// så avkrysningsboksen beholder fokus.
+function fdRenderSelection(revealKey) {
+  var p = _fd.data;
+  var idxs = fdSelectedRows(p, _fd.sel, fdExistingKeys(cases));
+  var n = idxs.length;
+  var hint = document.getElementById('fd-hint');
+  hint.textContent = p && p.rows.length ? 'Kryss av saker for å se dem i tidslinjen. «Opprett sak» åpner skjemaet for én sak.'
+    : '«Hent fra SharePoint» lagrer ingenting.';
+  hint.hidden = !!n;
+  document.getElementById('fd-sel').hidden = !n;
+  var visible = p ? fdFilterRows(p, { query: _fd.query, group: _fd.group, hideExisting: _fd.hideExisting }, fdExistingKeys(cases)) : [];
+  var hiddenN = idxs.filter(function(i) { return visible.indexOf(i) === -1; }).length;
+  document.getElementById('fd-sel-count').textContent = n + (n === 1 ? ' valgt' : ' valgte') + (hiddenN ? ' (' + hiddenN + ' skjult av filteret)' : '');
+  var add = document.getElementById('btn-fd-add');
+  var ro = isReadOnlyTab();
+  add.textContent = fdAddLabel(n);
+  add.disabled = !n || ro;
+  add.title = ro ? 'Fanen er skrivebeskyttet' : '';
+  var host = document.getElementById('fd-tl-host');
+  var wasShown = !host.hidden;
+  host.hidden = !n;
+  // En skjult tidslinje har ingen bredde å tegne i
+  if (n && document.getElementById('fd-backdrop').classList.contains('open')) {
+    fdRenderTimeline(wasShown);
+    fdRevealDraft(revealKey);
+  }
+}
+// keep: utsnittet beholdes når bare avkrysningen er endret. Et bytte av horisont
+// endrer tettheten, og da gjelder standardutsnittet.
+function fdRenderTimeline(keep) {
+  var idxs = fdSelectedRows(_fd.data, _fd.sel, fdExistingKeys(cases));
+  var sc = document.getElementById('fd-tl-scroll');
+  var left = sc.scrollLeft, top = sc.scrollTop, ppd = sc._tlPxPerDay;
+  renderTimeline({ target: 'fd-timeline', draftRows: fdDraftRows(_fd.data, idxs), draftLanes: true });
+  if (keep && ppd && ppd === sc._tlPxPerDay) {
+    sc.scrollLeft = left;
+    _layoutTimelineLanes(sc);
+    _updateOverduePin(sc);
+    sc.scrollTop = top;
+  } else sc.scrollTop = sc.scrollHeight; // utkastene og aksen ligger nederst
+}
+
+// Ruller tidslinjen så utkastet synes (sidelengs først: det kan endre radene)
+function fdRevealDraft(key) {
+  var el = key && Array.prototype.find.call(document.querySelectorAll('#fd-timeline .tl-bar-draft'), function(d) { return d.dataset.key === key; });
+  if (!el) return;
+  var sc = document.getElementById('fd-tl-scroll');
+  sc.scrollLeft = fdRevealScroll(sc.scrollLeft, sc.clientWidth, el.offsetLeft, el.offsetLeft + el.offsetWidth, 40);
+  _layoutTimelineLanes(sc);
+  _updateOverduePin(sc);
+  var y = sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+  // 26 px under: måneden på aksen synes når utkastet ligger nederst
+  sc.scrollTop = fdRevealScroll(sc.scrollTop, sc.clientHeight, y, y + el.offsetHeight, 26);
+}
+
+function fdToggleRow(box) {
+  var k = box.getAttribute('data-fd-key');
+  if (box.checked) _fd.sel[k] = true; else delete _fd.sel[k];
+  box.closest('tr').classList.toggle('is-selected', box.checked);
+  var body = document.querySelector('.fd-body');
+  var top = body.scrollTop;
+  fdRenderSelection(box.checked ? k : null);
+  // Skjules tidslinjen når du er rullet langt ned, blir feltet høyere og
+  // tabellen ville sklidd ned. Luft nederst holder raden der den er.
+  if (body.scrollTop < top) {
+    var end = document.getElementById('fd-result').getBoundingClientRect().bottom - body.getBoundingClientRect().top + body.scrollTop;
+    body.style.paddingBottom = Math.ceil(top + body.clientHeight - end) + 'px';
+    body.scrollTop = top;
+  }
+  fdLinkDraft(box.checked ? k : null);
+}
+
+// Raden du peker på (eller har fokus i) markeres i tidslinjen. Ligger utkastet
+// utenfor utsnittet, rulles det fram når du blir stående, ikke mens du farer over.
+var FD_REVEAL_MS = 250;
+var _fdRevealTimer = null, _fdLinked = null;
+function fdLinkDraft(key) {
+  if (key !== _fdLinked) {
+    clearTimeout(_fdRevealTimer);
+    _fdLinked = key;
+    if (key) _fdRevealTimer = setTimeout(function() { fdRevealDraft(key); }, FD_REVEAL_MS);
+  }
+  document.querySelectorAll('#fd-timeline .tl-bar-draft').forEach(function(el) {
+    el.classList.toggle('is-linked', !!key && el.dataset.key === key);
+  });
+}
+function _fdRowKeyAt(target) {
+  var tr = target && target.closest && target.closest('tr');
+  var box = tr && tr.querySelector('.fd-check');
+  return box ? box.getAttribute('data-fd-key') : null;
+}
+
+function fdAddSelected() {
+  if (isReadOnlyTab()) return;
+  var existing = fdExistingKeys(cases);
+  // Alle avkryssede, også en som er kommet inn i mellomtiden: den telles som hoppet over
+  var plan = fdAddPlan(_fd.data, fdSelectedRows(_fd.data, _fd.sel, {}), existing);
+  plan.create.forEach(function(pre) {
+    dispatch('CASE_CREATE', { caseNumber: pre.caseNumber, dueDate: pre.dueDate, status: 'ny', title: pre.title,
+      notes: '', tags: '', type: 'sak', unassigned: true });
+  });
+  // Tegner på nytt: de opprettede er nå «Finnes», og de uten frist er fortsatt krysset av
+  fdRender();
+  var msg = fdAddMessage(plan.create.length, plan.missing.length, plan.skipped, plan.repeated);
+  if (msg) showToast(msg);
+  if (plan.missing.length) fdOpenBulk(plan.missing);
+  else document.getElementById('btn-fd-close').focus();
+}
+
+// Saker uten frist: «Flere saker» med et datofelt på hver rad
+function fdOpenBulk(list) {
+  closeFordeling();
+  openModal(null);
+  _modalSwitchTab('bulk');
+  document.getElementById('f-bulk-unassigned').checked = true;
+  _setModalBulkRows(list.map(function(pre) {
+    return { id: _bulkRowId(), cn: pre.caseNumber, title: pre.title, date: '', checked: true };
+  }));
+  setTimeout(function() {
+    var el = document.querySelector('#modal-bulk-preview .bulk-date');
+    if (el) el.focus();
+  }, 60);
 }
 
 function _fdTime(d) {
@@ -38150,8 +38494,9 @@ function _fdSyncSetup() {
 
 function openFordeling() {
   _fdSyncSetup();
-  fdRender();
+  document.getElementById('fd-tl-host').hidden = true; // åpnes med standardutsnittet
   openBackdrop('fd-backdrop');
+  fdRender();
 }
 function closeFordeling() { closeBackdrop('fd-backdrop'); }
 
@@ -38229,8 +38574,30 @@ document.getElementById('fd-group').addEventListener('change', function() { _fd.
 document.getElementById('fd-hide-existing').addEventListener('change', function() { _fd.hideExisting = this.checked; fdRender(); });
 document.getElementById('fd-result').addEventListener('click', function(e) {
   var b = e.target.closest('.fd-create');
-  if (b && !b.disabled) fdCreateCase(+b.getAttribute('data-fd-row'));
+  if (b) { if (!b.disabled) fdCreateCase(+b.getAttribute('data-fd-row')); return; }
+  // Klikk på raden krysser av; ikke når du merker tekst
+  if (e.target.closest('input') || String(window.getSelection())) return;
+  var tr = e.target.closest('tr');
+  var box = tr && tr.querySelector('.fd-check');
+  if (!box) return;
+  box.checked = !box.checked;
+  fdToggleRow(box);
 });
+document.getElementById('fd-result').addEventListener('change', function(e) {
+  if (e.target.classList.contains('fd-check')) fdToggleRow(e.target);
+});
+['mouseover', 'focusin'].forEach(function(t) {
+  document.getElementById('fd-result').addEventListener(t, function(e) { fdLinkDraft(_fdRowKeyAt(e.target)); });
+});
+['mouseleave', 'focusout'].forEach(function(t) {
+  document.getElementById('fd-result').addEventListener(t, function() { fdLinkDraft(null); });
+});
+document.getElementById('btn-fd-clear').addEventListener('click', function() {
+  _fd.sel = {};
+  fdRender();
+  document.getElementById('fd-search').focus();
+});
+document.getElementById('btn-fd-add').addEventListener('click', fdAddSelected);
 // Bokmerket skal dras til favorittlinjen, ikke kjøres her
 document.getElementById('fd-bm').addEventListener('click', function(e) {
   e.preventDefault();
@@ -38379,18 +38746,20 @@ function init() {
     configKey:   'modal-timeline',
     label:       'Arbeidsplan — forhåndsvisning',
     typeChips:   false,
-    legendItems: [
-      { swatch: 'tl-legend-swatch tl-bar-ny',               text: 'Ny' },
-      { swatch: 'tl-legend-swatch tl-bar-viderebehandling', text: 'Viderebehandling' },
-      { swatch: 'tl-legend-swatch tl-bar-oppdrag',          text: 'Oppdrag' },
-      { swatch: 'tl-legend-swatch tl-bar-op',               text: 'OP-sak' },
-      { swatch: 'bulk-legend-dot-new',                      text: 'Utkast (ikke lagret)' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-holiday', text: 'Fridag' },
-      { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
-    ],
+    legendItems: dialogTimelineLegend('Utkast (ikke lagret)'),
     legendBufferId: 'modal-legend-buffer',
     rerender:    renderModalTimeline,
+  });
+  // «Til fordeling»: samme visning, med de avkryssede sakene i egne rader
+  buildTimelineWidget(document.getElementById('fd-tl-host'), {
+    tlId:        'fd-timeline',
+    scrollId:    'fd-tl-scroll',
+    configKey:   'modal-timeline',
+    label:       'Arbeidsplan — forhåndsvisning',
+    typeChips:   false,
+    legendItems: dialogTimelineLegend('Avkrysset (ikke lagt til ennå)'),
+    legendBufferId: 'fd-legend-buffer',
+    rerender:    function() { fdRenderTimeline(false); },
   });
   render();
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
@@ -38591,7 +38960,7 @@ function init() {
   window.addEventListener('resize', function() {
     clearTimeout(_resizeTimer);
     _resizeTimer = setTimeout(function() {
-      ['home-timeline', 'cases-timeline', 'modal-timeline', 'big-timeline'].forEach(refitTimelineScroll);
+      ['home-timeline', 'cases-timeline', 'modal-timeline', 'fd-timeline', 'big-timeline'].forEach(refitTimelineScroll);
     }, 150);
   });
 

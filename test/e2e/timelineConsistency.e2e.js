@@ -81,6 +81,16 @@ e2e('forhåndsvisningen forklarer fargene stolpene har', async () => {
   await close();
 });
 
+e2e('«Til fordeling» har samme forklaring, med avkryssede saker', async () => {
+  const { page, close } = await openApp();
+  const legend = (await page.locator('#fd-tl-host .tl-legend').allTextContents()).join('');
+  for (const t of ['Ny', 'Viderebehandling', 'Oppdrag', 'OP-sak', 'Avkrysset (ikke lagt til ennå)', 'Ferie', 'Fridag', 'Forfalt']) {
+    assert.ok(legend.includes(t), 'mangler ' + t + ' i: ' + legend);
+  }
+  assert.doesNotMatch(legend, /Eksisterende saker/);
+  await close();
+});
+
 e2e('stor visning: «Utført» med bryter og forklaring bare når den åpnes fra Hjem', async () => {
   const { page, errors, close } = await openApp();
   const chip = page.locator('#big-tl-host .tl-hist-chip');

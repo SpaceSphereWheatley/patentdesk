@@ -172,7 +172,10 @@ var _modalBulkDupInfo = null;
 
 // Leser inn nye rader: merker dem som finnes, og tegner forhåndsvisningen.
 function _setModalBulkRows(rows) {
-  var res = markBulkDuplicates(rows, cases);
+  // Rader uten gyldig dato får et datofelt, og beholder det mens du skriver
+  var res = markBulkDuplicates(rows.map(function(r) {
+    return Object.assign({}, r, { editDate: !r.date || !isValidDate(r.date) });
+  }), cases);
   _modalBulkParsed = res.rows;
   _modalBulkDupInfo = res;
   _renderModalBulkPreview();
@@ -197,11 +200,15 @@ function _renderModalBulkPreview() {
       '<div class="bulk-check-cell"><input type="checkbox" class="bulk-check" data-rid="' + row.id + '"' + (row.checked ? ' checked' : '') + ' aria-label="' + esc(checkLabel) + '" data-feature="bulk-select-row"/></div>' +
       '<div class="bulk-preview-cell' + (cnOk ? '' : ' err') + '">' + esc(row.cn || '—') + '</div>' +
       titleHtml +
-      '<div class="bulk-preview-cell' + (dateOk ? '' : ' err') + '">' + esc(dateDisp) + '</div>' +
+      (row.editDate
+        ? '<div class="bulk-date-cell"><input type="text" class="field-input bulk-date" data-rid="' + row.id + '" value="' + esc(toDisplay(row.date || '')) +
+            '" placeholder="åååå.mm.dd" maxlength="10" autocomplete="off" aria-label="' + esc('Forfallsdato for ' + (row.cn || 'raden')) + '" aria-invalid="' + !dateOk + '"/></div>'
+        : '<div class="bulk-preview-cell">' + esc(dateDisp) + '</div>') +
       '<button class="bulk-del" data-rid="' + row.id + '" title="Fjern rad" data-feature="bulk-delete-row">×</button>' +
     '</div>';
   }).join('');
   container.innerHTML = hdr + rows;
+  container.querySelectorAll('.bulk-date').forEach(_dp.init);
   renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r){ return r.checked; }) });
   _updateModalBulkCount();
 }
@@ -269,6 +276,15 @@ document.getElementById('modal-bulk-preview').addEventListener('change', functio
   if (!e.target.classList.contains('bulk-check')) return;
   var row = _modalBulkParsed.find(function(r) { return r.id === e.target.dataset.rid; });
   if (row) { row.checked = e.target.checked; _updateModalBulkCount(); renderTimeline({ target: 'modal-timeline', draftRows: _modalBulkParsed.filter(function(r){return r.checked;}) }); }
+});
+document.getElementById('modal-bulk-preview').addEventListener('input', function(e) {
+  if (!e.target.classList.contains('bulk-date')) return;
+  var row = _modalBulkParsed.find(function(r) { return r.id === e.target.dataset.rid; });
+  if (!row) return;
+  row.date = parseDate(e.target.value);
+  e.target.setAttribute('aria-invalid', String(!isValidDate(row.date)));
+  document.getElementById('modal-bulk-error').textContent = '';
+  renderModalTimeline();
 });
 document.getElementById('modal-bulk-preview').addEventListener('click', function(e) {
   var del = e.target.closest('.bulk-del');

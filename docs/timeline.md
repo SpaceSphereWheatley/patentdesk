@@ -7,8 +7,14 @@ No `SCHEMA_VERSION` impact.
 `.tl-popup` (`src/js/19-events-modal-home.js`, placement `timelinePopupPosition`).
 Shown on hover or keyboard focus; click opens the case.
 
+## Previews in dialogs
+`#modal-timeline` («Legg til saker») and `#fd-timeline` («Til fordeling») are only
+for looking at (`inDialog` in `renderTimeline`: no drag, no click). Drafts:
+`docs/fordeling.md`.
+
 ## Legends
-- «Legg til sak» preview has no type chips, so its legend names the bar colours
+- The dialog previews («Legg til saker», «Til fordeling») have no type chips, so their legend
+  (`dialogTimelineLegend`) names the bar colours
   (Ny, Viderebehandling, Oppdrag, OP-sak; no Fristarkiv there), the draft, Ferie, Fridag
   and Forfalt.
 - The big view has the «Historikk» chip and «Utført» only when opened from Hjem

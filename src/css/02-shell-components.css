@@ -181,6 +181,9 @@ a:focus-visible,
 .bulk-preview-cell { font-size: var(--text-sm); color: var(--text);
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-preview-cell.err { color: var(--danger); font-size: var(--text-xs); }
+/* Datofelt på rader uten gyldig dato */
+.bulk-date { width: 100%; font-size: var(--text-xs); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.bulk-date[aria-invalid="true"] { border-color: var(--danger); }
 .bulk-preview-row.is-dup { background: var(--surface2); }
 .bulk-preview-row.is-dup .bulk-preview-cell { color: var(--text-subtle); }
 .bulk-dup-title { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }

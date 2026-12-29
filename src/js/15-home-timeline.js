@@ -639,6 +639,24 @@ function buildTimelineDiv(opts) {
     }
   });
 
+  // Utkast med plass i sporet; med draftLanes får de egne rader under sakene
+  var drafts = (opts.draftRows || []).filter(function(row) {
+    return row.checked && row.date && isValidDate(row.date);
+  }).map(function(row) {
+    // Saker fra «Flere saker» opprettes alltid som Ny og har ingen status;
+    // «Én sak» har statusen som er valgt. Utkastet får samme arbeidsvindu
+    // og frist-tidspunkt som en lagret bjelke med samme status.
+    return { draft: row, end: tlDueOffset(row.date, now),
+      start: timelineBarStart({ type: row.type || 'sak', status: row.status || 'ny', duration: row.duration }, row.date, now) };
+  }).filter(function(d) { return d.end >= -PAST && d.start <= HORIZON; });
+  var draftRowCount = 0;
+  if (opts.draftLanes) {
+    var laid = assignTimelineRows(drafts);
+    drafts = laid.ranges;
+    draftRowCount = laid.laneCount;
+  }
+  var draftLanes = timelineDraftLanes(draftRowCount);
+
   bands.forEach(function(b, i) {
     b.segments.forEach(function(seg) {
       // Et langt vindu kan gå forbi horisonten: tegn bare det som synes
@@ -649,7 +667,7 @@ function buildTimelineDiv(opts) {
       el.style.width  = pctW(Math.min(seg[1], HORIZON) - seg[0]);
       // Én per linje: båndet ligger under bjelken i sakens egen rad (_setTimelineRows)
       if (onePerLine && rowOfCase[b.id] != null) el.dataset.bandRow = String(rowOfCase[b.id]);
-      else el.style.bottom = (TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
+      else el.style.bottom = (draftLanes.h + TL_LANE.pad + (bands.length - 1 - i) * (TL_LANE.band + TL_LANE.bandGap)) + 'px';
       el.dataset.id = b.id;
       el.dataset.cn = b.caseNumber;
       el.dataset.days = String(b.days);
@@ -660,17 +678,17 @@ function buildTimelineDiv(opts) {
     });
   });
 
-  if (opts.draftRows) {
-    opts.draftRows.forEach(function(row) {
-      if (!row.checked || !row.date || !isValidDate(row.date)) return;
-      // Saker fra «Flere saker» opprettes alltid som Ny og har ingen status;
-      // «Én sak» har statusen som er valgt. Utkastet får samme arbeidsvindu
-      // og frist-tidspunkt som en lagret bjelke med samme status.
-      var e2 = tlDueOffset(row.date, now);
-      var s  = timelineBarStart({ type: row.type || 'sak', status: row.status || 'ny', duration: row.duration }, row.date, now);
-      if (e2 < -PAST || s > HORIZON) return;
-      s  = Math.max(-PAST, s);
-      e2 = Math.min(HORIZON, e2);
+  if (draftRowCount) {
+    var draftSep = document.createElement('div');
+    draftSep.className = 'tl-draft-sep';
+    draftSep.style.bottom = draftLanes.h + 'px';
+    track.appendChild(draftSep);
+  }
+  if (drafts.length) {
+    drafts.forEach(function(d) {
+      var row = d.draft;
+      var s  = Math.max(-PAST, d.start);
+      var e2 = Math.min(HORIZON, d.end);
       var draft = document.createElement('div');
       draft.className = 'tl-bar-draft';
       draft.style.left  = pct(s);
@@ -679,6 +697,17 @@ function buildTimelineDiv(opts) {
       // ikke en egen rad. Høyden settes av _layoutTimelineLanes.
       draft.dataset.cn    = row.cn || '?';
       draft.dataset.title = row.title || '';
+      if (opts.draftLanes) {
+        // Egen rad med saksnummer (teksten tilpasses i _applyTimelineScroll)
+        draft.classList.add('is-lane');
+        draft.dataset.key = row.key || '';
+        draft.dataset.draftRow = String(d.row);
+        draft.dataset.spanDays = String(e2 - s);
+        draft.title = (row.cn || '?') + (row.title ? ' — ' + row.title : '') + ' · frist ' + toDisplay(row.date);
+        var dLbl = document.createElement('span');
+        dLbl.className = 'tl-bar-label';
+        draft.appendChild(dLbl);
+      }
       track.appendChild(draft);
     });
   }
@@ -792,7 +821,8 @@ function buildTimelineDiv(opts) {
     ranges: busyRanges, bands: bands.length, lanes: null,
     // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
     fill: !!opts.fill && !onePerLine, fillH: 0, laneH: null,
-    onePerLine: onePerLine, rows: laneCount
+    onePerLine: onePerLine, rows: laneCount, draftLanes: draftLanes,
+    clampRows: !!opts.draftLanes
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -812,9 +842,13 @@ function _setTimelineLanes(track, lanes) {
   g.lanes = lanes;
   g.laneH = laneH;
   var geo = timelineLaneGeometry(lanes, g.bands, laneH);
-  track.style.height = geo.trackH + 'px';
+  track.style.height = (geo.trackH + g.draftLanes.h) + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
-    var top = TL_LANE.pad + parseInt(el.dataset.row, 10) * (geo.barH + TL_LANE.gap);
+    var row = parseInt(el.dataset.row, 10);
+    // «Til fordeling» (draftLanes) ruller loddrett, også uten utkast å vise. En rad utenfor utsnittet (sidelengs)
+    // legges da i nederste rad, ellers kan boksen rulles til tomt område under sporet.
+    if (g.clampRows) row = Math.min(row, Math.max(1, lanes) - 1);
+    var top = TL_LANE.pad + row * (geo.barH + TL_LANE.gap);
     if (el.classList.contains('tl-actual-line')) {
       el.style.top = (top + Math.round(geo.barH / 2)) + 'px';
     } else if (el.classList.contains('tl-actual-mark')) {
@@ -826,6 +860,11 @@ function _setTimelineLanes(track, lanes) {
     }
   });
   track.querySelectorAll('.tl-bar-draft').forEach(function(el) {
+    if (el.dataset.draftRow) {
+      el.style.top = (geo.trackH + g.draftLanes.tops[+el.dataset.draftRow]) + 'px';
+      el.style.height = TL_LANE.lane + 'px';
+      return;
+    }
     el.style.top = TL_LANE.pad + 'px';
     el.style.height = geo.contentH + 'px';
   });
@@ -954,6 +993,9 @@ function _applyTimelineScroll(scrollEl, trackEl, horizon) {
     var lblPx = parseFloat(bar.dataset.spanDays) * pxPerDay - reserved;
     if (lbl) lbl.textContent = bar.dataset.lbl ? timelineBarLabel(bar.dataset.lbl, lblPx) : timelineBarText(bar.dataset.cn, bar.dataset.prio === '1', lblPx);
   });
+  trackEl.querySelectorAll('.tl-bar-draft.is-lane').forEach(function(el) {
+    el.firstChild.textContent = timelineBarLabel(el.dataset.cn, parseFloat(el.dataset.spanDays) * pxPerDay);
+  });
   _placePostponeTags(trackEl);
   _layoutTimelineLanes(scrollEl);
   _updateOverduePin(scrollEl);
@@ -1076,6 +1118,21 @@ var TIMELINE_TYPE_META = {
   oppdrag:          { label: 'Oppdrag',           color: 'var(--tl-oppdrag)' },
   op:               { label: 'OP-sak',            color: 'var(--tl-op)' }
 };
+
+// Forklaringen i dialogenes forhåndsvisning: der er det ingen sakstypebrikker,
+// så fargene på stolpene må navngis her. Fristarkiv vises ikke der.
+function dialogTimelineLegend(draftText) {
+  return [
+    { swatch: 'tl-legend-swatch tl-bar-ny',               text: 'Ny' },
+    { swatch: 'tl-legend-swatch tl-bar-viderebehandling', text: 'Viderebehandling' },
+    { swatch: 'tl-legend-swatch tl-bar-oppdrag',          text: 'Oppdrag' },
+    { swatch: 'tl-legend-swatch tl-bar-op',               text: 'OP-sak' },
+    { swatch: 'bulk-legend-dot-new',                      text: draftText },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-holiday', text: 'Fridag' },
+    { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
+  ];
+}
 
 function buildTimelineWidget(hostEl, opts) {
   var tlId      = opts.tlId;
@@ -1529,6 +1586,7 @@ function renderTimeline(opts) {
     var wrap = document.getElementById(id);
     if (!wrap) return;
     var preview = id === PLAN_TL ? _planPreview : null;
+    var inDialog = id === 'modal-timeline' || id === 'fd-timeline';
     var track = buildTimelineDiv({
       horizon:     365,
       typeFilter:  cfg.typeFilter || [],
@@ -1537,14 +1595,15 @@ function renderTimeline(opts) {
       // Historikk hører til Hjem; stor visning åpnet derfra arver valget
       showHistory: (id === 'home-timeline' || id === BIG_TL) && cfg.showHistory !== false,
       draftRows:   cfg.draftRows  || null,
+      draftLanes:  !!cfg.draftLanes,
       planPreview: preview,
       // Mens forslaget vises, dras ingenting
-      draggable:   id !== 'modal-timeline' && !preview,
-      // Forhåndsvisningen i sak-dialogen er bare til å se på: klikk der ville
+      draggable:   !inDialog && !preview,
+      // Forhåndsvisningen i dialogene er bare til å se på: klikk der ville
       // lukket dialogen og kastet det som er skrevet inn.
-      interactive: id !== 'modal-timeline',
+      interactive: !inDialog,
       // Datovelgeren i sak-dialogen trenger ikke markeringen
-      activeId:    id === 'modal-timeline' ? null : (activeCase && activeCase.id),
+      activeId:    inDialog ? null : (activeCase && activeCase.id),
       fill:        id === 'big-timeline',
       onePerLine:  id === BIG_TL && !!cfg.onePerLine,
     });
@@ -1565,7 +1624,7 @@ function renderTimeline(opts) {
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
   var legendOn = showBufferLegend(cases);
   var lateOn   = cases.some(function(c) { return postponedDaysFor(c) > 0; });
-  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer', 'modal-legend-buffer'].forEach(function(lid) {
+  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer', 'modal-legend-buffer', 'fd-legend-buffer'].forEach(function(lid) {
     var el = document.getElementById(lid); if (el) el.style.display = legendOn ? '' : 'none';
     var late = document.getElementById(lid + '-late'); if (late) late.style.display = lateOn ? '' : 'none';
   });
