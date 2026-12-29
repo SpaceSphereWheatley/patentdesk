@@ -810,8 +810,20 @@ function opsErrorMessage(kind) {
   }
 }
 
-// Forslag til P- og E-flagg ut fra datoene — bare forslag, flaggene settes
-// aldri av seg selv. app = { filingDate, priorityDate }; motholdet har
+// Landkoden foran et publikasjonsnummer («NO», «US»), ellers tom.
+function docCountry(ref) {
+  var m = /^\s*([A-Za-z]{2})[\s\/-]*\d/.exec(String(ref || ''));
+  return m ? m[1].toUpperCase() : '';
+}
+
+// § 2 tredje ledd gjelder søknader med virkning i Norge. NO, EP, WO og ukjent
+// nummer kan være E; andre land ikke.
+function docMayBeE(doc) {
+  return !docIsNpl(doc) && ['', 'NO', 'EP', 'WO'].indexOf(docCountry(doc && doc.ref)) !== -1;
+}
+
+// P- og E-forslag ut fra datoene. eAuto: E som kan settes av seg selv (bare
+// NO; se autoDocFlags). app = { filingDate, priorityDate }; motholdet har
 // pubDate (publisert) og effDate (eget prioritets- eller inngivelsesdato).
 // Alle datoer er ISO-strenger, så de sammenlignes som tekst.
 //   P: publisert på/etter søknadens prioritet, men før inngivelsen. Uten
@@ -829,12 +841,47 @@ function suggestDocFlags(doc, app) {
   // NPL er aldri E (§ 2 tredje ledd gjelder eldre patentsøknader)
   // Står en delvis dato igjen på et patent (etter bytte fra NPL), teller E bare når hele perioden er på/etter inngivelsen
   var pubStart = pr ? pr.start : pub;
-  var e = !docIsNpl(doc) && !!(pub && eff && filing && eff < refDate && pubStart >= filing);
+  var e = docMayBeE(doc) && !!(pub && eff && filing && eff < refDate && pubStart >= filing);
   return {
-    p: p, e: e,
+    p: p, e: e, eAuto: e && docCountry(doc.ref) === 'NO',
     pReason: p ? 'Publisert ' + toDisplay(pub) + ', mellom prioritet og inngivelse' : '',
     eReason: e ? 'Eldre dato (' + toDisplay(eff) + '), publisert ' + toDisplay(pub) + ' — på eller etter inngivelsesdagen' : ''
   };
+}
+
+// Flaggene som skal endres av seg selv når en dato endres. Et flagg røres bare
+// når konklusjonen fra datoene er en annen enn før, så et valg du har gjort
+// med knappen blir stående. replaced: motholdet er byttet til et annet
+// dokument, og flaggene tas rett fra de nye datoene.
+function autoDocFlags(prevDoc, doc, prevApp, app, replaced) {
+  var was = suggestDocFlags(prevDoc, prevApp), now = suggestDocFlags(doc, app);
+  var patch = {};
+  if ((replaced || was.p !== now.p) && !!doc.p !== now.p) patch.p = now.p;
+  // E: settes bare når eAuto blir sann, men fjernes når datoene eller nummeret
+  // ikke lenger gir E i det hele tatt (også på EP/WO)
+  var e = replaced ? now.eAuto : was.e && !now.e ? false : !was.eAuto && now.eAuto ? true : null;
+  if (e !== null && !!doc.e !== e) patch.e = e;
+  return patch;
+}
+
+// Teksten under et mothold som er publisert for sent til å være kjent teknikk.
+// Tom streng når det ikke er noe å si.
+function docDateWarning(doc, app) {
+  doc = doc || {}; app = app || {};
+  var filing = app.filingDate || '';
+  var pr = partialDateRange(doc.pubDate || '');
+  if (doc.withdrawn || doc.e || !filing || !pr || pr.end < filing) return '';
+  var shown = 'Publisert ' + toDisplay(doc.pubDate);
+  if (pr.start < filing) return shown + ' kan være etter innlevering. Kontroller datoen.';
+  // Uten egen dato kan et NO/EP/WO-dokument være E: ikke noe å si ennå
+  if (docMayBeE(doc) && (!doc.effDate || doc.effDate < (app.priorityDate || filing))) return '';
+  return shown + ', ikke før innlevering (' + toDisplay(filing) + '). Ikke kjent teknikk.';
+}
+
+// Kravene som bruker docId mot oppfinnelseshøyde (det E tar fra dem).
+function docsLosingInventive(claims, docId) {
+  return (claims || []).filter(function(c) { return (c.inventiveDocs || []).indexOf(docId) !== -1; })
+    .map(function(c) { return c.num; });
 }
 
 // Prioritetsdatoen kan ikke ligge etter innleveringsdatoen. Tom streng = ok.

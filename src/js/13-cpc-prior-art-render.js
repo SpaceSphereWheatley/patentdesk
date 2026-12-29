@@ -782,12 +782,13 @@ function renderSakDocs(data) {
         (isNpl ? '' : mhOpsBtnHtml(d, i)) +
       '</span>' +
       '<span class="mh-cats">' + '<span class="mh-cited-slot" data-idx="' + i + '">' + mhCitedHtml(mhCitedFor(cited, d, activeSakId)) + '</span>' +
-        mhRoundBadgeHtml(docRounds, d.id) + mhCatsHtml(d, row) + '</span>' +
+        mhRoundBadgeHtml(docRounds, d.id) + '<span class="mh-cat-slot">' + mhCatsHtml(d, row) + '</span></span>' +
       '<span class="mh-flags">' + mhFlagsHtml(d, i, app) + '</span>' +
       mhEditBtnHtml(d, i, editing) +
       '<button class="btn-icon btn-sak-class-del" data-mh-del="' + i + '" data-feature="priorart-delete"' +
         ' title="' + (locked ? 'Ikke lenger relevant – brev er sendt, motholdet beholder nummeret sitt' : 'Fjern') + '"' +
         ' aria-label="' + esc((locked ? 'Merk ikke lenger relevant: ' : 'Fjern ') + d.id) + '"><svg class="ti" aria-hidden="true"><use href="#ti-x"/></svg></button>' +
+      mhLateHtml(d, i, app) +
       '<div class="mh-details" data-idx="' + i + '">' +
         mhDetailsInnerHtml(d, i, editing) +
       '</div>' +
@@ -1166,6 +1167,12 @@ function mhRoundBadgeHtml(rounds, docId) {
     esc('ny i runde ' + first) + '</span>';
 }
 
+// Varselet om et mothold som er publisert for sent (docDateWarning).
+function mhLateHtml(d, i, app) {
+  var w = docDateWarning(d, app);
+  return '<span class="mh-late" data-idx="' + i + '" role="status"' + (w ? '' : ' hidden') + '>' + esc(w) + '</span>';
+}
+
 // P/E/D-knappene. Et forslag vises som stiplet kant med begrunnelsen i
 // verktøytipset, men bare så lenge flagget ikke er satt — klikk godtar det.
 // D (sitert av søker) kan ikke utledes av datoene og foreslås aldri.
@@ -1176,11 +1183,16 @@ function mhFlagsHtml(d, i, app) {
          mhFlagHtml(i, 'd', d.d, false, '', 'D — dokument sitert av søker');
 }
 
-// En datoendring påvirker bare forslagene. Å tegne hele lista på nytt ville
+// En datoendring påvirker forslagene, flaggene, kategoriene og varselet. Å tegne hele lista på nytt ville
 // tatt fokus fra feltet du tabbet til.
 function refreshMhFlags(data) {
   var app = { filingDate: data.filingDate, priorityDate: data.priorityDate };
+  var rows = buildSearchReport(data.claims, data.docs);
   (data.docs || []).forEach(function(d, i) {
+    var cats = document.querySelector('#sak-docs-mothold .mh-row[data-idx="' + i + '"] .mh-cat-slot');
+    if (cats) cats.innerHTML = mhCatsHtml(d, rows[i]);
+    var late = document.querySelector('#sak-docs-mothold .mh-late[data-idx="' + i + '"]');
+    if (late) { var lw = docDateWarning(d, app); late.textContent = lw; late.hidden = !lw; }
     var flags = document.querySelector('#sak-docs-mothold .mh-row[data-idx="' + i + '"] .mh-flags');
     if (flags) flags.innerHTML = mhFlagsHtml(d, i, app);
     var warn = document.querySelector('#sak-docs-mothold .mh-npl-warn[data-idx="' + i + '"]');
