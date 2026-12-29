@@ -29016,6 +29016,8 @@ function closeMhReplace(replace) {
   // Relevante deler gjaldt det gamle dokumentet. De tømmes nå, ikke når OPS
   // svarer: da gjelder det også når oppslaget feiler, og det du skriver mens
   // du venter, beholdes.
+  // Flaggene følger det nye nummeret også om oppslaget feiler
+  mhRefAutoFlags(r.id, r.idx, r.prevRef);
   dispatch('DOC_FIELD_CHANGE', { id: r.id, idx: r.idx, field: 'passage', value: '' });
   refreshMhDetails(loadSakData(r.id), r.idx);
   mhOpsFetch(r.id, r.idx, 'replace');

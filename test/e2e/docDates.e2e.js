@@ -151,3 +151,20 @@ e2e('OPS: dato fra oppslaget setter P, og «Erstatt» tar flaggene fra det nye d
   await waitDoc(page, 'p', false);
   await close();
 });
+
+e2e('«Erstatt» som feiler: E følger likevel det nye nummeret', async () => {
+  const { page, close } = await open();
+  await typeDate(page, 0, 'effDate', '2023.01.01');
+  await typeDate(page, 0, 'pubDate', '2025.06.01');
+  await typeRef(page, 0, 'NO 345678 B1');
+  assert.equal((await sak(page)).docs[0].e, true);
+  await page.context().route('https://ops.epo.org/**', (route) => route.request().url().includes('/auth/accesstoken')
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 't', expires_in: '1200' }) })
+    : route.fulfill({ status: 404, body: '' }));
+  await page.evaluate(() => { localStorage.setItem(OPS_KEY_KEY, 'k'); localStorage.setItem(OPS_SECRET_KEY, 's'); });
+  await typeRef(page, 0, 'US 9123456 B2');
+  await page.click('#btn-mh-replace-ok');
+  await waitDoc(page, 'e', false);
+  assert.equal(await page.locator(ROW(0) + ' .mh-late').isVisible(), true);
+  await close();
+});
