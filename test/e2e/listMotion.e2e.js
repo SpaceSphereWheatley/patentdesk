@@ -41,6 +41,7 @@ e2e('krav som arver, lyser; kravet selv og andre står stille, og fokus blir', a
   const second = await lit(page);
   assert.ok(second.includes('7inventive') && second.includes('tre12') && !second.includes('tre6'), second.join());
   assert.equal(second.filter((x) => /novelty/.test(x)).length, 0, 'gamle lys er borte');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cascade-lit')).animationDuration), '0.6s');
   await page.waitForFunction(() => !document.querySelector('.cascade-lit'));
   await close();
 });
@@ -126,13 +127,13 @@ async function openList(media) {
   return s;
 }
 // Den ekte veien: dialogen «Rediger sak» og «Lagre»
-async function saveDue(page, id, due) {
+async function saveDue(page, id, due, field) {
   await page.evaluate((x) => openModal(cases.find((c) => c.id === x)), id);
   await page.waitForSelector('#modal-backdrop.open');
-  await page.evaluate((d) => {
-    document.getElementById('f-due-date').value = d;
+  await page.evaluate(([d, f]) => {
+    document.getElementById(f).value = d;
     document.querySelector('#modal-backdrop.open button.btn-primary').click();
-  }, due);
+  }, [due, field || 'f-due-date']);
   await page.waitForFunction(() => !document.querySelector('.modal-backdrop.open'));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -213,18 +214,67 @@ e2e('samme plass, filtrering og endring utenfra gir ingen glid eller varsel', as
   await close();
 });
 
-e2e('Fristarkiv og Oppdrag flytter seg på samme måte', async () => {
+e2e('varselet står i 10 s og pauser under musen', async () => {
   const { page, close } = await openList();
-  for (const [list, over] of [['fristarkiv', { status: 'fristarkiv' }], ['oppdrag', { type: 'oppdrag', duration: 3 }]]) {
-    await page.evaluate(([p, o]) => { cases.forEach((c) => Object.assign(c, o)); navigateTo(p); }, [list, over]);
-    await slides(page);
-    await page.evaluate(() => {
-      const c = cases.find((x) => x.id === 'x0');
-      dispatch('CASE_EDIT', Object.assign({}, c, { dueDate: c.dueDate === '2090-01-19' ? '2090-01-11' : '2090-01-19' }));
-    });
-    await page.waitForFunction(() => window._slides.length > 0);
-    assert.ok((await slides(page)).some((x) => x.k === 'x0'), list);
-    await page.evaluate(() => { cases.find((x) => x.id === 'x0').dueDate = '2090-01-10'; });
-  }
+  await page.evaluate(() => {
+    const real = window.toastTimer; window._ms = [];
+    window.toastTimer = (ms, done) => { const t = real(ms, done); window._ms.push(ms); window._timer = t; ['pause', 'resume'].forEach((k) => { const f = t[k]; t[k] = () => { window._last = k; f(); }; }); return t; };
+  });
+  await saveDue(page, 'x0', '2090.12.30');
+  assert.deepEqual(await page.evaluate(() => window._ms), [10000]);
+  await page.hover('.move-notice');
+  assert.equal(await page.evaluate(() => window._last), 'pause');
+  await page.mouse.move(400, 300);
+  assert.equal(await page.evaluate(() => window._last), 'resume');
   await close();
+});
+
+e2e('ny frist og et statusbytte som avbrytes: varselet kommer når dialogen lukkes', async () => {
+  const { page, close } = await openList();
+  await page.evaluate(() => openModal(cases.find((c) => c.id === 'x0')));
+  await page.waitForSelector('#modal-backdrop.open');
+  await page.evaluate(() => {
+    document.getElementById('f-due-date').value = '2090.12.30';
+    document.querySelector('input[name="status"][value="fristarkiv"]').click();
+    document.getElementById('btn-save').click();
+  });
+  await page.waitForFunction(() => { const b = document.querySelector('.modal-backdrop.open'); return b && b.id !== 'modal-backdrop'; });
+  await page.waitForTimeout(250);
+  assert.equal((await state(page, 'x0')).notice, null, 'ikke bak dialogen');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !!document.querySelector('.move-notice'));
+  assert.equal(await page.evaluate(() => cases.find((c) => c.id === 'x0').status), 'ny');
+  assert.equal((await state(page, 'x0')).notice, '20261000 er flyttet ned i lista');
+  await close();
+});
+
+const KINDS = [
+  ['fristarkiv', 'f-due-date', { status: 'fristarkiv' }],
+  ['viderebehandling', 'f-due-date', { status: 'viderebehandling' }],
+  ['oppdrag', 'f-due-date-op', { type: 'oppdrag', duration: 3 }],
+  ['op', 'f-op-due', { type: 'op', status: 'op_formalia' }],
+  ['ny', 'f-due-date', {}, 'forfalt']
+];
+KINDS.forEach(([list, field, over, overdue]) => {
+  e2e('samme bevegelse for ' + list + (overdue ? ' (forfalt)' : ''), async () => {
+    const { page, close } = await openList();
+    await page.evaluate(([p, o, late]) => {
+      cases = cases.filter((c) => c.id !== 'e2enotes');
+      cases.forEach((c, i) => {
+        Object.assign(c, o);
+        if (o.type === 'op') { c.caseNumber = 'OP 2026/' + String(10000 + i); c.op = { number: c.caseNumber, received: '2026-01-01' }; }
+        if (late) c.dueDate = c.dueDate.replace('2090', '2020');
+      });
+      saveCases();
+      navigateTo(p);
+    }, [list, over, !!overdue]);
+    await page.waitForFunction(() => document.querySelectorAll('#case-list .case-card').length === 40);
+    const y = overdue ? '2020' : '2090';
+    await saveDue(page, 'x0', y + '.01.19', field);
+    assert.ok((await slides(page)).some((x) => x.k === 'x0'), 'glir');
+    assert.equal((await state(page, 'x0')).glow, true);
+    await saveDue(page, 'x0', y + '.12.30', field);
+    assert.match((await state(page, 'x0')).notice || '', /ned i lista/);
+    await close();
+  });
 });

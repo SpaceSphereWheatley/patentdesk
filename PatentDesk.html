@@ -19616,6 +19616,7 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
 // docs/prior-art.md og docs/case-list.md. Rene funksjoner — se
 // test/listMotion.test.js.
 var SLIDE_MS = 180;
+var CASE_MOVE_WAIT_MS = 100;
 
 // ── Kravene som arver ──────────────────────────────
 // Det kravtabellen og kravtreet viser per krav, før eller etter en endring.
@@ -19756,11 +19757,14 @@ function captureCaseMove(listEl, snap, id) {
 
 function playCaseMove() {
   var m = _caseMove;
-  _caseMove = null;
   var listEl = document.getElementById('case-list');
-  // Et sidebytte, et nytt filter eller en dialog til: ingenting å vise
-  if (!m || !listEl || !listEl.offsetParent || !_caseListSnap || _caseListSnap.key !== m.key) return;
-  if (document.querySelector('.modal-backdrop.open')) return;
+  // Et sidebytte eller et nytt filter: ingenting å vise
+  var gone = !m || !listEl || !listEl.offsetParent || !_caseListSnap || _caseListSnap.key !== m.key;
+  // Lagringen kan åpne en dialog til (et statusbytte). Vent til den er lukket:
+  // avbrytes byttet, har saken fortsatt fått ny frist og ny plass.
+  if (!gone && document.querySelector('.modal-backdrop.open')) { setTimeout(playCaseMove, CASE_MOVE_WAIT_MS); return; }
+  _caseMove = null;
+  if (gone) return;
   var row = caseListRow(listEl, m.id);
   if (!row) return;
   var newIdx = _caseListSnap.ids.indexOf(m.id);
