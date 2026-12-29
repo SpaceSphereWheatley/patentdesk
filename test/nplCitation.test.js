@@ -7,7 +7,7 @@ const { loadFunctions } = require('./extractFunctions');
 
 const F = loadFunctions([
   'nplCitationText', 'citeSentence', 'formatCiteDate', 'partialDateFromInput', 'partialDateRange',
-  'nplDateWarning', 'suggestDocFlags', 'capCiteText', 'migrateDocCiteFields',
+  'nplDateWarning', 'suggestDocFlags', 'docCountry', 'docMayBeE', 'capCiteText', 'migrateDocCiteFields',
   'isValidDate', 'parseDate', 'toDisplay', 'sanitizeText', 'filingDateFromInput'
 ], { vars: ['CITE_MAX_LEN'], globals: { isNonWorkday: () => false } });
 
