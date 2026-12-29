@@ -637,6 +637,11 @@ function applyTimelineLink(id, force) {
     var scrollEl = tlDiv.closest('.tl-scroll-wrap');
     var host = scrollEl && scrollEl.parentElement;
     if (!host || !scrollEl.clientWidth) return; // skjult tidslinje
+    // Arbeidsplan-feltet kan rulle loddrett: få bjelken inn i utsnittet
+    if (scrollEl.closest('.tl-dock')) {
+      var br = bar.getBoundingClientRect(), vr = scrollEl.getBoundingClientRect();
+      scrollEl.scrollTop = tlRevealScrollTop(scrollEl.scrollTop, br.top, br.bottom, vr.top, vr.bottom, 24);
+    }
     var b = bar.getBoundingClientRect(), v = scrollEl.getBoundingClientRect(), h = host.getBoundingClientRect();
     // Kolonnen med saksnavn (Én per linje) ligger over venstre del av synsfeltet
     var inset = timelineLeftInset(scrollEl.classList.contains('has-rows'), false);

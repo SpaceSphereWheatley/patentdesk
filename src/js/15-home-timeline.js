@@ -1099,7 +1099,28 @@ document.addEventListener('scroll', function(e) {
   if (!el || !el.classList || !el.classList.contains('tl-scroll-wrap')) return;
   _layoutTimelineLanes(el);
   _updateOverduePin(el);
+  _updateAxisLift(el);
 }, true);
+
+// ── Arbeidsplan-feltet: loddrett rulling ─────────────
+// Sporet i feltet har en høydegrense (.tl-dock .tl-scroll-wrap). Månedsnavnene
+// står under sporet, så de løftes til nederst i utsnittet når det kan rulles.
+function tlAxisLift(scrollH, clientH, scrollTop) {
+  return Math.max(0, scrollH - clientH - scrollTop);
+}
+// Ny scrollTop som får bjelken inn i utsnittet, over månedsnavnene (axisH px).
+function tlRevealScrollTop(scrollTop, barTop, barBottom, viewTop, viewBottom, axisH) {
+  if (barTop < viewTop) return scrollTop - (viewTop - barTop);
+  if (barBottom > viewBottom - axisH) return scrollTop + (barBottom - (viewBottom - axisH));
+  return scrollTop;
+}
+function _updateAxisLift(scrollEl) {
+  var track = scrollEl.querySelector('.tl-track');
+  if (!track) return;
+  var lift = scrollEl.closest('.tl-dock') ? tlAxisLift(scrollEl.scrollHeight, scrollEl.clientHeight, scrollEl.scrollTop) : 0;
+  track.style.setProperty('--tl-axis-lift', lift + 'px');
+  track.classList.toggle('has-axis-lift', lift > 0);
+}
 
 // ── Widget-bygger: én funksjon for alle tidslinje-widgets ──────────────────
 // opts: { tlId, scrollId, configKey, syncKeys, legendBufferId, planner,
@@ -1261,6 +1282,12 @@ function buildTimelineWidget(hostEl, opts) {
   tlDiv.id = tlId;
   scrollWrap.appendChild(tlDiv);
   wrap.appendChild(scrollWrap);
+  // Sporet bytter høyde med glid, og grensen følger vinduet
+  if (typeof ResizeObserver === 'function') {
+    var liftObserver = new ResizeObserver(function() { _updateAxisLift(scrollWrap); });
+    liftObserver.observe(scrollWrap);
+    liftObserver.observe(tlDiv);
+  }
 
   // Footer
   var footer = document.createElement('div');
