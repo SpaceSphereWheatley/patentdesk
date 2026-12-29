@@ -7,6 +7,13 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.152.6] - 2026-12-29
+### Fixed
+- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.
+- **Forklaringen i forhåndsvisningen i «Legg til saker» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.
+- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.
+- **«Legg til saker» viser ikke lenger en tom gul boks** under tekstfeltet.
+
 ## [4.152.5] - 2026-12-29
 ### Changed
 - **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.

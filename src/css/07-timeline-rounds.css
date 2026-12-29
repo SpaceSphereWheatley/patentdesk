@@ -336,6 +336,8 @@
   color: var(--danger); font-weight: var(--weight-bold); font-size: var(--text-sm);
   cursor: pointer; z-index: 3;
 }
+/* Stor visning åpnet fra en saksliste har ingen historikk */
+.home-timeline-wrap.no-history :is(.tl-type-sep, .tl-hist-chip, .tl-legend-hist) { display: none; }
 .tl-legend-swatch-overdue { background: color-mix(in srgb, var(--danger) 40%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 70%, transparent); }
 .tl-bar-draft {
   position: absolute; top: 4px; height: 40px; border-radius: 5px;

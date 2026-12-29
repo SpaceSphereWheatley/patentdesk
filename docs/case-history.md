@@ -11,6 +11,8 @@ No `SCHEMA_VERSION` impact: everything is derived from stored data.
   filing, sent to medlesing, statements sent, response received, closed,
   reopened. «Lagt inn» and «Medlest» are not case events. At most 6 rows
   (`caseTimeline`); the oldest go first, but never a row with a pencil.
+- **Next-deadline row colour** follows the deadline block: `--s-ny-bg`, or `--s-frist-bg`
+  when the deadline is the applicant's (Fristarkiv), in the timeline and in Historikk.
 - **Key dates** (`#sak-keys`, `caseKeyDates`): public date (18 months after
   priority, else filing; patentloven § 22) and case age (from filing). Hidden
   without dates, for closed cases, oppdrag and OP.

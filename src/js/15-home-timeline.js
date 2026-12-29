@@ -1220,7 +1220,8 @@ function buildTimelineWidget(hostEl, opts) {
   ].concat(opts.historyToggle ? [{ swatch: 'tl-legend-swatch tl-hist-swatch', text: 'Utført' }] : [])
    .concat(opts.beleggLegend ? [{ swatch: 'tl-legend-swatch tl-legend-swatch-bk', text: 'Belegg per dag (rødt over 100 %)' }] : []);
   legend.innerHTML = items.map(function(it) {
-    return '<span class="tl-legend-item"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
+    var hist = it.swatch.indexOf('tl-hist-swatch') !== -1 ? ' tl-legend-hist' : '';
+    return '<span class="tl-legend-item' + hist + '"><span class="' + esc(it.swatch) + '"></span>' + esc(it.text) + '</span>';
   }).join('');
   if (lblBufId) {
     var bufItem = document.createElement('span');
@@ -1377,6 +1378,7 @@ function openBigTimeline(srcId) {
   big.showHistory = srcId === 'home-timeline' && src.showHistory !== false;
   var wrap = document.querySelector('#big-tl-host .home-timeline-wrap');
   if (wrap && wrap._syncVisual) wrap._syncVisual();
+  if (wrap) wrap.classList.toggle('no-history', srcId !== 'home-timeline');
   _bigSel = null;
   openBackdrop('big-tl-backdrop');
   renderTimeline({ target: BIG_TL });
@@ -1563,7 +1565,7 @@ function renderTimeline(opts) {
   if (_tlLinkedId) applyTimelineLink(_tlLinkedId, true);
   var legendOn = showBufferLegend(cases);
   var lateOn   = cases.some(function(c) { return postponedDaysFor(c) > 0; });
-  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer'].forEach(function(lid) {
+  ['home-legend-buffer', 'cases-legend-buffer', 'big-legend-buffer', 'modal-legend-buffer'].forEach(function(lid) {
     var el = document.getElementById(lid); if (el) el.style.display = legendOn ? '' : 'none';
     var late = document.getElementById(lid + '-late'); if (late) late.style.display = lateOn ? '' : 'none';
   });

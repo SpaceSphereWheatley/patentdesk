@@ -278,6 +278,10 @@
 .tl-list li.tl-next::before { background: var(--surface); border: 2px solid var(--s-ny-text); }
 .tl-list li.is-overdue, .tl-list li.is-overdue time { color: var(--danger); }
 .tl-list li.is-overdue::before { border-color: var(--danger); }
+/* Søkerens frist har samme farge som fristblokken. */
+.sak-frist-applicant .sak-tl li.tl-next, .tl-list.is-applicant li.tl-next { background: var(--s-frist-bg); }
+.sak-frist-applicant .sak-tl li.tl-next:not(.is-overdue)::before,
+.tl-list.is-applicant li.tl-next:not(.is-overdue)::before { border-color: var(--s-frist-text); }
 /* Blyant på rader som redigeres i «Rediger sak». */
 .tl-list time       { justify-self: start; }
 .sak-tl .sak-hf     { justify-self: start; padding-right: 22px; }

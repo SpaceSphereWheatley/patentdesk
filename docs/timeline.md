@@ -7,6 +7,13 @@ No `SCHEMA_VERSION` impact.
 `.tl-popup` (`src/js/19-events-modal-home.js`, placement `timelinePopupPosition`).
 Shown on hover or keyboard focus; click opens the case.
 
+## Legends
+- «Legg til sak» preview has no type chips, so its legend names the bar colours
+  (Ny, Viderebehandling, Oppdrag, OP-sak; no Fristarkiv there), the draft, Ferie, Fridag
+  and Forfalt.
+- The big view has the «Historikk» chip and «Utført» only when opened from Hjem
+  (`.no-history` on the wrap). The choice there does not change Hjem.
+
 ## Big view (⤢, `#big-timeline`)
 Opened from Hjem or a case list with the same horizon, axis and types
 (`openBigTimeline`). It has **no popup**: `showFor`/`request` hand the bar to the

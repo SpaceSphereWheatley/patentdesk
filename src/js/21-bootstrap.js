@@ -125,6 +125,7 @@ function init() {
     legendBufferId: 'big-legend-buffer',
     layoutToggle:   true,
     beleggLegend:   true,
+    historyToggle:  true,
   });
   // Forhåndsvisningen i «Legg til sak»: egen horisont og akse, ingen sakstypefilter
   buildTimelineWidget(document.getElementById('modal-tl-host'), {
@@ -134,9 +135,16 @@ function init() {
     label:       'Arbeidsplan — forhåndsvisning',
     typeChips:   false,
     legendItems: [
-      { swatch: 'bulk-legend-dot-exist', text: 'Eksisterende saker' },
-      { swatch: 'bulk-legend-dot-new',   text: 'Nye (ikke lagret ennå)' }
+      { swatch: 'tl-legend-swatch tl-bar-ny',               text: 'Ny' },
+      { swatch: 'tl-legend-swatch tl-bar-viderebehandling', text: 'Viderebehandling' },
+      { swatch: 'tl-legend-swatch tl-bar-oppdrag',          text: 'Oppdrag' },
+      { swatch: 'tl-legend-swatch tl-bar-op',               text: 'OP-sak' },
+      { swatch: 'bulk-legend-dot-new',                      text: 'Utkast (ikke lagret)' },
+      { swatch: 'tl-legend-swatch tl-legend-swatch-vac',     text: 'Ferie' },
+      { swatch: 'tl-legend-swatch tl-legend-swatch-holiday', text: 'Fridag' },
+      { swatch: 'tl-legend-swatch tl-legend-swatch-overdue', text: 'Forfalt' }
     ],
+    legendBufferId: 'modal-legend-buffer',
     rerender:    renderModalTimeline,
   });
   render();
