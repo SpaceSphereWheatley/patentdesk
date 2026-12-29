@@ -821,7 +821,8 @@ function buildTimelineDiv(opts) {
     ranges: busyRanges, bands: bands.length, lanes: null,
     // Stor visning: radene strekkes til høyden (fillH settes av _layoutTimelineLanes)
     fill: !!opts.fill && !onePerLine, fillH: 0, laneH: null,
-    onePerLine: onePerLine, rows: laneCount, draftLanes: draftLanes
+    onePerLine: onePerLine, rows: laneCount, draftLanes: draftLanes,
+    clampRows: !!opts.draftLanes
   };
   // Alle radene til utsnittet er kjent (_layoutTimelineLanes)
   _setTimelineLanes(track, laneCount);
@@ -844,9 +845,9 @@ function _setTimelineLanes(track, lanes) {
   track.style.height = (geo.trackH + g.draftLanes.h) + 'px';
   track.querySelectorAll('[data-row]').forEach(function(el) {
     var row = parseInt(el.dataset.row, 10);
-    // Med utkastfelt ruller boksen loddrett. En rad utenfor utsnittet (sidelengs)
+    // «Til fordeling» (draftLanes) ruller loddrett, også uten utkast å vise. En rad utenfor utsnittet (sidelengs)
     // legges da i nederste rad, ellers kan boksen rulles til tomt område under sporet.
-    if (g.draftLanes.h) row = Math.min(row, Math.max(1, lanes) - 1);
+    if (g.clampRows) row = Math.min(row, Math.max(1, lanes) - 1);
     var top = TL_LANE.pad + row * (geo.barH + TL_LANE.gap);
     if (el.classList.contains('tl-actual-line')) {
       el.style.top = (top + Math.round(geo.barH / 2)) + 'px';

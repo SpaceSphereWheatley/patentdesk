@@ -467,3 +467,23 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 650
     });
   }
 }
+
+e2e('only cases without a draft checked (no deadline, or over a year ahead): the timeline is not scrolled to empty space', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 650 }]) {
+    const { ctx, page, close } = await openApp({ cases: cluster('06'), viewport,
+      rows: [row('20250301', 'Uten frist', ['Skip'], '05.01.2027', ''), row('20250302', 'Langt fram', ['Skip'], '05.01.2027', '15.06.2028')] });
+    await fetchViaBookmarklet(ctx, page);
+    for (const n of [1, 2]) {
+      await checkRow(page, n);
+      const g = await page.evaluate(() => {
+        const sc = document.getElementById('fd-tl-scroll');
+        const b = sc.getBoundingClientRect(), t = sc.querySelector('.tl-track').getBoundingClientRect();
+        return { drafts: sc.querySelectorAll('.tl-bar-draft').length, spare: b.bottom - t.bottom, shown: t.bottom > b.top };
+      });
+      assert.equal(g.drafts, 0);
+      assert.ok(g.shown && g.spare <= 40, JSON.stringify(g));
+      await page.click('#btn-fd-clear');
+    }
+    await close();
+  }
+});
