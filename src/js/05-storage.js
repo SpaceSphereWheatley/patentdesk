@@ -2174,6 +2174,16 @@ function timelineLaneGeometry(lanes, bands, laneH) {
   return { barH: barH, contentH: contentH, bandsH: bandsH, trackH: TL_LANE.pad + contentH + bandsH + TL_LANE.pad };
 }
 
+// Utkast i egne rader («Til fordeling»): radene ligger i et felt under sakene.
+// h er høyden feltet legger til sporet, tops er radenes avstand fra feltets
+// topp. Ingen utkast gir ingen høyde. Ren funksjon — se test/fordeling.test.js.
+function timelineDraftLanes(rows) {
+  rows = Math.max(0, rows || 0);
+  var tops = [];
+  for (var i = 0; i < rows; i++) tops.push(TL_LANE.pad + i * (TL_LANE.lane + TL_LANE.gap));
+  return { h: rows ? 2 * TL_LANE.pad + rows * TL_LANE.lane + (rows - 1) * TL_LANE.gap : 0, tops: tops };
+}
+
 // Stor visning (⤢): radene strekkes for å fylle høyden, men aldri lavere enn
 // min (da scroller visningen loddrett) eller høyere enn max.
 var TL_BIG_LANE = { min: 28, max: 48 };
@@ -2510,6 +2520,8 @@ var _tlConfig = {
   // Stor visning (⤢): kopieres fra tidslinjen den åpnes fra, lagres ikke
   'big-timeline':   { horizon: _tlView.home.horizon, axisMode: _tlView.home.axisMode, typeFilter: [] },
 };
+// «Til fordeling» viser det samme som «Legg til saker»: samme innstillinger
+_tlConfig['fd-timeline'] = _tlConfig['modal-timeline'];
 // Saksliste-tidslinjen forhåndskrysser av sakstypen(e) som svarer til siden du
 // står på; brukeren kan fritt overstyre valget mens den står på siden.
 // Nullstilles kun når aktiv side faktisk endres, ikke ved hver render().

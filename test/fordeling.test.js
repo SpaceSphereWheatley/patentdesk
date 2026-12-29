@@ -473,7 +473,7 @@ test('bookmarklet: without an opener it only explains, and sends nothing', async
 
 // ── Visningen (20c-fordeling.js) ────────────────────
 
-const V = loadFunctions(['fdTableHtml', 'fdStatusHtml', 'esc', 'toDisplay', 'fdColumnIndex', 'fdDateIso', 'fdCaseKey',
+const V = loadFunctions(['fdTableHtml', 'fdRowKeys', 'fdStatusHtml', 'esc', 'toDisplay', 'fdColumnIndex', 'fdDateIso', 'fdCaseKey',
   'fdCellText', 'fdParsePayload', 'fdCaseNumberForApp', 'fdExistingKeys'],
   { vars: ['FD_VERSION', 'FD_MAX_ROWS', 'FD_MAX_FIELDS', 'FD_TEXT_MAX', 'FD_COLS'] });
 
@@ -539,6 +539,87 @@ test('Faggruppe: a choice that contains a comma stays one value', () => {
   assert.deepEqual(F.fdFilterRows(p, { group: 'Bygg' }, {}), [2]);
   // Teksten i tabellen er den samme som før
   assert.strictEqual(p.rows[0][3], 'Maskin, bygg, Skip');
+});
+
+// ── Avkrysning og «Legg til N saker» ────────────────
+
+const S = loadFunctions(['fdRowKeys', 'fdSelectedRows', 'fdPruneSelection', 'fdDraftRows', 'fdAddPlan', 'fdRevealScroll', '_fdCases', 'fdAddLabel', 'fdAddMessage',
+  'fdRowPrefill', 'fdCaseNumberForApp', 'fdCaseKey', 'fdDateIso', 'fdColumnIndex', 'fdExistingKeys'], { vars: ['FD_COLS'] });
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const list = () => F.fdParsePayload(payload([row(), row({ LinkTitle: '20241203', Leveringsfrist: '' }),
+  row({ LinkTitle: '20241090' }), row({ LinkTitle: '' }), row({ LinkTitle: 'NO20241187' })]));
+
+test('fdRowKeys: unique per row, also for the same case twice; none without a case number', () => {
+  assert.deepEqual(plain(S.fdRowKeys(list())), ['20241187#1', '20241203#1', '20241090#1', '', '20241187#2']);
+});
+
+test('fdSelectedRows / fdPruneSelection: only rows in the list that are not in PatentDesk', () => {
+  const sel = { '20241187#1': true, '20241090#1': true, '19990001#1': true, '': true };
+  const ex = S.fdExistingKeys([{ caseNumber: '2024 1090' }]);
+  assert.deepEqual(plain(S.fdSelectedRows(list(), sel, ex)), [0]);
+  assert.deepEqual(plain(S.fdPruneSelection(list(), sel, ex)), { '20241187#1': true });
+  assert.deepEqual(plain(S.fdSelectedRows(null, sel, ex)), []);
+});
+
+test('fdDraftRows: a row without a valid deadline gets no draft', () => {
+  assert.deepEqual(plain(S.fdDraftRows(list(), [0, 1])),
+    [{ key: '20241187#1', cn: '2024 1187', title: 'Hydraulisk løfteanordning', date: '2027-03-15', checked: true }]);
+});
+
+test('fdAddPlan: creates with a deadline, sends the rest to «Flere saker», skips existing and repeated', () => {
+  const plan = plain(S.fdAddPlan(list(), [0, 1, 2, 4], S.fdExistingKeys([{ caseNumber: '20241090' }])));
+  assert.deepEqual(plan.create.map((c) => [c.caseNumber, c.dueDate]), [['2024 1187', '2027-03-15']]);
+  assert.deepEqual(plan.missing.map((c) => c.caseNumber), ['2024 1203']);
+  assert.strictEqual(plan.skipped, 1);
+  assert.strictEqual(plan.repeated, 1);
+});
+
+test('fdAddPlan: the same case twice uses the row that has a deadline', () => {
+  const p = F.fdParsePayload(payload([row({ Leveringsfrist: '' }), row()]));
+  const plan = plain(S.fdAddPlan(p, [0, 1], {}));
+  assert.deepEqual([plan.create.map((c) => c.dueDate), plan.missing, plan.skipped, plan.repeated], [['2027-03-15'], [], 0, 1]);
+  assert.match(S.fdAddMessage(1, 0, 0, 1), /flere ganger/);
+  assert.doesNotMatch(S.fdAddMessage(1, 0, 0, 1), /fantes fra før/);
+});
+
+test('fdRevealScroll: moves only as far as needed', () => {
+  assert.strictEqual(S.fdRevealScroll(100, 200, 150, 200, 10), 100); // synlig
+  assert.strictEqual(S.fdRevealScroll(100, 200, 50, 90, 10), 40);
+  assert.strictEqual(S.fdRevealScroll(100, 200, 400, 450, 10), 260);
+  assert.strictEqual(S.fdRevealScroll(100, 200, 5, 20, 10), 0);
+  assert.strictEqual(S.fdRevealScroll(0, 200, 300, 600, 10), 290); // større enn utsnittet
+});
+
+test('fdTableHtml: «Mangler frist» is shown by the case number when the view has no Leveringsfrist column', () => {
+  const p = V.fdParsePayload(payload([row(), row({ LinkTitle: '20241090' })], { fields: FIELDS.filter((f) => f.name !== 'Leveringsfrist') }));
+  const html = V.fdTableHtml(p, [0, 1], V.fdExistingKeys([{ caseNumber: '2024 1090' }]), {});
+  assert.strictEqual((html.match(/Mangler frist/g) || []).length, 1);
+});
+
+test('fdAddLabel and fdAddMessage: singular, plural and only what happened', () => {
+  assert.strictEqual(S.fdAddLabel(0), 'Legg til saker');
+  assert.strictEqual(S.fdAddLabel(1), 'Legg til 1 sak');
+  assert.strictEqual(S.fdAddLabel(3), 'Legg til 3 saker');
+  assert.strictEqual(S.fdAddMessage(2, 0, 0), '\u2713 2 saker lagt til som ikke fordelt.');
+  assert.match(S.fdAddMessage(1, 1, 1), /1 sak lagt til.*1 sak mangler frist.*1 sak fantes fra før/);
+  assert.strictEqual(S.fdAddMessage(0, 0, 0), '');
+});
+
+test('fdTableHtml: checkbox per selectable row, «Mangler frist», escaped label', () => {
+  const p = V.fdParsePayload(payload([row(), row({ LinkTitle: '20241203', Leveringsfrist: 'snart' }), row({ LinkTitle: '20241090' }),
+    row({ LinkTitle: '' }), row({ LinkTitle: '"><img src=x>' })]));
+  const html = V.fdTableHtml(p, [0, 1, 2, 3, 4], V.fdExistingKeys([{ caseNumber: '2024 1090' }]), { sel: { '20241187#1': true } });
+  assert.strictEqual((html.match(/type="checkbox"/g) || []).length, 3);
+  assert.strictEqual((html.match(/ checked>/g) || []).length, 1);
+  assert.strictEqual((html.match(/class="is-selected"/g) || []).length, 1);
+  assert.strictEqual((html.match(/Mangler frist/g) || []).length, 1);
+  assert.strictEqual(html.indexOf('<img'), -1);
+});
+
+test('timelineDraftLanes: no height without drafts, one lane each', () => {
+  const T = loadFunctions(['timelineDraftLanes'], { vars: ['TL_LANE'] });
+  assert.deepEqual(plain(T.timelineDraftLanes(0)), { h: 0, tops: [] });
+  assert.deepEqual(plain(T.timelineDraftLanes(2)), { h: 47, tops: [4, 25] });
 });
 
 test('fdSetupOpen: the bookmarklet box stays closed once a fetch has worked', () => {

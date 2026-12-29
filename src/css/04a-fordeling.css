@@ -2,7 +2,7 @@
 .fd-open-btn[hidden] { display: none; }
 .fd-open-link { text-decoration: none; line-height: normal; }
 .fd-modal { position: relative; width: min(1240px, 96vw); max-height: 90vh; display: flex; flex-direction: column; }
-.fd-body { overflow-y: auto; min-height: 0; gap: var(--space-5); }
+.fd-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; gap: var(--space-5); }
 .fd-sub { margin: 0; font-size: var(--text-xs); color: var(--muted-text); }
 .fd-sub:empty { display: none; }
 .fd-setup { border: 1px dashed var(--border2); border-radius: var(--radius-lg); background: var(--surface2);
@@ -40,3 +40,20 @@
 .fd-table th.fd-act { background: var(--surface2); z-index: 1; }
 .fd-create { padding: var(--space-1) var(--space-4); font-size: var(--text-xs); }
 .fd-foot-hint { margin-right: auto; align-self: center; font-size: var(--text-xs); color: var(--muted-text); }
+/* Avkrysning og tidslinje */
+.fd-table .fd-chk { width: 34px; padding-right: 0; }
+.fd-check { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; vertical-align: -3px; }
+.fd-table tbody tr:not(.fd-exists) { cursor: pointer; }
+.fd-table tr.is-selected td { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.fd-nodue { padding: 1px var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--badge-urgent-border);
+  background: var(--badge-urgent-bg); color: var(--badge-urgent-text); font-size: var(--text-xs); }
+.fd-tl { border-top: 1px solid var(--border); padding: var(--space-3) var(--space-8) var(--space-2); flex-shrink: 0; }
+.fd-tl[hidden], .fd-sel[hidden], .fd-foot-hint[hidden], #btn-fd-add[hidden] { display: none; }
+/* Fast høyde på vinduet og tidslinjen: antall rader i tidslinjen skal ikke
+   flytte tabellen under musen. Mange rader ruller inni tidslinjen. */
+.fd-modal.has-list { height: min(90vh, 860px); }
+.fd-tl .tl-scroll-wrap { height: clamp(130px, 22vh, 200px); overflow-y: auto; }
+.fd-footer { flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+.fd-sel { margin-right: auto; font-size: var(--text-sm); color: var(--text); }
+.fd-clear { margin-left: var(--space-3); padding: 0; background: none; border: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.fd-clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
