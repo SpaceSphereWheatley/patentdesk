@@ -17,6 +17,7 @@ var _USAGE_FLUSH_MS   = 5000;
 // knapp) stopper testene. Nøkkelen er funksjons-ID-en, verdien visningsnavnet.
 var USAGE_DYNAMIC_FEATURES = {
   'toast-close': 'Lukk feilvarsel',
+  'case-moved-show': 'Vis flyttet sak i lista',
   'mh-app-pick': 'Mothold: Velg publikasjon for søknadsnummer',
   'kk-espacenet': 'Kravkart: Åpne dokument i Espacenet',
   'kk-head-claim': 'Kravkart: Vis kravtekst',

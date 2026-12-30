@@ -259,6 +259,14 @@
 .copied-toast-text { margin-top: var(--space-3); max-height: 40vh; overflow-y: auto; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copied-toast.toast-paused .undo-bar { animation-play-state: paused; }
 
+/* En sak som havnet utenfor synsfeltet i lista, med «Vis» */
+.move-notice { display: flex; align-items: center; gap: var(--space-5); pointer-events: auto; }
+.move-notice button {
+  background: var(--primary); color: var(--on-primary); border: none; border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-4); font-family: var(--font-body); font-size: var(--text-xs); cursor: pointer;
+}
+.move-notice button:hover { opacity: 0.82; }
+
 /* Bevegelse bare når brukeren ikke har bedt om mindre: utgang 16 px / 200 ms, og varslene over glir ned */
 @media (prefers-reduced-motion: no-preference) {
   .save-toast, .undo-toast { animation: toastIn var(--dur-slow) ease; transition: bottom 200ms ease, opacity 200ms ease, transform 200ms ease; }

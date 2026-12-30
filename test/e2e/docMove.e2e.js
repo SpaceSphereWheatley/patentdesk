@@ -41,6 +41,8 @@ e2e('Alt + ↓, dra og angre flytter motholdet og kravkoblingene', async () => {
   assert.match(await page.locator('#undo-toast').textContent(), /D1 er nå D2/);
 
   // Dra tilbake til toppen
+  // Playwright ruller siden selv når målet beveger seg: vent til radene har glidd ferdig
+  await page.waitForFunction((sel) => !Array.from(document.querySelectorAll(sel)).some((r) => r.getAnimations().length), LIST + ' .mh-row');
   await page.dragAndDrop(LIST + ' .mh-grip[data-idx="1"]', LIST + ' .mh-row[data-idx="0"]', { targetPosition: { x: 40, y: 2 } });
   assert.deepEqual(await refs(page), ['D1:WO 2020/123456 A1', 'D2:EP 1234567 A1']);
   assert.deepEqual(await claimDocs(page), before);

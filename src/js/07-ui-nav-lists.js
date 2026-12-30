@@ -893,17 +893,22 @@ function captureLeavingRows(listEl, snap, nextIds, markedId) {
   return out;
 }
 
+// Et speilbilde kan verken klikkes, få fokus eller telles som en rad.
+function inertCaseGhost(g) {
+  g.classList.add('case-ghost');
+  g.removeAttribute('data-id');
+  g.removeAttribute('role');
+  g.removeAttribute('aria-label');
+  g.tabIndex = -1;
+  g.setAttribute('aria-hidden', 'true');
+  g.setAttribute('inert', '');
+  Array.prototype.forEach.call(g.querySelectorAll('[data-id]'), function(n) { n.removeAttribute('data-id'); });
+}
+
 function playLeavingRows(listEl, leaving) {
   leaving.forEach(function(l) {
     var g = l.node;
-    g.classList.add('case-ghost');
-    g.removeAttribute('data-id');
-    g.removeAttribute('role');
-    g.removeAttribute('aria-label');
-    g.tabIndex = -1;
-    g.setAttribute('aria-hidden', 'true');
-    g.setAttribute('inert', '');
-    Array.prototype.forEach.call(g.querySelectorAll('[data-id]'), function(n) { n.removeAttribute('data-id'); });
+    inertCaseGhost(g);
     var ref = null;
     if (l.anchor) {
       Array.prototype.forEach.call(listEl.children, function(k) { if (!ref && k.dataset && k.dataset.id === l.anchor) ref = k; });
@@ -978,6 +983,10 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
     };
   });
 
+  // Ny frist på den merkede saken: husk plassene før tegningen (07a-list-motion.js)
+  if (snap) dueChangedIds(snap.rows, _caseListSnap.rows, mark).forEach(function(id) { captureCaseMove(listEl, snap, id); });
+  syncCaseMoveNotice(snapKey, rowIds);
+
   updateFilterCount(rows.length, sorted.length, filter);
   listEl.classList.toggle('is-filter-fade', _filterFadePending && !!filter && rows.length > 0);
   _filterFadePending = false;
@@ -1048,12 +1057,5 @@ function renderCaseList(sorted, opts, listEl, emptyEl) {
   setRovingRow(listEl, ri);
   if (hadFocus && ri !== -1) listEl.children[ri].focus();
   playLeavingRows(listEl, leaving);
-  if (snap && _rowMotionOk()) {
-    dueChangedIds(snap.rows, _caseListSnap.rows, mark).forEach(function(id) {
-      var card = null;
-      Array.prototype.forEach.call(listEl.children, function(k) { if (!card && k.dataset && k.dataset.id === id) card = k; });
-      if (card) animateDueChange(card, snap.rows[id].cls, _caseListSnap.rows[id].cls);
-    });
-  }
 }
 

@@ -482,12 +482,15 @@ function act_CLAIM_MAPPING_CHANGE(payload) {
       activeCase: activeCase, medlLog: medlLog
     };
   }
+  var before = claimShownValues(cmData.claims);
   cmData.claims = cmData.claims.slice();
   cmData.claims[cmIdx] = cmRes.claim;
   saveSakData(payload.id, cmData);
   if (activeSakId === payload.id) {
-    if (!claimVerdictsEqual(cmOld, cmRes.claim)) renderSakAssessment(cmData);
-    else if (!payload.quiet) renderClaimRows(cmData, [payload.claimNum]);
+    if (!claimVerdictsEqual(cmOld, cmRes.claim)) {
+      renderSakAssessment(cmData);
+      lightClaimCascade(payload.id, before, cmData.claims, payload.claimNum);
+    } else if (!payload.quiet) renderClaimRows(cmData, [payload.claimNum]);
     renderSakResponse(cmCase, cmData);
   }
   if (cmRes.lost) showUndoToast('Krav ' + payload.claimNum + ': vurderingen er endret');
@@ -594,6 +597,7 @@ function act_CLAIM_TOGGLE(payload) {
   var data = loadSakData(id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === claimNum; });
   if (!claim) return;
+  var before = claimShownValues(data.claims);
   if (field === 'formal') {
     setClaimFormal(claim, triToggleFormal(claim.formal));
   } else {
@@ -602,6 +606,7 @@ function act_CLAIM_TOGGLE(payload) {
   }
   saveSakData(id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, claimNum));
+  lightClaimCascade(id, before, data.claims, claimNum);
   return;
 }
 
@@ -621,9 +626,11 @@ function act_CLAIM_SKIP_TOGGLE(payload) {
   var skData = loadSakData(payload.id) || defaultSakData(0);
   var skClaim = (skData.claims || []).find(function(c) { return c.num === payload.claimNum; });
   if (!skClaim) return;
+  var before = claimShownValues(skData.claims);
   toggleClaimSkip(skData.claims, skClaim);
   saveSakData(payload.id, skData);
   renderSakAssessmentRows(skData, claimsAffectedBy(skData.claims, payload.claimNum));
+  lightClaimCascade(payload.id, before, skData.claims, payload.claimNum);
   return;
 }
 
@@ -683,8 +690,23 @@ function act_DOC_MOVE(payload) {
   data.docs = next.docs;
   data.claims = next.claims;
   saveSakData(payload.id, data);
+  var mhList = document.getElementById('sak-docs-mothold');
+  var mhRows = function() { return mhList.querySelectorAll('.mh-row'); };
+  var mhBase = mhList.getBoundingClientRect().top;
+  var mhOnGrip = !!(act && act.closest && act.closest('.mh-grip') && mhList.contains(act));
+  var mhTops = docTopsAfterMove(rowTops(mhRows()), payload.from, payload.to);
   renderSakDocs(data);
   renderSakClaimsTable(data);
+  // Fokus før glidet: mens raden glir, står den på gammel plass, og da ruller
+  // ikke nettleseren den nye plassen inn i synsfeltet
+  var mhGrip = mhOnGrip && mhList.querySelector('.mh-grip[data-idx="' + payload.to + '"]');
+  if (mhGrip) mhGrip.focus();
+  var mhShift = mhList.getBoundingClientRect().top - mhBase; // siden kan ha rullet
+  mhTops = mhTops.map(function(t) { return t + mhShift; });
+  // Radene glir til ny plass. Dratt med musen står raden alt der du slapp den.
+  var mhNow = mhRows(), mhLead = mhNow[payload.to];
+  if (payload.dragged) mhTops[payload.to] = null;
+  slideRows(mhNow, mhTops, { top: 0, bottom: window.innerHeight }, mhLead);
   showUndoToast(toast);
   return;
 }
@@ -886,30 +908,36 @@ function act_CLAIM_SET(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var claim = data.claims.find(function(c) { return c.num === payload.claimNum; });
   if (!claim) return;
+  var before = claimShownValues(data.claims);
   if (payload.field === 'formal') setClaimFormal(claim, payload.value);
   else if (!setClaimAssessment(data.claims, claim, payload.field, payload.value)) return;
   saveSakData(payload.id, data);
   renderSakAssessmentRows(data, claimsAffectedBy(data.claims, payload.claimNum));
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 
 function act_CLAIM_DEP_CHANGE(payload) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   if (!isValidDep(payload.claimNum, payload.dep)) return;
+  var before = claimShownValues(data.claims);
   if (!applyDepChange(data.claims, payload.claimNum, payload.dep).length) return;
   saveSakData(payload.id, data);
   // Avhengigheten styrer cascaden, som styrer de effektive verdiene — altså
   // sammendraget, rapporten og fremdriften, ikke bare tabellraden.
   renderSakAssessment(data);
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 
 function act_CLAIM_DEP_TOGGLE(payload, action) {
   var data = loadSakData(payload.id) || defaultSakData(0);
   var fn = action === 'CLAIM_DEP_RESET' ? resetDep : toggleDepIndependent;
+  var before = claimShownValues(data.claims);
   if (!fn(data.claims, payload.claimNum).length) return;
   saveSakData(payload.id, data);
   renderSakAssessment(data);
+  lightClaimCascade(payload.id, before, data.claims, payload.claimNum);
   return;
 }
 

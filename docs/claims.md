@@ -52,6 +52,16 @@ Red and grey claims with formal defects also get a yellow mark
 status in words for the tooltip and `aria-label`. The group's left edge follows
 the independent claim (dashed yellow for «i.v.»). There is no legend.
 
+## Light on claims that follow (4.155.0, `src/js/07a-list-motion.js`)
+
+After a change to one claim, the *other* claims whose shown value changed get a
+0.6 s light: the cell in the table, and the row in the tree if its dot changed
+(`claimShownValues` before and after, `claimCascadeChanges`,
+`lightClaimCascade`). Only «ja» is inherited, so ja → nei empties the
+dependents, and those cells light up too; «i.v.» counts as a shown value. The
+values are drawn first, and the light never touches focus. Not in the claims
+panel on Dokumenter, not after «Angre», and not with reduced motion.
+
 ## Conclusion for the letter («Konklusjon», `#sak-conclusion`)
 
 `claimConclusionText(claims, lang)` builds the text (`en`, or `no` = bokmål) from

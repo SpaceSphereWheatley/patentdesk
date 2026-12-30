@@ -30,6 +30,8 @@ pointing at the same document; the assessments are unchanged. One undo step
 (`mode: 'docs'`), toast «D3 er nå D1». Edit state per row follows
 (`mhEditingAfterMove`, `docIndexAfterMove`), also for the row whose field has focus. Free text that mentions «D2» is not rewritten. Not in
 the Rapport view.
+The rows slide to their new places (`slideRows`, 180 ms, 4.155.0); after a drag
+(`dragged` in the payload) only the other rows do. «Angre» does not slide.
 
 ## Mothold per krav, uansett utfall (4.132.0)
 The chips in Vurdering show which docs the assessment was made against,
