@@ -16,6 +16,11 @@ the timeline or «⇄ Planlegg». Edits go through `MEDLESING_EDIT`
 medlesing action except the note has one undo step (snapshot `mode: 'medlesing'`,
 `medlesingAfterUndo`, which keeps the current note).
 
+A Ny application that has never been sent must be read before the letter goes
+out (`needsMedlesing`: «Send til medlesing» is the main button, «Brev sendt uten
+medlesing» is in the ⋯ menu). With «Prioritet fra annen søknad» it is optional:
+the main button is «Brev sendt», and «Send til medlesing…» is in the ⋯ menu.
+
 Sending your own case to medlesing (`MEDL_SEND`) removes its «Pågår» mark
 (`activeCase`). Correcting an open medlesing doesn't, and neither does
 «Rediger sak» (`MEDL_SET`), which records a reading after the fact. The mark
