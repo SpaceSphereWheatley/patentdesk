@@ -27,7 +27,7 @@ function load(extraGlobals) {
   return loadFunctions(
     ['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'isPatentDeskFile',
      'runUpdateDownload', 'checkInstallSupport', 'postUpdateFile', 'runUpdateInstall', 'startUpdateInstall',
-     'renderUpdateStatus', 'startUpdateCheck', 'githubLink'],
+     'renderUpdateStatus', 'findUpdate', 'startUpdateCheck', 'githubLink'],
     { vars: ['UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_FILE_URL', 'UPDATE_PING_URL',
              'UPDATE_APPLY_URL', 'UPDATE_RELOAD_DELAY_MS', 'UPDATE_TIMEOUT_MS', 'UPDATE_DOWNLOAD_TIMEOUT_MS'], globals: g });
 }

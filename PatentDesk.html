@@ -2081,7 +2081,7 @@ body.mr-dragging *        { cursor: inherit !important; }
 .us-last    { min-width: 7em; text-align: right; color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .us-empty   { font-size: var(--text-sm); color: var(--muted-text); }
 /* ── 19b. Lagringsvarsler (pdb-) og lagringsmåler (lsu-) ─────────────────────
-   Én tynn rad under sidens topplinje: kun-lesing, lagringsplass, datamappe.
+   Én tynn rad under sidens topplinje: kun-lesing, lagringsplass, datamappe, ny versjon.
    Raden står i flyten (ikke fast), så den aldri dekker fanelinjen. */
 .pdb-row        { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-5) 0 var(--space-7); }
 .pdb-row[hidden] { display: none; }
@@ -2099,12 +2099,14 @@ body.mr-dragging *        { cursor: inherit !important; }
 .pdb-btn        { height: 26px; padding: 0 var(--space-4); border-radius: var(--radius); cursor: pointer;
                   font-family: var(--font-body); font-size: var(--text-xs); white-space: nowrap;
                   background: var(--surface); color: var(--text); border: 1px solid var(--border2); }
+a.pdb-btn       { display: inline-flex; align-items: center; text-decoration: none; }
 .pdb-btn:hover  { border-color: var(--primary); }
 .pdb-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .pdb-btn-main   { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .pdb-btn-main:hover { background: var(--primary-dim); }
 .pdb-btn-quiet  { background: transparent; color: inherit; }
 .pdb-info       { background: var(--surface2); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
+.pdb-update     { background: var(--surface2); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
 .pdb-warn       { background: var(--badge-soon-bg); color: var(--badge-soon-text); border-color: var(--badge-soon-border); }
 .pdb-danger     { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); border-color: var(--badge-overdue-border); }
 
@@ -5657,7 +5659,7 @@ button.pulse-ok::before {
 
     <!-- ══ INNHOLD ══ -->
     <main class="main-content">
-      <!-- Varsellinjer: kun lesing, lagringsplass, datamappe (09c-tab-lock-banners.js; flyttes under sidens topplinje) -->
+      <!-- Varsellinjer: kun lesing, lagringsplass, datamappe, ny versjon (09c-tab-lock-banners.js; flyttes under sidens topplinje) -->
       <div id="pd-banners" class="pdb-row" hidden></div>
 
       <!-- Hjem -->
@@ -7871,7 +7873,7 @@ button.pulse-ok::before {
 // APP_VERSION, SCHEMA_VERSION, localStorage-nøkler, domene-enums, datepicker
 // ════════════════════════════════════════════════════════════════════════════
 // PatentDesk — app.js
-var APP_VERSION    = 'v4.155.1';
+var APP_VERSION    = 'v4.156.0';
 var SCHEMA_VERSION = 15;
 var STORAGE_KEY  = 'pt_cases';
 var DOC_ROOT_KEY = 'pt_doc_root';
@@ -21211,6 +21213,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'changelog-version': 'Endringslogg: Vis/skjul versjon',
   'changelog-github': 'Endringslogg: Åpne på GitHub',
   'update-changelog-link': 'Oppdatering: Hva er nytt',
+  'update-dismiss': 'Oppdatering: Ikke nå / Lukk',
   'storage-banner': 'Varsellinje (kun lesing, lagring, datamappe): knapp',
 };
 var _usageTimer    = null;
@@ -21898,7 +21901,7 @@ function initDevTodos() {
 // lukkede fanen lagret. Uten Web Locks (eldre nettleser, eller file:// der det
 // kaster): som før — fanen skriver, og flerfanevarselet (17-…) gjelder.
 //
-// Varsellinjene (kun-lesing, lagringsplass, datamappe) står i én tynn rad
+// Varsellinjene (kun-lesing, lagringsplass, datamappe, ny versjon) står i én tynn rad
 // under sidens topplinje (#pd-banners, flyttes av showView).
 
 var PD_LOCK_NAME     = 'patentdesk-writer';
@@ -21958,8 +21961,9 @@ function pdFreedWait(reloadingAt, grantedAt, now) {
 }
 
 // Varsellinjene i rekkefølge. s = { readOnly, roReason, usage: {total}|null,
-// folder: dataFolderNotice(...)|null, folderName, folderDismissed }.
-// Hver linje: { kind, level, lead, text, buttons: [{ label, action, main }] };
+// folder: dataFolderNotice(...)|null, folderName, folderDismissed,
+// update: { remote, current, canInstall, phase, url }|null }.
+// Hver linje: { kind, level, lead, text, buttons: [{ label, action, main, href }] };
 // text begynner med lead (vises halvfet). Ren funksjon — se test/dataSafety.test.js.
 function pdBanners(s) {
   var out = [];
@@ -22000,7 +22004,31 @@ function pdBanners(s) {
     }
     out.push({ kind: 'folder', level: 'warn', lead: f.lead, text: f.lead + f.rest, buttons: f.buttons });
   }
+  if (!s.readOnly && s.update) out.push(pdUpdateBanner(s.update));
   return out;
+}
+
+// Linjen om en ny versjon, fra varsel til ferdig installert eller lastet ned.
+// Ren funksjon — se test/updateBanner.test.js.
+function pdUpdateBanner(u) {
+  var close = { label: 'Lukk', action: 'update-dismiss' };
+  var github = { label: 'Åpne på GitHub', href: u.url, main: true };
+  var b;
+  switch (u.phase) {
+    case 'installing':      b = { lead: 'Installerer ' + u.remote + ' …', rest: '', buttons: [] }; break;
+    case 'downloading':     b = { lead: 'Laster ned ' + u.remote + ' …', rest: '', buttons: [] }; break;
+    case 'installed':       b = { lead: 'Installert ' + u.remote, rest: ' — laster inn på nytt …', buttons: [] }; break;
+    case 'downloaded':      b = { lead: 'Lastet ned ' + u.remote, rest: ' — åpne den nyeste PatentDesk-filen i nedlastingsmappen.', buttons: [close] }; break;
+    case 'install-failed':  b = { lead: 'Installasjon feilet.', rest: ' Du har fortsatt ' + u.current + '.', buttons: [github, close] }; break;
+    case 'download-failed': b = { lead: 'Nedlasting feilet.', rest: ' Du har fortsatt ' + u.current + '.', buttons: [github, close] }; break;
+    default:
+      b = { lead: u.remote + ' er tilgjengelig.', rest: ' Du har ' + u.current + '.', buttons: [
+        u.canInstall ? { label: 'Installer', action: 'update-install', main: true }
+          : { label: 'Last ned', action: 'update-download', main: true },
+        { label: 'Hva er nytt', action: 'update-changelog' },
+        { label: 'Ikke nå', action: 'update-dismiss' }] };
+  }
+  return { kind: 'update', level: 'update', lead: b.lead, text: b.lead + b.rest, buttons: b.buttons };
 }
 
 // ── Tilstand ───────────────────────────────────────
@@ -22017,6 +22045,7 @@ var _pdTabId = pdNewTabId();
 var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;
+var _pdUpdate = null; // ny versjon funnet ved oppstart (17-cpc-search-misc.js)
 
 // Sjekker også gjerdet (pdWriterFenceOk), så en frosset gammel skriver heller
 // ikke skriver filer eller IndexedDB. Billig: ett getItem, og bare i en fane
@@ -22234,12 +22263,40 @@ function pdSetFolderNotice(notice, dirName) {
   pdBannersRender();
 }
 
+// ── Ny versjon ─────────────────────────────────────
+// u: se pdBanners (null = ingen linje).
+function pdSetUpdate(u) {
+  _pdUpdate = u || null;
+  pdBannersRender();
+}
+
 // ── Tegning ────────────────────────────────────────
+// Knappen (eller lenken) med nøkkelen for bruksstatistikken: én for alle
+// varsellinjene, og de samme som i menyfoten for oppdateringslinjen.
+function _pdBannerBtn(bt) {
+  var el;
+  if (bt.href) {
+    el = document.createElement('a'); el.dataset.feature = 'update-download-link';
+    el.href = bt.href; el.target = '_blank'; el.rel = 'noopener noreferrer';
+    return el;
+  }
+  if (bt.action === 'update-dismiss') {
+    el = document.createElement('button'); el.dataset.feature = 'update-dismiss';
+  } else {
+    el = document.createElement('button'); el.dataset.feature = 'storage-banner';
+    if (bt.action === 'update-install') el.dataset.feature = 'update-install-link';
+    else if (bt.action === 'update-download') el.dataset.feature = 'update-download-link';
+    else if (bt.action === 'update-changelog') el.dataset.feature = 'update-changelog-link';
+  }
+  el.type = 'button';
+  return el;
+}
+
 function _pdBannerBody(b) {
   var frag = document.createDocumentFragment();
   var ico = document.createElement('span');
   ico.className = 'pdb-ico'; ico.setAttribute('aria-hidden', 'true');
-  ico.textContent = b.level === 'info' ? '🔒' : b.level === 'danger' ? '✗' : '⚠';
+  ico.textContent = b.level === 'info' ? '🔒' : b.level === 'update' ? '↻' : b.level === 'danger' ? '✗' : '⚠';
   var txt = document.createElement('span');
   txt.className = 'pdb-text';
   var strong = document.createElement('b');
@@ -22249,11 +22306,9 @@ function _pdBannerBody(b) {
   var btns = document.createElement('span');
   btns.className = 'pdb-btns';
   b.buttons.forEach(function(bt) {
-    var el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'pdb-btn' + (bt.main ? ' pdb-btn-main' : bt.action === 'dismiss-folder' || bt.action === 'close-full' ? ' pdb-btn-quiet' : '');
-    el.dataset.feature = 'storage-banner'; // én nøkkel for alle knappene i varsellinjene
-    el.dataset.pdbAction = bt.action;
+    var el = _pdBannerBtn(bt);
+    el.className = 'pdb-btn' + (bt.main ? ' pdb-btn-main' : bt.action === 'dismiss-folder' || bt.action === 'close-full' || bt.action === 'update-dismiss' ? ' pdb-btn-quiet' : '');
+    if (bt.action) el.dataset.pdbAction = bt.action;
     el.textContent = bt.label;
     btns.appendChild(el);
   });
@@ -22262,13 +22317,13 @@ function _pdBannerBody(b) {
 }
 
 // En linje som kommer sent (datamappen leses asynkront) mens siden er rullet,
-// ville skjøvet innholdet under brukeren. Er det bare datamappe- eller gul
-// lagringslinje som er ny, venter den til neste sidebytte (pdBannersPlace).
+// ville skjøvet innholdet under brukeren. Er det bare datamappe-, oppdaterings- eller
+// gul lagringslinje som er ny, venter den til neste sidebytte (pdBannersPlace).
 // Kun-lesing og rød lagring vises straks. Ren funksjon — se test/dataSafety.test.js.
 function pdBannersDefer(prevKinds, list, scrolled) {
   if (!scrolled) return false;
   var added = list.filter(function(b) { return prevKinds.indexOf(b.kind + ':' + b.level) === -1; });
-  return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.level === 'warn'; });
+  return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.kind === 'update' || b.level === 'warn'; });
 }
 
 var _pdShownKinds = [], _pdShownSig = null;
@@ -22276,7 +22331,7 @@ function pdBannersRender(fromPlace) {
   var row = document.getElementById('pd-banners');
   if (!row) return;
   var list = pdBanners({ readOnly: isReadOnlyTab(), roReason: _pdTab.reason, usage: _pdUsage,
-    folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed });
+    folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed, update: _pdUpdate });
   if (!fromPlace && pdBannersDefer(_pdShownKinds, list, (window.scrollY || 0) > 0)) return;
   _pdShownKinds = list.map(function(b) { return b.kind + ':' + b.level; });
   // Samme linjer som sist: rør ikke DOM-en (skjermlesere leser role=alert/status
@@ -22318,6 +22373,7 @@ function _pdOnBannerClick(e) {
   else if (a === 'pick-folder') { var pf = document.getElementById('btn-backup-folder'); if (pf) pf.click(); }
   else if (a === 'grant') _wfRequestAccess();
   else if (a === 'dismiss-folder') { _pdFolderDismissed = true; _wfPermDismissed = true; pdBannersRender(); }
+  else if (a.indexOf('update-') === 0) onUpdateBannerAction(a);
   else if (a === 'close-full') { var full = document.getElementById('pd-storage-full'); if (full) full.hidden = true; }
 }
 document.addEventListener('click', _pdOnBannerClick);
@@ -33374,7 +33430,8 @@ document.getElementById('search-backdrop').addEventListener('click', function(e)
 
 // ── Se etter oppdatering ───────────────────────────
 // Leser APP_VERSION fra main på GitHub og sammenligner. Ren GET uten data ut;
-// ingenting lagres, og ingenting lastes ned automatisk. «Last ned» henter
+// ingenting lagres, og ingenting lastes ned automatisk. Sjekken går én gang ved
+// oppstart (checkUpdateOnStart, varsellinje) og når knappen klikkes. «Last ned» henter
 // PatentDesk.html fra main og lagrer den via nettleseren — bare ved klikk.
 // «Installer» (bare når den lokale serveren, Start-Apper.ps1, støtter det)
 // henter samme fil, kontrollerer den og sender den til serveren, som
@@ -33625,19 +33682,24 @@ function renderUpdateStatus(el, result, fetchFn, btn) {
   }
 }
 
+// Sjekker, og spør ved ny versjon serveren om den kan installere; ellers vises
+// bare «Last ned». Som runUpdateCheck, pluss canInstall ved kind 'new'.
+function findUpdate(fetchFn, loc) {
+  return runUpdateCheck(fetchFn).then(function(result) {
+    if (result.kind !== 'new') return result;
+    return checkInstallSupport(fetchFn, loc).then(function(ok) {
+      result.canInstall = ok;
+      return result;
+    });
+  });
+}
+
 // Klikk-håndterer: én sjekk om gangen, knappen låses mens den pågår.
 function startUpdateCheck(btn, out, fetchFn) {
   if (btn.disabled) return Promise.resolve(null);
   btn.disabled = true;
   out.className = 'upd-status'; out.textContent = 'Sjekker …';
-  return runUpdateCheck(fetchFn).then(function(result) {
-    if (result.kind !== 'new') return result;
-    // Spør serveren om den kan installere; ellers vises bare «Last ned» som før.
-    return checkInstallSupport(fetchFn, typeof location !== 'undefined' ? location : null).then(function(ok) {
-      result.canInstall = ok;
-      return result;
-    });
-  }).then(function(result) {
+  return findUpdate(fetchFn, typeof location !== 'undefined' ? location : null).then(function(result) {
     renderUpdateStatus(out, result, fetchFn, btn);
     btn.disabled = false;
     return result;
@@ -33651,7 +33713,60 @@ function wireUpdateCheck(doc, fetchFn) {
   if (!btn || !out) return;
   btn.addEventListener('click', function() { startUpdateCheck(btn, out, fetchFn); });
 }
-wireUpdateCheck(document, function(url, opts) { return fetch(url, opts); });
+function _updFetch(url, opts) { return fetch(url, opts); }
+wireUpdateCheck(document, _updFetch);
+
+// ── Sjekk ved oppstart ─────────────────────────────
+// Én stille sjekk når appen åpnes: bare en ny versjon gir en varsellinje
+// (pdUpdateBanner). Feil og frakoblet sies ikke. En fane som bare leser, sjekker
+// ikke, og heller ikke en automatisert nettleser (navigator.webdriver): ellers
+// ville nettlesertestene avhenge av hvilken versjon som ligger på main.
+function checkUpdateOnStart(fetchFn, loc, nav) {
+  if (nav && nav.webdriver) return Promise.resolve();
+  return new Promise(function(resolve) { whenTabModeKnown(resolve); }).then(function() {
+    if (isReadOnlyTab()) return;
+    return findUpdate(fetchFn, loc).then(function(r) {
+      if (r.kind === 'new') pdSetUpdate({ remote: r.remote, current: APP_VERSION, canInstall: r.canInstall, phase: 'new' });
+    });
+  });
+}
+
+function _updPhase(u, phase) {
+  pdSetUpdate(Object.assign({}, u, { phase: phase, url: UPDATE_DOWNLOAD_URL }));
+}
+
+// Knappene i varsellinjen. Mens noe pågår har linjen ingen knapper, og
+// «Se etter oppdatering» i menyen er låst og tømt, så det ikke startes to ganger.
+function onUpdateBannerAction(action) {
+  var u = _pdUpdate;
+  if (!u) return;
+  if (action === 'update-dismiss') { pdSetUpdate(null); return; }
+  if (action === 'update-changelog') { openChangelogNew(_updFetch, u.remote); return; }
+  var btn = document.getElementById('btn-check-update');
+  document.getElementById('update-status').textContent = '';
+  btn.disabled = true;
+  if (action === 'update-install') {
+    _updPhase(u, 'installing');
+    runUpdateInstall(_updFetch, u.remote).then(function(r) {
+      _updPhase(u, r.ok ? 'installed' : 'install-failed');
+      if (r.ok) setTimeout(function() { location.reload(); }, UPDATE_RELOAD_DELAY_MS);
+      else btn.disabled = false;
+    });
+  } else if (action === 'update-download') {
+    _updPhase(u, 'downloading');
+    runUpdateDownload(_updFetch, u.remote).then(function(r) {
+      btn.disabled = false;
+      var ok = r.ok;
+      if (ok) { try { saveAppFile(r.text); } catch (e) { ok = false; } }
+      _updPhase(u, ok ? 'downloaded' : 'download-failed');
+    });
+  }
+}
+
+// Installeres eller lastes det ned fra menyen, trengs ikke varsellinjen.
+document.getElementById('update-status').addEventListener('click', function(e) {
+  if (e.target.closest('[data-feature="update-install-link"], [data-feature="update-download-link"]')) pdSetUpdate(null);
+}, true);
 
 // ── Konsoll-melding ────────────────────────────────
 (function() {
@@ -33694,7 +33809,7 @@ function _normDate(s) {
   return s;
 }
 
-var CHANGELOG_EMBEDDED = "## [4.155.1] - 2026-12-31\n### Changed\n- **Nye søknader med Prioritet trenger ikke medlesing.** Hovedknappen og neste steg i sakslistene er «Brev sendt». «Send til medlesing…» ligger i ⋯-menyen, for når du likevel vil sende saken.\n\n## [4.155.0] - 2026-12-29\n### Added\n- **Krav som følger med, lyser kort.** Når du endrer et krav og andre krav viser noe nytt fordi de arver, lyser cellene deres og raden i kravtreet i 0,6 sekunder. Krav du har satt selv, står stille.\n- **Mothold glir til ny plass** når du flytter dem med Alt + ↑/↓. Drar du med musen, glir de andre radene.\n- **Saken glir til ny plass i lista når fristen endres.** Havner den utenfor det du ser, for eksempel bak Arbeidsplan, står det «20261002 er flyttet ned i lista» med knappen «Vis». Siden ruller ikke av seg selv.\n- **Med redusert bevegelse** står alt dette stille, men varselet med «Vis» kommer fortsatt.\n\n### Fixed\n- **Lyset på raden når fristen endres, synes nå også når du lagrer i «Rediger sak».** Før ble det slettet med en gang, fordi lista ble tegnet flere ganger.\n\n## [4.154.2] - 2026-12-29\n### Fixed\n- **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.\n\n## [4.154.1] - 2026-12-29\n### Changed\n- **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.\n\n## [4.154.0] - 2026-12-29\n### Added\n- **Motholdene sjekkes mot innleveringsdatoen.** Er et mothold publisert på innleveringsdagen eller senere, og ikke kan være en eldre søknad (E), står det «Ikke kjent teknikk» i rødt under det.\n\n### Changed\n- **P og E settes av seg selv fra datoene.** Det skjer når en dato skrives inn eller hentes fra OPS, og når søknadens innleverings- eller prioritetsdato endres. Du kan slå dem av igjen med knappen. E settes bare av seg selv for NO-dokumenter; for EP og WO vises det som forslag, og andre land foreslås ikke lenger som E. Etter første brev endres ingenting automatisk. Tar E et mothold ut av oppfinnelseshøyden, kan du angre.\n\n## [4.153.1] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» og «Til fordeling» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n\n## [4.153.0] - 2026-12-29\n### Added\n- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.\n- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.\n- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.\n\n### Fixed\n- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n\n## [4.144.0] - 2026-12-23\n### Changed\n- **Valget i Kravkart heter «Valg 1» og «Valg 2».** Før het det D1 og D2, som så ut som numrene i motholdslisten. Valget endrer fortsatt ingenting i saken.\n- **«Kopier som tekst» bruker motholdsnummeret.** Et dokument som ikke er mothold, heter «Valg 1» eller «Valg 2».\n\n### Added\n- **Motholdsnummeret vises der dokumentet vises i Kravkart:** i forslagene, nyhetsbanneret, det valgte paret og tabellen. Et mothold som ikke lenger er relevant, er stiplet og gjennomstreket («D3 utgått»).\n- **Mothold skjules aldri av filteret «uten treff i kravet».**\n";
+var CHANGELOG_EMBEDDED = "## [4.156.0] - 2026-12-31\nPatentDesk ser etter ny versjon når du åpner appen. Du bestemmer fortsatt selv om den skal installeres.\n\n### Added\n- **Varsel om ny versjon ved oppstart.** Finnes det en nyere versjon, står det en linje øverst på siden med «Installer» (eller «Last ned» uten den lokale serveren), «Hva er nytt» og «Ikke nå». Ingenting lastes ned eller installeres før du klikker. «Ikke nå» skjuler linjen til neste gang du åpner appen.\n- Har du nyeste versjon, eller er du uten nett, vises ingenting. En fane som bare leser, sjekker ikke.\n\n### Changed\n- Appen henter nå versjonsnummeret fra GitHub hver gang den åpnes, ikke bare når du klikker «Se etter oppdatering». Ingen saksdata sendes.\n\n## [4.155.1] - 2026-12-31\n### Changed\n- **Nye søknader med Prioritet trenger ikke medlesing.** Hovedknappen og neste steg i sakslistene er «Brev sendt». «Send til medlesing…» ligger i ⋯-menyen, for når du likevel vil sende saken.\n\n## [4.155.0] - 2026-12-29\n### Added\n- **Krav som følger med, lyser kort.** Når du endrer et krav og andre krav viser noe nytt fordi de arver, lyser cellene deres og raden i kravtreet i 0,6 sekunder. Krav du har satt selv, står stille.\n- **Mothold glir til ny plass** når du flytter dem med Alt + ↑/↓. Drar du med musen, glir de andre radene.\n- **Saken glir til ny plass i lista når fristen endres.** Havner den utenfor det du ser, for eksempel bak Arbeidsplan, står det «20261002 er flyttet ned i lista» med knappen «Vis». Siden ruller ikke av seg selv.\n- **Med redusert bevegelse** står alt dette stille, men varselet med «Vis» kommer fortsatt.\n\n### Fixed\n- **Lyset på raden når fristen endres, synes nå også når du lagrer i «Rediger sak».** Før ble det slettet med en gang, fordi lista ble tegnet flere ganger.\n\n## [4.154.2] - 2026-12-29\n### Fixed\n- **Arbeidsplan nederst dekker ikke lenger hele siden.** Med mange saker, særlig forfalte, vokste feltet uten grense og skjulte sakslisten. Nå stopper det på rundt halve vindushøyden, og tidslinjen ruller loddrett. Månedsnavnene står fast nederst, og holder du over en sak i listen, rulles bjelken frem.\n\n## [4.154.1] - 2026-12-29\n### Changed\n- **Søkerens foreslåtte frist etter 1. realitetsbrev er nå 6 måneder** (før 3). Etter senere brev og for egen frist til å behandle svaret er den fortsatt 3 måneder. Frister på eksisterende saker endres ikke. Har du lagret egne verdier under Innstillinger → Frister, beholdes de.\n\n## [4.154.0] - 2026-12-29\n### Added\n- **Motholdene sjekkes mot innleveringsdatoen.** Er et mothold publisert på innleveringsdagen eller senere, og ikke kan være en eldre søknad (E), står det «Ikke kjent teknikk» i rødt under det.\n\n### Changed\n- **P og E settes av seg selv fra datoene.** Det skjer når en dato skrives inn eller hentes fra OPS, og når søknadens innleverings- eller prioritetsdato endres. Du kan slå dem av igjen med knappen. E settes bare av seg selv for NO-dokumenter; for EP og WO vises det som forslag, og andre land foreslås ikke lenger som E. Etter første brev endres ingenting automatisk. Tar E et mothold ut av oppfinnelseshøyden, kan du angre.\n\n## [4.153.1] - 2026-12-29\n### Fixed\n- **Søkerens frist har samme farge i tidslinjen på saken og i Historikk som i fristblokken.** Før var raden grønn også i Fristarkiv.\n- **Forklaringen i forhåndsvisningen i «Legg til saker» og «Til fordeling» stemmer med fargene** på stolpene, og viser også Ferie, Fridag og Forfalt.\n- **Stor visning fra Hjem har «Historikk»-bryteren** og «Utført» i forklaringen.\n\n## [4.153.0] - 2026-12-29\n### Added\n- **«Til fordeling»: kryss av saker og se dem i tidslinjen din.** Avkryssede saker vises straks som utkast under dine egne saker, hver i sin rad med saksnummer. Pek på en rad i tabellen for å markere saken i tidslinjen. Valgene beholdes når du søker, filtrerer eller lukker vinduet.\n- **«Legg til N saker» oppretter de avkryssede sakene direkte,** som Ny og ikke fordelt. Saker som finnes fra før, hoppes over. Saker uten leveringsfrist er merket «Mangler frist» og åpnes i «Flere saker», der du fyller inn datoen.\n- **Datofelt i «Flere saker».** En rad uten gyldig dato får et felt der du kan skrive eller velge datoen, også når du limer inn fra Excel.\n\n### Fixed\n- **Ingen tom gul boks i «Flere saker»** når ingen av sakene finnes fra før.\n\n## [4.152.5] - 2026-12-29\n### Changed\n- **Boksen «Bokmerket «Send til PatentDesk»» i «Til fordeling» holder seg lukket** når du har hentet saker én gang, også etter at siden er lastet på nytt. Overskriften står der fortsatt, så du finner bokmerket igjen. Boksen åpnes av seg selv bare hvis bokmerket er utdatert.\n\n## [4.152.4] - 2026-12-28\n### Changed\n- **«Pågår» fjernes når du sender saken til medlesing.** Du kan markere saken igjen når som helst, for eksempel når den kommer tilbake.\n\n## [4.152.3] - 2026-12-28\n### Fixed\n- **Knappene nederst i «Rediger sjekkliste-mal» er lette å lese.** «Lagre endringer», «Avbryt» og «Tilbakestill til standard» ser nå ut som i de andre dialogene.\n\n## [4.152.2] - 2026-12-28\n### Added\n- **Du kan endre teksten i konklusjonen.** «Konklusjon-mal» i Innstillinger har hver setning på norsk og engelsk, for ett krav og for flere. `{k}` blir kravene, og eksempelet nederst viser resultatet mens du skriver. Malen gjelder alle saker og følger med i eksport, import og arbeidsfilen.\n\n## [4.152.1] - 2026-12-28\n### Changed\n- **Varselet viser teksten når du kopierer konklusjonen.** Det står i 10 sekunder, venter mens musen er på det, og kan lukkes med ×. Uferdige krav nevnes øverst, som før.\n- **Etterfølgende krav skrives som område i konklusjonen,** for eksempel «kravene 1-3 og 8» i stedet for «kravene 1, 2, 3 og 8».\n\n### Fixed\n- **Varsler som vises samtidig, overlapper ikke** når et av dem er høyt.\n\n## [4.152.0] - 2026-12-28\n### Added\n- **Klikk på en klassekode i «Klasser» kopierer hele koden uten mellomrom**, for eksempel `H04L9/0819`. Koden vises fortsatt som `H04L 9/0819`.\n\n## [4.151.1] - 2026-12-28\n### Fixed\n- **«Erstatt» gjelder også når det nye nummeret slås opp som søknadsnummer.** Før ble tittel, datoer, søker, oppfinner og klasser fra det gamle dokumentet stående. Nå byttes de ut, og det OPS ikke har, blir tomt.\n\n## [4.151.0] - 2026-12-28\n### Added\n- **«Relevante deler» på patentmothold.** Feltet står nederst under «Rediger», som for NPL, og vises i Detaljer og på en egen linje i Rapport. Klikk kopierer teksten.\n- **xft-filen tar med relevante deler** på ny linje i den gule lappen, under kategoriene. Er ingen krav vurdert, inneholder lappen bare teksten.\n\n### Changed\n- Når du bytter til et annet publikasjonsnummer og svarer ja til å erstatte opplysningene, tømmes «Relevante deler» også. Dialogen sier fra om det.\n\n### Fixed\n- **Feltene «Utgiver» og «Relevante deler» på NPL** har nå samme bredde og utseende som de andre feltene.\n\n## [4.150.0] - 2026-12-28\n### Added\n- **Advarsel når du sender ut en sak og sjekklisten ikke er fullført.** «Send til medlesing» og «Brev sendt» viser hvilke grupper som har åpne punkter, for eksempel «Gransking: 2 av 17 gjenstår». I Viderebehandling gjelder advarselen sjekklisten for svaret og står i «Avgjør». Den stopper ikke utsendingen.\n\n### Changed\n- **Ny rekkefølge på sakssiden:** Vurdering, Klasser, Notater og stikkord, Sjekkliste. Tallene 1–3 er fjernet, for de så ut som arbeidssteg.\n- **Sjekklistene står samlet** nederst, i arbeidsrekkefølge: Forberedelse, Gransking, Rapport. Egne grupper fra malen får hver sin rad, i malens rekkefølge.\n- **Notatene er åpne som standard også i Viderebehandling,** så et internt notat fra forrige runde synes. Klasser og Sjekkliste er lukket der. Har du selv åpnet eller lukket en seksjon, gjelder valget ditt fortsatt.\n\n### Removed\n- **«Send utvalgsoppgave» og «Send brev» er tatt ut av sjekklisten.** Medlesingen og «Brev sendt» registrerer det allerede. Punktene forsvinner også fra en egen mal, med mindre du har endret teksten.\n\n## [4.149.1] - 2026-12-24\n### Fixed\n- **Markeringen i kravtreet følger med når du bytter krav i kravtabellen** med Tab eller museklikk. Før kunne det forrige kravet stå markert til neste endring eller piltast.\n\n## [4.149.0] - 2026-12-24\n### Added\n- **Kravtreet sier hva fargene betyr.** Hold musepekeren over et krav, så står statusen der, for eksempel «Krav 6: mangler oppfinnelseshøyde, formelle feil (klarhet)». Skjermlesere får samme tekst.\n- **Formelle feil synes også på røde og grå krav** i kravtreet, som en liten gul rute ved nummeret.\n\n### Changed\n- **«i.v.» har egen status i kravtreet:** en gul ring i stedet for grå prikk. Grå betyr nå bare at kravet ikke er ferdig vurdert.\n- **Nei på oppfinnelseshøyde gir rød prikk selv om nyhet ikke er satt.** Før var prikken grå.\n\n### Fixed\n- **Et valgt selvstendig krav markeres i kravtreet,** slik uselvstendige krav alt ble.\n\n## [4.148.0] - 2026-12-24\n### Added\n- **Norsk konklusjon.** Knappen «Norsk» under kravtabellen kopierer nå konklusjonen på bokmål, med samme oppsett som den engelske. Det appen ikke vet, står i klammer («[XXX]», «[Tilleggsinformasjon her]») og fylles ut i brevet.\n\n## [4.147.0] - 2026-12-24\n### Changed\n- **Konklusjonen er nå bare to kopiknapper under kravtabellen:** «Engelsk» og «Norsk (WIP)». Selve teksten vises ikke lenger på saken. Er noen krav ikke ferdig vurdert, står kravnumrene i meldingen når du kopierer. Norsk tekst er ikke klar ennå.\n\n## [4.146.0] - 2026-12-24\n### Added\n- **Konklusjon laget av kravvurderingen.** Under kravtabellen står en engelsk konklusjon til brevet: krav uten nyhet, krav uten oppfinnelseshøyde, krav som ser patenterbare ut, krav med formelle feil og krav som ikke er vurdert. «Kopier» kopierer teksten. Det appen ikke vet, står i klammer («[XXX]», «[Additional info here]») og fylles ut i brevet.\n- **Uferdige krav synes i konklusjonen,** både i klammer i teksten og som et varsel ved siden av. Konklusjonen vises når minst ett krav er ferdig vurdert.\n- **Valget «Norsk» er lagt inn, men teksten er ikke klar ennå.**\n\n## [4.145.2] - 2026-12-24\n### Changed\n- **NPL har egen tekst ved «Velg motholdene» i Kravkart:** «D2 er NPL» i stedet for «D2 er ikke i eksporten», siden NPL aldri er i søkeeksporten. «Ikke i eksporten» gjelder nå bare patenter. Har saken bare NPL, vises teksten uten knapp.\n\n## [4.145.1] - 2026-12-24\n### Added\n- **«Velg motholdene» øverst i Kravkart.** Ett klikk krysser av motholdene i saken (D1, D2 …) som finnes i søkeeksporten. Det du alt har valgt, blir stående, og mothold merket «Ikke lenger relevant» tas ikke med. Mangler et mothold i eksporten, står det ved knappen.\n\n## [4.145.0] - 2026-12-23\n### Changed\n- **Velg så mange dokumenter du vil i Kravkart.** «1» og «2» i tabellen er byttet ut med avkrysningsbokser.\n- **De valgte dokumentene står øverst,** med en rad som viser hva de dekker sammen.\n- **Ett klikk på et forslag velger dokumentet.** Med ett valgt vises «Beste D2 for …», med flere vises det beste neste dokumentet. Det du alt har valgt, blir stående.\n- **Forslagene er ryddigere:** uten dokumenttitler (de ligger i verktøytipset), og merkene for trekkene står nær nummeret.\n\n### Removed\n- **Delen «Valgt: …» i Kravkart,** med «Trekk Valg 1 ikke har», «Trekk i krav 1» og «Kopier som tekst».\n";
 // ── Endringslogg-popup ─────────────────────────────
 // «Endringslogg» i menyfoten viser de siste versjonene, bygd inn i filen
 // (CHANGELOG_EMBEDDED, lagt inn av scripts/build.js fra CHANGELOG.md) — virker
@@ -39226,6 +39341,8 @@ function init() {
   if (_reloadScrollY !== null) window.scrollTo(0, _reloadScrollY);
   // Etter en oppdatering: «Hva er nytt» for versjonene siden sist (én gang)
   checkWhatsNewOnStart();
+  // Finnes en nyere versjon på GitHub? Venter ikke på svaret.
+  checkUpdateOnStart(_updFetch, location, navigator);
 
   // ── Tidslinje-drag: per-sak-buffer via drag eller Alt + piltast ────────
   // Gjelder tidslinjen på Hjem og på sakslistene; forhåndsvisningen i

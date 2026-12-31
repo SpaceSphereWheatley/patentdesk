@@ -21,7 +21,7 @@
 // lukkede fanen lagret. Uten Web Locks (eldre nettleser, eller file:// der det
 // kaster): som før — fanen skriver, og flerfanevarselet (17-…) gjelder.
 //
-// Varsellinjene (kun-lesing, lagringsplass, datamappe) står i én tynn rad
+// Varsellinjene (kun-lesing, lagringsplass, datamappe, ny versjon) står i én tynn rad
 // under sidens topplinje (#pd-banners, flyttes av showView).
 
 var PD_LOCK_NAME     = 'patentdesk-writer';
@@ -81,8 +81,9 @@ function pdFreedWait(reloadingAt, grantedAt, now) {
 }
 
 // Varsellinjene i rekkefølge. s = { readOnly, roReason, usage: {total}|null,
-// folder: dataFolderNotice(...)|null, folderName, folderDismissed }.
-// Hver linje: { kind, level, lead, text, buttons: [{ label, action, main }] };
+// folder: dataFolderNotice(...)|null, folderName, folderDismissed,
+// update: { remote, current, canInstall, phase, url }|null }.
+// Hver linje: { kind, level, lead, text, buttons: [{ label, action, main, href }] };
 // text begynner med lead (vises halvfet). Ren funksjon — se test/dataSafety.test.js.
 function pdBanners(s) {
   var out = [];
@@ -123,7 +124,31 @@ function pdBanners(s) {
     }
     out.push({ kind: 'folder', level: 'warn', lead: f.lead, text: f.lead + f.rest, buttons: f.buttons });
   }
+  if (!s.readOnly && s.update) out.push(pdUpdateBanner(s.update));
   return out;
+}
+
+// Linjen om en ny versjon, fra varsel til ferdig installert eller lastet ned.
+// Ren funksjon — se test/updateBanner.test.js.
+function pdUpdateBanner(u) {
+  var close = { label: 'Lukk', action: 'update-dismiss' };
+  var github = { label: 'Åpne på GitHub', href: u.url, main: true };
+  var b;
+  switch (u.phase) {
+    case 'installing':      b = { lead: 'Installerer ' + u.remote + ' …', rest: '', buttons: [] }; break;
+    case 'downloading':     b = { lead: 'Laster ned ' + u.remote + ' …', rest: '', buttons: [] }; break;
+    case 'installed':       b = { lead: 'Installert ' + u.remote, rest: ' — laster inn på nytt …', buttons: [] }; break;
+    case 'downloaded':      b = { lead: 'Lastet ned ' + u.remote, rest: ' — åpne den nyeste PatentDesk-filen i nedlastingsmappen.', buttons: [close] }; break;
+    case 'install-failed':  b = { lead: 'Installasjon feilet.', rest: ' Du har fortsatt ' + u.current + '.', buttons: [github, close] }; break;
+    case 'download-failed': b = { lead: 'Nedlasting feilet.', rest: ' Du har fortsatt ' + u.current + '.', buttons: [github, close] }; break;
+    default:
+      b = { lead: u.remote + ' er tilgjengelig.', rest: ' Du har ' + u.current + '.', buttons: [
+        u.canInstall ? { label: 'Installer', action: 'update-install', main: true }
+          : { label: 'Last ned', action: 'update-download', main: true },
+        { label: 'Hva er nytt', action: 'update-changelog' },
+        { label: 'Ikke nå', action: 'update-dismiss' }] };
+  }
+  return { kind: 'update', level: 'update', lead: b.lead, text: b.lead + b.rest, buttons: b.buttons };
 }
 
 // ── Tilstand ───────────────────────────────────────
@@ -140,6 +165,7 @@ var _pdTabId = pdNewTabId();
 var _pdFreedAt = 0, _pdFreedTimer = null, _pdWriterReloadingAt = 0;
 var _pdUsage = null, _pdUsageAt = null, _pdUsageTimer = null;
 var _pdFolder = null, _pdFolderName = null, _pdFolderDismissed = false;
+var _pdUpdate = null; // ny versjon funnet ved oppstart (17-cpc-search-misc.js)
 
 // Sjekker også gjerdet (pdWriterFenceOk), så en frosset gammel skriver heller
 // ikke skriver filer eller IndexedDB. Billig: ett getItem, og bare i en fane
@@ -357,12 +383,40 @@ function pdSetFolderNotice(notice, dirName) {
   pdBannersRender();
 }
 
+// ── Ny versjon ─────────────────────────────────────
+// u: se pdBanners (null = ingen linje).
+function pdSetUpdate(u) {
+  _pdUpdate = u || null;
+  pdBannersRender();
+}
+
 // ── Tegning ────────────────────────────────────────
+// Knappen (eller lenken) med nøkkelen for bruksstatistikken: én for alle
+// varsellinjene, og de samme som i menyfoten for oppdateringslinjen.
+function _pdBannerBtn(bt) {
+  var el;
+  if (bt.href) {
+    el = document.createElement('a'); el.dataset.feature = 'update-download-link';
+    el.href = bt.href; el.target = '_blank'; el.rel = 'noopener noreferrer';
+    return el;
+  }
+  if (bt.action === 'update-dismiss') {
+    el = document.createElement('button'); el.dataset.feature = 'update-dismiss';
+  } else {
+    el = document.createElement('button'); el.dataset.feature = 'storage-banner';
+    if (bt.action === 'update-install') el.dataset.feature = 'update-install-link';
+    else if (bt.action === 'update-download') el.dataset.feature = 'update-download-link';
+    else if (bt.action === 'update-changelog') el.dataset.feature = 'update-changelog-link';
+  }
+  el.type = 'button';
+  return el;
+}
+
 function _pdBannerBody(b) {
   var frag = document.createDocumentFragment();
   var ico = document.createElement('span');
   ico.className = 'pdb-ico'; ico.setAttribute('aria-hidden', 'true');
-  ico.textContent = b.level === 'info' ? '🔒' : b.level === 'danger' ? '✗' : '⚠';
+  ico.textContent = b.level === 'info' ? '🔒' : b.level === 'update' ? '↻' : b.level === 'danger' ? '✗' : '⚠';
   var txt = document.createElement('span');
   txt.className = 'pdb-text';
   var strong = document.createElement('b');
@@ -372,11 +426,9 @@ function _pdBannerBody(b) {
   var btns = document.createElement('span');
   btns.className = 'pdb-btns';
   b.buttons.forEach(function(bt) {
-    var el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'pdb-btn' + (bt.main ? ' pdb-btn-main' : bt.action === 'dismiss-folder' || bt.action === 'close-full' ? ' pdb-btn-quiet' : '');
-    el.dataset.feature = 'storage-banner'; // én nøkkel for alle knappene i varsellinjene
-    el.dataset.pdbAction = bt.action;
+    var el = _pdBannerBtn(bt);
+    el.className = 'pdb-btn' + (bt.main ? ' pdb-btn-main' : bt.action === 'dismiss-folder' || bt.action === 'close-full' || bt.action === 'update-dismiss' ? ' pdb-btn-quiet' : '');
+    if (bt.action) el.dataset.pdbAction = bt.action;
     el.textContent = bt.label;
     btns.appendChild(el);
   });
@@ -385,13 +437,13 @@ function _pdBannerBody(b) {
 }
 
 // En linje som kommer sent (datamappen leses asynkront) mens siden er rullet,
-// ville skjøvet innholdet under brukeren. Er det bare datamappe- eller gul
-// lagringslinje som er ny, venter den til neste sidebytte (pdBannersPlace).
+// ville skjøvet innholdet under brukeren. Er det bare datamappe-, oppdaterings- eller
+// gul lagringslinje som er ny, venter den til neste sidebytte (pdBannersPlace).
 // Kun-lesing og rød lagring vises straks. Ren funksjon — se test/dataSafety.test.js.
 function pdBannersDefer(prevKinds, list, scrolled) {
   if (!scrolled) return false;
   var added = list.filter(function(b) { return prevKinds.indexOf(b.kind + ':' + b.level) === -1; });
-  return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.level === 'warn'; });
+  return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.kind === 'update' || b.level === 'warn'; });
 }
 
 var _pdShownKinds = [], _pdShownSig = null;
@@ -399,7 +451,7 @@ function pdBannersRender(fromPlace) {
   var row = document.getElementById('pd-banners');
   if (!row) return;
   var list = pdBanners({ readOnly: isReadOnlyTab(), roReason: _pdTab.reason, usage: _pdUsage,
-    folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed });
+    folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed, update: _pdUpdate });
   if (!fromPlace && pdBannersDefer(_pdShownKinds, list, (window.scrollY || 0) > 0)) return;
   _pdShownKinds = list.map(function(b) { return b.kind + ':' + b.level; });
   // Samme linjer som sist: rør ikke DOM-en (skjermlesere leser role=alert/status
@@ -441,6 +493,7 @@ function _pdOnBannerClick(e) {
   else if (a === 'pick-folder') { var pf = document.getElementById('btn-backup-folder'); if (pf) pf.click(); }
   else if (a === 'grant') _wfRequestAccess();
   else if (a === 'dismiss-folder') { _pdFolderDismissed = true; _wfPermDismissed = true; pdBannersRender(); }
+  else if (a.indexOf('update-') === 0) onUpdateBannerAction(a);
   else if (a === 'close-full') { var full = document.getElementById('pd-storage-full'); if (full) full.hidden = true; }
 }
 document.addEventListener('click', _pdOnBannerClick);
