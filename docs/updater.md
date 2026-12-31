@@ -23,7 +23,9 @@ render, and stores nothing. Only a newer version shows anything: a banner in
 «Installer» or «Last ned», «Hva er nytt» and «Ikke nå» (hidden until the next
 start). Offline and errors are silent. Read-only tabs don't check. The banner
 waits for the next page change if the page is scrolled, and is hidden in the
-Dokumenter tab and «Fokus». The check is skipped when `navigator.webdriver` is
+Dokumenter tab and «Fokus». The banner and the menu share `_updBusy`, so only one install or
+download runs at a time (a second install would overwrite
+`PatentDesk.previous.html` with the new version). The check is skipped when `navigator.webdriver` is
 true, so browser tests don't depend on the version on `main`;
 `test/e2e/updateBanner.e2e.js` turns that off.
 

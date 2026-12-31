@@ -532,6 +532,12 @@ var UPDATE_DOWNLOAD_TIMEOUT_MS = 30000;
 var UPDATE_PING_URL = '/update/ping';
 var UPDATE_APPLY_URL = '/update/apply';
 var UPDATE_RELOAD_DELAY_MS = 1500;
+// Felles for menyfoten og varsellinjen: true mens noe installeres eller lastes
+// ned (og etter en vellykket installasjon, til siden lastes på nytt). To
+// installasjoner på rad ville overskrevet PatentDesk.previous.html med ny versjon.
+var _updBusy = false;
+// Menyfoten har installert eller lastet ned: et sent svar fra oppstartssjekken vises ikke.
+var _updMenuUsed = false;
 
 function compareVersions(a, b) {
   var pa = String(a).replace(/^v/, '').split('.').map(Number);
@@ -670,9 +676,12 @@ function githubLink(href) {
 // ikke kan gi en ny lenke. Feil lagrer ingenting og gir en lenke til
 // GitHub-siden. Returnerer true ved lagring.
 function startUpdateDownload(out, fetchFn, expectedVersion, btn) {
+  if (_updBusy) return Promise.resolve(false);
+  _updBusy = true; _updMenuUsed = true;
   out.className = 'upd-status'; out.textContent = 'Laster ned …';
   if (btn) btn.disabled = true;
   return runUpdateDownload(fetchFn, expectedVersion).then(function(r) {
+    _updBusy = false;
     if (btn) btn.disabled = false;
     if (r.ok) {
       try { saveAppFile(r.text); } catch (e) { r = { ok: false }; }
@@ -698,6 +707,8 @@ function startUpdateDownload(out, fetchFn, expectedVersion, btn) {
 // på nytt. Låser «Se etter oppdatering» mens det pågår. Feil endrer ingenting
 // (serveren bytter filen helt eller ikke i det hele tatt). Returnerer true ved suksess.
 function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayMs) {
+  if (_updBusy) return Promise.resolve(false);
+  _updBusy = true; _updMenuUsed = true;
   out.className = 'upd-status'; out.textContent = 'Installerer …';
   if (btn) btn.disabled = true;
   return runUpdateInstall(fetchFn, expectedVersion).then(function(r) {
@@ -710,6 +721,7 @@ function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayM
       setTimeout(reloadFn || function() { location.reload(); }, delayMs === undefined ? UPDATE_RELOAD_DELAY_MS : delayMs);
       return true;
     }
+    _updBusy = false;
     if (btn) btn.disabled = false;
     out.className = 'upd-status upd-error';
     out.appendChild(document.createTextNode('Installasjon feilet. '));
@@ -783,6 +795,8 @@ function startUpdateCheck(btn, out, fetchFn) {
   btn.disabled = true;
   out.className = 'upd-status'; out.textContent = 'Sjekker …';
   return findUpdate(fetchFn, typeof location !== 'undefined' ? location : null).then(function(result) {
+    // Varsellinjen installerer eller laster ned i mellomtiden: knappen forblir låst
+    if (_updBusy) { out.textContent = ''; return result; }
     renderUpdateStatus(out, result, fetchFn, btn);
     btn.disabled = false;
     return result;
@@ -809,7 +823,7 @@ function checkUpdateOnStart(fetchFn, loc, nav) {
   return new Promise(function(resolve) { whenTabModeKnown(resolve); }).then(function() {
     if (isReadOnlyTab()) return;
     return findUpdate(fetchFn, loc).then(function(r) {
-      if (r.kind === 'new') pdSetUpdate({ remote: r.remote, current: APP_VERSION, canInstall: r.canInstall, phase: 'new' });
+      if (r.kind === 'new' && !_updBusy && !_updMenuUsed) pdSetUpdate({ remote: r.remote, current: APP_VERSION, canInstall: r.canInstall, phase: 'new' });
     });
   });
 }
@@ -825,6 +839,8 @@ function onUpdateBannerAction(action) {
   if (!u) return;
   if (action === 'update-dismiss') { pdSetUpdate(null); return; }
   if (action === 'update-changelog') { openChangelogNew(_updFetch, u.remote); return; }
+  if (_updBusy) return;
+  _updBusy = true;
   var btn = document.getElementById('btn-check-update');
   document.getElementById('update-status').textContent = '';
   btn.disabled = true;
@@ -833,11 +849,12 @@ function onUpdateBannerAction(action) {
     runUpdateInstall(_updFetch, u.remote).then(function(r) {
       _updPhase(u, r.ok ? 'installed' : 'install-failed');
       if (r.ok) setTimeout(function() { location.reload(); }, UPDATE_RELOAD_DELAY_MS);
-      else btn.disabled = false;
+      else { _updBusy = false; btn.disabled = false; }
     });
   } else if (action === 'update-download') {
     _updPhase(u, 'downloading');
     runUpdateDownload(_updFetch, u.remote).then(function(r) {
+      _updBusy = false;
       btn.disabled = false;
       var ok = r.ok;
       if (ok) { try { saveAppFile(r.text); } catch (e) { ok = false; } }

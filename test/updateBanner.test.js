@@ -6,7 +6,7 @@ const { loadFunctions } = require('./extractFunctions');
 // Oppdateringssjekken ved oppstart og varsellinjen den gir. Bare et klikk
 // laster ned eller installerer noe.
 
-const { pdBanners, pdBannersDefer } = loadFunctions(['pdBanners', 'pdUpdateBanner', 'pdBannersDefer', 'fmtMB', 'storageLevel'], { vars: ['LS_LIMIT_BYTES'] });
+const { pdBanners, pdBannersDefer, pdBannersNow } = loadFunctions(['pdBanners', 'pdUpdateBanner', 'pdBannersDefer', 'pdBannersNow', 'fmtMB', 'storageLevel'], { vars: ['LS_LIMIT_BYTES'] });
 const upd = (o) => Object.assign({ remote: 'v9.1.0', current: 'v9.0.0', canInstall: true, phase: 'new' }, o || {});
 const banners = (u, o) => pdBanners(Object.assign({ readOnly: false, usage: null, folder: null, update: u }, o || {}));
 const labels = (b) => b.buttons.map((x) => x.label).join('|');
@@ -53,13 +53,21 @@ test('pdBannersDefer: oppdateringslinjen venter når siden er rullet', () => {
   assert.strictEqual(pdBannersDefer(['update:update'], l, true), false, 'den vises alt');
 });
 
+test('pdBannersNow: en ventende oppdatering holder ikke igjen andre endringer', () => {
+  const u = banners(upd())[0], folder = { kind: 'folder', level: 'warn' };
+  const kinds = (l) => Array.from(l, (b) => b.kind).join('|');
+  assert.strictEqual(kinds(pdBannersNow(['folder:warn'], [folder, u], true)), 'folder');
+  assert.strictEqual(kinds(pdBannersNow(['folder:warn'], [u], true)), '', '«Ikke nå» på datamappen virker');
+  assert.strictEqual(kinds(pdBannersNow(['folder:warn'], [folder, u], false)), 'folder|update');
+});
+
 // ── Sjekken ved oppstart ───────────────────────────
 function start(opts) {
   const o = Object.assign({ remote: 'v9.1.0', ping: false, readOnly: false, nav: {}, host: 'localhost' }, opts || {});
   const calls = [], shown = [];
   const f = loadFunctions(
     ['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'checkInstallSupport', 'findUpdate', 'checkUpdateOnStart'],
-    { vars: ['UPDATE_CHECK_URL', 'UPDATE_PING_URL', 'UPDATE_TIMEOUT_MS'],
+    { vars: ['_updBusy', '_updMenuUsed', 'UPDATE_CHECK_URL', 'UPDATE_PING_URL', 'UPDATE_TIMEOUT_MS'],
       globals: { APP_VERSION: 'v9.0.0', setTimeout, clearTimeout, AbortController, Promise,
         whenTabModeKnown: (fn) => fn(), isReadOnlyTab: () => o.readOnly, pdSetUpdate: (u) => shown.push(u) } });
   const fetchFn = (url, op) => {

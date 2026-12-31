@@ -40,22 +40,29 @@ async function open(o) {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const log = [];
   const cors = { 'access-control-allow-origin': '*', 'content-type': 'text/plain; charset=utf-8' };
-  await ctx.route('http://localhost:9/**', (route) => {
+  // o.gates[n]: a promise that answer n of the version check waits for
+  let checks = 0;
+  await ctx.route('http://localhost:9/**', async (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === '/PatentDesk.html') { log.push('page'); return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(APP_FILE) }); }
     if (u.pathname === '/update/ping' && o.canInstall) return route.fulfill({ status: 200, contentType: 'application/json', body: '{"canApply":true}' });
-    if (u.pathname === '/update/apply') { log.push('apply'); return route.fulfill(o.applyFails ? { status: 500, body: '' } : { status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, version: NEW }) }); }
+    if (u.pathname === '/update/apply') { log.push('apply'); await o.applyGate; return route.fulfill(o.applyFails ? { status: 500, body: '' } : { status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, version: NEW }) }); }
+    if (u.pathname === '/docs/list') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"exists":true,"files":["Claims.pdf"]}' });
     return route.fulfill({ status: 404, body: '' });
   });
-  await ctx.route('https://raw.githubusercontent.com/**', (route) => {
+  await ctx.route('https://raw.githubusercontent.com/**', async (route) => {
     const u = route.request().url();
-    if (u.includes('/01-config-templates.js')) { log.push('check'); return o.offline ? route.abort() : route.fulfill({ status: 200, headers: cors, body: "var APP_VERSION = '" + (o.remote || NEW) + "';" }); }
+    if (u.includes('/01-config-templates.js')) { log.push('check'); await (o.gates || [])[checks++]; return o.offline ? route.abort() : route.fulfill({ status: 200, headers: cors, body: "var APP_VERSION = '" + (o.remote || NEW) + "';" }); }
     if (u.includes('/PatentDesk.html')) { log.push('file'); return route.fulfill({ status: 200, headers: cors, body: NEW_HTML }); }
     return route.abort();
   });
   await ctx.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
     localStorage.setItem('pt_onboarding_completed', '1');
+    localStorage.setItem('pt_doc_root', 'C:\\Saker');
+    localStorage.setItem('pt_cases', JSON.stringify(['a', 'b'].map((id, i) => ({
+      id, caseNumber: '2026041' + i, status: 'ny', dueDate: '2027-12-17', title: 'Sak ' + id, notes: '', tags: '', type: 'sak',
+      createdAt: '2026-10-01T08:00:00.000Z', history: [{ status: 'ny', date: '2026-10-01T08:00:00.000Z' }], duration: null, caseBuffer: null }))));
   });
   const page = await ctx.newPage();
   await page.goto(APP_URL);
@@ -125,5 +132,74 @@ e2e('en fane til (kun lesing) sjekker ikke', async () => {
   await p2.waitForSelector('#pd-banners .pdb-info');
   assert.equal(log.filter((x) => x === 'check').length, 1);
   assert.equal(await p2.locator(BANNER).count(), 0);
+  await ctx.close();
+});
+
+// ── Én installasjon om gangen ──────────────────────
+const gate = () => { let open; const p = new Promise((r) => { open = r; }); p.open = open; return p; };
+const status = (page) => page.textContent('#update-status');
+
+e2e('«Installer» i linjen mens menyen sjekker: menyen tilbyr ikke en installasjon til', async () => {
+  const menuCheck = gate(), apply = gate();
+  const { ctx, page, log } = await open({ canInstall: true, gates: [null, menuCheck], applyGate: apply });
+  await page.waitForSelector(BANNER);
+  await page.click('#btn-check-update');
+  await page.click(BANNER + ' >> text=Installer');
+  menuCheck.open();
+  await page.waitForResponse(/01-config-templates/);
+  await page.waitForTimeout(200); // the check's answer is handled; nothing may appear
+  assert.equal(await status(page), '');
+  assert.equal(await page.isDisabled('#btn-check-update'), true);
+  apply.open();
+  await page.waitForEvent('load');
+  assert.equal(log.filter((x) => x === 'apply').length, 1);
+  await ctx.close();
+});
+
+e2e('et sent svar fra oppstartssjekken viser ingen linje under installasjon fra menyen', async () => {
+  const startCheck = gate(), apply = gate();
+  const { ctx, page, log } = await open({ canInstall: true, gates: [startCheck], applyGate: apply });
+  await page.click('#btn-check-update');
+  await page.click('#update-status >> text=Installer');
+  startCheck.open();
+  await page.waitForTimeout(300); // the late answer is handled; nothing may appear
+  assert.match(await status(page), /Installerer/);
+  assert.equal(await page.locator(BANNER).count(), 0);
+  apply.open();
+  await page.waitForEvent('load');
+  assert.equal(log.filter((x) => x === 'apply').length, 1);
+  await ctx.close();
+});
+
+// ── Rullet side, Dokumenter og Fokus ───────────────
+e2e('rullet side: linjen venter til neste side, også når siden tegnes på nytt, og hindrer ikke «Ikke nå» på en annen linje', async () => {
+  const startCheck = gate();
+  const { ctx, page } = await open({ gates: [startCheck] });
+  await page.waitForSelector('#pd-banners .pdb-warn');
+  await page.evaluate(() => { document.body.style.minHeight = '3000px'; window.scrollTo(0, 60); });
+  startCheck.open();
+  await page.waitForFunction(() => _pdUpdate !== null);
+  assert.equal(await page.locator(BANNER).count(), 0);
+  await page.evaluate(() => render());
+  assert.equal(await page.locator(BANNER).count(), 0, 'render() on the same page');
+  await page.click('#pd-banners .pdb-warn >> text=Ikke nå');
+  await page.waitForSelector('#pd-banners .pdb-warn', { state: 'detached' });
+  assert.equal(await page.locator(BANNER).count(), 0);
+  await page.evaluate(() => navigateTo('ny'));
+  await page.waitForSelector(BANNER);
+  await ctx.close();
+});
+
+e2e('linjen er skjult i Fokus og i Dokumenter-fanen', async () => {
+  const { ctx, page } = await open({});
+  await page.waitForSelector(BANNER);
+  await page.evaluate(() => navigateTo('sak/a'));
+  await page.waitForSelector(BANNER);
+  await page.click('#dp-focus-toggle');
+  await page.waitForSelector(BANNER, { state: 'hidden' });
+  await page.click('#dp-focus-toggle');
+  await page.waitForSelector(BANNER);
+  await page.click('#sak-tab-docs');
+  await page.waitForSelector(BANNER, { state: 'hidden' });
   await ctx.close();
 });

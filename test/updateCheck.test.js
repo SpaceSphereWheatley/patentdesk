@@ -16,7 +16,7 @@ const document = {
 const sandboxGlobals = { APP_VERSION: 'v4.54.0', document, setTimeout, clearTimeout, AbortController, Promise };
 const { compareVersions, parseRemoteVersion, runUpdateCheck, renderUpdateStatus, startUpdateCheck, wireUpdateCheck } = loadFunctions(
   ['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'renderUpdateStatus', 'findUpdate', 'startUpdateCheck', 'wireUpdateCheck', 'githubLink'],
-  { vars: ['UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: sandboxGlobals }
+  { vars: ['_updBusy', '_updMenuUsed', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: sandboxGlobals }
 );
 
 test('every check asks for a fresh copy past CDN and proxy caches (?t=<now>)', async () => {
@@ -155,7 +155,7 @@ test('the check touches no storage: a successful check still reports "new"', asy
   const boom = new Proxy({}, { get() { throw new Error('storage touched'); } });
   const g = Object.assign({}, sandboxGlobals, { localStorage: boom, indexedDB: boom });
   const f = loadFunctions(['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'checkInstallSupport', 'renderUpdateStatus', 'findUpdate', 'startUpdateCheck', 'githubLink'],
-    { vars: ['UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: g });
+    { vars: ['_updBusy', '_updMenuUsed', 'UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_TIMEOUT_MS'], globals: g });
   const btn = { disabled: false }, out = makeEl();
   const r = await f.startUpdateCheck(btn, out, okFetch("var APP_VERSION = 'v4.55.0';"));
   assert.strictEqual(r.kind, 'new'); // a storage access would be swallowed into 'error'
@@ -199,7 +199,7 @@ function dlSandbox(extra) {
   const f = loadFunctions(
     ['compareVersions', 'parseRemoteVersion', 'fetchTextWithTimeout', 'runUpdateCheck', 'isPatentDeskFile',
      'runUpdateDownload', 'checkInstallSupport', 'saveAppFile', 'startUpdateDownload', 'renderUpdateStatus', 'findUpdate', 'startUpdateCheck', 'githubLink'],
-    { vars: ['UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_FILE_URL', 'UPDATE_TIMEOUT_MS', 'UPDATE_DOWNLOAD_TIMEOUT_MS'], globals: g });
+    { vars: ['_updBusy', '_updMenuUsed', 'UPDATE_PING_URL', 'UPDATE_CHECK_URL', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL', 'UPDATE_FILE_URL', 'UPDATE_TIMEOUT_MS', 'UPDATE_DOWNLOAD_TIMEOUT_MS'], globals: g });
   return { f, saved, clicks };
 }
 
@@ -320,7 +320,7 @@ test('mens en nedlasting pågår, kan ikke en ny sjekk starte en ny nedlasting',
 test('«Hva er nytt»: vanlig klikk åpner dialogen med den nye versjonen; Ctrl/⌘/Shift/midtklikk går til GitHub', () => {
   const calls = [];
   const G = loadFunctions(['renderUpdateStatus', 'githubLink'],
-    { vars: ['UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL'],
+    { vars: ['_updBusy', '_updMenuUsed', 'UPDATE_DOWNLOAD_URL', 'CHANGELOG_URL'],
       globals: { document, openChangelogNew: (f, remote) => calls.push([f, remote]) } });
   const fetchFn = () => Promise.resolve(null);
   const el = makeEl();

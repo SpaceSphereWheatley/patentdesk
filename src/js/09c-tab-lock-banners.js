@@ -446,13 +446,21 @@ function pdBannersDefer(prevKinds, list, scrolled) {
   return added.length > 0 && added.every(function(b) { return b.kind === 'folder' || b.kind === 'update' || b.level === 'warn'; });
 }
 
-var _pdShownKinds = [], _pdShownSig = null;
+// Linjene som skal vises nå: venter de nye, vises de som alt sto der, så
+// «Ikke nå» på én linje virker selv om en annen venter.
+// Ren funksjon — se test/updateBanner.test.js.
+function pdBannersNow(prevKinds, list, scrolled) {
+  if (!pdBannersDefer(prevKinds, list, scrolled)) return list;
+  return list.filter(function(b) { return prevKinds.indexOf(b.kind + ':' + b.level) !== -1; });
+}
+
+var _pdShownKinds = [], _pdShownSig = null, _pdPlacedOn = null;
 function pdBannersRender(fromPlace) {
   var row = document.getElementById('pd-banners');
   if (!row) return;
   var list = pdBanners({ readOnly: isReadOnlyTab(), roReason: _pdTab.reason, usage: _pdUsage,
     folder: _pdFolder, folderName: _pdFolderName, folderDismissed: _pdFolderDismissed, update: _pdUpdate });
-  if (!fromPlace && pdBannersDefer(_pdShownKinds, list, (window.scrollY || 0) > 0)) return;
+  if (!fromPlace) list = pdBannersNow(_pdShownKinds, list, (window.scrollY || 0) > 0);
   _pdShownKinds = list.map(function(b) { return b.kind + ':' + b.level; });
   // Samme linjer som sist: rør ikke DOM-en (skjermlesere leser role=alert/status
   // på nytt, og en knapp med fokus ville mistet det)
@@ -480,7 +488,12 @@ function pdBannersPlace(page) {
   var bar = view && view.querySelector(':scope > .top-bar');
   if (bar) { if (bar.nextElementSibling !== row) bar.insertAdjacentElement('afterend', row); }
   else if (view && row.parentNode !== view) view.insertBefore(row, view.firstChild);
-  pdBannersRender(true); // linjer som ventet (pdBannersDefer), kommer med på den nye siden
+  // Linjer som ventet (pdBannersDefer), kommer med på en ny side eller sak, men
+  // ikke når samme side tegnes på nytt (render() etter en endring)
+  var place = page + '|' + (page === 'sak' ? activeSakId : page === 'medlesing' ? activeMedlesingId : '');
+  var moved = place !== _pdPlacedOn;
+  _pdPlacedOn = place;
+  pdBannersRender(moved);
 }
 
 function _pdOnBannerClick(e) {
