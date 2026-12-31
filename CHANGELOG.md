@@ -7,6 +7,10 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.155.1] - 2026-12-31
+### Changed
+- **Nye søknader med Prioritet trenger ikke medlesing.** Hovedknappen og neste steg i sakslistene er «Brev sendt». «Send til medlesing…» ligger i ⋯-menyen, for når du likevel vil sende saken.
+
 ## [4.155.0] - 2026-12-29
 ### Added
 - **Krav som følger med, lyser kort.** Når du endrer et krav og andre krav viser noe nytt fordi de arver, lyser cellene deres og raden i kravtreet i 0,6 sekunder. Krav du har satt selv, står stille.

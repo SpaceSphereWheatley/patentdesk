@@ -645,9 +645,10 @@ function canSendToMedleser(c) {
 
 // En Ny-sak som aldri har vært sendt til medlesing: «Send til medlesing» er
 // hovedknappen, og å sende brevet uten medlesing er et aktivt valg. Ligger
-// saken hos medleser nå, eller er den kommet tilbake, er valget tatt.
+// saken hos medleser nå, eller er den kommet tilbake, er valget tatt. Med
+// Prioritet fra annen søknad er medlesing valgfritt.
 function needsMedlesing(c, log) {
-  if (!c || c.status !== 'ny' || !canSendToMedleser(c)) return false;
+  if (!c || c.status !== 'ny' || !canSendToMedleser(c) || hasPriorityClaim(c)) return false;
   return !(Array.isArray(log) ? log : []).some(function(x) { return x.caseId === c.id; });
 }
 

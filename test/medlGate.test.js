@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadFunctions } = require('./extractFunctions');
 
 const { needsMedlesing, forwardAction, rowAction, statusMenuHint, sendNoMedlItemHtml } = loadFunctions([
-  'needsMedlesing', 'canSendToMedleser', 'isUnassigned', 'canBeUnassigned', 'isApplication', 'isOpCase', 'opPhase',
+  'needsMedlesing', 'canSendToMedleser', 'isUnassigned', 'canBeUnassigned', 'isApplication', 'isOpCase', 'opPhase', 'hasPriorityClaim',
   'forwardAction', 'opForwardAction', 'rowAction', 'statusMenuHint', 'sendNoMedlItemHtml', 'esc'
 ], { vars: ['OP_PHASES'] });
 
@@ -37,6 +37,12 @@ test('needsMedlesing: bare Ny-søknader som er dine', () => {
 
 test('needsMedlesing: tål manglende logg', () => {
   assert.strictEqual(needsMedlesing(c(), undefined), true);
+});
+
+test('needsMedlesing: Ny med Prioritet trenger ikke medlesing', () => {
+  assert.strictEqual(needsMedlesing(c({ hasPriority: true }), []), false);
+  assert.strictEqual(needsMedlesing(c({ hasPriority: false }), []), true);
+  assert.strictEqual(sendNoMedlItemHtml(c({ hasPriority: true }), []), '');
 });
 
 // ── forwardAction ───────────────────────────────────
