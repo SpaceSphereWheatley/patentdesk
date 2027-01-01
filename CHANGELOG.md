@@ -7,6 +7,16 @@ og prosjektet følger [Semantisk Versjonering](https://semver.org/lang/no/).
 
 ## [Unreleased]
 
+## [4.156.0] - 2026-12-31
+PatentDesk ser etter ny versjon når du åpner appen. Du bestemmer fortsatt selv om den skal installeres.
+
+### Added
+- **Varsel om ny versjon ved oppstart.** Finnes det en nyere versjon, står det en linje øverst på siden med «Installer» (eller «Last ned» uten den lokale serveren), «Hva er nytt» og «Ikke nå». Ingenting lastes ned eller installeres før du klikker. «Ikke nå» skjuler linjen til neste gang du åpner appen.
+- Har du nyeste versjon, eller er du uten nett, vises ingenting. En fane som bare leser, sjekker ikke.
+
+### Changed
+- Appen henter nå versjonsnummeret fra GitHub hver gang den åpnes, ikke bare når du klikker «Se etter oppdatering». Ingen saksdata sendes.
+
 ## [4.155.1] - 2026-12-31
 ### Changed
 - **Nye søknader med Prioritet trenger ikke medlesing.** Hovedknappen og neste steg i sakslistene er «Brev sendt». «Send til medlesing…» ligger i ⋯-menyen, for når du likevel vil sende saken.

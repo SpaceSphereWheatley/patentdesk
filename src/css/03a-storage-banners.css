@@ -1,5 +1,5 @@
 /* ── 19b. Lagringsvarsler (pdb-) og lagringsmåler (lsu-) ─────────────────────
-   Én tynn rad under sidens topplinje: kun-lesing, lagringsplass, datamappe.
+   Én tynn rad under sidens topplinje: kun-lesing, lagringsplass, datamappe, ny versjon.
    Raden står i flyten (ikke fast), så den aldri dekker fanelinjen. */
 .pdb-row        { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-5) 0 var(--space-7); }
 .pdb-row[hidden] { display: none; }
@@ -17,12 +17,14 @@
 .pdb-btn        { height: 26px; padding: 0 var(--space-4); border-radius: var(--radius); cursor: pointer;
                   font-family: var(--font-body); font-size: var(--text-xs); white-space: nowrap;
                   background: var(--surface); color: var(--text); border: 1px solid var(--border2); }
+a.pdb-btn       { display: inline-flex; align-items: center; text-decoration: none; }
 .pdb-btn:hover  { border-color: var(--primary); }
 .pdb-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .pdb-btn-main   { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .pdb-btn-main:hover { background: var(--primary-dim); }
 .pdb-btn-quiet  { background: transparent; color: inherit; }
 .pdb-info       { background: var(--surface2); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
+.pdb-update     { background: var(--surface2); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
 .pdb-warn       { background: var(--badge-soon-bg); color: var(--badge-soon-text); border-color: var(--badge-soon-border); }
 .pdb-danger     { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); border-color: var(--badge-overdue-border); }
 

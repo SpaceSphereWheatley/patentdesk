@@ -513,7 +513,8 @@ document.getElementById('search-backdrop').addEventListener('click', function(e)
 
 // ── Se etter oppdatering ───────────────────────────
 // Leser APP_VERSION fra main på GitHub og sammenligner. Ren GET uten data ut;
-// ingenting lagres, og ingenting lastes ned automatisk. «Last ned» henter
+// ingenting lagres, og ingenting lastes ned automatisk. Sjekken går én gang ved
+// oppstart (checkUpdateOnStart, varsellinje) og når knappen klikkes. «Last ned» henter
 // PatentDesk.html fra main og lagrer den via nettleseren — bare ved klikk.
 // «Installer» (bare når den lokale serveren, Start-Apper.ps1, støtter det)
 // henter samme fil, kontrollerer den og sender den til serveren, som
@@ -531,6 +532,12 @@ var UPDATE_DOWNLOAD_TIMEOUT_MS = 30000;
 var UPDATE_PING_URL = '/update/ping';
 var UPDATE_APPLY_URL = '/update/apply';
 var UPDATE_RELOAD_DELAY_MS = 1500;
+// Felles for menyfoten og varsellinjen: true mens noe installeres eller lastes
+// ned (og etter en vellykket installasjon, til siden lastes på nytt). To
+// installasjoner på rad ville overskrevet PatentDesk.previous.html med ny versjon.
+var _updBusy = false;
+// Menyfoten har installert eller lastet ned: et sent svar fra oppstartssjekken vises ikke.
+var _updMenuUsed = false;
 
 function compareVersions(a, b) {
   var pa = String(a).replace(/^v/, '').split('.').map(Number);
@@ -669,9 +676,12 @@ function githubLink(href) {
 // ikke kan gi en ny lenke. Feil lagrer ingenting og gir en lenke til
 // GitHub-siden. Returnerer true ved lagring.
 function startUpdateDownload(out, fetchFn, expectedVersion, btn) {
+  if (_updBusy) return Promise.resolve(false);
+  _updBusy = true; _updMenuUsed = true;
   out.className = 'upd-status'; out.textContent = 'Laster ned …';
   if (btn) btn.disabled = true;
   return runUpdateDownload(fetchFn, expectedVersion).then(function(r) {
+    _updBusy = false;
     if (btn) btn.disabled = false;
     if (r.ok) {
       try { saveAppFile(r.text); } catch (e) { r = { ok: false }; }
@@ -697,6 +707,8 @@ function startUpdateDownload(out, fetchFn, expectedVersion, btn) {
 // på nytt. Låser «Se etter oppdatering» mens det pågår. Feil endrer ingenting
 // (serveren bytter filen helt eller ikke i det hele tatt). Returnerer true ved suksess.
 function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayMs) {
+  if (_updBusy) return Promise.resolve(false);
+  _updBusy = true; _updMenuUsed = true;
   out.className = 'upd-status'; out.textContent = 'Installerer …';
   if (btn) btn.disabled = true;
   return runUpdateInstall(fetchFn, expectedVersion).then(function(r) {
@@ -709,6 +721,7 @@ function startUpdateInstall(out, fetchFn, expectedVersion, btn, reloadFn, delayM
       setTimeout(reloadFn || function() { location.reload(); }, delayMs === undefined ? UPDATE_RELOAD_DELAY_MS : delayMs);
       return true;
     }
+    _updBusy = false;
     if (btn) btn.disabled = false;
     out.className = 'upd-status upd-error';
     out.appendChild(document.createTextNode('Installasjon feilet. '));
@@ -764,19 +777,26 @@ function renderUpdateStatus(el, result, fetchFn, btn) {
   }
 }
 
+// Sjekker, og spør ved ny versjon serveren om den kan installere; ellers vises
+// bare «Last ned». Som runUpdateCheck, pluss canInstall ved kind 'new'.
+function findUpdate(fetchFn, loc) {
+  return runUpdateCheck(fetchFn).then(function(result) {
+    if (result.kind !== 'new') return result;
+    return checkInstallSupport(fetchFn, loc).then(function(ok) {
+      result.canInstall = ok;
+      return result;
+    });
+  });
+}
+
 // Klikk-håndterer: én sjekk om gangen, knappen låses mens den pågår.
 function startUpdateCheck(btn, out, fetchFn) {
   if (btn.disabled) return Promise.resolve(null);
   btn.disabled = true;
   out.className = 'upd-status'; out.textContent = 'Sjekker …';
-  return runUpdateCheck(fetchFn).then(function(result) {
-    if (result.kind !== 'new') return result;
-    // Spør serveren om den kan installere; ellers vises bare «Last ned» som før.
-    return checkInstallSupport(fetchFn, typeof location !== 'undefined' ? location : null).then(function(ok) {
-      result.canInstall = ok;
-      return result;
-    });
-  }).then(function(result) {
+  return findUpdate(fetchFn, typeof location !== 'undefined' ? location : null).then(function(result) {
+    // Varsellinjen installerer eller laster ned i mellomtiden: knappen forblir låst
+    if (_updBusy) { out.textContent = ''; return result; }
     renderUpdateStatus(out, result, fetchFn, btn);
     btn.disabled = false;
     return result;
@@ -790,7 +810,63 @@ function wireUpdateCheck(doc, fetchFn) {
   if (!btn || !out) return;
   btn.addEventListener('click', function() { startUpdateCheck(btn, out, fetchFn); });
 }
-wireUpdateCheck(document, function(url, opts) { return fetch(url, opts); });
+function _updFetch(url, opts) { return fetch(url, opts); }
+wireUpdateCheck(document, _updFetch);
+
+// ── Sjekk ved oppstart ─────────────────────────────
+// Én stille sjekk når appen åpnes: bare en ny versjon gir en varsellinje
+// (pdUpdateBanner). Feil og frakoblet sies ikke. En fane som bare leser, sjekker
+// ikke, og heller ikke en automatisert nettleser (navigator.webdriver): ellers
+// ville nettlesertestene avhenge av hvilken versjon som ligger på main.
+function checkUpdateOnStart(fetchFn, loc, nav) {
+  if (nav && nav.webdriver) return Promise.resolve();
+  return new Promise(function(resolve) { whenTabModeKnown(resolve); }).then(function() {
+    if (isReadOnlyTab()) return;
+    return findUpdate(fetchFn, loc).then(function(r) {
+      if (r.kind === 'new' && !_updBusy && !_updMenuUsed) pdSetUpdate({ remote: r.remote, current: APP_VERSION, canInstall: r.canInstall, phase: 'new' });
+    });
+  });
+}
+
+function _updPhase(u, phase) {
+  pdSetUpdate(Object.assign({}, u, { phase: phase, url: UPDATE_DOWNLOAD_URL }));
+}
+
+// Knappene i varsellinjen. Mens noe pågår har linjen ingen knapper, og
+// «Se etter oppdatering» i menyen er låst og tømt, så det ikke startes to ganger.
+function onUpdateBannerAction(action) {
+  var u = _pdUpdate;
+  if (!u) return;
+  if (action === 'update-dismiss') { pdSetUpdate(null); return; }
+  if (action === 'update-changelog') { openChangelogNew(_updFetch, u.remote); return; }
+  if (_updBusy) return;
+  _updBusy = true;
+  var btn = document.getElementById('btn-check-update');
+  document.getElementById('update-status').textContent = '';
+  btn.disabled = true;
+  if (action === 'update-install') {
+    _updPhase(u, 'installing');
+    runUpdateInstall(_updFetch, u.remote).then(function(r) {
+      _updPhase(u, r.ok ? 'installed' : 'install-failed');
+      if (r.ok) setTimeout(function() { location.reload(); }, UPDATE_RELOAD_DELAY_MS);
+      else { _updBusy = false; btn.disabled = false; }
+    });
+  } else if (action === 'update-download') {
+    _updPhase(u, 'downloading');
+    runUpdateDownload(_updFetch, u.remote).then(function(r) {
+      _updBusy = false;
+      btn.disabled = false;
+      var ok = r.ok;
+      if (ok) { try { saveAppFile(r.text); } catch (e) { ok = false; } }
+      _updPhase(u, ok ? 'downloaded' : 'download-failed');
+    });
+  }
+}
+
+// Installeres eller lastes det ned fra menyen, trengs ikke varsellinjen.
+document.getElementById('update-status').addEventListener('click', function(e) {
+  if (e.target.closest('[data-feature="update-install-link"], [data-feature="update-download-link"]')) pdSetUpdate(null);
+}, true);
 
 // ── Konsoll-melding ────────────────────────────────
 (function() {

@@ -188,6 +188,7 @@ var USAGE_DYNAMIC_FEATURES = {
   'changelog-version': 'Endringslogg: Vis/skjul versjon',
   'changelog-github': 'Endringslogg: Åpne på GitHub',
   'update-changelog-link': 'Oppdatering: Hva er nytt',
+  'update-dismiss': 'Oppdatering: Ikke nå / Lukk',
   'storage-banner': 'Varsellinje (kun lesing, lagring, datamappe): knapp',
 };
 var _usageTimer    = null;
